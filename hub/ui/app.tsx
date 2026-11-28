@@ -9,6 +9,7 @@ import type {CalendarConfirmation} from '../runtime/calendar-conflicts.ts'
 import {briefingClock,calendarWeek,visibleOnStart} from './home-briefing.ts'
 import {calendarLanes} from './calendar-lanes.ts'
 import {quickReplyFor} from './chat-quick-replies.ts'
+import {followUpSuggestions,starterSuggestions} from './chat-suggestions.ts'
 import {DateInput,TimeInput} from './presentation.tsx'
 import {MAX_CHAT_INPUT} from '../runtime/model-payload.ts'
 import { MailFinance } from './mail-finance.tsx'
@@ -813,8 +814,8 @@ function FinanceProposal({run, change, index, mutate}:{run:Run,change:FinanceCha
   </section>
 }
 
-function RunDetail({ run, mutate, busy, onReply, actionError, modelName, googleWrite, auditDetails, onQuickReply, onOtherReply, onRecipeRefine, compact = false, grouped = false }: {
-  auditDetails: boolean, compact?:boolean, grouped?:boolean, onQuickReply?: (text: string, send?: boolean) => void, onOtherReply?: () => void, onRecipeRefine?:(ingredient:string)=>void,
+function RunDetail({ run, mutate, busy, onReply, actionError, modelName, googleWrite, auditDetails, onQuickReply, onOtherReply, onRecipeRefine, onFollowUp, compact = false, grouped = false }: {
+  auditDetails: boolean, compact?:boolean, grouped?:boolean, onFollowUp?: (text: string) => void, onQuickReply?: (text: string, send?: boolean) => void, onOtherReply?: () => void, onRecipeRefine?:(ingredient:string)=>void,
   googleWrite: boolean,
   modelName: string,
   run: Run, onReply?: () => void, mutate: (path: string, payload: object) => Promise<unknown>, busy: boolean, actionError?: string
@@ -855,6 +856,10 @@ function RunDetail({ run, mutate, busy, onReply, actionError, modelName, googleW
     {run.result ? <div className="result">
       {run.result.correctedInput && !compact ? <div className="task"><strong>Sprachlich korrigiert</strong><p>{run.result.correctedInput}</p></div> : null}
       {run.result.summary ? <p className="note">{run.result.summary}</p> : null}
+      {onFollowUp&&run.result.summary&&!run.result.questions.length&&!actionable&&run.state!=='failed'?(()=>{
+        const more=followUpSuggestions(run.input)
+        return more.length?<div className="actions chat-quick-replies" role="group" aria-label="Weiterfragen">{more.map(text=><button type="button" disabled={busy} key={text} onClick={()=>onFollowUp(text)}>{text}</button>)}</div>:null
+      })():null}
       {run.projectChange?<ProjectProposal change={run.projectChange}/>:null}
       {run.seriesChange?<SeriesProposal change={run.seriesChange}/>:null}
       {run.groceryChange?.options?<ChatRecipeOptions answer={run.groceryChange} api={api} disabled={busy} refine={onRecipeRefine}
@@ -1661,6 +1666,11 @@ function App() {
     })
   }
 
+  function askPilot(text: string) {
+    setInput(text)
+    requestAnimationFrame(() => requestAnimationFrame(() => composer.current?.form?.requestSubmit()))
+  }
+
   function navigate(name: Page) {
     setBoardSource(undefined)
     if(name!=='Kalender')setProjectWork(undefined)
@@ -1895,14 +1905,15 @@ function App() {
         <ProjectMailSuggestions suggestions={projects?.suggestions??[]} decide={decideProject} approveAll={approveProjectMails} busy={busy||!!offline} compact/>
         {projectReview?.step?<button type="button" onClick={()=>goProjectWork({title:projectReview.step!,date:projectReview.date??undefined})}>Freie Zeit finden</button>:null}
         {focus?.parent_run&&<button type="button" className="quiet" onClick={()=>show(focus.parent_run!)}>Alle Aufträge dieser Nachricht</button>}
-        {focus ? <RunDetail key={focus.id+':'+focus.turn} compact auditDetails={false} onQuickReply={activeReply && canChat ? useQuickReply : undefined} onOtherReply={activeReply && canChat ? () => composer.current?.focus() : undefined} googleWrite={!!snapshot?.googleAppointmentWrite} modelName={snapshot?.modelName ?? 'Codex'} run={focus} busy={busy || !!offline} mutate={mutate}
+        {focus ? <RunDetail key={focus.id+':'+focus.turn} compact auditDetails={false} onQuickReply={activeReply && canChat ? useQuickReply : undefined} onFollowUp={canChat&&mayReply&&focus.turn<24&&!activeReply?askPilot:undefined} onOtherReply={activeReply && canChat ? () => composer.current?.focus() : undefined} googleWrite={!!snapshot?.googleAppointmentWrite} modelName={snapshot?.modelName ?? 'Codex'} run={focus} busy={busy || !!offline} mutate={mutate}
           onRecipeRefine={canChat&&mayReply&&focus.turn<24?ingredient=>{
             chooseReply(focus)
             setInput('Verwende als Zutat: '+ingredient+'.')
           }:undefined} actionError={runError} onReply={
           canChat && mayReply && focus.turn < 24 && !activeReply ? () => chooseReply(focus) : undefined
         } /> :
-          canChat ? <p className="empty">Hier erscheinen dein Auftrag und die Vorschläge von LifePilot.</p> : null}
+          canChat ? <><p className="empty">Hier erscheinen dein Auftrag und die Vorschläge von LifePilot.</p>
+            <div className="actions chat-quick-replies" role="group" aria-label="Startfragen">{starterSuggestions.map(text=><button type="button" disabled={busy||!!offline} key={text} onClick={()=>askPilot(text)}>{text}</button>)}</div></> : null}
         {focus?.result?.skill==='outfit' && focus.result.skillData && 'fragrances' in focus.result.skillData &&
           !focus.result.questions.length && ['review','accepted'].includes(focus.state) ? <section className="approval" aria-label="Duftaufnahme">
             <ul>{focus.result.skillData.fragrances.map(name=><li key={name}>{name}</li>)}</ul>

@@ -19,6 +19,7 @@ Lies zuerst die ganze Nachricht, `analyse` und `directory`. Ordne jedes Anliegen
 | Einkaufsliste, Vorrat, „ist leer“, kaufen | `grocery` (stock/list/shop) | „Setz Milch auf die Liste“ |
 | Rezept, kochen, Portionen | `grocery` (recipe/ideas) | „Was koche ich heute mit meinem Vorrat?“ |
 | Betrag in €, ausgegeben, Abo, Budget | `finance` | „12 € fürs Kino gestern“ |
+| Frage zu Zahlen: Gehalt, Sparquote, Sparplan, Depot, Rendite, Trend, Meldungen, Ausblick | `summary` aus `directory.wissen`, `skill` null, keine Rückfrage | „Wie viel Prozent meines Gehalts spare ich?“, „Wie steht mein Depot?“ |
 | Bestellung, Paket, behalten, zurückschicken, Retoure | `orders` (orderIntent decide) oder ohne skillData zum Prüfen | „Die Weekday-Jeans schicke ich zurück“ |
 | Beworben, Vorstellungsgespräch, Zusage, Absage | `applications` (applicationIntent) | „Ich habe mich bei Bosch beworben“ |
 | Outfit, anziehen, Look, Parfüm | `outfit` | „Was ziehe ich zum Date an?“ |

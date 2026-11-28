@@ -9,4 +9,6 @@ Wenn eine Nachricht mehrere Finanzänderungen enthält, verwende skillData mit e
 
 ## Abgrenzung anhand des Auftrags
 
+Fragen nach Zahlen, Verhältnissen oder Trends (Sparquote, Anteil der Fixkosten, Sparziel, Spielraum, Depotwert im Verhältnis zum Gehalt) sind keine Erfassung: Liegen sie in `directory.wissen`, antworte nur mit summary, setze skill und skillData auf null und frage nicht zurück. Der Skill finance dient dem Erfassen und Ändern von Einträgen und der lokalen Budgetanzeige, wenn `directory.wissen` fehlt.
+
 „37,50 € für das Konzert“ ergibt eine Ausgabe von 3750 Cent. „Was bleibt diesen Monat übrig?“ ist eine Budgetabfrage. Bei zwei gleichnamigen Einträgen bleibt die Änderung offen, bis der betroffene Eintrag feststeht. Eine Gutschrift oder Rückerstattung eines Händlers ist eine Erstattung und mindert die Ausgaben des Monats. Sie ist keine Einnahme.

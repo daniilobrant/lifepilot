@@ -2,6 +2,15 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.4.1 · 28. November 2026
+
+Pilot-Chat mit Finanzen, Depot und News verknüpft; bessere Antwortvorschläge.
+
+- **Wissen im Chat:** Fragen zu Gehalt, Fixkosten, Sparplan, Depot (Wert, Gewinn, Verteilung, Positionen, Trend 7/30/90 Tage), News und Depot-Ausblick beantwortet Pilot aus deinen lokalen Daten und verknüpft sie, zum Beispiel Depot im Verhältnis zum Gehalt, Sparquote, Spielraum zum Investieren, Meldungen zu einzelnen Positionen. Alle Rechnungen erledigt LifePilot selbst; Pilot gibt keine Anlageberatung und erfindet keine Kurse oder Prognosen. Die Zahlen gehen nur bei passenden Fragen an das Modell (siehe docs/SICHERHEIT.md).
+- **Antwortvorschläge:** Bubbles passen jetzt zur Art der Rückfrage (Uhrzeit, Endzeit, Dauer, Tag, Ja/Nein), falsche Arten werden verworfen, bei mehreren Fragen entfallen sie. „Wann endet er?“ bietet Endzeiten nach der genannten Startzeit an.
+- **Schnellfragen:** Im leeren Chat stehen vier Startfragen, unter Antworten zu Finanzen, Depot oder News drei passende Anschlussfragen zum Antippen.
+- Live-Test mit Codex und erfundenem Profil: `node agents/lifepilot/evals/wissen.ts`.
+
 ## v1.4.0 · 28. November 2026
 
 Depot-Release (Version 1.4). Er fasst die Zwischenstände 1.4.0, 1.5.0 und 1.5.1 zusammen.

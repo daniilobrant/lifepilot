@@ -12,6 +12,7 @@ import type { FragranceChatPlan, OutfitChatPlan } from '../../../hub/runtime/out
 import type { FreeQuery } from '../../../hub/runtime/availability.ts'
 import type { Priority, TaskContext } from '../../../hub/runtime/workspace.ts'
 import { bounded, isDate } from '../../../hub/runtime/values.ts'
+import { fitChoices } from '../../../hub/runtime/choice-rules.ts'
 
 export type Block = { start: string, minutes: number | null, weeks: number }
 export type Task = { title: string, doneWhen: string, evidence: string, kind: 'task' | 'appointment', date: string | null, category?: Category | null, priority?:Priority, steps?: string[], blocks?: Block[], link?: string | null }
@@ -87,7 +88,8 @@ export function cleanChoices(value: unknown, questions: readonly string[]): stri
     seen.add(key)
     kept.push(text)
   }
-  return kept.length ? kept.slice(0, 4) : undefined
+  const fitted = fitChoices(questions, kept)
+  return fitted?.length ? fitted.slice(0, 4) : undefined
 }
 
 export const projectPlanFormatError='Ungültiger Projektvorschlag.'

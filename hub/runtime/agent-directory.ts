@@ -7,6 +7,7 @@ import {groceryOverview} from './grocery.ts'
 import {outfitOverview} from './outfits.ts'
 import {clothingOrders} from './clothing-orders.ts'
 import {dateInBerlin,shiftDay} from './values.ts'
+import {chatKnowledge} from './chat-knowledge.ts'
 
 /*
  * Verzeichnis für den Pilot-Chat: kurze Einträge (Name, Datum, ID) aus allen Bereichen, damit das Modell
@@ -59,7 +60,7 @@ const safe=<T>(read:()=>T,fallback:T)=>{try{return read()}catch{return fallback}
 
 type Entry={area:string,id:string,title:string,line:string,detail?:unknown}
 
-export function agentDirectory(store:Store,message:string,today=dateInBerlin()){
+export function agentDirectory(store:Store,message:string,today=dateInBerlin(),recent:string[]=[]){
   const until=shiftDay(today,56)
   const entries:Entry[]=[]
   const tasks=store.workspace.list().filter(task=>task.status==='open')
@@ -118,6 +119,7 @@ export function agentDirectory(store:Store,message:string,today=dateInBerlin()){
     vorrat:{kategorien:count(grocery.stock.map(item=>item.category)),knapp:grocery.stock.filter(item=>item.status!=='stocked').map(item=>item.name).slice(0,20),
       einkaufsliste:grocery.shopping.map(item=>item.name).slice(0,30)},
     kleiderschrank:count(wardrobe.map(item=>item.category)),
+    wissen:chatKnowledge(store,[...recent.slice(0,-1),message],today),
     treffer:matches.map(({entry,score})=>({bereich:entry.area,id:entry.id,titel:entry.title,passt:Math.round(score*100)/100,details:entry.detail??null})),
   }
 }

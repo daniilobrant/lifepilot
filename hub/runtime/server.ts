@@ -420,7 +420,7 @@ async function work() {
     }:null
     const recurring=projectFromChat(store,next.payload)??seriesFromChat(next.payload)??taskBoardFromChat(next.payload)
     const model=recurring ? {result:recurring,error:null,metrics:offlineMetrics} : cloudModel ?
-      await runCodex({...next.payload,directory:agentDirectory(store,latest),analyse:analyseMessage(latest,next.payload.messages.at(-1)?.referenceDay??dateInBerlin())},controller.signal) : {result:fallback,error:null,metrics:offlineMetrics}
+      await runCodex({...next.payload,directory:agentDirectory(store,latest,dateInBerlin(),next.payload.messages.map(message=>message.input)),analyse:analyseMessage(latest,next.payload.messages.at(-1)?.referenceDay??dateInBerlin())},controller.signal) : {result:fallback,error:null,metrics:offlineMetrics}
     const result=model.result??fallback
     const {error,metrics}=model
     if (!stopping) {

@@ -1,3 +1,4 @@
+import {endTimeChoices,questionKind} from '../runtime/choice-rules.ts'
 export type QuickReply = {kind:'date-range'} | {kind:'choices', choices:string[]}
 
 export function quickReplyFor(questions:string[]):QuickReply|undefined {
@@ -11,6 +12,7 @@ export function quickReplyFor(questions:string[]):QuickReply|undefined {
   }
   if(question.trim()==='willst du ein bestimmtes teil anziehen?')return choices('Ja','Nein')
   if(/arbeit.{0,12}uni.{0,12}freizeit/u.test(question))return choices('Arbeit','Uni','Freizeit')
+  if(questionKind(questions[0])==='endtime'){const ends=endTimeChoices(questions[0]);return ends?choices(...ends):undefined}
   if(/\b(?:wann|zu welcher uhrzeit)\b.{0,35}\bbis\b|\b(?:start|beginn).{0,20}(?:end|schluss)/u.test(question))return
   if(/\bum (?:wie viel|wieviel|welche) uhr(?:zeit)?\b|\bzu welcher uhrzeit\b/u.test(question)) {
     return choices('Um 09:00 Uhr','Um 14:00 Uhr','Um 17:00 Uhr')
