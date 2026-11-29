@@ -2,6 +2,19 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.5.4 · 29. November 2026
+
+Bewerbungen bekommen eine feste Vorlage, zwei Sprachen und eine Wahl des Ausgabeformats.
+
+- **Bewerbung vorbereiten im Fenster:** Die Vorbereitung öffnet im selben Fenster wie die Einstellungen statt weit unten auf der Seite. Die Lebenslauf-Chips entfallen: LifePilot nimmt Stationen und Kenntnisse selbst aus dem gespeicherten Lebenslauf. Ein Feld „Hinweise für die Bewerbung (optional)“ nimmt alles auf, was berücksichtigt werden soll. Die Knöpfe „Nur Anschreiben erstellen“ und „Anschreiben und Lebenslauf erstellen“ starten sofort.
+- **Sprache und Ausgabe:** Lebenslauf und Anschreiben gibt es auf Deutsch oder English. Überschriften, Zeiträume (zum Beispiel „heute“ → „present“), Sprachen und Grußformel passen sich an. Die Ausgabe ist Text, Word oder PDF; Dateien entstehen erst beim Klick auf „Herunterladen“, bei „Text“ wird nichts erzeugt.
+- **Vorlage für Lebenslauf:** Aufbau nach dem eigenen Lebenslauf: Name zentriert, Kontaktzeile, Ausbildung, Berufserfahrung, Projekte, Ehrenamt & Engagement, Kenntnisse und Sprachen nebeneinander. Zeitraum links, Titel fett, Ort kursiv, Stichpunkte. Eine Seite; bei viel Inhalt wird die Schrift kleiner gesetzt.
+- **Vorlage für Anschreiben:** Briefkopf nach dem Muster-Anschreiben mit Name zwischen grauen Linien, Kontaktblock links und Betreff, Firma sowie Ort und Datum rechts. Der Prompt folgt dem Absatzaufbau des Musters (Einstieg, Studium, aktuelle Station, frühere Stationen, Schluss), sachlich und ohne Floskeln.
+- **Word und PDF:** Beide Formate werden lokal aus derselben Vorlage erzeugt (DOCX mit Tabstopps und Formatvorlagen, in Word frei bearbeitbar). Vorher gab es nur Reintext.
+- **Kontaktdaten:** Name, Anschrift, Telefon, E-Mail und LinkedIn stehen in den Einstellungen der Stellensuche, bleiben lokal und gehen nie an ein Modell.
+- **Stellen aktualisieren:** Ein zusätzlicher Knopf sucht neuere Anzeigen, übergeht bereits bekannte und ersetzt alte Vorschläge ohne Entwurf.
+- Datenbank-Migration 049 (Kontaktdaten, Sprache je Entwurf).
+
 ## v1.5.3 · 29. November 2026
 
 Die Einstellungen von Finanzen & Abos sind ausgebaut, und Pilot arbeitet damit.

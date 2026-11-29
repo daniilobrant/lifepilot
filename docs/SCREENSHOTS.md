@@ -142,9 +142,21 @@ Passende Stellen per Klick finden oder einen Stellen-Link einfügen. Das Zahnrad
 
 ### Anschreiben & Lebenslauf
 
-Fehlende Details werden nachgefragt, der Lebenslauf zeigt nur die wichtigsten Punkte je Stelle, und mit einem Haken landet die Bewerbung ohne Duplikat im Tracker.
+Sprache (Deutsch oder English) und Ausgabe (Text, Word, PDF) vorab wählen. Fehlende Details werden nachgefragt, der Lebenslauf zeigt nur die wichtigsten Punkte je Stelle, und mit einem Haken landet die Bewerbung ohne Duplikat im Tracker.
 
-![Anschreiben vorbereiten mit Beleg-Prüfung und Haken für den Bewerbungstracker](screenshots/13-stellen-generator.png)
+![Bewerbung vorbereiten mit Sprach- und Ausgabewahl, Anschreiben, Lebenslauf und Haken für den Bewerbungstracker](screenshots/13-stellen-generator.png)
+
+### Vorlage: Lebenslauf
+
+Feste Vorlage nach dem eigenen Aufbau, hier mit der fiktiven Person Max Mustermann. Als PDF oder frei bearbeitbares Word-Dokument, auf Deutsch oder English.
+
+![Lebenslauf-Vorlage mit Ausbildung, Berufserfahrung, Projekten, Ehrenamt, Kenntnissen und Sprachen](screenshots/13-vorlage-lebenslauf.png)
+
+### Vorlage: Anschreiben
+
+Briefkopf mit Name zwischen grauen Linien, Kontakt links, Betreff, Firma sowie Ort und Datum rechts.
+
+![Anschreiben-Vorlage mit Briefkopf und Absätzen](screenshots/13-vorlage-anschreiben.png)
 
 ## Outfit und Düfte
 

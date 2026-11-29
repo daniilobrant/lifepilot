@@ -243,6 +243,16 @@ Schwerpunkte: Sparziele, Notgroschen, Monatslimits, nächste Schritte
 - **Vorgehen:** Aus dem, was Finanz-Apps abfragen, habe ich umgesetzt, was LifePilot mit vorhandenen Daten auswerten kann: Zahltag, Sparquote, Notgroschen, Sparziele, Kategorie-Limits. Eine lokale Auswertung liefert nächste Schritte; dieselben Zahlen gehen nur bei passenden Fragen an den Chat. Stellensuche- und Ernährungsdaten gehen bewusst nicht an das Modell, bis das abgestimmt ist.
 - **Ergebnis:** Version 1.5.3 mit 313 Tests.
 
+#### Bewerbungsvorlage, Sprachen und Ausgabeformat (Version 1.5.4)
+
+*Claude Code* · Bewerbung vorbereiten im Einstellungsfenster, feste Vorlage nach dem eigenen Lebenslauf, Deutsch und English, Text, Word oder PDF.
+
+Schwerpunkte: Vorlage, Zweisprachigkeit, Dateien erst auf Klick, Stellen aktualisieren
+
+- **Mein Auftrag:** „Bewerbung vorbereiten“ sollte im selben Fenster wie die Einstellungen aufgehen, ohne Lebenslauf-Chips, mit einem Hinweisfeld. Lebenslauf und Anschreiben sollten sauber und bearbeitbar sein, nach dem Aufbau meines hochgeladenen Lebenslaufs und des Muster-Anschreibens, auf Deutsch und Englisch. Außerdem eine Auswahl, ob nur Text oder eine Datei entstehen soll, und ein Knopf „Stellen aktualisieren“.
+- **Vorgehen:** Drei Entwürfe wurden gezeigt, gewählt wurde der Aufbau des eigenen Lebenslaufs. Daraus ist eine lokale Vorlage ohne Abhängigkeiten geworden (PDF mit Times und Helvetica, DOCX selbst gepackt). Der Prompt folgt dem Absatzaufbau des Muster-Anschreibens; für Englisch liefert das Modell Übersetzungen der gewählten Zeilen, die Überschriften und Zeiträume übersetzt LifePilot selbst. Die Kontaktdaten bleiben lokal.
+- **Ergebnis:** Version 1.5.4 mit 318 Tests; die Vorlagen wurden mit Max Mustermann als PDF gerendert und geprüft.
+
 ## Wie ich die Assistenten gebrieft habe
 
 | Muster | Beschreibung |

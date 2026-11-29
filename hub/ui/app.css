@@ -2285,3 +2285,11 @@ button.primary[aria-pressed],button[aria-pressed="true"],button.active{border-ra
 .finance-next h3{margin:0 0 6px}.finance-next ul{margin:0;padding-left:18px;display:grid;gap:4px}
 .finance-goal{display:grid;grid-template-columns:1.6fr 1fr 1fr 1.7fr auto;gap:8px;align-items:end}
 @media (max-width:700px){.finance-goal{grid-template-columns:1fr 1fr}}
+
+.settings-drawer.wide{width:min(860px,100%)}
+.jobs-requirements{border:1px solid #e1d9c5;border-radius:14px;padding:10px 14px;background:#fffaf0}
+.jobs-requirements summary{cursor:pointer;font-weight:600}
+.jobs-requirements ul,.jobs-questions ul{margin:6px 0 0;padding-left:18px}
+.settings-drawer .jobs-prepare{padding:0}
+
+.jobs-options{display:grid;gap:10px;margin:6px 0 12px}.jobs-options .jobs-field{display:grid;gap:6px}

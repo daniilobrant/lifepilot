@@ -69,9 +69,14 @@ export function Jobs({ api, onOpenTracker, settingsOpen, onSettingsClose }: { ap
       <article className="card jobs-entry">
         <h3>Passende Stellen anzeigen</h3>
         <p className="muted">Nutzt deinen gespeicherten Lebenslauf, dein Profil-Hintergrundwissen und die Suchkriterien. Beim Klick liest ein Modell mit Websuche passende Stellen.</p>
-        <button className="primary" type="button" disabled={busy || running || !ready || !hasProfile}
-          title={hasProfile ? undefined : 'Speichere zuerst deine Einstellungen.'}
-          onClick={() => act(async () => { setState(await post('/jobs/search')) })}>Passende Stellen anzeigen</button>
+        <div className="actions">
+          <button className="primary" type="button" disabled={busy || running || !ready || !hasProfile}
+            title={hasProfile ? undefined : 'Speichere zuerst deine Einstellungen.'}
+            onClick={() => act(async () => { setState(await post('/jobs/search')) })}>Passende Stellen anzeigen</button>
+          {state.listings.some(item => item.source === 'search') ? <button type="button" disabled={busy || running || !ready || !hasProfile}
+            title="Sucht neuere Anzeigen und ersetzt die alten Vorschläge ohne Entwurf."
+            onClick={() => act(async () => { setState(await post('/jobs/search', { refresh: true })) })}>Stellen aktualisieren</button> : null}
+        </div>
         {!hasProfile ? <p className="muted">Speichere zuerst deine Einstellungen (Werdegang, Suchkriterien, Ort).</p> : null}
       </article>
       <article className="card jobs-entry">
@@ -90,8 +95,9 @@ export function Jobs({ api, onOpenTracker, settingsOpen, onSettingsClose }: { ap
         onRemove={() => act(async () => { if (selected === item.id) setSelected(undefined); setState(await post('/jobs/listing/remove', { id: item.id })) })} />)}
     </div> : !running ? <p className="muted jobs-empty">Noch keine Stellen. Zeige passende Stellen an oder analysiere eine Ausschreibung.</p> : null}
 
-    {listing ? <Prepare key={listing.id} listing={listing} state={state} api={api} busy={busy || running} ready={ready} act={act} post={post} setState={setState}
-      setNotice={setNotice} onClose={() => setSelected(undefined)} onOpenTracker={onOpenTracker} /> : null}
+    {listing ? <SettingsDrawer wide title={`Bewerbung vorbereiten · ${listing.title}, ${listing.company}`} onClose={() => setSelected(undefined)}>
+      <Prepare key={listing.id} listing={listing} state={state} api={api} busy={busy || running} ready={ready} act={act} post={post} setState={setState}
+        setNotice={setNotice} onClose={() => setSelected(undefined)} onOpenTracker={onOpenTracker} /></SettingsDrawer> : null}
     {settingsOpen ? <ProfileDialog state={state} api={api} onClose={onSettingsClose} onChange={setState} setNotice={setNotice} /> : null}
   </section>
 }
@@ -123,17 +129,16 @@ function Prepare({ listing, state, busy, ready, act, post, setState, setNotice, 
   const draft = state.drafts.find(item => item.listingId === listing.id)
   const [notes, setNotes] = useState(draft?.notes ?? '')
   const [mode, setMode] = useState<'letter' | 'letter_cv'>(draft?.mode ?? 'letter')
+  const [lang, setLang] = useState<'de' | 'en'>(draft?.lang ?? 'de')
+  const [format, setFormat] = useState<'txt' | 'docx' | 'pdf'>('txt')
   const [letter, setLetter] = useState(draft?.coverLetter ?? '')
   const [cv, setCv] = useState(draft?.cvAdjusted ?? '')
   const [confirmApplied, setConfirmApplied] = useState(false)
   const [asked, setAsked] = useState(false)
-  const stations = cvSectionKeys.flatMap(key => state.profile.cvSections[key].split('\n').map(line => line.trim()).filter(line => line.length > 3 && line.length < 140 && key !== 'sprachen').slice(0, 4).map(line => ({ key, line })))
   const dirty = Boolean(draft) && (letter !== draft!.coverLetter || cv !== draft!.cvAdjusted || notes !== draft!.notes)
 
-  useEffect(() => { if (draft) { setLetter(draft.coverLetter); setCv(draft.cvAdjusted); setNotes(draft.notes); setMode(draft.mode) } }, [draft?.id, draft?.revision, draft?.updated])
+  useEffect(() => { if (draft) { setLetter(draft.coverLetter); setCv(draft.cvAdjusted); setNotes(draft.notes); setMode(draft.mode); setLang(draft.lang) } }, [draft?.id, draft?.revision, draft?.updated])
 
-  const answer = (question: string) => setNotes(current => (current ? current.replace(/\s+$/u, '') + '\n' : '') + `${question} – `)
-  const addStation = (line: string) => setNotes(current => (current ? current.replace(/\s+$/u, '') + '\n' : '') + `Berührungspunkt: ${line} – `)
   const saveDraft = () => act(async () => {
     if (!draft) return
     const result = await api<JobDraft>('/jobs/draft', { id: draft.id, revision: draft.revision, coverLetter: letter, cvAdjusted: cv, notes, confirm: true }, 20000)
@@ -154,38 +159,39 @@ function Prepare({ listing, state, busy, ready, act, post, setState, setNotice, 
     setNotice(applied ? (result.created ? 'Automatisch im Bewerbungstracker eingetragen.' : 'Mit vorhandenem Tracker-Eintrag verknüpft, kein Duplikat angelegt.') : 'Der Haken wurde entfernt. Der Tracker-Eintrag bleibt bestehen.')
   })
 
-  return <section className="card jobs-prepare" aria-label="Bewerbung vorbereiten">
-    <div className="editor-title"><h3>Bewerbung vorbereiten · {listing.title}, {listing.company}</h3><button className="quiet" type="button" onClick={onClose}>Schließen</button></div>
-    <div className="jobs-casting">
-      <div>
-        <h4>Hauptanforderungen</h4>
-        {listing.requirements.length ? <ul>{listing.requirements.map(item => <li key={item}>{item}</li>)}</ul> : <p className="muted">Keine Anforderungen erkannt.</p>}
-        {listing.tasks.length ? <><h4>Aufgaben</h4><ul>{listing.tasks.map(item => <li key={item}>{item}</li>)}</ul></> : null}
-      </div>
-      <div>
-        <label>Eigene Berührungspunkte &amp; Zusatzinfos ergänzen (optional)
-          <textarea value={notes} maxLength={2000} rows={6} placeholder="z. B. Zu „Excel-Kenntnisse“: Ich habe im Praktikum Auswertungen erstellt." onChange={event => setNotes(event.target.value)} /></label>
-        {stations.length ? <div className="jobs-stations" aria-label="Stationen aus dem Lebenslauf"><span className="muted">Aus dem Lebenslauf anklicken:</span>
-          {stations.map(item => <button type="button" key={item.key + item.line} className="profile-chip" onClick={() => addStation(item.line)}>{item.line}</button>)}</div> : null}
-        {draft?.questions.length ? <div className="jobs-questions" role="note" aria-label="Fehlende Angaben"><strong>Diese Angaben fehlen noch</strong>
-          <span className="muted">Anklicken, kurz beantworten und danach neu erstellen:</span>
-          {draft.questions.map(item => <button type="button" key={item} className="profile-chip" onClick={() => answer(item)}>{item}</button>)}</div> : null}
-        <p className="muted">Es werden nur belegte Angaben aus Lebenslauf, Profil und deinen Zusatzinfos verwendet. Nichts wird dazuerfunden.</p>
-      </div>
+  return <div className="jobs-prepare" aria-label="Bewerbung vorbereiten">
+    <details className="jobs-requirements" open={!draft}>
+      <summary>Was die Stelle verlangt</summary>
+      {listing.requirements.length ? <ul>{listing.requirements.map(item => <li key={item}>{item}</li>)}</ul> : <p className="muted">Keine Anforderungen erkannt.</p>}
+      {listing.tasks.length ? <><h4>Aufgaben</h4><ul>{listing.tasks.map(item => <li key={item}>{item}</li>)}</ul></> : null}
+    </details>
+    <label>Hinweise für die Bewerbung (optional)
+      <textarea value={notes} maxLength={2000} rows={4} placeholder="Zum Beispiel: Betone meine SAP-Erfahrung, erwähne den Auslandsaufenthalt, nenne Mai als frühesten Start." onChange={event => setNotes(event.target.value)} /></label>
+    <p className="muted">LifePilot nimmt Stationen, Aufgaben und Kenntnisse selbst aus deinem Lebenslauf und wählt aus, was zur Stelle passt. Nichts wird dazuerfunden.</p>
+    {draft?.questions.length ? <div className="jobs-questions" role="note" aria-label="Fehlende Angaben"><strong>Diese Angaben würden helfen</strong>
+      <ul>{draft.questions.map(item => <li key={item}>{item}</li>)}</ul>
+      <span className="muted">Beantworte sie oben in den Hinweisen und erstelle neu.</span></div> : null}
+    <div className="jobs-options">
+      <div className="jobs-field"><span>Sprache</span><div className="jobs-modes" role="group" aria-label="Sprache der Unterlagen">
+        {([['de', 'Deutsch'], ['en', 'English']] as const).map(([key, label]) => <button type="button" key={key} className="profile-chip" aria-pressed={lang === key} disabled={busy} onClick={() => setLang(key)}>{label}</button>)}</div></div>
+      <div className="jobs-field"><span>Ausgabe</span><div className="jobs-modes" role="group" aria-label="Ausgabeformat">
+        {([['txt', 'Text'], ['docx', 'Word'], ['pdf', 'PDF']] as const).map(([key, label]) => <button type="button" key={key} className="profile-chip" aria-pressed={format === key} disabled={busy} onClick={() => setFormat(key)}>{label}</button>)}</div>
+        <span className="muted">Dateien entstehen erst, wenn du unten auf Herunterladen klickst. Bei „Text“ wird nichts erzeugt.</span></div>
     </div>
     <div className="jobs-modes" role="group" aria-label="Was erstellen?">
-      {(Object.keys(draftModes) as (keyof typeof draftModes)[]).map(key => <button key={key} type="button" className={mode === key ? 'primary' : ''} aria-pressed={mode === key} disabled={busy || !ready}
-        onClick={() => { setMode(key); act(async () => { setState(await post('/jobs/generate', { listing: listing.id, notes, mode: key })) }) }}>{draftModes[key]}</button>)}
+      {(Object.keys(draftModes) as (keyof typeof draftModes)[]).map(key => <button key={key} type="button" className={key === 'letter_cv' ? 'primary' : ''} disabled={busy || !ready}
+        onClick={() => { setMode(key); act(async () => { setState(await post('/jobs/generate', { listing: listing.id, notes, mode: key, lang })) }) }}>{draftModes[key]}</button>)}
     </div>
+    {busy && !draft ? <div className="loading" role="status"><span>Pilot erstellt die Unterlagen. Das dauert etwa eine Minute.</span><progress aria-label="Wird erstellt" /></div> : null}
 
     {draft ? <div className="jobs-result">
-      <label>Anschreiben<textarea className="jobs-letter" rows={14} value={letter} onChange={event => setLetter(event.target.value)} /></label>
+      <label>Anschreiben{draft.lang === 'en' ? ' (English)' : ''}<textarea className="jobs-letter" rows={14} value={letter} onChange={event => setLetter(event.target.value)} /></label>
       <div className="actions"><button type="button" disabled={busy || !letter.trim()} onClick={() => copy(letter, 'Anschreiben')}>Kopieren</button>
-        {(['txt', 'docx', 'pdf'] as const).map(format => <button type="button" key={format} disabled={busy || !letter.trim()} onClick={() => exportPart('letter', format)}>{format === 'txt' ? 'Text' : format.toUpperCase()}</button>)}</div>
+        {format !== 'txt' ? <button type="button" disabled={busy || !letter.trim()} onClick={() => exportPart('letter', format)}>{format === 'docx' ? 'Als Word herunterladen' : 'Als PDF herunterladen'}</button> : null}</div>
       {draft.mode === 'letter_cv' || cv.trim() ? <>
-        <label>Angepasster Lebenslauf<textarea className="jobs-letter" rows={14} value={cv} onChange={event => setCv(event.target.value)} /></label>
+        <label>Angepasster Lebenslauf{draft.lang === 'en' ? ' (English)' : ''}<textarea className="jobs-letter" rows={14} value={cv} onChange={event => setCv(event.target.value)} /></label>
         <div className="actions"><button type="button" disabled={busy || !cv.trim()} onClick={() => copy(cv, 'Lebenslauf')}>Kopieren</button>
-          {(['txt', 'docx', 'pdf'] as const).map(format => <button type="button" key={format} disabled={busy || !cv.trim()} onClick={() => exportPart('cv', format)}>{format === 'txt' ? 'Text' : format.toUpperCase()}</button>)}</div></> : null}
+          {format !== 'txt' ? <button type="button" disabled={busy || !cv.trim()} onClick={() => exportPart('cv', format)}>{format === 'docx' ? 'Als Word herunterladen' : 'Als PDF herunterladen'}</button> : null}</div></> : null}
       {draft.facts.length ? <details><summary>Belege ({draft.facts.length})</summary><ul className="jobs-facts">{draft.facts.map((fact, index) => <li key={index}><strong>{fact.claim}</strong> · {fact.source === 'lebenslauf' ? 'Lebenslauf' : fact.source === 'profil' ? 'Profil' : 'Deine Zusatzinfo'}: „{fact.quote}“</li>)}</ul></details> : null}
       <div className="actions"><button className="primary" type="button" disabled={busy || !dirty} onClick={saveDraft}>Änderungen speichern</button>
         <button className="quiet" type="button" disabled={busy} onClick={() => act(async () => { setState(await post('/jobs/draft/remove', { id: draft.id })); setLetter(''); setCv('') })}>Entwurf löschen</button></div>
@@ -202,7 +208,7 @@ function Prepare({ listing, state, busy, ready, act, post, setState, setNotice, 
         {!draft.trackerId && !asked ? <p className="muted">Setzt du den Haken später, wird die Bewerbung ohne doppelte Einträge im Tracker angelegt.</p> : null}
       </div>
     </div> : <p className="muted">Wähle oben, was LifePilot erstellen soll. Das Ergebnis kannst du danach bearbeiten.</p>}
-  </section>
+  </div>
 }
 
 type Kind = 'upload' | 'linkedin' | 'manual'
@@ -210,6 +216,7 @@ function ProfileDialog({ state, api, onClose, onChange, setNotice }: { state: Jo
   const profile = state.profile
   const [criteria, setCriteria] = useState<JobCriteria>(profile.criteria)
   const [data, setData] = useState<CvData>(profile.cvData)
+  const [contact, setContact] = useState(profile.contact)
   const [source, setSource] = useState<Kind>(profile.cvType === 'linkedin' ? 'linkedin' : profile.cvName || cvSectionKeys.some(key => profile.cvData[key].length) ? 'upload' : 'upload')
   const [link, setLink] = useState('')
   const [busy, setBusy] = useState(false)
@@ -226,6 +233,7 @@ function ProfileDialog({ state, api, onClose, onChange, setNotice }: { state: Jo
       const city = value.fields?.location
       if (city) setCriteria(current => current.place ? current : { ...current, place: city })
     }, () => {})
+    if (!profile.contact.name) void api<{ fields?: { name?: string } }>('/profile').then(value => { const name = value.fields?.name; if (name) setContact(current => current.name ? current : { ...current, name }) }, () => {})
   }, [])
 
   async function run(action: () => Promise<void>) {
@@ -233,7 +241,7 @@ function ProfileDialog({ state, api, onClose, onChange, setNotice }: { state: Jo
     try { await action() } catch (cause) { setError(cause instanceof Error ? cause.message : 'Die Aktion ist fehlgeschlagen.') } finally { setBusy(false) }
   }
   const save = () => run(async () => {
-    const next = await api<JobState['profile']>('/jobs/profile', { criteria, data, revision: profile.revision, confirm: true }, 20000)
+    const next = await api<JobState['profile']>('/jobs/profile', { criteria, contact, data, revision: profile.revision, confirm: true }, 20000)
     onChange({ ...state, profile: next }); setNotice('Einstellungen gespeichert.'); onClose()
   })
   const upload = (file: File) => run(async () => {
@@ -327,6 +335,15 @@ function ProfileDialog({ state, api, onClose, onChange, setNotice }: { state: Jo
         </div>)}
       </Group>
       {!hasData ? <p className="muted">Noch keine Angaben. Lade einen Lebenslauf hoch oder füge Stationen hinzu.</p> : null}
+
+      <section className="jobs-block">
+        <h4>Kontaktdaten für Lebenslauf und Anschreiben</h4>
+        <p className="muted">Diese Angaben stehen im Kopf der Unterlagen. Sie bleiben lokal und gehen nie an ein Modell.</p>
+        <div className="application-fields">
+          {([['name', 'Name', 'Vor- und Nachname'], ['address', 'Anschrift', 'Straße 1, 12345 Ort'], ['phone', 'Telefon', '+49 …'], ['email', 'E-Mail', 'name@example.com'], ['linkedin', 'LinkedIn (optional)', 'linkedin.com/in/…']] as const).map(([key, label, hint]) =>
+            <label key={key}>{label}<input value={contact[key]} maxLength={key === 'address' || key === 'linkedin' ? 160 : 90} placeholder={hint} onChange={event => setContact(current => ({ ...current, [key]: event.target.value }))} /></label>)}
+        </div>
+      </section>
 
       <section className="jobs-block">
         <h4>Suchkriterien</h4>

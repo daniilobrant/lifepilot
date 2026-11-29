@@ -11,14 +11,14 @@ export function SettingsButton({ open, onClick, disabled, label = 'Einstellungen
 }
 
 /** Einheitliches Einstellungsfenster: öffnet sich von rechts, schließt mit „Schließen“ oder Esc. */
-export function SettingsDrawer({ title, onClose, children }: { title: string, onClose: () => void, children: ReactNode }) {
+export function SettingsDrawer({ title, onClose, children, wide = false }: { title: string, onClose: () => void, children: ReactNode, wide?: boolean }) {
   useEffect(() => {
     const close = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
     window.addEventListener('keydown', close)
     return () => window.removeEventListener('keydown', close)
   }, [onClose])
   return <div className="settings-drawer-backdrop" role="presentation">
-    <aside className="settings-drawer" role="dialog" aria-modal="true" aria-label={title}>
+    <aside className={wide ? 'settings-drawer wide' : 'settings-drawer'} role="dialog" aria-modal="true" aria-label={title}>
       <div className="editor-title"><h3>{title}</h3><button className="quiet" type="button" onClick={onClose}>Schließen</button></div>
       {children}
     </aside>

@@ -67,11 +67,12 @@ import type { TaskPatch, Step } from './workspace.ts'
 import { bounded, dateInBerlin, isDate, mondayOf, shiftDay } from './values.ts'
 import {
   applyCvData, editDraft, getDraft, linkedinUrl, saveLinkedin, getListing, jobState, loadJobProfile, modelJobs, profileFacts, readGenerated, removeCv, removeDraft, removeListing, saveCv, saveGenerated, saveJobProfile,
-  saveListing, setDraftApplied, startJobTask, readCriteria,
+  saveListing, setDraftApplied, startJobTask, readCriteria, listListings, refreshListings,
 } from './jobs.ts'
 import { testJobs } from './job-test-model.ts'
-import { pdfDocument, exportName } from './job-export.ts'
-import { readCvFile, textToDocx, uploadCv } from '../connectors/cv-file.ts'
+import { exportName } from './job-export.ts'
+import { cvDocx, cvPdf, letterDocx, letterPdf } from './job-layout.ts'
+import { readCvFile, uploadCv } from '../connectors/cv-file.ts'
 import { applicationHistory, deleteApplication, applicationOverview, denyApplicationSource, saveApplication, scanApplicationMails } from './applications.ts'
 import { uploadApplicationImage, uploadChatDocument } from '../connectors/application-ocr.ts'
 import { finishAppointmentChange, googleLifePilotCalendar, queueAppointmentChange, syncApprovedAppointment } from './google-appointment.ts'
@@ -1203,9 +1204,9 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     const needModel = () => { if (!jobModel) throw new Problem(423, 'Dafür braucht LifePilot den freigegebenen privaten Chat.'); return jobModel }
     if (path === '/api/jobs' && method === 'GET') return reply(res, 200, jobState(store, Boolean(jobModel), offlineJobs))
     if (path === '/api/jobs/profile' && method === 'POST') {
-      const input = await body(req, ['criteria', 'data', 'sections', 'revision', 'confirm'], 120_000)
+      const input = await body(req, ['criteria', 'contact', 'data', 'sections', 'revision', 'confirm'], 120_000)
       confirmLocalChange(input.confirm)
-      return reply(res, 200, saveJobProfile(store, { criteria: input.criteria, data: input.data, sections: input.sections }, input.revision))
+      return reply(res, 200, saveJobProfile(store, { criteria: input.criteria, contact: input.contact, data: input.data, sections: input.sections }, input.revision))
     }
     if (path === '/api/jobs/cv' && method === 'POST') {
       if (req.headers['x-lifepilot-confirm'] !== 'cv') throw new Problem(403, 'Bestätige die lokale Verarbeitung des Lebenslaufs.')
@@ -1220,7 +1221,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
       return reply(res, 200, jobState(store, Boolean(jobModel), offlineJobs))
     }
     if (path === '/api/jobs/structure' && method === 'POST') {
-      const input = await body(req, ['confirm'])
+      const input = await body(req, ['refresh', 'confirm'])
       confirmLocalChange(input.confirm)
       const model = needModel(), profile = loadJobProfile(store)
       if (!profile.cvText.trim()) throw new Problem(409, 'Lade zuerst einen Lebenslauf hoch.')
@@ -1242,7 +1243,8 @@ async function route(req: IncomingMessage, res: ServerResponse) {
       if (!profile.revision) throw new Problem(409, 'Speichere zuerst deine Einstellungen.')
       if (profile.criteria.mode === 'radius' && !profile.criteria.place) throw new Problem(409, 'Gib im Profil einen Ort an oder wähle „Landesweit“.')
       const facts = profileFacts(store)
-      startJobTask('search', async signal => { for (const listing of await model.search(profile, facts, signal)) store.transaction(() => saveListing(store, listing)) })
+      const refresh = input.refresh === true, known = listListings(store).map(item => `${item.title} bei ${item.company}`)
+      startJobTask('search', async signal => { const found = await model.search(profile, facts, signal, refresh ? known : []); store.transaction(() => refreshListings(store, found, refresh)) })
       return reply(res, 202, jobState(store, true, offlineJobs))
     }
     if (path === '/api/jobs/analyse' && method === 'POST') {
@@ -1261,17 +1263,17 @@ async function route(req: IncomingMessage, res: ServerResponse) {
       return reply(res, 200, jobState(store, Boolean(jobModel), offlineJobs))
     }
     if (path === '/api/jobs/generate' && method === 'POST') {
-      const input = await body(req, ['listing', 'notes', 'mode', 'confirm'], 12_000)
+      const input = await body(req, ['listing', 'notes', 'mode', 'lang', 'confirm'], 12_000)
       confirmLocalChange(input.confirm)
       const model = needModel(), listing = getListing(store, id(input.listing)), profile = loadJobProfile(store)
       const mode = input.mode === 'letter_cv' ? 'letter_cv' as const : input.mode === 'letter' ? 'letter' as const : null
       if (!mode) throw new Problem(400, 'Wähle, was erstellt werden soll.')
       if (!profile.cvText.trim() && !Object.values(profile.cvSections).some(value => value.trim())) throw new Problem(409, 'Lade zuerst deinen Lebenslauf in den Einstellungen hoch.')
-      const notes = typeof input.notes === 'string' ? input.notes.slice(0, 2000).trim() : ''
+      const notes = typeof input.notes === 'string' ? input.notes.slice(0, 2000).trim() : '', lang = input.lang === 'en' ? 'en' as const : 'de' as const
       const facts = profileFacts(store)
       startJobTask('generate', async signal => {
-        const result = await model.generate(listing, profile, facts, notes, mode, signal)
-        saveGenerated(store, listing.id, mode, notes, result)
+        const result = await model.generate(listing, profile, facts, notes, mode, lang, signal)
+        saveGenerated(store, listing.id, mode, lang, notes, result)
       })
       return reply(res, 202, jobState(store, true, offlineJobs))
     }
@@ -1300,7 +1302,11 @@ async function route(req: IncomingMessage, res: ServerResponse) {
       if (!content.trim()) throw new Problem(409, 'Dafür gibt es noch keinen Text.')
       const name = exportName(listing.company, listing.title, part === 'cv' ? 'lebenslauf' : 'anschreiben')
       const format = input.format === 'pdf' ? 'pdf' : input.format === 'docx' ? 'docx' : 'txt'
-      const bytes = format === 'pdf' ? pdfDocument(content, listing.title) : format === 'docx' ? await textToDocx(content) : Buffer.from(content, 'utf8')
+      const contact = loadJobProfile(store).contact, lang = draft.lang
+      const letter = { text: content, title: listing.title, company: listing.company, location: listing.location, contact, lang, today: dateInBerlin() }
+      const bytes = format === 'txt' ? Buffer.from(content, 'utf8')
+        : part === 'cv' ? (format === 'pdf' ? cvPdf(content, contact, lang, listing.title) : cvDocx(content, contact, lang))
+        : (format === 'pdf' ? letterPdf(letter) : letterDocx(letter))
       const mime = { pdf: 'application/pdf', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', txt: 'text/plain;charset=utf-8' }[format]
       return reply(res, 200, { name: name + '.' + format, mime, base64: bytes.toString('base64') })
     }

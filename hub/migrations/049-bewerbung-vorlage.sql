@@ -1,0 +1,2 @@
+ALTER TABLE job_profile ADD COLUMN contact TEXT NOT NULL DEFAULT '{}';
+ALTER TABLE job_drafts ADD COLUMN lang TEXT NOT NULL DEFAULT 'de';

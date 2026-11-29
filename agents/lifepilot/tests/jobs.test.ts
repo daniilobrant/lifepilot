@@ -8,7 +8,8 @@ import {
   saveJobProfile, saveListing, setDraftApplied, splitCv, unknownYears, unverifiedFacts, editDraft,
 } from '../../../hub/runtime/jobs.ts'
 import { testJobs } from '../../../hub/runtime/job-test-model.ts'
-import { pdfDocument } from '../../../hub/runtime/job-export.ts'
+import { cvDocx, cvPdf, letterDocx, letterPdf, parseCv } from '../../../hub/runtime/job-layout.ts'
+import { inflateRawSync } from 'node:zlib'
 
 const cv = `Max Mustermann\nStudium\nB.Sc. Wirtschaftsinformatik, Musteruniversität, seit 2024\nPraxiserfahrung\nWerkstudent Reporting, Beispiel GmbH, 2025\nSkills\nExcel, SQL\nSprachen\nDeutsch, Englisch`
 const profileInput = { criteria: { contracts: ['Werkstudent'], models: ['Hybrid'], focus: ['Data Analytics'], mode: 'radius', place: 'Musterstadt', radius: 25 }, sections: splitCv(cv) }
@@ -86,13 +87,13 @@ test('Ende zu Ende mit dem Testmodell: Suche, Casting, Generator, „beworben“
   assert.equal(listListings(store).length, 3)
   const listings = listListings(store), listing = listings[0]
   const notes = 'Ich habe bei der Tafel Berichte geschrieben.'
-  const result = await testJobs.generate(listing, profile, facts, notes, 'letter_cv', new AbortController().signal)
+  const result = await testJobs.generate(listing, profile, facts, notes, 'letter_cv', 'de', new AbortController().signal)
   const sources = { lebenslauf: profile.cvText + '\n' + Object.values(profile.cvSections).join('\n'), profil: Object.values(facts).join('\n'), zusatzinfo: notes }
   const checked = result
   void sources
   assert.match(checked.coverLetter, /Wirtschaftsinformatik/u)
   assert.ok(checked.cv.length > 80)
-  const draft = saveGenerated(store, listing.id, 'letter_cv', notes, checked)
+  const draft = saveGenerated(store, listing.id, 'letter_cv', 'de', notes, checked)
   assert.equal(draft.status, 'draft')
   assert.equal(applicationOverview(store).items.length, 0)
 
@@ -126,7 +127,7 @@ test('Vorhandener Tracker-Eintrag derselben Stelle wird verknüpft statt duplizi
   const listing = readListing({ title: 'Werkstudent Data Analytics', company: 'Beispieltechnik GmbH', url: 'https://example.com/jobs/1', requirements: ['SQL'] }, 'link')!
   saveListing(store, listing)
   saveApplication(store, { company: 'Beispieltechnik GmbH', role: 'Werkstudent Data Analytics', location: '', salary: '', link: '', applied_on: null, follow_up: null, status: 'applied', description: '', notes: '' })
-  const draft = saveGenerated(store, listing.id, 'letter', '', { coverLetter: 'Text '.repeat(30), cv: '', facts: [{ claim: 'SQL', source: 'lebenslauf', quote: 'Excel, SQL' }], questions: [] })
+  const draft = saveGenerated(store, listing.id, 'letter', 'de', '', { coverLetter: 'Text '.repeat(30), cv: '', facts: [{ claim: 'SQL', source: 'lebenslauf', quote: 'Excel, SQL' }], questions: [] })
   const result = setDraftApplied(store, draft.id, true, '2026-11-29')
   assert.equal(result.created, false)
   const items = applicationOverview(store).items
@@ -134,10 +135,35 @@ test('Vorhandener Tracker-Eintrag derselben Stelle wird verknüpft statt duplizi
   assert.equal(items[0].applied_on, '2026-11-29')
 })
 
-test('PDF-Export erzeugt ein gültiges Dokument', () => {
-  const pdf = pdfDocument('Sehr geehrte Damen und Herren,\n\nÄÖÜ ß – Test', 'Werkstudent')
-  assert.equal(pdf.subarray(0, 5).toString('latin1'), '%PDF-')
-  assert.match(pdf.toString('latin1'), /%%EOF\s*$/u)
+const contact = { name: 'Max Mustermann', address: 'Musterstraße 1, 12345 Musterstadt', phone: '+49 170 0000000', email: 'max@example.com', linkedin: 'linkedin.com/in/max-mustermann' }
+const sampleCv = 'A U S B I L D U N G\nOkt 2024 - vsl. Sep 2027  B.Sc. Wirtschaftsinformatik\nMusterhochschule - Musterstadt\n\nB E R U F S E R F A H R U N G\nApr 2026 - heute  Werkstudent Reporting\nBeispiel GmbH - Stuttgart\n• Dashboards mit Power BI.\n• Berichte mit SQL.\n\nK E N N T N I S S E\nSAP, Power BI, Excel\n\nS P R A C H E N\nDeutsch – Muttersprache · Englisch – C1'
+const docxText = (file: Buffer) => { // liest word/document.xml aus dem ZIP
+  const name = Buffer.from('word/document.xml'), at = file.indexOf(name), size = file.readUInt32LE(at - 12), data = file.subarray(at + name.length, at + name.length + size)
+  return inflateRawSync(data).toString('utf8')
+}
+test('Lebenslauf-Text wird in Abschnitte, Zeitraum, Titel und Stichpunkte gelesen', () => {
+  const sections = parseCv(sampleCv, 'de')
+  assert.deepEqual(sections.map(item => item.key), ['edu', 'exp', 'skills', 'lang'])
+  assert.equal(sections[1].items[0].period, 'Apr 2026 - heute')
+  assert.equal(sections[1].items[0].head, 'Werkstudent Reporting')
+  assert.equal(sections[1].items[0].sub, 'Beispiel GmbH - Stuttgart')
+  assert.deepEqual(sections[1].items[0].bullets, ['Dashboards mit Power BI.', 'Berichte mit SQL.'])
+})
+test('PDF-Export für Lebenslauf und Anschreiben erzeugt gültige Dokumente', () => {
+  const cv = cvPdf(sampleCv, contact, 'de', 'Werkstudent')
+  const letter = letterPdf({ text: 'Sehr geehrte Damen und Herren,\n\nÄÖÜ ß – Test\n\nMit freundlichen Grüßen', title: 'Werkstudent', company: 'Beispiel AG', location: 'Stuttgart', contact, lang: 'de', today: '2026-11-29' })
+  for (const pdf of [cv, letter]) {
+    assert.equal(pdf.subarray(0, 5).toString('latin1'), '%PDF-')
+    assert.match(pdf.toString('latin1'), /%%EOF\s*$/u)
+    assert.match(pdf.toString('latin1'), /\/Count 1 /u)
+  }
+  assert.match(letter.toString('latin1'), /29\. November 2026/u)
+})
+test('DOCX-Export enthält Kopf, Abschnitte und den Briefkopf in der gewählten Sprache', () => {
+  const cv = docxText(cvDocx(sampleCv.replace('A U S B I L D U N G', 'E D U C A T I O N'), contact, 'en'))
+  assert.match(cv, /Max Mustermann/u); assert.match(cv, /EDUCATION/u); assert.match(cv, /Apr 2026 - heute/u)
+  const letter = docxText(letterDocx({ text: 'Dear Sir or Madam,\n\nHello.', title: 'Intern', company: 'Example Ltd', location: 'Leeds', contact, lang: 'en', today: '2026-11-29' }))
+  assert.match(letter, /Application for Intern/u); assert.match(letter, /November 29, 2026/u); assert.match(letter, /CONTACT/u)
 })
 
 /* ---------------------------------------------------------------- Strukturierter Werdegang (1.5.1) */
@@ -271,4 +297,29 @@ test('Zugeschnittener Lebenslauf: nur wörtliche Zeilen, einheitlicher Aufbau', 
   assert.match(cv, /E H R E N A M T/u)
   assert.match(cv, /SAP/u); assert.doesNotMatch(cv, /Canva|Excel/u)
   assert.match(cv, /Deutsch – Muttersprache/u)
+})
+
+/* ---------------------------------------------------------------- Vorlage, Sprache, Aktualisieren (1.5.4) */
+import { refreshListings, readContact } from '../../../hub/runtime/jobs.ts'
+test('Englischer Lebenslauf übersetzt Überschriften, Zeiträume und Sprachen, nutzt nur gewählte Zeilen', () => {
+  const data = parseCvText('Berufserfahrung\nWerkstudent Reporting, Beispiel GmbH (Apr 2026 - heute)\n- Dashboards mit Power BI.\n\nSprachen\nDeutsch Muttersprache, Englisch C1')
+  const pick = { stations: [{ section: 'erfahrung' as const, index: 0, lines: ['Dashboards mit Power BI.'], titleEn: 'Working Student Reporting', subEn: '', linesEn: ['Dashboards with Power BI.'] }], skills: [] }
+  const text = renderTailoredCv(data, pick, 'en')
+  assert.match(text, /P R O F E S S I O N A L/u)
+  assert.match(text, /Apr 2026 - present/u)
+  assert.match(text, /Dashboards with Power BI\./u)
+  assert.doesNotMatch(text, /Dashboards mit/u)
+  assert.match(renderTailoredCv(data, pick, 'de'), /B E R U F S E R F A H R U N G/u)
+})
+test('Stellen aktualisieren ersetzt alte Vorschläge ohne Entwurf und legt keine Dubletten an', () => {
+  const store = prepared()
+  const make = (n: number) => readListing({ title: 'Werkstudent ' + n, company: 'Firma ' + n, url: 'https://example.com/jobs/' + n }, 'search')!
+  refreshListings(store, [make(1), make(2)], false)
+  const draftFor = listListings(store).find(item => item.company === 'Firma 1')!
+  saveGenerated(store, draftFor.id, 'letter', 'de', '', { coverLetter: 'Text '.repeat(30), cv: '', facts: [], questions: [] })
+  refreshListings(store, [make(2), make(3)], true)
+  assert.deepEqual(listListings(store).map(item => item.company).sort(), ['Firma 1', 'Firma 3'])
+})
+test('Kontaktdaten werden bereinigt und gespeichert', () => {
+  assert.deepEqual(readContact({ name: ' Max ', linkedin: 'https://www.linkedin.com/in/max', phone: 5 }), { name: 'Max', address: '', phone: '', email: '', linkedin: 'linkedin.com/in/max' })
 })

@@ -159,36 +159,57 @@ ${fields}
 ${injection}`
 
 /* ------------------------------------------------------------------ Zugeschnittener Lebenslauf: Auswahl durch das Modell, Aufbau lokal */
-export type CvPick = { stations: { section: 'studium' | 'erfahrung' | 'projekte', index: number, lines: string[] }[], skills: string[] }
+export type CvLang = 'de' | 'en'
+export type CvPick = { stations: { section: 'studium' | 'erfahrung' | 'projekte', index: number, lines: string[], titleEn?: string, subEn?: string, linesEn?: string[] }[], skills: string[] }
 export const pickContract = { type: 'object', additionalProperties: false, required: ['stations', 'skills'], properties: {
-  stations: { type: 'array', maxItems: 16, items: { type: 'object', additionalProperties: false, required: ['section', 'index', 'lines'],
-    properties: { section: { enum: ['studium', 'erfahrung', 'projekte'] }, index: { type: 'integer', minimum: 0, maximum: 30 }, lines: { type: 'array', maxItems: 3, items: { type: 'string' } } } } },
+  stations: { type: 'array', maxItems: 16, items: { type: 'object', additionalProperties: false, required: ['section', 'index', 'lines', 'titleEn', 'subEn', 'linesEn'],
+    properties: { section: { enum: ['studium', 'erfahrung', 'projekte'] }, index: { type: 'integer', minimum: 0, maximum: 30 }, lines: { type: 'array', maxItems: 3, items: { type: 'string' } },
+      titleEn: { type: 'string' }, subEn: { type: 'string' }, linesEn: { type: 'array', maxItems: 3, items: { type: 'string' } } } } },
   skills: { type: 'array', maxItems: 12, items: { type: 'string' } } } }
 const noteLines = (note: string) => note.split(/\n|•|(?<=[.!?])\s+(?=[A-ZÄÖÜ])/u).map(line => line.replace(/^[\s\-–*]+/u, '').trim()).filter(Boolean)
 const same = (a: string, b: string) => norm(a).replace(/[.;,]+$/u, '') === norm(b).replace(/[.;,]+$/u, '')
+export const cvHeadings: Record<CvLang, Record<'edu' | 'exp' | 'proj' | 'vol' | 'skills' | 'lang', string>> = {
+  de: { edu: 'Ausbildung', exp: 'Berufserfahrung', proj: 'Projekte', vol: 'Ehrenamt & Engagement', skills: 'Kenntnisse', lang: 'Sprachen' },
+  en: { edu: 'Education', exp: 'Professional Experience', proj: 'Projects', vol: 'Volunteering & Activities', skills: 'Skills', lang: 'Languages' },
+}
+const months: Record<string, string> = { jan: 'Jan', januar: 'Jan', feb: 'Feb', februar: 'Feb', mär: 'Mar', märz: 'Mar', mrz: 'Mar', apr: 'Apr', mai: 'May', jun: 'Jun', juni: 'Jun', jul: 'Jul', juli: 'Jul', aug: 'Aug', sep: 'Sep', sept: 'Sep', okt: 'Oct', oktober: 'Oct', nov: 'Nov', dez: 'Dec', dezember: 'Dec' }
+/** Zeiträume für die englische Fassung: Monatsnamen und Wörter wie „heute“; Zahlen bleiben unverändert. */
+export const periodFor = (period: string, lang: CvLang) => lang === 'de' ? period : period.replace(/\p{L}+\.?/gu, word => {
+  const key = word.toLocaleLowerCase('de-DE').replace(/\.$/u, '')
+  return key === 'heute' ? 'present' : key === 'vsl' ? 'exp.' : key === 'seit' ? 'since' : key === 'bis' ? 'to' : months[key] ?? word
+})
+const languageEn: Record<string, string> = { Deutsch: 'German', Englisch: 'English', Französisch: 'French', Spanisch: 'Spanish', Italienisch: 'Italian', Portugiesisch: 'Portuguese', Niederländisch: 'Dutch', Türkisch: 'Turkish', Russisch: 'Russian', Polnisch: 'Polish', Arabisch: 'Arabic', Chinesisch: 'Chinese' }
+const levelEn: Record<string, string> = { Muttersprache: 'Native', C2: 'C2', C1: 'C1', B2: 'B2', B1: 'B1', A2: 'A2', A1: 'A1' }
 /** Baut den Lebenslauf einheitlich aus den gespeicherten Stationen. Aus der Auswahl des Modells zählen nur Zeilen, die wörtlich in der Station stehen. */
-export function renderTailoredCv(data: CvData, pick: CvPick): string {
+export function renderTailoredCv(data: CvData, pick: CvPick, lang: CvLang = 'de'): string {
+  const en = lang === 'en'
   const chosen = (section: CvPick['stations'][number]['section'], index: number, note: string, limit: number) => {
     const entry = pick.stations.find(item => item.section === section && item.index === index)
     if (!entry) return null
-    const own = noteLines(note)
-    return entry.lines.flatMap(line => own.filter(item => same(item, line))).filter((item, position, all) => all.indexOf(item) === position).slice(0, limit)
+    const own = noteLines(note), pairs: { text: string, translated: string }[] = []
+    entry.lines.forEach((line, position) => { const match = own.find(item => same(item, line)); if (match && !pairs.some(pair => pair.text === match)) pairs.push({ text: match, translated: entry.linesEn?.[position]?.trim() || match }) })
+    return { entry, bullets: pairs.slice(0, limit).map(pair => en ? pair.translated : pair.text) }
   }
+  const t = cvHeadings[lang]
   const block = (title: string, parts: string[][]) => parts.length ? [title.split('').join(' ').toUpperCase().replace(/ {2,}/gu, '  '), ...parts.flatMap(part => [...part, ''])] : []
-  const line = (period: string, head: string) => period ? `${period}  ${head}` : head
+  const line = (period: string, head: string) => period ? `${periodFor(period, lang)}  ${head}` : head
   const education = data.studium.map((item, index) => {
-    const bullets = chosen('studium', index, item.note, 2) ?? []
-    return [line(item.period, item.degree || (item.kind === 'Sonstiges' ? '' : item.kind) || item.school), item.degree || item.kind !== 'Sonstiges' ? item.school : '', ...bullets.map(entry => '• ' + entry)].filter(Boolean)
+    const found = chosen('studium', index, item.note, 2)
+    const head = (en && found?.entry.titleEn?.trim()) || item.degree || (item.kind === 'Sonstiges' ? '' : item.kind) || item.school
+    const sub = (en && found?.entry.subEn?.trim()) || (item.degree || item.kind !== 'Sonstiges' ? item.school : '')
+    return [line(item.period, head), sub, ...(found?.bullets ?? []).map(entry => '• ' + entry)].filter(Boolean)
   })
   const work = (volunteer: boolean) => data.erfahrung.flatMap((item, index) => {
     if ((item.kind === 'Ehrenamt') !== volunteer) return []
-    const bullets = chosen('erfahrung', index, item.note, 3)
-    if (!bullets) return []
-    return [[line(item.period, item.title + (item.kind && !volunteer && !item.title.toLowerCase().includes(item.kind.toLowerCase()) ? ` (${item.kind})` : '')), item.company, ...bullets.map(entry => '• ' + entry)].filter(Boolean)]
+    const found = chosen('erfahrung', index, item.note, 3)
+    if (!found) return []
+    const translated = en && found.entry.titleEn?.trim()
+    const title = translated || item.title + (item.kind && !volunteer && !item.title.toLowerCase().includes(item.kind.toLowerCase().slice(0, 6)) ? ` (${item.kind})` : '')
+    return [[line(item.period, title), (en && found.entry.subEn?.trim()) || item.company, ...found.bullets.map(entry => '• ' + entry)].filter(Boolean)]
   })
-  const projects = data.projekte.flatMap((item, index) => { const bullets = chosen('projekte', index, item.note, 2); return bullets ? [[item.title, ...bullets.map(entry => '• ' + entry)]] : [] })
+  const projects = data.projekte.flatMap((item, index) => { const found = chosen('projekte', index, item.note, 2); return found ? [[(en && found.entry.titleEn?.trim()) || item.title, ...found.bullets.map(entry => '• ' + entry)]] : [] })
   const wanted = pick.skills.map(norm), skills = data.skills.filter(item => wanted.includes(norm(item)))
-  const languages = data.sprachen.map(item => item.level ? `${item.name} – ${item.level}` : item.name)
-  return [...block('Ausbildung', education), ...block('Berufserfahrung', work(false)), ...block('Projekte', projects), ...block('Ehrenamt & Engagement', work(true)),
-    ...block('Kenntnisse', skills.length ? [[skills.join(', ')]] : []), ...block('Sprachen', languages.length ? [[languages.join(' · ')]] : [])].join('\n').trim()
+  const languages = data.sprachen.map(item => { const name = en ? languageEn[item.name] ?? item.name : item.name, level = en ? levelEn[item.level] ?? item.level : item.level; return level ? `${name} – ${level}` : name })
+  return [...block(t.edu, education), ...block(t.exp, work(false)), ...block(t.proj, projects), ...block(t.vol, work(true)),
+    ...block(t.skills, skills.length ? [[skills.join(', ')]] : []), ...block(t.lang, languages.length ? [[languages.join(' · ')]] : [])].join('\n').trim()
 }

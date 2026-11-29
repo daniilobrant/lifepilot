@@ -1,4 +1,4 @@
-# LifePilot 1.5.3
+# LifePilot 1.5.4
 
 LifePilot ist eine lokale macOS-App für persönliche Organisation. Startseite, Kalender, Aufgaben und Projekte greifen auf denselben SQLite-Datenbestand zu. Pilot hilft bei Rückfragen und bereitet Änderungsvorschläge vor.
 
@@ -85,7 +85,11 @@ Die Aufnahmen zeigen die fiktive Testperson Max Mustermann in einem getrennten T
 <td width="50%" valign="top"><strong>Stellensuche</strong><br>Passende Stellen per Klick finden oder einen Stellen-Link einfügen. Das Zahnrad rechts öffnet die Einstellungen mit Werdegang, Suchkriterien und Umkreis.<br><a href="docs/screenshots/14-stellen.png"><img src="docs/screenshots/14-stellen.png" alt="Stellensuche mit Stellenkarten"></a></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><strong>Anschreiben &amp; Lebenslauf</strong><br>Fehlende Details werden nachgefragt, der Lebenslauf zeigt nur die wichtigsten Punkte je Stelle, und mit einem Haken landet die Bewerbung ohne Duplikat im Tracker.<br><a href="docs/screenshots/13-stellen-generator.png"><img src="docs/screenshots/13-stellen-generator.png" alt="Anschreiben vorbereiten mit Beleg-Prüfung und Haken für den Bewerbungstracker"></a></td>
+<td width="50%" valign="top"><strong>Anschreiben &amp; Lebenslauf</strong><br>Sprache (Deutsch oder English) und Ausgabe (Text, Word, PDF) vorab wählen. Fehlende Details werden nachgefragt, der Lebenslauf zeigt nur die wichtigsten Punkte je Stelle, und mit einem Haken landet die Bewerbung ohne Duplikat im Tracker.<br><a href="docs/screenshots/13-stellen-generator.png"><img src="docs/screenshots/13-stellen-generator.png" alt="Bewerbung vorbereiten mit Sprach- und Ausgabewahl, Anschreiben, Lebenslauf und Haken für den Bewerbungstracker"></a></td>
+<td width="50%" valign="top"><strong>Vorlage: Lebenslauf</strong><br>Feste Vorlage nach dem eigenen Aufbau, hier mit der fiktiven Person Max Mustermann. Als PDF oder frei bearbeitbares Word-Dokument, auf Deutsch oder English.<br><a href="docs/screenshots/13-vorlage-lebenslauf.png"><img src="docs/screenshots/13-vorlage-lebenslauf.png" alt="Lebenslauf-Vorlage mit Ausbildung, Berufserfahrung, Projekten, Ehrenamt, Kenntnissen und Sprachen"></a></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><strong>Vorlage: Anschreiben</strong><br>Briefkopf mit Name zwischen grauen Linien, Kontakt links, Betreff, Firma sowie Ort und Datum rechts.<br><a href="docs/screenshots/13-vorlage-anschreiben.png"><img src="docs/screenshots/13-vorlage-anschreiben.png" alt="Anschreiben-Vorlage mit Briefkopf und Absätzen"></a></td>
 <td width="50%"></td>
 </tr>
 </table>
@@ -271,6 +275,7 @@ LifePilot begann mit einem lokalen Kern und wurde anhand konkreter Abläufe geme
 | **1.0.58–1.0.88 · 26./27. November 2026** | Weitergeleitete Kurs-Mails als Terminvorschlag, Sicherheitsaudit mit lokalem Prüfbefehl und Bereinigung privater Daten. Pilot versteht Themenwechsel mitten in einer Rückfrage und bietet Kurzantworten zum Anklicken an. Die Finanzen bekamen ein festes Einkommen als Grundlage, eine Zahlungsliste und eine gekürzte, einheitliche Kategorienliste; behaltene Bestellartikel werden automatisch gebucht. |
 | **1.1.0–1.2.1 · 27. November 2026** | Urlaubsplaner: Export der Reiseorte für Google My Maps (CSV, ZIP, KML) mit sichtbarer Auswahl, Outfit-Vorschlag während der Reise mit eigenem Bereich „Urlaub“ bei den Looks. |
 | **1.3.0–1.3.6 · 27./28. November 2026** | Neuer Bereich „News“ mit sechs Kacheln, Hintergrund-Auftrag mit Websuche, Einstellungen für Themenwünsche und aktualisierter Screenshot-Galerie. Im Claude-Modus wird die Websuche nun korrekt freigegeben. |
+| **1.5.4 · 29. November 2026** | „Bewerbung vorbereiten“ öffnet im Einstellungsfenster, ein Hinweisfeld statt Lebenslauf-Chips, Wahl von Sprache (Deutsch/English) und Ausgabe (Text, Word, PDF). Neue Vorlagen für Lebenslauf und Anschreiben nach deinem Aufbau, Kontaktdaten im Profil und „Stellen aktualisieren“ |
 | **1.5.3 · 29. November 2026** | Finanz-Einstellungen ausgebaut: Zahltag, Sparquote-Ziel, Notgroschen, Sparziele und Monatslimits je Kategorie. Eine lokale Auswertung zeigt „Nächste Schritte“, Pilot nutzt dieselben Zahlen im Chat |
 | **1.5.2 · 29. November 2026** | Einstellungen überall gleich: nur Zahnrad, Fenster öffnet von rechts (Stellensuche, Finanzen, News, Outfit). Einheitliche runde Knöpfe. Stellensuche fragt fehlende Details nach und kürzt den Lebenslauf auf die wichtigsten Punkte je Stelle. Interessen aufklappbar, Reggaeton ergänzt. Eigene Einstellungen für Vorrat & Einkauf (Ernährung, Allergien, Abneigungen, Haushalt) statt im Profil |
 | **1.5.1 · 29. November 2026** | Werdegang im Bewerbungsprofil strukturiert: Stationen mit Auswahlformularen, automatisches Auslesen aus Lebenslauf (PDF, DOCX) oder LinkedIn-Link, Profil in den Einstellungen übersichtlicher. |
