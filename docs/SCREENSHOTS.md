@@ -1,6 +1,6 @@
 # LifePilot im Testprofil
 
-Alle Aufnahmen zeigen die Version 1.4 mit vollständig fiktiven Daten der Testperson Max Mustermann (Person, Termine, Mails, Bestellungen, Finanzen, Bewerbungen). Sie entstanden in einem getrennten Testprofil. Pilot-Chat, Styling-Studio, Rezeptideen, Reiseplan und Abo-Prüfung wurden mit dem echten Modell erzeugt; die Mails und Bestellungen sind Musterdaten, kein Google-Konto war verbunden. Die Kleidungs- und Flakonbilder sind generierte Beispielmotive. Wetterdaten stammen von Open-Meteo, Tarifangaben der Abo-Prüfung aus einer Websuche und können abweichen. Das News-Briefing entstand am 28. November 2026 mit dem echten Modell und Websuche für die fiktive Person (Wohnort Freiburg); die Meldungen sind echt und über die Quelle prüfbar.
+Alle Aufnahmen zeigen die Version 1.5 mit vollständig fiktiven Daten der Testperson Max Mustermann (Person, Termine, Mails, Bestellungen, Finanzen, Bewerbungen). Sie entstanden in einem getrennten Testprofil. Pilot-Chat, Styling-Studio, Rezeptideen, Reiseplan und Abo-Prüfung wurden mit dem echten Modell erzeugt; die Mails und Bestellungen sind Musterdaten, kein Google-Konto war verbunden. Die Kleidungs- und Flakonbilder sind generierte Beispielmotive. Wetterdaten stammen von Open-Meteo, Tarifangaben der Abo-Prüfung aus einer Websuche und können abweichen. Das News-Briefing entstand am 28. November 2026 mit dem echten Modell und Websuche für die fiktive Person (Wohnort Freiburg); die Meldungen sind echt und über die Quelle prüfbar.
 
 ## Planung und Pilot
 
@@ -33,6 +33,8 @@ Aufgaben nach Uni, Privat und Arbeit organisieren und bei Bedarf einem Projekt z
 Phasen, Checkpoints, verknüpfte Fristen und Fortschritt auf einer Projektkarte sehen.
 
 ![Projektkarte mit Phasen und Fortschrittsanzeige](screenshots/04-projekte.png)
+
+## Urlaubsplaner
 
 ### Urlaubsplaner
 
@@ -72,7 +74,7 @@ Ein kleiner Fragebogen je Bereich: allgemeiner Überblick oder gezielte Schwerpu
 
 ![Einstellungen mit Kästchen und Freitext für jede News-Kategorie](screenshots/22b-news-einstellungen.png)
 
-## Posteingang, Bestellungen und Verwaltung
+## Posteingang und Bestellungen
 
 ### Posteingang
 
@@ -92,6 +94,8 @@ Lieferstatus verfolgen und je Artikel entscheiden, was behalten oder retourniert
 
 ![Musterbestellung mit Lieferstatus und Artikelentscheidungen](screenshots/06-bestellungen.png)
 
+## Finanzen und Depot
+
 ### Finanzen & Abos
 
 Einnahmen, Ausgaben, Fixkosten und Abos im Monatsverlauf prüfen.
@@ -100,21 +104,21 @@ Einnahmen, Ausgaben, Fixkosten und Abos im Monatsverlauf prüfen.
 
 ### Sparplan
 
-In den Finanz-Einstellungen legst du eine monatliche Sparrate fest. Sie zählt wie Fixkosten und mindert Saldo und Restbudget.
+Das Zahnrad in Finanzen öffnet die Einstellungen von rechts. Dort legst du eine monatliche Sparrate fest; sie zählt wie Fixkosten.
 
-![Finanz-Einstellungen mit Sparplan](screenshots/07c-sparplan.png)
+![Finanz-Einstellungen mit Sparplan von 150 Euro und Fixkostenliste](screenshots/07c-sparplan.png)
 
 ### Depot
 
-Beispielwerte: Positionen mit Kaufkurs, Kreisdiagramm nach Branche, Verlaufs-Chart und Positionsliste. Kurse und Meldungen stammen aus einer Websuche über das Modell und können abweichen. Keine Anlageberatung.
+Positionen mit Kaufkurs und Kaufdatum, Depotwert, Gewinn und Verlust, Kreisdiagramm nach Branche, Verlaufs-Chart mit Zeitraumwahl und Positionsliste. Aufnahme mit Beispielwerten.
 
-![Depot mit Kreisdiagramm und Verlauf](screenshots/23-depot.png)
+![Depot mit Kreisdiagramm, Verlaufs-Chart und sechs Positionen](screenshots/23-depot.png)
 
 ### Depot: Schlagzeilen & Ausblick
 
-Echte Meldungen vom 28. November 2026 zu den Beispielpositionen, mit Link zur Quelle.
+Pilot sucht aktuelle Meldungen zu deinen Positionen (nur Namen werden gesendet, nie Beträge) und nennt Themen, die das Depot ergänzen könnten.
 
-![Schlagzeilen und Ausblick zum Depot](screenshots/23b-depot-news.png)
+![Schlagzeilen zu Depotpositionen mit Quelle und Ausblick](screenshots/23b-depot-news.png)
 
 ### Abo-Prüfung
 
@@ -122,13 +126,27 @@ Pilot sucht im Web nach günstigeren Tarifen und sagt je Abo, ob es sich lohnt z
 
 ![Abo-Prüfung mit Empfehlung Behalten oder Wechseln und einer Tarifalternative](screenshots/07b-abo-pruefung.png)
 
-### Bewerbungen
+## Bewerbungen
 
-Bewerbungen nach Status organisieren, Gespräche planen und Vorschläge aus Mails mit „Passt“ bestätigen.
+### Bewerbungstracker
+
+Bewerbungen nach Status organisieren, Gespräche planen und Vorschläge aus Mails bestätigen.
 
 ![Bewerbungsboard mit Bewerbungsvorschlag aus einer Mail](screenshots/11-bewerbungen.png)
 
-## Outfit, Düfte und Haushalt
+### Stellensuche
+
+Passende Stellen per Klick finden oder einen Stellen-Link einfügen. Das Zahnrad rechts öffnet die Einstellungen mit Werdegang, Suchkriterien und Umkreis.
+
+![Stellensuche mit Stellenkarten](screenshots/14-stellen.png)
+
+### Anschreiben & Lebenslauf
+
+Fehlende Details werden nachgefragt, der Lebenslauf zeigt nur die wichtigsten Punkte je Stelle, und mit einem Haken landet die Bewerbung ohne Duplikat im Tracker.
+
+![Anschreiben vorbereiten mit Beleg-Prüfung und Haken für den Bewerbungstracker](screenshots/13-stellen-generator.png)
+
+## Outfit und Düfte
 
 ### Kleiderschrank
 
@@ -148,12 +166,6 @@ Ein Outfit nach Anlass, Tageszeit, Wetter und vorhandenen Kleidungsstücken zusa
 
 ![Styling-Studio mit Outfitvorschlag für ein Vorstellungsgespräch](screenshots/16-styling.png)
 
-### Einkaufsliste
-
-Lebensmittel auf einer nach Warengruppen gegliederten Liste abhaken.
-
-![Einkaufsliste mit Kategoriegruppen](screenshots/10-einkauf.png)
-
 ### Meine Looks
 
 Kombinationen und eigene Outfit-Fotos als Looks zusammenhalten.
@@ -172,6 +184,14 @@ Für ein Kleidungsstück einen Verkaufsentwurf mit Zustand, Preisrahmen und Inse
 
 ![Verkaufsbereich mit einer fiktiven Baseballcap](screenshots/21-verkaufen.png)
 
+## Vorrat und Einkauf
+
+### Einkaufsliste
+
+Lebensmittel auf einer nach Warengruppen gegliederten Liste abhaken.
+
+![Einkaufsliste mit Kategoriegruppen](screenshots/10-einkauf.png)
+
 ### Mein Vorrat
 
 Vorräte nach Kategorien durchsuchen und den Bestand pflegen.
@@ -180,9 +200,15 @@ Vorräte nach Kategorien durchsuchen und den Bestand pflegen.
 
 ### Meine Rezepte
 
-Aus vorhandenen Zutaten kochen oder bei Pilot nach Rezeptideen fragen; fehlende Zutaten wandern auf die Einkaufsliste.
+Rezepte speichern, Portionen umstellen und Mengen mit Zahl und Einheit bearbeiten. Der Status je Zutat folgt live dem Vorrat; fehlende Zutaten wandern auf die Einkaufsliste.
 
-![Rezept mit geöffnetem Mengen-Editor](screenshots/19-rezepte.png)
+![Rezept mit geöffnetem Mengen-Editor, Zahl und Einheit je Zutat](screenshots/19-rezepte.png)
+
+### Einstellungen Vorrat & Einkauf
+
+Eigene Einstellungen für Ernährung, Haushalt, Allergien und Abneigungen mit Suche. Pilot nutzt sie für Rezeptvorschläge.
+
+![Einstellungsfenster von Vorrat und Einkauf mit Allergien und Suche](screenshots/24-vorrat-einstellungen.png)
 
 ## Skills und Einstellungen
 
@@ -194,6 +220,6 @@ Verfügbare Fähigkeiten und ihre Verknüpfungen mit den Modulen einsehen.
 
 ### Einstellungen & Profil
 
-Profil für persönliche Angaben, Studium und Beruf sowie optionale Verbindungen verwalten.
+Profil der fiktiven Testperson: Person, Studium und Beruf, Interessen zum Anklicken (auf- und zuklappbar) sowie Tagesrhythmus, Verkehrsmittel und Sprachen. Ernährung und Allergien stehen in den Einstellungen von Vorrat & Einkauf.
 
-![Einstellungen und Profilfelder im Testprofil](screenshots/13-einstellungen.png)
+![Profil mit Max Mustermann, Auswahlfeldern und anklickbaren Interessen](screenshots/13-einstellungen.png)

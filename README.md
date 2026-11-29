@@ -21,15 +21,20 @@ Die Aufnahmen zeigen die fiktive Testperson Max Mustermann in einem getrennten T
 </tr>
 <tr>
 <td width="50%" valign="top"><strong>Projekte</strong><br>Phasen, Checkpoints, verknüpfte Fristen und Fortschritt auf einer Projektkarte sehen.<br><a href="docs/screenshots/04-projekte.png"><img src="docs/screenshots/04-projekte.png" alt="Projektkarte mit Phasen und Fortschrittsanzeige"></a></td>
-<td width="50%" valign="top"><strong>Urlaubsplaner</strong><br>Reiseplan mit Anreise, Unterkunft, Währung und Tagesplan, Tipps und Buchungen für jeden Reisetag.<br><a href="docs/screenshots/08-reise.png"><img src="docs/screenshots/08-reise.png" alt="Reiseplan für Lissabon mit Anreise, Unterkunft und Tagesplan"></a></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><strong>Reisevorbereitung</strong><br>Checkliste und Packliste einer Reise lassen sich abhaken und nach Bedarf anpassen.<br><a href="docs/screenshots/08b-reise-vorbereitung.png"><img src="docs/screenshots/08b-reise-vorbereitung.png" alt="Checkliste und Packliste einer Reise nach Lissabon"></a></td>
-<td width="50%" valign="top"><strong>Kartenexport für Google My Maps</strong><br>Orte der Reise nach Kategorien auswählen, den Kartennamen kopieren und als CSV, ZIP oder KML für Google My Maps herunterladen.<br><a href="docs/screenshots/08c-reise-karten.png"><img src="docs/screenshots/08c-reise-karten.png" alt="Exportbereich mit Kartenname, Kategorien und ausgewählten Orten"></a></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><strong>Outfit-Vorschlag im Urlaub</strong><br>Ab einem Tag vor der Abreise bis zum Reiseende: Datum und Tagesabschnitt wählen, Pilot stellt ein Outfit aus dem Kleiderschrank zusammen. Es landet im Styling-Studio und lässt sich unter „Urlaub“ speichern.<br><a href="docs/screenshots/08d-reise-outfit.png"><img src="docs/screenshots/08d-reise-outfit.png" alt="Auswahl von Datum und Tagesabschnitt für einen Outfit-Vorschlag"></a></td>
 <td width="50%"></td>
+</tr>
+</table>
+
+### Urlaubsplaner
+
+<table>
+<tr>
+<td width="50%" valign="top"><strong>Urlaubsplaner</strong><br>Reiseplan mit Anreise, Unterkunft, Währung und Tagesplan, Tipps und Buchungen für jeden Reisetag.<br><a href="docs/screenshots/08-reise.png"><img src="docs/screenshots/08-reise.png" alt="Reiseplan für Lissabon mit Anreise, Unterkunft und Tagesplan"></a></td>
+<td width="50%" valign="top"><strong>Reisevorbereitung</strong><br>Checkliste und Packliste einer Reise lassen sich abhaken und nach Bedarf anpassen.<br><a href="docs/screenshots/08b-reise-vorbereitung.png"><img src="docs/screenshots/08b-reise-vorbereitung.png" alt="Checkliste und Packliste einer Reise nach Lissabon"></a></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><strong>Kartenexport für Google My Maps</strong><br>Orte der Reise nach Kategorien auswählen, den Kartennamen kopieren und als CSV, ZIP oder KML für Google My Maps herunterladen.<br><a href="docs/screenshots/08c-reise-karten.png"><img src="docs/screenshots/08c-reise-karten.png" alt="Exportbereich mit Kartenname, Kategorien und ausgewählten Orten"></a></td>
+<td width="50%" valign="top"><strong>Outfit-Vorschlag im Urlaub</strong><br>Ab einem Tag vor der Abreise bis zum Reiseende: Datum und Tagesabschnitt wählen, Pilot stellt ein Outfit aus dem Kleiderschrank zusammen. Es landet im Styling-Studio und lässt sich unter „Urlaub“ speichern.<br><a href="docs/screenshots/08d-reise-outfit.png"><img src="docs/screenshots/08d-reise-outfit.png" alt="Auswahl von Datum und Tagesabschnitt für einen Outfit-Vorschlag"></a></td>
 </tr>
 </table>
 
@@ -42,7 +47,7 @@ Die Aufnahmen zeigen die fiktive Testperson Max Mustermann in einem getrennten T
 </tr>
 </table>
 
-### Posteingang, Bestellungen und Verwaltung
+### Posteingang und Bestellungen
 
 <table>
 <tr>
@@ -51,23 +56,41 @@ Die Aufnahmen zeigen die fiktive Testperson Max Mustermann in einem getrennten T
 </tr>
 <tr>
 <td width="50%" valign="top"><strong>Bestellungstracker</strong><br>Lieferstatus verfolgen und je Artikel entscheiden, was behalten oder retourniert wird.<br><a href="docs/screenshots/06-bestellungen.png"><img src="docs/screenshots/06-bestellungen.png" alt="Musterbestellung mit Lieferstatus und Artikelentscheidungen"></a></td>
-<td width="50%" valign="top"><strong>Finanzen &amp; Abos</strong><br>Einnahmen, Ausgaben, Fixkosten und Abos im Monatsverlauf prüfen.<br><a href="docs/screenshots/07-finanzen.png"><img src="docs/screenshots/07-finanzen.png" alt="Finanzübersicht mit fiktiven Einnahmen und Ausgaben"></a></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><strong>Sparplan</strong><br>In den Finanz-Einstellungen legst du eine monatliche Sparrate fest. Sie zählt wie Fixkosten, mindert Saldo und Restbudget und erscheint in der Fixkostenliste.<br><a href="docs/screenshots/07c-sparplan.png"><img src="docs/screenshots/07c-sparplan.png" alt="Finanz-Einstellungen mit Sparplan von 150 Euro und Fixkostenliste"></a></td>
-<td width="50%" valign="top"><strong>Depot</strong><br>Positionen mit Kaufkurs und Kaufdatum, Depotwert, Gewinn und Verlust, Kreisdiagramm nach Branche, Verlaufs-Chart mit Zeitraumwahl und Positionsliste. Aufnahme mit Beispielwerten.<br><a href="docs/screenshots/23-depot.png"><img src="docs/screenshots/23-depot.png" alt="Depot mit Kreisdiagramm, Verlaufs-Chart und sechs Positionen"></a></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><strong>Depot: Schlagzeilen &amp; Ausblick</strong><br>Pilot sucht aktuelle Meldungen zu deinen Positionen (nur Namen werden gesendet, nie Beträge) und nennt Themen, die das Depot ergänzen könnten.<br><a href="docs/screenshots/23b-depot-news.png"><img src="docs/screenshots/23b-depot-news.png" alt="Schlagzeilen zu Depotpositionen mit Quelle und Ausblick"></a></td>
 <td width="50%"></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><strong>Abo-Prüfung</strong><br>Pilot sucht im Web nach günstigeren Tarifen und sagt je Abo, ob es sich lohnt zu wechseln. Gekündigt oder gebucht wird nichts.<br><a href="docs/screenshots/07b-abo-pruefung.png"><img src="docs/screenshots/07b-abo-pruefung.png" alt="Abo-Prüfung mit Empfehlung Behalten oder Wechseln und einer Tarifalternative"></a></td>
-<td width="50%" valign="top"><strong>Bewerbungen</strong><br>Bewerbungen nach Status organisieren, Gespräche planen, Vorschläge aus Mails bestätigen und im Tab „Stellensuche“ passende Stellen finden und Anschreiben aus belegten Fakten vorbereiten.<br><a href="docs/screenshots/11-bewerbungen.png"><img src="docs/screenshots/11-bewerbungen.png" alt="Bewerbungsboard mit Bewerbungsvorschlag aus einer Mail"></a><br><a href="docs/screenshots/14-stellen.png"><img src="docs/screenshots/14-stellen.png" alt="Stellensuche mit Stellenkarten"></a><br><a href="docs/screenshots/13-stellen-generator.png"><img src="docs/screenshots/13-stellen-generator.png" alt="Anschreiben vorbereiten mit Beleg-Prüfung und Haken für den Bewerbungstracker"></a></td>
 </tr>
 </table>
 
-### Outfit, Düfte und Haushalt
+### Finanzen und Depot
+
+<table>
+<tr>
+<td width="50%" valign="top"><strong>Finanzen &amp; Abos</strong><br>Einnahmen, Ausgaben, Fixkosten und Abos im Monatsverlauf prüfen.<br><a href="docs/screenshots/07-finanzen.png"><img src="docs/screenshots/07-finanzen.png" alt="Finanzübersicht mit fiktiven Einnahmen und Ausgaben"></a></td>
+<td width="50%" valign="top"><strong>Sparplan</strong><br>Das Zahnrad in Finanzen öffnet die Einstellungen von rechts. Dort legst du eine monatliche Sparrate fest; sie zählt wie Fixkosten.<br><a href="docs/screenshots/07c-sparplan.png"><img src="docs/screenshots/07c-sparplan.png" alt="Finanz-Einstellungen mit Sparplan von 150 Euro und Fixkostenliste"></a></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><strong>Depot</strong><br>Positionen mit Kaufkurs und Kaufdatum, Depotwert, Gewinn und Verlust, Kreisdiagramm nach Branche, Verlaufs-Chart mit Zeitraumwahl und Positionsliste. Aufnahme mit Beispielwerten.<br><a href="docs/screenshots/23-depot.png"><img src="docs/screenshots/23-depot.png" alt="Depot mit Kreisdiagramm, Verlaufs-Chart und sechs Positionen"></a></td>
+<td width="50%" valign="top"><strong>Depot: Schlagzeilen &amp; Ausblick</strong><br>Pilot sucht aktuelle Meldungen zu deinen Positionen (nur Namen werden gesendet, nie Beträge) und nennt Themen, die das Depot ergänzen könnten.<br><a href="docs/screenshots/23b-depot-news.png"><img src="docs/screenshots/23b-depot-news.png" alt="Schlagzeilen zu Depotpositionen mit Quelle und Ausblick"></a></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><strong>Abo-Prüfung</strong><br>Pilot sucht im Web nach günstigeren Tarifen und sagt je Abo, ob es sich lohnt zu wechseln. Gekündigt oder gebucht wird nichts.<br><a href="docs/screenshots/07b-abo-pruefung.png"><img src="docs/screenshots/07b-abo-pruefung.png" alt="Abo-Prüfung mit Empfehlung Behalten oder Wechseln und einer Tarifalternative"></a></td>
+<td width="50%"></td>
+</tr>
+</table>
+
+### Bewerbungen
+
+<table>
+<tr>
+<td width="50%" valign="top"><strong>Bewerbungstracker</strong><br>Bewerbungen nach Status organisieren, Gespräche planen und Vorschläge aus Mails bestätigen.<br><a href="docs/screenshots/11-bewerbungen.png"><img src="docs/screenshots/11-bewerbungen.png" alt="Bewerbungsboard mit Bewerbungsvorschlag aus einer Mail"></a></td>
+<td width="50%" valign="top"><strong>Stellensuche</strong><br>Passende Stellen per Klick finden oder einen Stellen-Link einfügen. Das Zahnrad rechts öffnet die Einstellungen mit Werdegang, Suchkriterien und Umkreis.<br><a href="docs/screenshots/14-stellen.png"><img src="docs/screenshots/14-stellen.png" alt="Stellensuche mit Stellenkarten"></a></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><strong>Anschreiben &amp; Lebenslauf</strong><br>Fehlende Details werden nachgefragt, der Lebenslauf zeigt nur die wichtigsten Punkte je Stelle, und mit einem Haken landet die Bewerbung ohne Duplikat im Tracker.<br><a href="docs/screenshots/13-stellen-generator.png"><img src="docs/screenshots/13-stellen-generator.png" alt="Anschreiben vorbereiten mit Beleg-Prüfung und Haken für den Bewerbungstracker"></a></td>
+<td width="50%"></td>
+</tr>
+</table>
+
+### Outfit und Düfte
 
 <table>
 <tr>
@@ -76,19 +99,24 @@ Die Aufnahmen zeigen die fiktive Testperson Max Mustermann in einem getrennten T
 </tr>
 <tr>
 <td width="50%" valign="top"><strong>Styling-Studio</strong><br>Ein Outfit nach Anlass, Tageszeit, Wetter und vorhandenen Kleidungsstücken zusammenstellen, passend mit Duft.<br><a href="docs/screenshots/16-styling.png"><img src="docs/screenshots/16-styling.png" alt="Styling-Studio mit Outfitvorschlag für ein Vorstellungsgespräch"></a></td>
-<td width="50%" valign="top"><strong>Einkaufsliste</strong><br>Lebensmittel auf einer nach Warengruppen gegliederten Liste abhaken.<br><a href="docs/screenshots/10-einkauf.png"><img src="docs/screenshots/10-einkauf.png" alt="Einkaufsliste mit Kategoriegruppen"></a></td>
-</tr>
-<tr>
 <td width="50%" valign="top"><strong>Meine Looks</strong><br>Kombinationen und eigene Outfit-Fotos als Looks zusammenhalten.<br><a href="docs/screenshots/17-looks.png"><img src="docs/screenshots/17-looks.png" alt="Lookbook mit gespeicherten Outfit-Kombinationen"></a></td>
-<td width="50%" valign="top"><strong>Urlaubsgarderobe</strong><br>Kleidungsstücke aus dem Schrank für eine konkrete Reise auswählen und als Packauswahl speichern.<br><a href="docs/screenshots/20-urlaubsgarderobe.png"><img src="docs/screenshots/20-urlaubsgarderobe.png" alt="Urlaubsgarderobe mit bebilderter Packauswahl für eine Musterreise"></a></td>
 </tr>
 <tr>
+<td width="50%" valign="top"><strong>Urlaubsgarderobe</strong><br>Kleidungsstücke aus dem Schrank für eine konkrete Reise auswählen und als Packauswahl speichern.<br><a href="docs/screenshots/20-urlaubsgarderobe.png"><img src="docs/screenshots/20-urlaubsgarderobe.png" alt="Urlaubsgarderobe mit bebilderter Packauswahl für eine Musterreise"></a></td>
 <td width="50%" valign="top"><strong>Verkaufen</strong><br>Für ein Kleidungsstück einen Verkaufsentwurf mit Zustand, Preisrahmen und Inseratstext erstellen.<br><a href="docs/screenshots/21-verkaufen.png"><img src="docs/screenshots/21-verkaufen.png" alt="Verkaufsbereich mit einer fiktiven Baseballcap"></a></td>
+</tr>
+</table>
+
+### Vorrat und Einkauf
+
+<table>
+<tr>
+<td width="50%" valign="top"><strong>Einkaufsliste</strong><br>Lebensmittel auf einer nach Warengruppen gegliederten Liste abhaken.<br><a href="docs/screenshots/10-einkauf.png"><img src="docs/screenshots/10-einkauf.png" alt="Einkaufsliste mit Kategoriegruppen"></a></td>
 <td width="50%" valign="top"><strong>Mein Vorrat</strong><br>Vorräte nach Kategorien durchsuchen und den Bestand pflegen.<br><a href="docs/screenshots/18-vorrat.png"><img src="docs/screenshots/18-vorrat.png" alt="Kategorisierte Vorratsverwaltung"></a></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><strong>Meine Rezepte</strong><br>Rezepte speichern, Portionen umstellen und Mengen mit Zahl und Einheit bearbeiten. Der Status je Zutat folgt live dem Vorrat; fehlende Zutaten wandern auf die Einkaufsliste.<br><a href="docs/screenshots/19-rezepte.png"><img src="docs/screenshots/19-rezepte.png" alt="Rezept mit geöffnetem Mengen-Editor, Zahl und Einheit je Zutat"></a></td>
-<td width="50%"></td>
+<td width="50%" valign="top"><strong>Einstellungen Vorrat &amp; Einkauf</strong><br>Eigene Einstellungen für Ernährung, Haushalt, Allergien und Abneigungen mit Suche. Pilot nutzt sie für Rezeptvorschläge.<br><a href="docs/screenshots/24-vorrat-einstellungen.png"><img src="docs/screenshots/24-vorrat-einstellungen.png" alt="Einstellungsfenster von Vorrat und Einkauf mit Allergien und Suche"></a></td>
 </tr>
 </table>
 
@@ -97,7 +125,7 @@ Die Aufnahmen zeigen die fiktive Testperson Max Mustermann in einem getrennten T
 <table>
 <tr>
 <td width="50%" valign="top"><strong>Skills</strong><br>Verfügbare Fähigkeiten und ihre Verknüpfungen mit den Modulen einsehen.<br><a href="docs/screenshots/12-skills.png"><img src="docs/screenshots/12-skills.png" alt="Skill-Übersicht mit verknüpften Modulen"></a></td>
-<td width="50%" valign="top"><strong>Einstellungen &amp; Profil</strong><br>Profil der fiktiven Testperson: Angaben zu Person, Studium und Beruf, Interessen zum Anklicken nach Kategorien sowie Alltag, Allergien, Verkehrsmittel und Sprachen.<br><a href="docs/screenshots/13-einstellungen.png"><img src="docs/screenshots/13-einstellungen.png" alt="Profil mit Max Mustermann, Auswahlfeldern und anklickbaren Interessen"></a></td>
+<td width="50%" valign="top"><strong>Einstellungen &amp; Profil</strong><br>Profil der fiktiven Testperson: Person, Studium und Beruf, Interessen zum Anklicken (auf- und zuklappbar) sowie Tagesrhythmus, Verkehrsmittel und Sprachen. Ernährung und Allergien stehen in den Einstellungen von Vorrat &amp; Einkauf.<br><a href="docs/screenshots/13-einstellungen.png"><img src="docs/screenshots/13-einstellungen.png" alt="Profil mit Max Mustermann, Auswahlfeldern und anklickbaren Interessen"></a></td>
 </tr>
 </table>
 
