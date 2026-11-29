@@ -192,6 +192,16 @@ Schwerpunkte: 0 Schwachstellen, Frische Kopie geprüft, Testperson Max Musterman
 - **Vorgehen:** Tests, npm audit, Semgrep, Mustersuche, Zugangsprüfung der laufenden App (ohne Anmeldung, falscher Host, fremde Herkunft, Pfadtricks) und ein Blick auf alle ausgehenden Verbindungen. Mit meiner Freigabe wurde der Git-Verlauf erneut umgeschrieben und in einer frischen Kopie geprüft. Die Galerie zeigt jetzt Max Mustermann.
 - **Ergebnis:** README, Changelog, Entwicklungsverlauf, Sicherheitsbericht und Screenshots stehen auf dem Stand von 1.4.
 
+#### Pilot kennt Finanzen, Depot und News (Version 1.4.1)
+
+*Claude Code* · Der Chat beantwortet Fragen zu Gehalt, Sparplan, Depot und Meldungen und verknüpft sie.
+
+Schwerpunkte: Depot im Verhältnis zum Gehalt, Treffsichere Antwortvorschläge, Test mit Codex und Claude
+
+- **Mein Auftrag:** Ich bat darum, den Pilot-Chat an die neuen Bereiche Depot und News anzuknüpfen, damit er zu aktuellen Themen, Depotverlauf, Trend und Prognosen antworten und Verknüpfungen zu Gehalt und monatlichen Investments ziehen kann. Die Schnellauswahl-Bubbles sollten in allen Bereichen die richtigen Details zeigen. Getestet wurde ausführlich mit Codex, bei leerem Kontingent mit der Claude CLI.
+- **Vorgehen:** Der Hub rechnet Anteile, Rendite, Trend, Sparquote und Spielraum lokal und gibt dem Modell diese Zahlen nur, wenn die Nachricht danach fragt. Antwortvorschläge werden jetzt gegen die Art der Rückfrage geprüft (Uhrzeit, Endzeit, Dauer, Tag, Ja/Nein). Dazu kommen Startfragen im leeren Chat und Anschlussfragen unter Antworten. Live-Tests: 21 Wissensfälle mit erfundenem Profil, 64 bestehende Chatfälle, dazu 10 neue Unit-Tests.
+- **Ergebnis:** Version 1.4.1: Mit Claude zeigte sich, dass Finanzfragen als Erfassung missverstanden wurden; Prompt, Routing und Finanz-Skill wurden nachgezogen. Danach bestanden alle Wissensfälle mit Codex, die Finanzfälle auch mit Claude.
+
 ## Wie ich die Assistenten gebrieft habe
 
 | Muster | Beschreibung |

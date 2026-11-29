@@ -223,7 +223,12 @@ var D=[
  hl:['0 Schwachstellen','Frische Kopie geprüft','Testperson Max Mustermann'],
  a:'Ich bat darum, nach dem Release alle Sicherheits- und Hintertüren-Checks zu wiederholen, nachzusehen, dass keine privaten Daten das Gerät verlassen oder im Repository liegen, und die Dokumentation samt Screenshots mit einer erkennbar fiktiven Person zu aktualisieren.',
  g:'Tests, npm audit, Semgrep, Mustersuche, Zugangsprüfung der laufenden App (ohne Anmeldung, falscher Host, fremde Herkunft, Pfadtricks) und ein Blick auf alle ausgehenden Verbindungen. Mit meiner Freigabe wurde der Git-Verlauf erneut umgeschrieben und in einer frischen Kopie geprüft. Die Galerie zeigt jetzt Max Mustermann.',
- r:'README, Changelog, Entwicklungsverlauf, Sicherheitsbericht und Screenshots stehen auf dem Stand von 1.4.'}
+ r:'README, Changelog, Entwicklungsverlauf, Sicherheitsbericht und Screenshots stehen auf dem Stand von 1.4.'},
+{day:'29. November 2026',date:'29.11.',w:'claude',v:'1.4.1',t:'Pilot kennt Finanzen, Depot und News',s:'Der Chat beantwortet Fragen zu Gehalt, Sparplan, Depot und Meldungen und verknüpft sie.',
+ hl:['Depot im Verhältnis zum Gehalt','Treffsichere Antwortvorschläge','Test mit Codex und Claude'],
+ a:'Ich bat darum, den Pilot-Chat an die neuen Bereiche Depot und News anzuknüpfen, damit er zu aktuellen Themen, Depotverlauf, Trend und Prognosen antworten und Verknüpfungen zu Gehalt und monatlichen Investments ziehen kann. Die Schnellauswahl-Bubbles sollten in allen Bereichen die richtigen Details zeigen. Getestet wurde ausführlich mit Codex, bei leerem Kontingent mit der Claude CLI.',
+ g:'Der Hub rechnet Anteile, Rendite, Trend, Sparquote und Spielraum lokal und gibt dem Modell diese Zahlen nur, wenn die Nachricht danach fragt. Antwortvorschläge werden jetzt gegen die Art der Rückfrage geprüft (Uhrzeit, Endzeit, Dauer, Tag, Ja/Nein). Dazu kommen Startfragen im leeren Chat und Anschlussfragen unter Antworten. Live-Tests: 21 Wissensfälle mit erfundenem Profil, 64 bestehende Chatfälle, dazu 10 neue Unit-Tests.',
+ r:'Version 1.4.1: Mit Claude zeigte sich, dass Finanzfragen als Erfassung missverstanden wurden; Prompt, Routing und Finanz-Skill wurden nachgezogen. Danach bestanden alle Wissensfälle mit Codex, die Finanzfälle auch mit Claude.'}
 ];
 var tl=document.getElementById('tl'),filter='all',all=false;
 function el(tag,cls,html){var e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}
