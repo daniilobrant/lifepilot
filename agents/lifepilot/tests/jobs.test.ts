@@ -249,3 +249,8 @@ test('Layouts mit Datum in eigener Zeile, englische Überschriften und Monatsnam
   assert.equal(english.erfahrung[0].period, 'Sep 2025 – present')
   assert.deepEqual(english.sprachen, [{ name: 'German', level: 'Muttersprache' }, { name: 'English', level: 'C1' }])
 })
+
+test('Sprachen mit englischem Namen im Quelltext bleiben erhalten, Erfundenes nicht', () => {
+  const data = readCvData({ sprachen: [{ name: 'Deutsch', level: 'Muttersprache' }, { name: 'Englisch', level: 'C1' }, { name: 'Französisch', level: 'B1' }] })
+  assert.deepEqual(onlyFromSource(data, 'LANGUAGES\nGerman (native), English (C1)').sprachen.map(item => item.name), ['Deutsch', 'Englisch'])
+})
