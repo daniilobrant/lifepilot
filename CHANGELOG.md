@@ -2,6 +2,11 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.4.2 · 29. November 2026
+
+- **Skills-Übersicht vervollständigt:** Neun fehlende Skills haben jetzt eine Karte mit eigenem Icon und einem Knopf zum passenden Bereich: Depot & Sparplan, Pilot-Wissen, News-Briefing, Abo-Prüfung, PayPal-Zahlungen, Mail-Tiefenprüfung, Kleiderschrank & Verkauf, Reisekarten sowie Wetter & Feiertage. Neue Icons: Verlaufskurve, Karte, Zahlungskarte, Mail-Scan, Aktualisieren, Kleiderbügel, Landkarte und Sonne.
+- `docs/SKILLS.md` nennt die neuen Hub-Skills, die Galerie zeigt die erweiterte Übersicht.
+
 ## v1.4.1 · 28. November 2026
 
 Pilot-Chat mit Finanzen, Depot und News verknüpft; bessere Antwortvorschläge.

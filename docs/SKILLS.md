@@ -15,6 +15,13 @@
 | [Outfit-Designer](../agents/lifepilot/skills/outfit-designer/SKILL.md) | Kombinationen und Kleiderschrank |
 | [Vorrat und Einkauf](../agents/lifepilot/skills/vorrat_einkauf_manager/SKILL.md) | Mengen, Vorrat und Einkaufen |
 | [Kochassistent](../agents/lifepilot/skills/kochassistent/SKILL.md) | Rezepte aus Vorräten und fehlende Zutaten |
+| Depot und Sparplan (Hub) | Positionen, Gewinn, Verteilung, Verlauf und Kurse, Sparplan im Budget |
+| Pilot-Wissen (Hub, ab 1.4.1) | Fragen zu Gehalt, Sparplan, Depot, News und Ausblick, mit lokal berechneten Zahlen |
+| News-Briefing (Hub) | Sechs Kategorien mit Quellen, Themenwünsche, Aktien nach Depot |
+| Abo-Prüfung (Hub) | Alternativen und Kündigungsfristen für Abos |
+| Kleiderschrank und Verkauf (Hub) | Teile pflegen, Verkaufspreise schätzen, Verkäufe markieren |
+| Reisekarten (Hub) | Export für Google My Maps als CSV, ZIP oder KML |
+| Wetter und Feiertage (Hub) | Wetterfragen im Chat, Feiertage des Wohnorts |
 
 Eine Ticketmail kann einen Kalender- und einen Finanzvorschlag auslösen. Passt ein PayPal-Beleg zur Ticketausgabe, wird ein gemeinsamer Buchungsvorschlag vorbereitet. Behaltene Kleidung kann aus dem Bestellungstracker in den Kleiderschrank übernommen werden. Eine Vorlesungsabsage erzeugt bei eindeutiger Zuordnung einen Vorschlag für den betroffenen Termin.
 
