@@ -222,6 +222,17 @@ Schwerpunkte: Stationsformulare, automatisches Auslesen, LinkedIn-Link
 - **Vorgehen:** Der Knopf war durch einen Einwilligungs-Haken gesperrt; der Haken entfällt, ein Hinweistext ersetzt ihn. Der Werdegang liegt jetzt strukturiert (Studium, Erfahrung, Projekte, Skills, Sprachen) im bestehenden Profil, das alte Textformat wird beim Laden umgewandelt. Das Modell liest den Lebenslauf aus, LifePilot verwirft jede Station, die nicht im Dokument steht; ohne Modell erkennt ein lokaler Parser die Stationen. Interessen sind gruppiert und überlappende Vorschläge entfernt.
 - **Ergebnis:** Version 1.5.1 mit 16 Tests für Jobs, darunter Layouts mit Datum in eigener Zeile und englische Lebensläufe.
 
+#### Einheitliche Einstellungen und kompakter Lebenslauf (Version 1.5.2)
+
+*Claude Code* · Zahnrad und Einstellungsfenster überall gleich, runde Knöpfe, Rückfragen und Lebenslauf-Auswahl in der Stellensuche.
+
+Schwerpunkte: Einheitliche Oberfläche, Rückfragen, kompakter Lebenslauf
+
+- **Mein Auftrag:** Alle Einstellungen sollten gleich aussehen (nur Zahnrad, Fenster von rechts), alle Knöpfe einheitlich rund sein. Die Stellensuche sollte fehlende Details erfragen und einen kompakten Lebenslauf mit den wichtigsten Punkten je Stelle bauen.
+- **Vorgehen:** Gemeinsame Komponenten für Zahnrad und Einstellungsfenster in vier Bereichen; eine CSS-Regel für runde Knöpfe nach Prüfung aller Bereiche per Skript. Das Modell wählt nur Zeilen aus den gespeicherten Stationen, den Aufbau erzeugt LifePilot lokal; Rückfragen werden je Entwurf gespeichert (Migration 047).
+- **Zusatz:** Vorrat & Einkauf hat eigene Einstellungen (Ernährung, Haushalt, Allergien, Abneigungen mit Suche) statt Profilfeldern; sie filtern die Rezeptvorschläge.
+- **Ergebnis:** Version 1.5.2 mit 312 Tests, Semgrep und Mustersuche ohne Funde.
+
 ## Wie ich die Assistenten gebrieft habe
 
 | Muster | Beschreibung |

@@ -34,7 +34,7 @@ export type JobListing={
 }
 export type JobFact={claim:string, source:'lebenslauf'|'profil'|'zusatzinfo', quote:string}
 export type JobDraft={
-  id:string, listingId:string, mode:'letter'|'letter_cv', notes:string, coverLetter:string, cvAdjusted:string, facts:JobFact[],
+  id:string, listingId:string, mode:'letter'|'letter_cv', notes:string, coverLetter:string, cvAdjusted:string, facts:JobFact[], questions:string[],
   status:'draft'|'applied', appliedAt:string|null, trackerId:string|null, revision:number, updated:string,
 }
 export type JobTask={kind:'search'|'analyse'|'generate'|'structure'|'linkedin'|null, running:boolean, error:string|null, finished:string|null}

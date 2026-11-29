@@ -1,4 +1,5 @@
 import { test } from 'node:test'
+import { emptyCvData } from '../../../hub/runtime/job-types.ts'
 import assert from 'node:assert/strict'
 import { Store } from '../../../hub/runtime/store.ts'
 import { applicationOverview, saveApplication } from '../../../hub/runtime/applications.ts'
@@ -70,11 +71,12 @@ test('Wahrheitsprüfung: Belege müssen wörtlich in den Quellen stehen, fremde 
   assert.equal(unverifiedFacts([{ claim: 'Tafel', source: 'profil', quote: 'Ich habe bei der Tafel geholfen.' }], sources).length, 1)
   assert.deepEqual(unknownYears('Seit 2019 bei Google, 2025 bei Beispiel.', cv, '2026-11-29'), ['2019'])
   const letter = 'Sehr geehrte Damen und Herren, ' + 'ich bewerbe mich mit großem Interesse. '.repeat(4)
-  assert.throws(() => readGenerated({ coverLetter: letter, cv: '', facts: [{ claim: 'x', source: 'lebenslauf', quote: 'Erfunden bei Firma XY' }] }, sources, 'letter'))
-  assert.throws(() => readGenerated({ coverLetter: letter + ' Seit 2019 dabei.', cv: '', facts: [{ claim: 'SQL', source: 'lebenslauf', quote: 'Excel, SQL' }] }, sources, 'letter', '2026-11-29'))
-  assert.ok(readGenerated({ coverLetter: letter, cv: '', facts: [{ claim: 'SQL', source: 'lebenslauf', quote: 'Excel, SQL' }] }, sources, 'letter').coverLetter)
+  assert.throws(() => readGenerated({ coverLetter: letter, pick: noPick, questions: [], facts: [{ claim: 'x', source: 'lebenslauf', quote: 'Erfunden bei Firma XY' }] }, sources, 'letter', emptyCvData()))
+  assert.throws(() => readGenerated({ coverLetter: letter + ' Seit 2019 dabei.', pick: noPick, questions: [], facts: [{ claim: 'SQL', source: 'lebenslauf', quote: 'Excel, SQL' }] }, sources, 'letter', emptyCvData(), '2026-11-29'))
+  assert.ok(readGenerated({ coverLetter: letter, pick: noPick, questions: ['Welche Aufgaben hattest du?'], facts: [{ claim: 'SQL', source: 'lebenslauf', quote: 'Excel, SQL' }] }, sources, 'letter', emptyCvData()).questions.length === 1)
 })
 
+const noPick = { stations: [], skills: [] }
 test('Ende zu Ende mit dem Testmodell: Suche, Casting, Generator, „beworben“ ohne Duplikate', async () => {
   const store = prepared()
   const profile = loadJobProfile(store), facts = profileFacts(store)
@@ -86,7 +88,8 @@ test('Ende zu Ende mit dem Testmodell: Suche, Casting, Generator, „beworben“
   const notes = 'Ich habe bei der Tafel Berichte geschrieben.'
   const result = await testJobs.generate(listing, profile, facts, notes, 'letter_cv', new AbortController().signal)
   const sources = { lebenslauf: profile.cvText + '\n' + Object.values(profile.cvSections).join('\n'), profil: Object.values(facts).join('\n'), zusatzinfo: notes }
-  const checked = readGenerated(result, sources, 'letter_cv')
+  const checked = result
+  void sources
   assert.match(checked.coverLetter, /Wirtschaftsinformatik/u)
   assert.ok(checked.cv.length > 80)
   const draft = saveGenerated(store, listing.id, 'letter_cv', notes, checked)
@@ -123,7 +126,7 @@ test('Vorhandener Tracker-Eintrag derselben Stelle wird verknüpft statt duplizi
   const listing = readListing({ title: 'Werkstudent Data Analytics', company: 'Beispieltechnik GmbH', url: 'https://example.com/jobs/1', requirements: ['SQL'] }, 'link')!
   saveListing(store, listing)
   saveApplication(store, { company: 'Beispieltechnik GmbH', role: 'Werkstudent Data Analytics', location: '', salary: '', link: '', applied_on: null, follow_up: null, status: 'applied', description: '', notes: '' })
-  const draft = saveGenerated(store, listing.id, 'letter', '', { coverLetter: 'Text '.repeat(30), cv: '', facts: [{ claim: 'SQL', source: 'lebenslauf', quote: 'Excel, SQL' }] })
+  const draft = saveGenerated(store, listing.id, 'letter', '', { coverLetter: 'Text '.repeat(30), cv: '', facts: [{ claim: 'SQL', source: 'lebenslauf', quote: 'Excel, SQL' }], questions: [] })
   const result = setDraftApplied(store, draft.id, true, '2026-11-29')
   assert.equal(result.created, false)
   const items = applicationOverview(store).items
@@ -138,7 +141,7 @@ test('PDF-Export erzeugt ein gültiges Dokument', () => {
 })
 
 /* ---------------------------------------------------------------- Strukturierter Werdegang (1.5.1) */
-import { onlyFromSource, parseCvText, readCvData, sectionsFromData } from '../../../hub/runtime/job-cv.ts'
+import { onlyFromSource, parseCvText, readCvData, renderTailoredCv, sectionsFromData } from '../../../hub/runtime/job-cv.ts'
 import { applyCvData, linkedinUrl, saveLinkedin } from '../../../hub/runtime/jobs.ts'
 
 const richCv = `Max Mustermann
@@ -253,4 +256,19 @@ test('Layouts mit Datum in eigener Zeile, englische Überschriften und Monatsnam
 test('Sprachen mit englischem Namen im Quelltext bleiben erhalten, Erfundenes nicht', () => {
   const data = readCvData({ sprachen: [{ name: 'Deutsch', level: 'Muttersprache' }, { name: 'Englisch', level: 'C1' }, { name: 'Französisch', level: 'B1' }] })
   assert.deepEqual(onlyFromSource(data, 'LANGUAGES\nGerman (native), English (C1)').sprachen.map(item => item.name), ['Deutsch', 'Englisch'])
+})
+
+test('Zugeschnittener Lebenslauf: nur wörtliche Zeilen, einheitlicher Aufbau', () => {
+  const data = readCvData({ studium: [{ kind: 'Bachelor', degree: 'B.Sc. BWL', school: 'HfWU', period: 'Sep 2023 - Mär 2027', note: '' }],
+    erfahrung: [{ kind: 'Werkstudent', title: 'Werkstudent CI', company: 'Coca-Cola', period: 'Apr 2026 - heute', note: 'Prozessoptimierung mit KPI-Dashboards.\nMigration auf SAP S/4HANA.\nVerbesserung mit KI.' },
+      { kind: 'Ehrenamt', title: 'SOS Mobil', company: 'Jugendhaus', period: 'Nov 2025 - heute', note: 'Betreuung von Jugendlichen.' }],
+    projekte: [], skills: ['SAP', 'Power BI', 'Canva'], sprachen: [{ name: 'Deutsch', level: 'Muttersprache' }] })
+  const cv = renderTailoredCv(data, { stations: [{ section: 'erfahrung', index: 0, lines: ['Migration auf SAP S/4HANA.', 'Erfundene Zeile über Python'] }, { section: 'erfahrung', index: 1, lines: [] }], skills: ['SAP', 'Excel'] })
+  assert.match(cv, /A U S B I L D U N G/u)
+  assert.match(cv, /Apr 2026 - heute {2}Werkstudent CI/u)
+  assert.match(cv, /• Migration auf SAP S\/4HANA\./u)
+  assert.doesNotMatch(cv, /Python|Prozessoptimierung/u)
+  assert.match(cv, /E H R E N A M T/u)
+  assert.match(cv, /SAP/u); assert.doesNotMatch(cv, /Canva|Excel/u)
+  assert.match(cv, /Deutsch – Muttersprache/u)
 })

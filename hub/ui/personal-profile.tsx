@@ -2,7 +2,7 @@ import {DateInput} from './presentation.tsx'
 import { useEffect, useState, type FormEvent } from 'react'
 import type { PersonalProfile, ProfileFields } from '../runtime/personal-profile.ts'
 import { dateInBerlin } from '../runtime/values.ts'
-import { allergies, cities, diets, heights, interestGroups, jobTitles, languages, occupations, rhythms, studies, transports } from './profile-options.ts'
+import { cities, heights, interestGroups, jobTitles, languages, occupations, rhythms, studies, transports } from './profile-options.ts'
 
 type Api = <T>(path: string, value?: object, timeout?: number) => Promise<T>
 
@@ -67,6 +67,11 @@ export function ProfilePanel({api}: {api: Api}) {
     setSaved(false)
   }
   const allInterests=interestGroups.flatMap(group=>group.items)
+  const [closed,setClosed]=useState<string[]>([])
+  const fold=(key:string)=>({open:!closed.includes(key),onToggle:(event:React.SyntheticEvent<HTMLDetailsElement>)=>{const open=event.currentTarget.open;setClosed(current=>open?current.filter(item=>item!==key):current.includes(key)?current:[...current,key])}})
+  const foldKeys={interests:[...interestGroups.map(group=>group.title),'Eigene Interessen'],daily:['Unterwegs mit','Sprachen']}
+  const toggleAll=(keys:string[])=>setClosed(current=>keys.every(key=>!current.includes(key))?[...new Set([...current,...keys])]:current.filter(key=>!keys.includes(key)))
+  const allOpen=(keys:string[])=>keys.every(key=>!closed.includes(key))
   const interestCount=split(fields?.interests??'').length
   const occupationOptions=fields&&fields.occupation&&!occupations.includes(fields.occupation)?[...occupations,fields.occupation]:occupations
   const heightOptions=fields&&fields.height&&!heights.includes(fields.height)?[...heights,fields.height]:heights
@@ -100,26 +105,24 @@ export function ProfilePanel({api}: {api: Api}) {
           </div>
           {fields.jobTitle?<div className="profile-chips"><span className="profile-chip profile-chip-fixed">{fields.jobTitle}<button type="button" aria-label="Stellenbezeichnung entfernen" onClick={()=>change('jobTitle','')}>×</button></span></div>:null}
         </section>
-        <section className="profile-section"><h3>Interessen <small>{interestCount?interestCount+' gewählt':'Tippe an, was dir gefällt'}</small></h3>
+        <section className="profile-section"><h3>Interessen <small>{interestCount?interestCount+' gewählt':'Tippe an, was dir gefällt'}</small>
+            <button type="button" className="quiet profile-toggle-all" onClick={()=>toggleAll(foldKeys.interests)}>{allOpen(foldKeys.interests)?'Alles zuklappen':'Alles aufklappen'}</button></h3>
           {interestCount?<div className="profile-chips" aria-label="Deine Auswahl">{split(fields.interests).map(item=>
             <span className="profile-chip profile-chip-fixed" key={item}>{item}<button type="button" aria-label={item+' entfernen'} onClick={()=>change('interests',join(split(fields.interests).filter(entry=>entry!==item)))}>×</button></span>)}</div>:null}
           {interestGroups.map(group=>{
             const chosen=group.items.filter(item=>split(fields.interests).includes(item)).length
-            return <details className="profile-group profile-fold" key={group.title}><summary>{group.title}{chosen?<span className="jobs-count">{chosen}</span>:null}</summary>
+            return <details className="profile-group profile-fold" key={group.title} {...fold(group.title)}><summary>{group.title}{chosen?<span className="jobs-count">{chosen}</span>:null}</summary>
               <Chips options={group.items} value={fields.interests} onChange={value=>change('interests',value)}/></details>})}
-          <details className="profile-group profile-fold"><summary>Eigene Interessen</summary>
+          <details className="profile-group profile-fold" {...fold('Eigene Interessen')}><summary>Eigene Interessen</summary>
             <Chips options={[]} known={allInterests} custom value={fields.interests} onChange={value=>change('interests',value)} placeholder="Zum Beispiel ein bestimmter Verein oder Künstler"/></details>
         </section>
-        <section className="profile-section"><h3>Alltag</h3>
+        <section className="profile-section"><h3>Alltag
+            <button type="button" className="quiet profile-toggle-all" onClick={()=>toggleAll(foldKeys.daily)}>{allOpen(foldKeys.daily)?'Alles zuklappen':'Alles aufklappen'}</button></h3>
           <div className="profile-grid">
-            <label>Ernährung<select value={fields.diet} onChange={event=>change('diet',event.target.value)}>{Object.entries(diets).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
-            <label>Personen im Haushalt<select value={fields.household} onChange={event=>change('household',event.target.value)}>
-              <option value="">Keine Angabe</option>{Array.from({length:8},(_,index)=><option key={index} value={String(index+1)}>{index+1}</option>)}</select></label>
             <label>Tagesrhythmus<select value={fields.rhythm} onChange={event=>change('rhythm',event.target.value)}>{Object.entries(rhythms).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
           </div>
-          <div className="profile-group"><h4>Allergien &amp; Unverträglichkeiten</h4><Chips options={allergies} custom value={fields.allergies} onChange={value=>change('allergies',value)}/></div>
-          <div className="profile-group"><h4>Unterwegs mit</h4><Chips options={transports} custom value={fields.transport} onChange={value=>change('transport',value)}/></div>
-          <div className="profile-group"><h4>Sprachen</h4><Chips options={languages} custom value={fields.languages} onChange={value=>change('languages',value)}/></div>
+          <details className="profile-group profile-fold" {...fold('Unterwegs mit')}><summary>Unterwegs mit</summary><Chips options={transports} custom value={fields.transport} onChange={value=>change('transport',value)}/></details>
+          <details className="profile-group profile-fold" {...fold('Sprachen')}><summary>Sprachen</summary><Chips options={languages} custom value={fields.languages} onChange={value=>change('languages',value)}/></details>
         </section>
         <section className="profile-section"><h3>Aussehen &amp; Reisen</h3>
           <div className="profile-grid">

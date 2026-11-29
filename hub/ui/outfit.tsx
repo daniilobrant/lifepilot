@@ -1,4 +1,4 @@
-import {SettingsButton} from './settings-button.tsx'
+import {SettingsButton,SettingsDrawer} from './settings-button.tsx'
 import { confirmImageTransfer } from './image-consent.ts'
 import {outfitCalendarContext} from '../runtime/outfit-calendar.ts'
 import type {Week} from '../runtime/workspace.ts'
@@ -13,7 +13,7 @@ import { bodyProportions, bodyShapes, emptyWardrobe, itemOccasion, outfitDaypart
   type OutfitChatPlan, type OutfitQuery, type StyleProfile, type WardrobeDraft, type WardrobeItem } from '../runtime/outfit-types.ts'
 
 type Api = <T>(path: string, payload?: object, timeout?: number) => Promise<T>
-type Tab = 'Styling-Studio' | 'Kleiderschrank' | 'Einstellungen' | 'Meine Looks' | 'Verkaufen' | 'Parfüm' | 'Urlaubsgarderobe'
+type Tab = 'Styling-Studio' | 'Kleiderschrank' | 'Meine Looks' | 'Verkaufen' | 'Parfüm' | 'Urlaubsgarderobe'
 type Overview = OutfitOverview & { weatherPlace: string }
 const tabs: Tab[] = ['Styling-Studio', 'Kleiderschrank', 'Meine Looks', 'Urlaubsgarderobe', 'Parfüm', 'Verkaufen']
 const series = (from: number, to: number, step = 1) =>
@@ -572,6 +572,7 @@ export function OutfitAssistant({ api, initialPlan, initialChoice, initialError,
   api:Api, initialPlan?:OutfitChatPlan, initialChoice?:OutfitChoice, initialError?:string, fragranceNames?:string[], initialRequired?:string[], cloudImages:boolean, onOpenPlanner?:()=>void,
 }) {
   const [tab,setTab] = useState<Tab>(fragranceNames?.length?'Parfüm':'Styling-Studio')
+  const [settingsOpen,setSettingsOpen] = useState(false)
   const [overview,setOverview] = useState<Overview>()
   const [imageVersion,setImageVersion] = useState(0)
   const [loading,setLoading] = useState(true)
@@ -701,7 +702,7 @@ export function OutfitAssistant({ api, initialPlan, initialChoice, initialError,
           setPackingItem(undefined);setTab(name); if (name==='Verkaufen') setResaleItem(undefined); setError(''); setNotice(''); setRemoving('')
         }}>{name}</button>)}
       </nav>
-      <SettingsButton open={tab==='Einstellungen'} onClick={()=>{setTab('Einstellungen');setError('');setNotice('');setRemoving('')}}/>
+      <SettingsButton open={settingsOpen} onClick={()=>{setSettingsOpen(open=>!open);setError('');setNotice('');setRemoving('')}}/>
     </div>
     <div className="outfit-body">
       {loading ? <div className="loading" role="status"><span>Kleiderschrank wird geladen …</span><progress aria-label="Kleiderschrank wird geladen" /></div> : null}
@@ -819,7 +820,7 @@ export function OutfitAssistant({ api, initialPlan, initialChoice, initialError,
           }}>Ja, entfernen</button>
         </div>
       </dialog> : null}
-      {overview && tab==='Einstellungen' ? <FitEditor api={api} overview={overview} imageVersion={imageVersion} reload={reload} /> : null}
+      {overview && settingsOpen ? <SettingsDrawer title="Einstellungen · Outfit" onClose={()=>setSettingsOpen(false)}><FitEditor api={api} overview={overview} imageVersion={imageVersion} reload={reload} /></SettingsDrawer> : null}
       {overview && tab==='Meine Looks' ? <>
         <details className="outfit-saved"><summary>Eigenen Look als Foto speichern</summary><LookPhotos reload={reload}/></details>
         {overview.looks.length > 1 ? <div className="outfit-bar">

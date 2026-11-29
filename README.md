@@ -1,4 +1,4 @@
-# LifePilot 1.5.1
+# LifePilot 1.5.2
 
 LifePilot ist eine lokale macOS-App für persönliche Organisation. Startseite, Kalender, Aufgaben und Projekte greifen auf denselben SQLite-Datenbestand zu. Pilot hilft bei Rückfragen und bereitet Änderungsvorschläge vor.
 
@@ -243,6 +243,7 @@ LifePilot begann mit einem lokalen Kern und wurde anhand konkreter Abläufe geme
 | **1.0.58–1.0.88 · 26./27. November 2026** | Weitergeleitete Kurs-Mails als Terminvorschlag, Sicherheitsaudit mit lokalem Prüfbefehl und Bereinigung privater Daten. Pilot versteht Themenwechsel mitten in einer Rückfrage und bietet Kurzantworten zum Anklicken an. Die Finanzen bekamen ein festes Einkommen als Grundlage, eine Zahlungsliste und eine gekürzte, einheitliche Kategorienliste; behaltene Bestellartikel werden automatisch gebucht. |
 | **1.1.0–1.2.1 · 27. November 2026** | Urlaubsplaner: Export der Reiseorte für Google My Maps (CSV, ZIP, KML) mit sichtbarer Auswahl, Outfit-Vorschlag während der Reise mit eigenem Bereich „Urlaub“ bei den Looks. |
 | **1.3.0–1.3.6 · 27./28. November 2026** | Neuer Bereich „News“ mit sechs Kacheln, Hintergrund-Auftrag mit Websuche, Einstellungen für Themenwünsche und aktualisierter Screenshot-Galerie. Im Claude-Modus wird die Websuche nun korrekt freigegeben. |
+| **1.5.2 · 29. November 2026** | Einstellungen überall gleich: nur Zahnrad, Fenster öffnet von rechts (Stellensuche, Finanzen, News, Outfit). Einheitliche runde Knöpfe. Stellensuche fragt fehlende Details nach und kürzt den Lebenslauf auf die wichtigsten Punkte je Stelle. Interessen aufklappbar, Reggaeton ergänzt. Eigene Einstellungen für Vorrat & Einkauf (Ernährung, Allergien, Abneigungen, Haushalt) statt im Profil |
 | **1.5.1 · 29. November 2026** | Werdegang im Bewerbungsprofil strukturiert: Stationen mit Auswahlformularen, automatisches Auslesen aus Lebenslauf (PDF, DOCX) oder LinkedIn-Link, Profil in den Einstellungen übersichtlicher. |
 | **1.5.0 · 29. November 2026** | Bewerbungen mit zweitem Tab „Stellensuche“: Einstellungen der Stellensuche mit Lebenslauf und Kriterien, passende Stellen per Klick, Analyse von Link oder Ausschreibung, Anschreiben und Lebenslauf aus belegten Fakten, Eintrag im Bewerbungstracker per Haken. |
 | **1.4.2 · 29. November 2026** | Skills-Übersicht vollständig: neun weitere Karten mit Icons (Depot & Sparplan, Pilot-Wissen, News-Briefing, Abo-Prüfung, PayPal-Zahlungen, Mail-Tiefenprüfung, Kleiderschrank & Verkauf, Reisekarten, Wetter & Feiertage). |

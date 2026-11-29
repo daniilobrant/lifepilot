@@ -27,6 +27,7 @@ import { decideMailFinance, decidePayPal, paypalOverview, pendingMailFinances } 
 import { confirmedMailAccount, enableMailCategorization, mailAccountKey, syncCategorizedMail } from './mail-sync.ts'
 import { deleteFinance, financeMonth, financeOverview, saveFinance, saveFinanceSettings } from './finance.ts'
 import { personalProfile, savePersonalProfile } from './personal-profile.ts'
+import { grocerySettings, saveGrocerySettings, groceryDiets, groceryAllergies, groceryDislikes } from './grocery-settings.ts'
 import { createTripGuide } from './trip-guide.ts'
 import { reviewSubscriptions } from './subscription-review.ts'
 import { startDepotNews } from './depot-news.ts'
@@ -541,9 +542,15 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     return reply(res,200,{...result,operation})
   }
   if (path === '/api/grocery/recipes/ideas' && method === 'GET') {
-    const servings=Number(url.searchParams.get('servings')??1)
+    const servings=Number(url.searchParams.get('servings')??(grocerySettings(store).household||1))
     if(!validRecipeServings(servings))throw new Problem(400,'Wähle zwischen 1 und 24 Portionen.')
     return reply(res,200,groceryIdeas(store,undefined,undefined,servings))
+  }
+  if (path === '/api/grocery/settings' && method === 'GET') return reply(res,200,{...grocerySettings(store),diets:groceryDiets,allergyOptions:groceryAllergies,dislikeOptions:groceryDislikes})
+  if (path === '/api/grocery/settings' && method === 'POST') {
+    const input=await body(req,['settings','revision','confirm'])
+    confirmLocalChange(input.confirm)
+    return reply(res,200,saveGrocerySettings(store,input.settings,input.revision))
   }
   if (path === '/api/grocery/recipes' && method === 'GET') return reply(res,200,listRecipes(store))
   if (path === '/api/grocery/recipes/decision' && method === 'POST') {
@@ -1263,8 +1270,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
       const facts = profileFacts(store)
       startJobTask('generate', async signal => {
         const result = await model.generate(listing, profile, facts, notes, mode, signal)
-        const sources = { lebenslauf: profile.cvText + '\n' + Object.values(profile.cvSections).join('\n'), profil: Object.values(facts).join('\n'), zusatzinfo: notes }
-        saveGenerated(store, listing.id, mode, notes, readGenerated(result, sources, mode))
+        saveGenerated(store, listing.id, mode, notes, result)
       })
       return reply(res, 202, jobState(store, true, offlineJobs))
     }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Chips } from './personal-profile.tsx'
+import { SettingsDrawer } from './settings-button.tsx'
 import {
   contractTypes, countries, degreeKinds, draftModes, focusSuggestions, languageLevels, languageNames, radiusOptions, skillSuggestions, workKinds, workModels,
   cvSectionKeys, type CvData, type JobCriteria, type JobDraft, type JobListing, type JobState,
@@ -131,6 +132,7 @@ function Prepare({ listing, state, busy, ready, act, post, setState, setNotice, 
 
   useEffect(() => { if (draft) { setLetter(draft.coverLetter); setCv(draft.cvAdjusted); setNotes(draft.notes); setMode(draft.mode) } }, [draft?.id, draft?.revision, draft?.updated])
 
+  const answer = (question: string) => setNotes(current => (current ? current.replace(/\s+$/u, '') + '\n' : '') + `${question} – `)
   const addStation = (line: string) => setNotes(current => (current ? current.replace(/\s+$/u, '') + '\n' : '') + `Berührungspunkt: ${line} – `)
   const saveDraft = () => act(async () => {
     if (!draft) return
@@ -165,6 +167,9 @@ function Prepare({ listing, state, busy, ready, act, post, setState, setNotice, 
           <textarea value={notes} maxLength={2000} rows={6} placeholder="z. B. Zu „Excel-Kenntnisse“: Ich habe im Praktikum Auswertungen erstellt." onChange={event => setNotes(event.target.value)} /></label>
         {stations.length ? <div className="jobs-stations" aria-label="Stationen aus dem Lebenslauf"><span className="muted">Aus dem Lebenslauf anklicken:</span>
           {stations.map(item => <button type="button" key={item.key + item.line} className="profile-chip" onClick={() => addStation(item.line)}>{item.line}</button>)}</div> : null}
+        {draft?.questions.length ? <div className="jobs-questions" role="note" aria-label="Fehlende Angaben"><strong>Diese Angaben fehlen noch</strong>
+          <span className="muted">Anklicken, kurz beantworten und danach neu erstellen:</span>
+          {draft.questions.map(item => <button type="button" key={item} className="profile-chip" onClick={() => answer(item)}>{item}</button>)}</div> : null}
         <p className="muted">Es werden nur belegte Angaben aus Lebenslauf, Profil und deinen Zusatzinfos verwendet. Nichts wird dazuerfunden.</p>
       </div>
     </div>
@@ -253,9 +258,7 @@ function ProfileDialog({ state, api, onClose, onChange, setNotice }: { state: Jo
   const hasData = cvSectionKeys.some(key => data[key].length)
   const sourceName = profile.cvName ? `${profile.cvName} · aktualisiert am ${dateLabel(profile.cvUpdated)}` : ''
 
-  return <div className="jobs-drawer-backdrop" role="presentation">
-    <aside className="jobs-drawer" role="dialog" aria-modal="true" aria-label="Einstellungen der Stellensuche">
-      <div className="editor-title"><h3>Einstellungen · Stellensuche</h3><button className="quiet" type="button" onClick={onClose}>Schließen</button></div>
+  return <SettingsDrawer title="Einstellungen · Stellensuche" onClose={onClose}>
       {error ? <p className="banner" role="alert">{error}</p> : null}
       {!importing && state.task.error && (state.task.kind === 'structure' || state.task.kind === 'linkedin') ? <p className="banner" role="alert">{state.task.error}</p> : null}
       {importing && state.task.kind ? <p className="banner jobs-running" role="status"><span className="spinner" aria-hidden="true" /> {taskLabel[state.task.kind]}</p> : null}
@@ -348,8 +351,7 @@ function ProfileDialog({ state, api, onClose, onChange, setNotice }: { state: Jo
           {countries.map(name => <option key={name} value={name}>{name}</option>)}</select></label></div>}
       </section>
       <div className="actions jobs-save"><button type="button" onClick={onClose}>Abbrechen</button><button className="primary" type="button" disabled={busy || importing} onClick={save}>Speichern</button></div>
-    </aside>
-  </div>
+  </SettingsDrawer>
 }
 
 function Group({ title, count, onAdd, addLabel, children }: { title: string, count: number, onAdd: () => void, addLabel: string, children: React.ReactNode }) {

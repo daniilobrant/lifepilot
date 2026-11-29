@@ -1,5 +1,6 @@
 import { metricQuantity } from './grocery-units.ts'
 import {matchesRecipe} from './recipe-preferences.ts'
+import {grocerySettings,withGrocerySettings} from './grocery-settings.ts'
 import { canonicalGroceryName, groceryCategory, groceryKey } from './grocery-catalog.ts'
 import { randomUUID } from 'node:crypto'
 import { Problem } from './settings.ts'
@@ -271,7 +272,8 @@ const sideRecipes:Record<string,{name:string,quantity:string,step:string}>={
 }
 
 export function groceryIdeas(store:Store,day=dateInBerlin(),stock=groceryOverview(store).stock,servings=1,
-  preference:RecipePreference={excluded:[]},web:RecipeSource[]=[],rotation=0){
+  requested:RecipePreference={excluded:[]},web:RecipeSource[]=[],rotation=0){
+  const preference=withGrocerySettings(requested,grocerySettings(store))
   const local:RecipeSource[]=meals.map(meal=>({title:meal.title,servings:1,steps:meal.steps,
     ingredients:meal.items.map(([name,quantity])=>({name,quantity}))}))
   const side=preference.side?sideRecipes[groceryKey(preference.side)]:undefined

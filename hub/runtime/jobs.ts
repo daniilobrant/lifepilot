@@ -6,7 +6,7 @@ import { Problem } from './settings.ts'
 import { dateInBerlin } from './values.ts'
 import { personalProfile } from './personal-profile.ts'
 import { applicationOverview, saveApplication } from './applications.ts'
-import { hasCvData, linkedinPrompt, onlyFromSource, parseCvText, readCvData, sectionsFromData, splitCv, structureContract, structurePrompt, emptySections } from './job-cv.ts'
+import { hasCvData, linkedinPrompt, pickContract, renderTailoredCv, type CvPick, onlyFromSource, parseCvText, readCvData, sectionsFromData, splitCv, structureContract, structurePrompt, emptySections } from './job-cv.ts'
 import {
   contractTypes, countries, cvSectionKeys, emptyCriteria, emptyCvData, radiusOptions, workModels,
   type CvData, type CvSections, type JobCriteria, type JobDraft, type JobFact, type JobListing, type JobProfile, type JobState, type JobTask,
@@ -165,6 +165,7 @@ type DraftRow = Record<string, unknown>
 const draftOf = (row: DraftRow): JobDraft => ({ id: String(row.id), listingId: String(row.listing_id), mode: row.mode === 'letter_cv' ? 'letter_cv' : 'letter',
   notes: String(row.notes), coverLetter: String(row.cover_letter), cvAdjusted: String(row.cv_adjusted),
   facts: (() => { try { return JSON.parse(String(row.facts)) as JobFact[] } catch { return [] } })(),
+  questions: (() => { try { const list = JSON.parse(String(row.questions ?? '[]')) as unknown; return Array.isArray(list) ? list.filter((item): item is string => typeof item === 'string').slice(0, 5) : [] } catch { return [] } })(),
   status: row.status === 'applied' ? 'applied' : 'draft', appliedAt: row.applied_at ? String(row.applied_at) : null,
   trackerId: row.tracker_entry_id ? String(row.tracker_entry_id) : null, revision: Number(row.revision), updated: String(row.updated_at) })
 export function listDrafts(store: Store): JobDraft[] {
@@ -175,14 +176,14 @@ export function getDraft(store: Store, id: string): JobDraft {
   if (!row) throw new Problem(404, 'Der Entwurf wurde nicht gefunden.')
   return draftOf(row)
 }
-export function saveGenerated(store: Store, listingId: string, mode: 'letter' | 'letter_cv', notes: string, result: { coverLetter: string, cv: string, facts: JobFact[] }): JobDraft {
+export function saveGenerated(store: Store, listingId: string, mode: 'letter' | 'letter_cv', notes: string, result: { coverLetter: string, cv: string, facts: JobFact[], questions: string[] }): JobDraft {
   const now = new Date().toISOString()
   const existing = store.db.prepare('SELECT id,revision FROM job_drafts WHERE listing_id=? ORDER BY updated_at DESC LIMIT 1').get(listingId) as { id: string, revision: number } | undefined
   const id = existing?.id ?? randomUUID()
-  if (existing) store.db.prepare('UPDATE job_drafts SET mode=?,notes=?,cover_letter=?,cv_adjusted=?,facts=?,updated_at=?,revision=revision+1 WHERE id=?')
-    .run(mode, notes, result.coverLetter, result.cv, JSON.stringify(result.facts), now, id)
-  else store.db.prepare('INSERT INTO job_drafts (id,listing_id,mode,notes,cover_letter,cv_adjusted,facts,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?)')
-    .run(id, listingId, mode, notes, result.coverLetter, result.cv, JSON.stringify(result.facts), now, now)
+  if (existing) store.db.prepare('UPDATE job_drafts SET mode=?,notes=?,cover_letter=?,cv_adjusted=?,facts=?,questions=?,updated_at=?,revision=revision+1 WHERE id=?')
+    .run(mode, notes, result.coverLetter, result.cv, JSON.stringify(result.facts), JSON.stringify(result.questions), now, id)
+  else store.db.prepare('INSERT INTO job_drafts (id,listing_id,mode,notes,cover_letter,cv_adjusted,facts,questions,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
+    .run(id, listingId, mode, notes, result.coverLetter, result.cv, JSON.stringify(result.facts), JSON.stringify(result.questions), now, now)
   return getDraft(store, id)
 }
 export function editDraft(store: Store, value: unknown): JobDraft {
@@ -251,8 +252,8 @@ const listingSchema = { type: 'object', additionalProperties: false, required: [
     tasks: { type: 'array', maxItems: 8, items: str }, requirements: { type: 'array', maxItems: 10, items: str }, score: { type: ['number', 'null'] }, reason: str } }
 export const searchContract = { type: 'object', additionalProperties: false, required: ['listings'], properties: { listings: { type: 'array', maxItems: 8, items: listingSchema } } }
 export const analyseContract = { type: 'object', additionalProperties: false, required: ['listing'], properties: { listing: listingSchema } }
-export const generateContract = { type: 'object', additionalProperties: false, required: ['coverLetter', 'cv', 'facts'], properties: {
-  coverLetter: str, cv: str, facts: { type: 'array', maxItems: 30, items: { type: 'object', additionalProperties: false, required: ['claim', 'source', 'quote'],
+export const generateContract = { type: 'object', additionalProperties: false, required: ['coverLetter', 'pick', 'questions', 'facts'], properties: {
+  coverLetter: str, pick: pickContract, questions: { type: 'array', maxItems: 4, items: str }, facts: { type: 'array', maxItems: 30, items: { type: 'object', additionalProperties: false, required: ['claim', 'source', 'quote'],
     properties: { claim: str, source: { enum: ['lebenslauf', 'profil', 'zusatzinfo'] }, quote: str } } } } }
 const ajv = new Ajv({ allowUnionTypes: true })
 const checkSearch = ajv.compile(searchContract), checkAnalyse = ajv.compile(analyseContract), checkGenerate = ajv.compile(generateContract), checkStructure = ajv.compile(structureContract)
@@ -279,10 +280,13 @@ Aufgaben: ${listing.tasks.join('; ') || '–'}
 Anforderungen: ${listing.requirements.join('; ') || '–'}
 LEBENSLAUF:
 ${cvForModel(profile, 9000)}
+NUMMERIERTE STATIONEN (für pick):
+${numberedStations(profile.cvData)}
 PROFIL: ${JSON.stringify(facts)}
 ZUSATZINFOS DER PERSON: ${notes || '–'}
 STRIKTE WAHRHEITSREGEL: Nutze ausschließlich belegte Fakten aus LEBENSLAUF, PROFIL und ZUSATZINFOS. Erfinde niemals Qualifikationen, Tools, Arbeitgeber, Abschlüsse, Zahlen oder Zeiträume. Fehlt für eine Anforderung ein Beleg, erwähne sie nicht oder formuliere ehrlich als Lernbereitschaft ohne Behauptung.
-Ausgabe: coverLetter (Anrede bis Gruß, 180 bis 280 Wörter, kein Absenderblock mit erfundenen Adressen), cv (${mode === 'letter_cv' ? 'der Lebenslauf als Text, gleiche Fakten, nach Relevanz für die Stelle geordnet und gekürzt, ohne neue Angaben' : 'Leerstring'}) und facts: für jede im Text verwendete Tatsache ein Eintrag mit claim (kurz), source (lebenslauf, profil oder zusatzinfo) und quote (höchstens 160 Zeichen, WÖRTLICH aus der genannten Quelle kopiert). ${injection}`
+Ausgabe: coverLetter (Anrede bis Gruß, 180 bis 280 Wörter, kein Absenderblock mit erfundenen Adressen); facts (je belegter Aussage ein wörtliches Zitat aus der Quelle); pick: ${mode === 'letter_cv' ? 'die Auswahl für einen einheitlichen, nicht überladenen Lebenslauf. Wähle je Station aus LEBENSLAUF (Nummern stehen vor den Stationen) höchstens drei Aufzählungspunkte, die am besten zu den Anforderungen der Stelle passen, und kopiere sie wörtlich in lines; lasse unpassende Stationen weg. skills: nur Skills aus dem Lebenslauf, die zur Stelle passen' : 'stations und skills als leere Listen'}; questions: höchstens vier kurze Rückfragen an die Person zu Details, die für diese Stelle fehlen (zum Beispiel eine Anforderung ohne Beleg oder eine Station ohne Aufgaben), formuliert als Frage in Du-Form; leer, wenn nichts fehlt.`
+
 }
 
 const norm = (value: string) => value.toLocaleLowerCase('de-DE').replace(/[„“"'’‚‘»«]/gu, '').replace(/[\s ]+/gu, ' ').replace(/[–—]/gu, '-').trim()
@@ -296,20 +300,26 @@ export function unknownYears(output: string, sourceText: string, today = dateInB
   const known = new Set(sourceText.match(/\b(?:19|20)\d{2}\b/gu) ?? [])
   return [...new Set(output.match(/\b(?:19|20)\d{2}\b/gu) ?? [])].filter(item => !known.has(item) && Number(item) !== year && Number(item) !== year + 1)
 }
-export function readGenerated(raw: unknown, sources: Record<JobFact['source'], string>, mode: 'letter' | 'letter_cv', today = dateInBerlin()) {
+export function readGenerated(raw: unknown, sources: Record<JobFact['source'], string>, mode: 'letter' | 'letter_cv', data: CvData, today = dateInBerlin()) {
   if (!checkGenerate(raw)) throw new Error('Die Modellantwort für das Anschreiben war unvollständig.')
-  const value = raw as { coverLetter: string, cv: string, facts: JobFact[] }
-  const coverLetter = text(value.coverLetter.replace(/\*\*/gu, ''), 8000), cv = mode === 'letter_cv' ? text(value.cv.replace(/\*\*/gu, ''), 12_000) : ''
+  const value = raw as { coverLetter: string, pick: CvPick, questions: string[], facts: JobFact[] }
+  const coverLetter = text(value.coverLetter.replace(/\*\*/gu, ''), 8000)
+  const cv = mode === 'letter_cv' ? renderTailoredCv(data, value.pick) : ''
   const facts = value.facts.map(fact => ({ claim: text(fact.claim, 160), source: fact.source, quote: text(fact.quote, 200) }))
+  const questions = value.questions.map(item => text(item, 200)).filter(Boolean).slice(0, 4)
   if (coverLetter.length < 80) throw new Error('Das Anschreiben war zu kurz.')
   if (mode === 'letter_cv' && cv.length < 80) throw new Error('Der angepasste Lebenslauf war unvollständig.')
   if (!facts.length) throw new Error('Das Modell nannte keine Belege für das Anschreiben.')
   const missing = unverifiedFacts(facts, sources)
   if (missing.length) throw new Error('Das Modell nannte Angaben ohne Beleg im Lebenslauf: ' + missing.slice(0, 2).map(item => item.claim).join(', ') + '.')
-  const years = unknownYears(coverLetter + '\n' + cv, Object.values(sources).join('\n'), today)
+  const years = unknownYears(coverLetter, Object.values(sources).join('\n'), today)
   if (years.length) throw new Error('Das Modell nannte Jahreszahlen ohne Beleg (' + years.join(', ') + ').')
-  return { coverLetter, cv, facts }
+  return { coverLetter, cv, facts, questions }
 }
+const numberedStations = (data: CvData) => (['studium', 'erfahrung', 'projekte'] as const).flatMap(section => data[section].map((item, index) => {
+  const head = 'degree' in item ? item.degree + ' ' + item.school : 'company' in item ? item.title + ' ' + item.company : item.title
+  return `${section} ${index}: ${head.trim()}\n${item.note}`
+})).join('\n').slice(0, 7000)
 
 /** Das Modell hinter den drei Aufrufen; im Testprofil ersetzt ein lokales Testmodell mit erfundenen Daten den Aufruf. */
 export type JobModel = {
@@ -317,7 +327,7 @@ export type JobModel = {
   analyse(input: string, signal: AbortSignal): Promise<JobListing>
   structure(cvText: string, signal: AbortSignal): Promise<CvData>
   linkedin(url: string, signal: AbortSignal): Promise<CvData>
-  generate(listing: JobListing, profile: JobProfile, facts: Record<string, string>, notes: string, mode: 'letter' | 'letter_cv', signal: AbortSignal): Promise<{ coverLetter: string, cv: string, facts: JobFact[] }>
+  generate(listing: JobListing, profile: JobProfile, facts: Record<string, string>, notes: string, mode: 'letter' | 'letter_cv', signal: AbortSignal): Promise<{ coverLetter: string, cv: string, facts: JobFact[], questions: string[] }>
 }
 async function ask<T>(prompt: string, contract: object, signal: AbortSignal, validate: (raw: unknown) => T, web: boolean): Promise<T> {
   const outcome = await runStructuredCodex(prompt, contract, signal, validate, undefined, { web })
@@ -359,7 +369,7 @@ export const modelJobs: JobModel = {
     const sources = { lebenslauf: cvForModel(profile, 9000) + '\n' + profile.cvText, profil: Object.values(facts).join('\n'), zusatzinfo: notes }
     let hint = ''
     for (let round = 0; ; round++) {
-      try { return await ask(generatePrompt(listing, profile, facts, notes, mode) + hint, generateContract, signal, raw => readGenerated(raw, sources, mode), false) }
+      try { return await ask(generatePrompt(listing, profile, facts, notes, mode) + hint, generateContract, signal, raw => readGenerated(raw, sources, mode, profile.cvData), false) }
       catch (error) {
         if (round >= 1 || !(error instanceof Problem) || !/Beleg|Jahreszahl/u.test(error.message)) throw error
         hint = `\nKorrektur: Dein letzter Entwurf enthielt Angaben ohne Beleg (${error.message}). Schreibe ihn neu und verwende nur Zitate, die wörtlich in den Quellen stehen.`

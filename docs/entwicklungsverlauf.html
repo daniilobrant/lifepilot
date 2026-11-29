@@ -238,7 +238,12 @@ var D=[
  hl:['Stationsformulare','Automatisches Auslesen','LinkedIn-Link'],
  a:'Der Upload-Knopf ließ sich nicht anklicken. Der Werdegang sollte sich nach dem Hochladen automatisch füllen, ein LinkedIn-Link sollte ebenfalls funktionieren, und alles sollte als Stationen mit Auswahlformularen bearbeitbar sein. Dazu sollte das Profil in den Einstellungen übersichtlicher werden, ohne doppelte Interessen. Gepusht wird noch nichts.',
  g:'Der Knopf war durch einen Einwilligungs-Haken gesperrt; der Haken entfällt, ein Hinweistext ersetzt ihn. Der Werdegang liegt jetzt strukturiert im bestehenden Profil, das alte Textformat wird beim Laden umgewandelt. Das Modell liest den Lebenslauf aus, LifePilot verwirft jede Station, die nicht im Dokument steht; ohne Modell erkennt ein lokaler Parser die Stationen. Interessen sind gruppiert und überlappende Vorschläge entfernt.',
- r:'Version 1.5.1 mit 16 Tests für Jobs, darunter Layouts mit Datum in eigener Zeile und englische Lebensläufe.'}
+ r:'Version 1.5.1 mit 16 Tests für Jobs, darunter Layouts mit Datum in eigener Zeile und englische Lebensläufe.'},
+{day:'29. November 2026',date:'29.11.',w:'claude',v:'1.5.2',t:'Einheitliche Einstellungen und kompakter Lebenslauf',s:'Zahnrad und Fenster überall gleich, runde Knöpfe, Rückfragen, Lebenslauf-Auswahl.',
+ hl:['Einheitliche Oberfläche','Rückfragen','Kompakter Lebenslauf'],
+ a:'Alle Einstellungen sollten gleich aussehen (nur Zahnrad, Fenster von rechts), alle Knöpfe einheitlich rund sein. Die Stellensuche sollte fehlende Details erfragen und einen kompakten Lebenslauf mit den wichtigsten Punkten je Stelle bauen.',
+ g:'Gemeinsame Komponenten für Zahnrad und Einstellungsfenster in vier Bereichen; eine CSS-Regel für runde Knöpfe nach Prüfung aller Bereiche per Skript. Das Modell wählt nur Zeilen aus den gespeicherten Stationen, den Aufbau erzeugt LifePilot lokal; Rückfragen werden je Entwurf gespeichert (Migration 047).',
+ r:'Version 1.5.2 mit 312 Tests, Semgrep und Mustersuche ohne Funde. Vorrat & Einkauf hat jetzt eigene Einstellungen (Ernährung, Allergien, Abneigungen, Haushalt) statt Profilfeldern.'}
 ];
 var tl=document.getElementById('tl'),filter='all',all=false;
 function el(tag,cls,html){var e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}

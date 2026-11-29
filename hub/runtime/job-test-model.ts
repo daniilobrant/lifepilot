@@ -1,7 +1,8 @@
 import { cvForModel, parseCvText, readListing, safeUrl } from './jobs.ts'
-import { hasCvData } from './job-cv.ts'
+import { hasCvData, renderTailoredCv, type CvPick } from './job-cv.ts'
 import type { JobModel } from './jobs.ts'
 import { cvSectionKeys, type JobFact, type JobListing } from './job-types.ts'
+const norm = (value: string) => value.toLocaleLowerCase('de-DE').replace(/[^\p{L}\p{N} ]/gu, '').trim()
 
 /*
  * Lokales Testmodell für Testprofile und Demo: erfindet Stellen mit Beispielfirmen und baut Anschreiben ausschließlich aus Zeilen des
@@ -68,9 +69,14 @@ export const testJobs: JobModel = {
       `mit großem Interesse bewerbe ich mich als ${listing.title} bei ${listing.company}. Die Aufgaben der Stelle sprechen mich besonders an${listing.tasks[0] ? ` (${listing.tasks[0]})` : ''}.`, ``,
       ...pieces.map(piece => piece.source === 'zusatzinfo' ? `Zusätzlich möchte ich hervorheben: ${piece.quote}` : `${piece.claim}: ${piece.quote}`), ``,
       `Über ein persönliches Gespräch freue ich mich sehr.`, ``, `Mit freundlichen Grüßen`].join('\n')
-    const order = ['erfahrung', 'projekte', 'skills', 'studium', 'sprachen'] as const
-    const cv = mode === 'letter_cv' ? order.filter(key => profile.cvSections[key].trim()).map(key => ({ erfahrung: 'Praxiserfahrung', projekte: 'Projekte', skills: 'Skills', studium: 'Studium & Ausbildung', sprachen: 'Sprachen' })[key] + '\n' + profile.cvSections[key]).join('\n\n') || cvForModel(profile) : ''
+    const lines = (note: string) => note.split('\n').map(line => line.trim()).filter(Boolean).slice(0, 2)
+    const pick: CvPick = mode === 'letter_cv' ? { stations: [
+      ...profile.cvData.studium.map((item, index) => ({ section: 'studium' as const, index, lines: lines(item.note).slice(0, 1) })),
+      ...profile.cvData.erfahrung.map((item, index) => ({ section: 'erfahrung' as const, index, lines: lines(item.note) })),
+      ...profile.cvData.projekte.map((item, index) => ({ section: 'projekte' as const, index, lines: lines(item.note) }))], skills: profile.cvData.skills.slice(0, 8) } : { stations: [], skills: [] }
+    const cv = mode === 'letter_cv' ? renderTailoredCv(profile.cvData, pick) || cvForModel(profile) : ''
+    const questions = listing.requirements.filter(item => !norm(profile.cvText + ' ' + notes).includes(norm(item).split(' ')[0] ?? '')).slice(0, 2).map(item => `Welche Erfahrung hast du zu „${item}“?`)
     void facts
-    return { coverLetter: letter, cv, facts: pieces }
+    return { coverLetter: letter, cv, facts: pieces, questions }
   },
 }

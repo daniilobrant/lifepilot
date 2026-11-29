@@ -2183,7 +2183,7 @@ input[type=file]::file-selector-button {
 .jobs-entries{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
 .jobs-entry{display:grid;gap:10px;align-content:start}
 .jobs-entry h3,.jobs-list h3{margin:0}
-.jobs-entry textarea,.jobs-prepare textarea,.jobs-drawer textarea{width:100%;box-sizing:border-box;border-radius:14px;resize:vertical}
+.jobs-entry textarea,.jobs-prepare textarea,.settings-drawer textarea{width:100%;box-sizing:border-box;border-radius:14px;resize:vertical}
 .jobs-list{display:grid;gap:12px}
 .jobs-card{display:grid;gap:8px}
 .jobs-card.active{outline:2px solid #1e4d3b}
@@ -2195,7 +2195,7 @@ input[type=file]::file-selector-button {
 .jobs-tags span.done{background:#1e4d3b;color:#fff}
 .jobs-prepare{display:grid;gap:16px}
 .jobs-casting{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
-.jobs-casting h4,.jobs-drawer h4{margin:0 0 6px}
+.jobs-casting h4,.settings-drawer h4{margin:0 0 6px}
 .jobs-stations,.jobs-modes{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .jobs-result{display:grid;gap:14px}
 .jobs-letter{font:inherit;line-height:1.5}
@@ -2204,9 +2204,9 @@ input[type=file]::file-selector-button {
 .jobs-confirm{background:#f3eddc;border-radius:14px;padding:12px 14px}
 .jobs-tracked{background:#e6efe9;border-radius:14px;padding:10px 14px;margin:0}
 .jobs-facts{margin:8px 0 0;padding-left:18px}
-.jobs-drawer-backdrop{position:fixed;inset:0;background:rgba(30,30,20,.35);z-index:50;display:flex;justify-content:flex-end}
-.jobs-drawer{background:#faf5e8;width:min(640px,100%);height:100%;overflow:auto;padding:22px;box-sizing:border-box;display:grid;gap:18px;align-content:start}
-.jobs-drawer section{display:grid;gap:10px}
+.settings-drawer-backdrop{position:fixed;inset:0;background:rgba(30,30,20,.35);z-index:50;display:flex;justify-content:flex-end}
+.settings-drawer{background:#faf5e8;width:min(640px,100%);height:100%;overflow:auto;padding:22px;box-sizing:border-box;display:grid;gap:18px;align-content:start}
+.settings-drawer section{display:grid;gap:10px}
 .jobs-field{display:grid;gap:6px}
 .jobs-sections{display:grid;gap:10px}
 .jobs-consent{display:flex;gap:8px;align-items:flex-start;font-size:.9em}
@@ -2238,7 +2238,7 @@ input[type=file]::file-selector-button {
 .jobs-station>button{grid-column:1/-1;justify-self:end}
 .jobs-station.compact{grid-template-columns:1fr 1fr auto;align-items:end}
 .jobs-station.compact>button{grid-column:auto}
-.jobs-drawer{gap:22px}
+.settings-drawer{gap:22px}
 @media (max-width:640px){.jobs-station,.jobs-station.compact{grid-template-columns:1fr}}
 .profile-fold{border-top:1px solid #e1d9c5;padding:8px 0}
 .profile-fold>summary{cursor:pointer;font-weight:600;display:flex;align-items:center;gap:8px;padding:4px 0}
@@ -2250,8 +2250,31 @@ input[type=file]::file-selector-button {
 .settings-button:hover:not(:disabled){background:#efe8d6}
 .settings-button[aria-pressed=true]{background:#1e4d3b;border:1px solid #1e4d3b;color:#fff}
 .outfit-tabs+.settings-button{margin-left:auto}
-button.settings-button,.application-tabs button.settings-button,.outfit-space button.settings-button,.finance-toolbar button.settings-button,.news-actions button.settings-button{
+button.settings-button,.application-tabs button.settings-button,.outfit-space button.settings-button,.finance-toolbar button.settings-button,.news-actions button.settings-button,.grocery-tabs button.settings-button{
   display:inline-flex!important;align-items:center;gap:8px;width:auto;height:auto;border-radius:999px!important;padding:8px 16px!important;
   background:transparent!important;border:1px dashed #b9ae94!important;color:inherit!important;box-shadow:none}
 button.settings-button:hover:not(:disabled){background:#efe8d6!important}
 button.settings-button[aria-pressed=true]{background:#1e4d3b!important;border:1px solid #1e4d3b!important;color:#fff!important}
+
+/* Einstellungen: nur Zahnrad, rund, überall gleich */
+button.settings-button,.application-tabs button.settings-button,.outfit-space button.settings-button,.finance-toolbar button.settings-button,.news-actions button.settings-button,.grocery-tabs button.settings-button{
+  width:40px;height:40px;min-height:40px;padding:0!important;justify-content:center;flex:none}
+.settings-drawer .news-settings-grid{grid-template-columns:1fr}
+.settings-drawer .outfit-settings,.settings-drawer .finance-settings{border:0;box-shadow:none;background:transparent;padding:0}
+.settings-drawer{width:min(680px,100%)}
+
+.profile-section>h3{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.profile-toggle-all{margin-left:auto;font-size:.8rem;font-weight:600}
+
+/* Einheitliche Knopfform: alle Aktions-, Tab- und Filterknöpfe sind rund, gewählt wie nicht gewählt. Ausgenommen sind Zeilen, Karten und Symbolknöpfe. */
+button:not(.application-card):not(.travel-card):not(.calendar-entry):not(.news-headline):not(.grocery-check):not(.icon-button):not(.week-date):not(.board-chip):not(.calendar-date-button):not(.brand):not([class*="title"]){border-radius:999px}
+button.primary[aria-pressed],button[aria-pressed="true"],button.active{border-radius:999px}
+
+.jobs-questions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0;padding:12px 14px;border:1px dashed #b9ae94;border-radius:14px;background:#fffaf0}
+.jobs-questions strong{flex:0 0 100%}
+
+.grocery-tabs{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.grocery-tabs button.settings-button{margin-left:auto}
+.grocery-settings{display:grid;gap:16px}
+.search-chips{display:grid;gap:10px}
+.search-chips .profile-chips{max-height:220px;overflow:auto}

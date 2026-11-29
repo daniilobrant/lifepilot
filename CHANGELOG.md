@@ -2,6 +2,19 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.5.2 · 29. November 2026
+
+Einstellungen sehen überall gleich aus, und die Stellensuche erstellt kompaktere Lebensläufe.
+
+- **Einheitliche Einstellungen:** In Stellensuche, Finanzen & Abos, News und Outfit-Assistent steht ganz rechts nur noch das Zahnrad. Ein Klick öffnet dasselbe Fenster von rechts, mit Schließen-Knopf und Esc. Der Outfit-Reiter „Einstellungen“ entfällt, damit alle Reiter in eine Reihe passen. In News liegt das Zahnrad neben „News aktualisieren“.
+- **Einheitliche Knöpfe:** Aktions-, Reiter- und Filterknöpfe sind überall rund, gewählt wie nicht gewählt. Sie ändern beim Anklicken ihre Form nicht mehr.
+- **Rückfragen bei fehlenden Details:** Beim Erstellen nennt LifePilot bis zu vier Angaben, die für die Stelle fehlen. Du klickst eine Frage an, antwortest kurz und erstellst neu.
+- **Kompakter Lebenslauf:** Das Modell wählt je Station höchstens drei passende Zeilen aus deinem gespeicherten Lebenslauf. Den Aufbau (Ausbildung, Berufserfahrung, Projekte, Ehrenamt, Kenntnisse, Sprachen) erzeugt LifePilot selbst. Es erscheinen nur Zeilen, die wörtlich in deinen Stationen stehen.
+- **Werdegang aus echten PDFs:** Auslesen kennt Ehrenamt, getrennte Zeiträume in zweispaltigen Lebensläufen und Überschriften mit Leerzeichen. Aufzählungspunkte bleiben als einzelne Zeilen erhalten.
+- **Interessen:** Reggaeton ergänzt. Alle Gruppen in Interessen und Alltag lassen sich auf- und zuklappen, standardmäßig offen, mit „Alles zuklappen / aufklappen“.
+- **Eigene Einstellungen für Vorrat & Einkauf:** Ernährung, Haushaltsgröße und Allergien stehen nicht mehr im Profil, sondern im Zahnrad-Fenster von Vorrat & Einkauf. Dazu kommt „Mag ich nicht“. Auswahl per Chips mit Suche und eigenen Einträgen. Pilot wertet alles aus: Allergien und Unverträglichkeiten sowie Abneigungen schließen Zutaten aus den Rezeptvorschlägen aus, vegan und vegetarisch filtern, die Haushaltsgröße ist die Standard-Portionszahl. Beim ersten Öffnen werden die bisherigen Profilangaben übernommen.
+- Datenbank-Migrationen 047 (Rückfragen) und 048 (Einstellungen Vorrat & Einkauf).
+
 ## v1.5.1 · 29. November 2026
 
 Der Werdegang im Einstellungen ist jetzt strukturiert und füllt sich automatisch.

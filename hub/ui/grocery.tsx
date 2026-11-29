@@ -1,5 +1,7 @@
 import { confirmImageTransfer } from './image-consent.ts'
 import {DateInput} from './presentation.tsx'
+import {SettingsButton,SettingsDrawer} from './settings-button.tsx'
+import {SearchChips} from './search-chips.tsx'
 import { GroceryIcon } from './grocery-icon.tsx'
 import {joinQuantity,splitQuantity,legacyRecipeServings,maxRecipeServings,scaleRecipeIngredients,ingredientStock,hasRecipeQuantity,measured,validRecipeServings,type RecipeStockStatus} from '../runtime/recipe-portions.ts'
 import { canonicalGroceryName, groceryCategory, groceryKey, grocerySuggestions } from '../runtime/grocery-catalog.ts'
@@ -407,6 +409,41 @@ function RecipesPanel({api,onAsk,notice,changed,refreshKey,stock,shopping}:{api:
   </section>
 }
 
+type GrocerySettingsData={diet:string,household:string,allergies:string[],dislikes:string[],revision:number,diets:Record<string,string>,allergyOptions:string[],dislikeOptions:string[]}
+function GrocerySettingsForm({api,onClose}:{api:Api,onClose:()=>void}) {
+  const [data,setData]=useState<GrocerySettingsData>()
+  const [draft,setDraft]=useState<GrocerySettingsData>()
+  const [error,setError]=useState('')
+  const [busy,setBusy]=useState(false)
+  useEffect(()=>{void api<GrocerySettingsData>('/grocery/settings').then(value=>{setData(value);setDraft(value)},cause=>setError(errorText(cause)))},[api])
+  async function save(event:FormEvent) {
+    event.preventDefault()
+    if(!data||!draft||busy)return
+    setBusy(true);setError('')
+    try {
+      await api('/grocery/settings',{settings:{diet:draft.diet,household:draft.household,allergies:draft.allergies,dislikes:draft.dislikes},revision:data.revision,confirm:true})
+      onClose()
+    } catch(cause) {setError(errorText(cause))}
+    finally {setBusy(false)}
+  }
+  if(!draft)return <p className="muted" role={error?'alert':'status'}>{error||'Lade …'}</p>
+  const change=(patch:Partial<GrocerySettingsData>)=>setDraft({...draft,...patch})
+  return <form className="grocery-settings" onSubmit={save}>
+    <p className="muted">Diese Angaben nutzt Pilot für Rezeptvorschläge aus deinem Vorrat. Sie stehen nicht mehr im Profil.</p>
+    <div className="profile-grid">
+      <label>Ernährung<select value={draft.diet} onChange={event=>change({diet:event.target.value})}>{Object.entries(draft.diets).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+      <label>Personen im Haushalt (Standard-Portionen)<select value={draft.household} onChange={event=>change({household:event.target.value})}>
+        <option value="">Keine Angabe</option>{Array.from({length:8},(_,index)=><option key={index} value={String(index+1)}>{index+1}</option>)}</select></label>
+    </div>
+    <div className="profile-group"><h4>Allergien &amp; Unverträglichkeiten</h4><p className="muted">Rezepte mit diesen Zutaten und verarbeitete Produkte werden aussortiert.</p>
+      <SearchChips label="Allergien" options={draft.allergyOptions} value={draft.allergies} onChange={allergies=>change({allergies})}/></div>
+    <div className="profile-group"><h4>Mag ich nicht</h4><p className="muted">Diese Zutaten kommen in Vorschlägen nicht vor.</p>
+      <SearchChips label="Mag ich nicht" options={draft.dislikeOptions} value={draft.dislikes} onChange={dislikes=>change({dislikes})}/></div>
+    {error?<p className="banner" role="alert">{error}</p>:null}
+    <div className="actions jobs-sticky"><button className="primary" type="submit" disabled={busy}>Speichern</button><button type="button" onClick={onClose}>Abbrechen</button></div>
+  </form>
+}
+
 export function GroceryPanel({api,refreshKey,onAsk,recipeVersion,cloudImages}:{api:Api,refreshKey:string,onAsk:(servings:number)=>void,recipeVersion:number,cloudImages:boolean}) {
   const [tab,setTab]=useState<GroceryTab>('Einkaufsliste')
   const [view,setView]=useState(empty)
@@ -426,6 +463,7 @@ export function GroceryPanel({api,refreshKey,onAsk,recipeVersion,cloudImages}:{a
   const [change,setChange]=useState(0)
   const [photowait,setPhotowait]=useState(false)
   const [photoRows,setPhotoRows]=useState<GroceryInput[]>([])
+  const [settingsOpen,setSettingsOpen]=useState(false)
   const [recipeNames,setRecipeNames]=useState<string[]>([])
   const isShopping=tab==='Einkaufsliste'
   const place=isShopping?'shopping':'stock'
@@ -478,7 +516,9 @@ export function GroceryPanel({api,refreshKey,onAsk,recipeVersion,cloudImages}:{a
   return <div className="grocery-page">
     <nav className="grocery-tabs" aria-label="Vorrat & Einkauf">
       {tabs.map(name=><button type="button" key={name} disabled={photowait} aria-pressed={tab===name} onClick={()=>chooseTab(name)}>{name}</button>)}
+      <SettingsButton open={settingsOpen} onClick={()=>setSettingsOpen(open=>!open)}/>
     </nav>
+    {settingsOpen?<SettingsDrawer title="Einstellungen · Vorrat & Einkauf" onClose={()=>setSettingsOpen(false)}><GrocerySettingsForm api={api} onClose={()=>setSettingsOpen(false)}/></SettingsDrawer>:null}
     {error&&<p role="alert">{error}</p>}
     {notice&&<p role="status">{notice}</p>}
     {loading&&<p role="status">Vorrat wird geladen …</p>}

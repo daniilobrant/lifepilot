@@ -1,4 +1,4 @@
-import {SettingsButton} from './settings-button.tsx'
+import {SettingsButton,SettingsDrawer} from './settings-button.tsx'
 import { SubscriptionReviewPanel, startSubscriptionReview, useSubscriptionJob } from './subscription-review.tsx'
 import {DateInput,monthAtOffset as shiftMonth} from './presentation.tsx'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
@@ -156,7 +156,7 @@ export function FinanceTabs({tab,onTab}:{tab:'Finanzen'|'Depot',onTab:(tab:'Fina
 
 function SavingsSettings({api,settings,onSaved,onClose}:{api:Api,settings:FinanceOverview['settings'],onSaved:()=>void,onClose:()=>void}) {
   const [error,setError]=useState('')
-  return <form className="card settings finance-settings" onSubmit={async event=>{
+  return <form className="finance-settings" onSubmit={async event=>{
     event.preventDefault()
     const raw=String(new FormData(event.currentTarget).get('savings')??'').trim().replace(',','.')
     const euros=raw===''?0:Number(raw)
@@ -233,7 +233,7 @@ export function FinancePanel({api,refreshKey,reviewTools,focus}:{api:Api,refresh
     </div>
     <SettingsButton open={settingsOpen} disabled={!view} onClick={()=>setSettingsOpen(value=>!value)}/>
     </header>
-    {settingsOpen&&view?<SavingsSettings api={api} settings={view.settings} onSaved={reload} onClose={()=>setSettingsOpen(false)}/>:null}
+    {settingsOpen&&view?<SettingsDrawer title="Einstellungen · Finanzen" onClose={()=>setSettingsOpen(false)}><SavingsSettings api={api} settings={view.settings} onSaved={reload} onClose={()=>setSettingsOpen(false)}/></SettingsDrawer>:null}
     {error?<p role="alert">{error}</p>:null}
     {!isCurrent||!view?<p role="status">Monatsübersicht wird geladen …</p>:<>
       <div className="finance-metrics">

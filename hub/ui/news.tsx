@@ -1,4 +1,4 @@
-import {SettingsButton} from './settings-button.tsx'
+import {SettingsButton,SettingsDrawer} from './settings-button.tsx'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { newsCategories, newsOptions, newsTitles, type NewsBriefing, type NewsCategory, type NewsItem, type NewsPreferences, type NewsState } from '../runtime/news-types.ts'
 
@@ -85,7 +85,7 @@ function NewsSettings({api,preferences,close}:{api:Api,preferences:NewsPreferenc
     setSaving(true);setError('')
     try { await savePreferences(api,draft);close() } catch(reason) { setError(reason instanceof Error?reason.message:'Speichern fehlgeschlagen.') } finally { setSaving(false) }
   }
-  return <section className="card news-settings" aria-label="News-Einstellungen">
+  return <section className="news-settings" aria-label="News-Einstellungen">
     <div className="news-settings-head"><div><h2>Was interessiert dich?</h2><p>Gilt ab dem nächsten „News aktualisieren“. Ohne Auswahl bekommst du den allgemeinen Überblick.</p></div>
       <div className="news-settings-actions"><button type="button" className="quiet" onClick={close}>Abbrechen</button>
         <button type="button" className="inline-action" disabled={saving} onClick={()=>{void save()}}>Speichern</button></div></div>
@@ -121,7 +121,7 @@ export function NewsPage({api}:{api:Api}) {
         <button className="inline-action" type="button" disabled={running} onClick={()=>{void startNews(api)}}>{running?'Briefing wird erstellt …':'News aktualisieren'}</button>
       </div>
     </header>
-    {settings&&state?<NewsSettings api={api} preferences={state.preferences} close={()=>setSettings(false)}/>:null}
+    {settings&&state?<SettingsDrawer title="Einstellungen · News" onClose={()=>setSettings(false)}><NewsSettings api={api} preferences={state.preferences} close={()=>setSettings(false)}/></SettingsDrawer>:null}
     {running?<div className="loading news-status" role="status"><span>Pilot sucht aktuelle Meldungen. Du kannst solange in andere Bereiche wechseln, das Briefing läuft weiter.</span><progress aria-label="Suche läuft"/></div>:null}
     {error&&!running?<p className="news-status news-error" role="alert">{error}</p>:null}
     <div className="news-grid">
