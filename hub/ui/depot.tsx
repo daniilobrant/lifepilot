@@ -226,12 +226,7 @@ export function DepotPage({api}:{api:Api}) {
   const stale=holdings.map(item=>item.priceAt).filter((value):value is string=>Boolean(value)).sort().at(-1)
 
   return <div className="finance-space depot-space">
-    <header className="finance-toolbar"><div className="actions">
-      <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={event=>{const file=event.target.files?.[0];event.target.value='';if(file)void recognise(file)}}/>
-      <button type="button" className="primary" disabled={busy} onClick={()=>{setForm(blank());setRecognized(undefined);setError('')}}>+ Position hinzufügen</button>
-      <button type="button" disabled={busy||!state?.recognition} title={state?.recognition?undefined:'Die Bilderkennung ist in diesem Profil gesperrt.'} onClick={()=>input.current?.click()}>{busy?'Screenshot wird gelesen …':'Screenshot hochladen'}</button>
-      <button type="button" disabled={!state?.recognition||!holdings.length||state?.job.running} onClick={()=>void refresh()}>{state?.job.running?'Kurse werden abgefragt …':'Aktualisieren'}</button>
-    </div></header>
+    <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={event=>{const file=event.target.files?.[0];event.target.value='';if(file)void recognise(file)}}/>
     {error?<p role="alert">{error}</p>:null}
     {state?.job.error&&!state.job.running?<p role="alert">{state.job.error}</p>:null}
     {state&&!state.job.running&&state.job.missing>0&&state.job.updatedAt?<p role="status">Für {state.job.missing} Position(en) wurde kein Kurs gefunden. Sie behalten ihren bisherigen Wert.</p>:null}
@@ -239,7 +234,8 @@ export function DepotPage({api}:{api:Api}) {
     {recognized?<ImportPreview api={api} items={recognized} setItems={setRecognized} done={applied} cancel={()=>setRecognized(undefined)}/>:null}
     {!state?<p role="status">Depot wird geladen …</p>:<>
       <div className="depot-top">
-        <section className="card settings depot-total"><h2>Depotwert</h2><strong>{holdings.length?money(total):'–'}</strong>
+        <section className="card settings depot-total"><div className="editor-title"><h2>Depotwert</h2><div className="finance-head-actions">
+          <button className="inline-action" type="button" disabled={!state?.recognition||!holdings.length||state?.job.running} title={state?.recognition?undefined:'Die Kursabfrage ist in diesem Profil gesperrt.'} onClick={()=>void refresh()}>{state?.job.running?'Kurse werden abgefragt …':'Kurse aktualisieren'}</button></div></div><strong>{holdings.length?money(total):'–'}</strong>
           {!holdings.length?<small>Noch keine Infos. Lege eine Position an oder lade einen Screenshot hoch.</small>:null}
           {stale?<small>Kurse vom {day(stale)}</small>:null}
           {holdings.length&&withCost.length?<small className={gain>=0?'depot-up':'depot-down'}>{gain>=0?'+':'−'}{money(Math.abs(gain))}{invested>0?' · '+percent(gain/invested*100):''} seit Kauf</small>:holdings.length?<small>Trage Kaufkurs und Stückzahl ein, um den Gewinn zu sehen.</small>:null}
@@ -251,8 +247,10 @@ export function DepotPage({api}:{api:Api}) {
         </section>
       </div>
       <section className="card settings"><h2>Verlauf</h2><History history={state.history}/></section>
-      <section className="card settings"><h2>Positionen</h2>
-        {!holdings.length?<div className="depot-empty"><p className="empty">Noch keine Positionen.</p><button type="button" className="primary" onClick={()=>{setForm(blank());setRecognized(undefined);setError('')}}>+ Position hinzufügen</button></div>:null}
+      <section className="card settings"><div className="editor-title"><h2>Positionen</h2><div className="finance-head-actions">
+        <button className="inline-action" type="button" disabled={busy} onClick={()=>{setForm(blank());setRecognized(undefined);setError('')}}>+ Position</button>
+        <button className="inline-action" type="button" disabled={busy||!state?.recognition} title={state?.recognition?undefined:'Die Bilderkennung ist in diesem Profil gesperrt.'} onClick={()=>input.current?.click()}>{busy?'Screenshot wird gelesen …':'Screenshot importieren'}</button></div></div>
+        {!holdings.length?<p className="empty">Noch keine Positionen. Lege eine an oder importiere einen Screenshot deiner Depotübersicht.</p>:null}
         <ul className="finance-list depot-positions">{sorted.map(item=>{
           const cost=investedCents(item), diff=cost!==null?item.valueCents-cost:null
           return <li key={item.id}><div className="finance-entry">

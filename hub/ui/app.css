@@ -2293,3 +2293,4 @@ button.primary[aria-pressed],button[aria-pressed="true"],button.active{border-ra
 .settings-drawer .jobs-prepare{padding:0}
 
 .jobs-options{display:grid;gap:10px;margin:6px 0 12px}.jobs-options .jobs-field{display:grid;gap:6px}
+.depot-positions{margin-top:.5rem}

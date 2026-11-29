@@ -2,6 +2,13 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.5.5 · 29. November 2026
+
+Kleine Aufräumarbeiten in News und Depot.
+
+- **News:** Das Zahnrad steht ganz rechts, „News aktualisieren“ daneben links davon, wie in den anderen Bereichen.
+- **Depot:** Die lose Knopfreihe über den Karten entfällt. „Kurse aktualisieren“ steht im Depotwert, „+ Position“ und „Screenshot importieren“ im Kopf der Karte „Positionen“, im selben Stil wie die Finanz-Karten.
+
 ## v1.5.4 · 29. November 2026
 
 Bewerbungen bekommen eine feste Vorlage, zwei Sprachen und eine Wahl des Ausgabeformats.

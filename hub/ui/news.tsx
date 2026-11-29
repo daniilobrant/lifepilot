@@ -117,8 +117,8 @@ export function NewsPage({api}:{api:Api}) {
         {briefing?.overview?<p className="news-overview">{briefing.overview}</p>:null}
       </div>
       <div className="news-actions">
-        <SettingsButton open={settings} onClick={()=>setSettings(open=>!open)}/>
         <button className="inline-action" type="button" disabled={running} onClick={()=>{void startNews(api)}}>{running?'Briefing wird erstellt …':'News aktualisieren'}</button>
+        <SettingsButton open={settings} onClick={()=>setSettings(open=>!open)}/>
       </div>
     </header>
     {settings&&state?<SettingsDrawer title="Einstellungen · News" onClose={()=>setSettings(false)}><NewsSettings api={api} preferences={state.preferences} close={()=>setSettings(false)}/></SettingsDrawer>:null}

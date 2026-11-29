@@ -253,6 +253,13 @@ Schwerpunkte: Vorlage, Zweisprachigkeit, Dateien erst auf Klick, Stellen aktuali
 - **Vorgehen:** Drei Entwürfe wurden gezeigt, gewählt wurde der Aufbau des eigenen Lebenslaufs. Daraus ist eine lokale Vorlage ohne Abhängigkeiten geworden (PDF mit Times und Helvetica, DOCX selbst gepackt). Der Prompt folgt dem Absatzaufbau des Muster-Anschreibens; für Englisch liefert das Modell Übersetzungen der gewählten Zeilen, die Überschriften und Zeiträume übersetzt LifePilot selbst. Die Kontaktdaten bleiben lokal.
 - **Ergebnis:** Version 1.5.4 mit 318 Tests; die Vorlagen wurden mit Max Mustermann als PDF gerendert und geprüft.
 
+#### Aufräumen in News und Depot (Version 1.5.5)
+
+*Claude Code* · Zahnrad in News ganz rechts, Depot-Aktionen sauberer aufgeteilt.
+
+- **Mein Auftrag:** In News sollte das Zahnrad wie überall ganz rechts stehen. Im Depot wirkten „Position hinzufügen“, „Screenshot hochladen“ und „Aktualisieren“ lose über den Karten und sollten sauberer gestaltet werden.
+- **Vorgehen:** Die Aktionen wandern dorthin, wo sie wirken: Kurse aktualisieren in den Depotwert, Position und Screenshot in den Kopf der Positionen, im Stil der Finanz-Karten.
+
 ## Wie ich die Assistenten gebrieft habe
 
 | Muster | Beschreibung |
