@@ -17,7 +17,7 @@
 | [Vorrat und Einkauf](../agents/lifepilot/skills/vorrat_einkauf_manager/SKILL.md) | Mengen, Vorrat und Einkaufen; eigene Einstellungen für Ernährung, Allergien, Abneigungen und Haushalt filtern die Rezeptvorschläge |
 | [Kochassistent](../agents/lifepilot/skills/kochassistent/SKILL.md) | Rezepte aus Vorräten und fehlende Zutaten |
 | Depot und Sparplan (Hub) | Positionen, Gewinn, Verteilung, Verlauf und Kurse, Sparplan im Budget |
-| Pilot-Wissen (Hub, ab 1.4.1) | Fragen zu Gehalt, Sparplan, Depot, News und Ausblick, mit lokal berechneten Zahlen |
+| Pilot-Wissen (Hub, ab 1.4.1) | Fragen zu Gehalt, Sparplan, Sparzielen, Notgroschen, Limits, Depot, News und Ausblick, mit lokal berechneten Zahlen |
 | News-Briefing (Hub) | Sechs Kategorien mit Quellen, Themenwünsche, Aktien nach Depot |
 | Abo-Prüfung (Hub) | Alternativen und Kündigungsfristen für Abos |
 | Kleiderschrank und Verkauf (Hub) | Teile pflegen, Verkaufspreise schätzen, Verkäufe markieren |

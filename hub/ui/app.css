@@ -2278,3 +2278,10 @@ button.primary[aria-pressed],button[aria-pressed="true"],button.active{border-ra
 .grocery-settings{display:grid;gap:16px}
 .search-chips{display:grid;gap:10px}
 .search-chips .profile-chips{max-height:220px;overflow:auto}
+
+.finance-settings{display:grid;gap:12px}
+.finance-settings h3{margin:10px 0 0;font-size:1rem}
+.finance-next{background:#fffaf0;border:1px dashed #b9ae94;border-radius:14px;padding:12px 16px}
+.finance-next h3{margin:0 0 6px}.finance-next ul{margin:0;padding-left:18px;display:grid;gap:4px}
+.finance-goal{display:grid;grid-template-columns:1.6fr 1fr 1fr 1.7fr auto;gap:8px;align-items:end}
+@media (max-width:700px){.finance-goal{grid-template-columns:1fr 1fr}}

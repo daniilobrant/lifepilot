@@ -243,7 +243,12 @@ var D=[
  hl:['Einheitliche Oberfläche','Rückfragen','Kompakter Lebenslauf'],
  a:'Alle Einstellungen sollten gleich aussehen (nur Zahnrad, Fenster von rechts), alle Knöpfe einheitlich rund sein. Die Stellensuche sollte fehlende Details erfragen und einen kompakten Lebenslauf mit den wichtigsten Punkten je Stelle bauen.',
  g:'Gemeinsame Komponenten für Zahnrad und Einstellungsfenster in vier Bereichen; eine CSS-Regel für runde Knöpfe nach Prüfung aller Bereiche per Skript. Das Modell wählt nur Zeilen aus den gespeicherten Stationen, den Aufbau erzeugt LifePilot lokal; Rückfragen werden je Entwurf gespeichert (Migration 047).',
- r:'Version 1.5.2 mit 312 Tests, Semgrep und Mustersuche ohne Funde. Vorrat & Einkauf hat jetzt eigene Einstellungen (Ernährung, Allergien, Abneigungen, Haushalt) statt Profilfeldern.'}
+ r:'Version 1.5.2 mit 312 Tests, Semgrep und Mustersuche ohne Funde. Vorrat & Einkauf hat jetzt eigene Einstellungen (Ernährung, Allergien, Abneigungen, Haushalt) statt Profilfeldern.'},
+{day:'29. November 2026',date:'29.11.',w:'claude',v:'1.5.3',t:'Finanz-Einstellungen und Chat-Anbindung',s:'Zahltag, Sparquote, Notgroschen, Sparziele, Monatslimits und nächste Schritte.',
+ hl:['Sparziele','Notgroschen','Monatslimits'],
+ a:'Die Finanz-Einstellungen sollten nach Vorbild üblicher Finanz-Apps ausgebaut werden, sodass der Agent damit arbeiten kann.',
+ g:'Umgesetzt wurde, was LifePilot mit vorhandenen Daten lokal auswerten kann. Dieselben Zahlen gehen nur bei passenden Fragen an den Chat. Stellensuche und Ernährung gehen bewusst nicht an das Modell.',
+ r:'Version 1.5.3 mit 313 Tests.'}
 ];
 var tl=document.getElementById('tl'),filter='all',all=false;
 function el(tag,cls,html){var e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}

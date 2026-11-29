@@ -1,5 +1,6 @@
 import type {Store} from './store.ts'
 import {financeOverview} from './finance.ts'
+import {financeInsights} from './finance-insights.ts'
 import {listHoldings,investedCents} from './depot.ts'
 import {loadDepotNews} from './depot-news.ts'
 import {loadNews} from './news.ts'
@@ -79,6 +80,7 @@ export function financeKnowledge(store:Store,today=dateInBerlin()) {
       monateSparplanBisZiel:plan.target&&totals.savings>0?Math.max(0,Math.ceil((plan.target-depot)/totals.savings)):null,
       zusammenMonatlichFrei:euros(totals.room),
     },
+    einstellungen:financeInsights(store,today),
     ausgabenNachArt:[...byCategory].map(([name,cents])=>({name,betrag:euros(cents)})),
   }
 }

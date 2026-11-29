@@ -2,6 +2,15 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.5.3 · 29. November 2026
+
+Die Einstellungen von Finanzen & Abos sind ausgebaut, und Pilot arbeitet damit.
+
+- **Neue Angaben im Zahnrad-Fenster:** Sparquote-Ziel, Notgroschen (Ziel in Monaten Fixkosten und bisherige Rücklage), Zahltag, Sparziele (Name, Zielbetrag, bisher gespart, Zielmonat) und Monatslimits je Kategorie. Dazu die bisher versteckten Werte geplante variable Ausgaben, Puffer und Saldo-Ziel.
+- **Nächste Schritte:** LifePilot rechnet lokal aus, was als Nächstes ansteht: Sparquote unter Ziel, Notgroschen-Lücke mit Monatsrate, Monatsrate je Sparziel bis zum Zielmonat, Limits kurz vor oder über dem Wert, Tage bis zum Zahltag. Die Liste steht oben im Fenster.
+- **Pilot-Chat:** Bei Fragen zu Geld, Budget, Sparen, Zahltag, Notgroschen, Sparzielen oder Limits bekommt das Modell dieselben lokal berechneten Zahlen wie bisher die Finanzdaten (nur wenn die Nachricht danach fragt). Neue Stichwörter erkennen Zahltag, Notgroschen, Sparziel und Limit.
+- Keine neue Datenbank-Migration; die Werte liegen in den bestehenden Finanz-Einstellungen.
+
 ## v1.5.2 · 29. November 2026
 
 Einstellungen sehen überall gleich aus, und die Stellensuche erstellt kompaktere Lebensläufe.

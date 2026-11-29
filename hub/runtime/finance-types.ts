@@ -34,7 +34,14 @@ export type FinanceDraft = {
 export type FinanceEntry = FinanceDraft & {id:string, month:string, until:string|null, revision:number}
 export type FinanceSettings = {location:string, buffer:number|null, target:number|null, variablePlan:number|null,
   /** Monatlicher Sparplan in Cent; zählt wie Fixkosten. */ savingsPlan:number|null,
-  /** Erster Monat (JJJJ-MM), ab dem der Sparplan gilt. */ savingsFrom:string|null, revision:number}
+  /** Erster Monat (JJJJ-MM), ab dem der Sparplan gilt. */ savingsFrom:string|null,
+  /** Tag im Monat, an dem das Gehalt eintrifft. */ payday:number|null,
+  /** Ziel für den Notgroschen in Monaten der Fixkosten. */ emergencyMonths:number|null,
+  /** Bisherige Rücklage in Cent. */ emergencyFund:number|null,
+  /** Gewünschte Sparquote in Prozent vom festen Einkommen. */ savingsRate:number|null,
+  /** Sparziele mit Zielbetrag, bisher gespart und optionalem Monat (JJJJ-MM). */ goals:FinanceGoal[],
+  /** Monatslimits je Ausgabenkategorie in Cent. */ limits:Record<string,number>, revision:number}
+export type FinanceGoal = {name:string, target:number, saved:number, due:string|null}
 export type FinanceTotals = {hasEntries?:boolean, month:string, income:number, fixed:number, subscriptions:number, variable:number, savings:number, spending:number, balance:number,
   /** Feste Einnahmen (Gehalt) als verlässliche Grundlage. */ base:number,
   /** Zugeordnete variable Einnahmen. */ variableIncome:number,
@@ -42,6 +49,7 @@ export type FinanceTotals = {hasEntries?:boolean, month:string, income:number, f
 export type FinanceOverview = {
   entries:FinanceEntry[], settings:FinanceSettings, totals:FinanceTotals, history:FinanceTotals[],
   perDay:number|null, investable:number|null, plannedVariable:number|null,
+  insights?:ReturnType<typeof import('./finance-insights.ts').financeInsights>,
 }
 export type FinanceChat = {
   financeIntent:'budget'|'investment'|'subscriptions'|'add'|'edit',

@@ -2,10 +2,10 @@ import { randomUUID } from 'node:crypto'
 import { Problem } from './settings.ts'
 import type { Store } from './store.ts'
 import { bounded, dateInBerlin, isDate, shiftDay } from './values.ts'
-import { canonicalCategory, financeCategories, financeKinds, money, monthlyCents, type FinanceChange, type FinanceChat, type FinanceDraft, type FinanceEntry, type FinanceOverview, type FinanceSettings } from './finance-types.ts'
+import { budgetCategories, canonicalCategory, financeCategories, financeKinds, money, monthlyCents, type FinanceChange, type FinanceChat, type FinanceDraft, type FinanceEntry, type FinanceOverview, type FinanceGoal, type FinanceSettings } from './finance-types.ts'
 
 type Row={id:string, month:string, until_month:string|null, revision:number, data:string}
-const emptySettings = {location:'', buffer:null, target:null, variablePlan:null, savingsPlan:null, savingsFrom:null, revision:0} satisfies FinanceSettings
+const emptySettings = {location:'', buffer:null, target:null, variablePlan:null, savingsPlan:null, savingsFrom:null, payday:null, emergencyMonths:null, emergencyFund:null, savingsRate:null, goals:[], limits:{}, revision:0} satisfies FinanceSettings
 const maxCents = 100_000_000
 
 export function financeMonth(value:unknown, fallback=dateInBerlin().slice(0,7)):string {
@@ -90,6 +90,25 @@ export function deleteFinance(store:Store,id:string,revision:number,month:string
   else store.db.prepare('UPDATE finance_entries SET until_month=?,revision=revision+1 WHERE id=?').run(month,id)
   return {id}
 }
+function financeGoals(value:unknown):FinanceGoal[] {
+  if(!Array.isArray(value)||value.length>8) throw new Problem(400,'Höchstens acht Sparziele.')
+  return value.map(item=>{
+    const goal=values(item), name=optionalText(goal.name,60)
+    if(!name) throw new Problem(400,'Jedes Sparziel braucht einen Namen.')
+    const due=goal.due==null||goal.due===''?null:goal.due
+    if(due!==null&&(typeof due!=='string'||!/^\d{4}-(?:0[1-9]|1[0-2])$/u.test(due))) throw new Problem(400,'Prüfe den Zielmonat.')
+    return {name,target:integer(goal.target,1,maxCents) as number,saved:integer(goal.saved??0,0,maxCents) as number,due}
+  })
+}
+function financeLimits(value:unknown):Record<string,number> {
+  const input=values(value), result:Record<string,number>={}
+  for(const [key,cents] of Object.entries(input)){
+    if(!(budgetCategories as readonly string[]).includes(key)) throw new Problem(400,'Unbekannte Kategorie bei den Limits.')
+    if(cents==null||cents===0) continue
+    result[key]=integer(cents,1,maxCents) as number
+  }
+  return result
+}
 export function financeSettings(store:Store):FinanceSettings {
   const row=store.db.prepare('SELECT data,revision FROM finance_settings WHERE singleton=1').get()
   return row?{...emptySettings,...JSON.parse(String(row.data)),revision:Number(row.revision)}:emptySettings
@@ -100,7 +119,13 @@ export function saveFinanceSettings(store:Store,value:unknown,revision:unknown) 
   const savingsPlan=input.savingsPlan===undefined?before.savingsPlan:integer(input.savingsPlan,0,maxCents,true)
   const savingsFrom=savingsPlan===null||savingsPlan===0?null:savingsPlan===before.savingsPlan&&before.savingsFrom?before.savingsFrom:dateInBerlin().slice(0,7)
   const settings={ savingsPlan:savingsPlan||null,savingsFrom,location:optionalText(input.location,100),buffer:integer(input.buffer,0,maxCents,true),
-    target:integer(input.target,0,maxCents,true),variablePlan:integer(input.variablePlan,0,maxCents,true) }
+    target:integer(input.target,0,maxCents,true),variablePlan:integer(input.variablePlan,0,maxCents,true),
+    payday:input.payday===undefined?before.payday:integer(input.payday,1,31,true),
+    emergencyMonths:input.emergencyMonths===undefined?before.emergencyMonths:integer(input.emergencyMonths,0,24,true),
+    emergencyFund:input.emergencyFund===undefined?before.emergencyFund:integer(input.emergencyFund,0,maxCents,true),
+    savingsRate:input.savingsRate===undefined?before.savingsRate:integer(input.savingsRate,0,100,true),
+    goals:input.goals===undefined?before.goals:financeGoals(input.goals),
+    limits:input.limits===undefined?before.limits:financeLimits(input.limits) }
   store.db.prepare('INSERT INTO finance_settings VALUES (1,1,?) ON CONFLICT(singleton) DO UPDATE SET data=excluded.data,revision=finance_settings.revision+1')
     .run(JSON.stringify(settings))
   return financeSettings(store)

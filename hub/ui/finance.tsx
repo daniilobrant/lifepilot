@@ -1,4 +1,5 @@
 import {SettingsButton,SettingsDrawer} from './settings-button.tsx'
+import {FinanceSettingsForm} from './finance-settings.tsx'
 import { SubscriptionReviewPanel, startSubscriptionReview, useSubscriptionJob } from './subscription-review.tsx'
 import {DateInput,monthAtOffset as shiftMonth} from './presentation.tsx'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
@@ -154,26 +155,6 @@ export function FinanceTabs({tab,onTab}:{tab:'Finanzen'|'Depot',onTab:(tab:'Fina
   </div>
 }
 
-function SavingsSettings({api,settings,onSaved,onClose}:{api:Api,settings:FinanceOverview['settings'],onSaved:()=>void,onClose:()=>void}) {
-  const [error,setError]=useState('')
-  return <form className="finance-settings" onSubmit={async event=>{
-    event.preventDefault()
-    const raw=String(new FormData(event.currentTarget).get('savings')??'').trim().replace(',','.')
-    const euros=raw===''?0:Number(raw)
-    if(!Number.isFinite(euros)||euros<0||euros>1_000_000){setError('Gib einen Betrag zwischen 0 und 1.000.000 € ein.');return}
-    try {
-      await api('/finance/settings',{settings:{...settings,savingsPlan:Math.round(euros*100)},revision:settings.revision,confirm:true})
-      onSaved();onClose()
-    } catch(reason){setError(errorText(reason))}
-  }}>
-    <h2>Sparplan</h2>
-    <label>Monatlich investieren (€)<input name="savings" inputMode="decimal" defaultValue={settings.savingsPlan?String(settings.savingsPlan/100).replace('.',','):''} placeholder="0"/></label>
-    <small>Der Betrag zählt wie Fixkosten und geht vom Monatsbudget ab. Er gilt ab dem Monat, in dem du ihn änderst; frühere Monate bleiben unverändert. 0 schaltet den Sparplan aus.</small>
-    {error?<p role="alert">{error}</p>:null}
-    <div className="actions"><button type="submit" className="primary">Speichern</button><button type="button" onClick={onClose}>Abbrechen</button></div>
-  </form>
-}
-
 export function FinancePanel({api,refreshKey,reviewTools,focus}:{api:Api,refreshKey:string,reviewTools?:ReactNode,focus?:{id?:string,month?:string}}) {
   const [month,setMonth]=useState(()=>focus?.month??dateInBerlin().slice(0,7))
   const [view,setView]=useState<FinanceOverview>()
@@ -233,7 +214,7 @@ export function FinancePanel({api,refreshKey,reviewTools,focus}:{api:Api,refresh
     </div>
     <SettingsButton open={settingsOpen} disabled={!view} onClick={()=>setSettingsOpen(value=>!value)}/>
     </header>
-    {settingsOpen&&view?<SettingsDrawer title="Einstellungen · Finanzen" onClose={()=>setSettingsOpen(false)}><SavingsSettings api={api} settings={view.settings} onSaved={reload} onClose={()=>setSettingsOpen(false)}/></SettingsDrawer>:null}
+    {settingsOpen&&view?<SettingsDrawer title="Einstellungen · Finanzen" onClose={()=>setSettingsOpen(false)}><FinanceSettingsForm api={api} settings={view.settings} insights={view.insights} onSaved={reload} onClose={()=>setSettingsOpen(false)}/></SettingsDrawer>:null}
     {error?<p role="alert">{error}</p>:null}
     {!isCurrent||!view?<p role="status">Monatsübersicht wird geladen …</p>:<>
       <div className="finance-metrics">

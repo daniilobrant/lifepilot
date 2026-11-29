@@ -233,6 +233,16 @@ Schwerpunkte: Einheitliche Oberfläche, Rückfragen, kompakter Lebenslauf
 - **Zusatz:** Vorrat & Einkauf hat eigene Einstellungen (Ernährung, Haushalt, Allergien, Abneigungen mit Suche) statt Profilfeldern; sie filtern die Rezeptvorschläge.
 - **Ergebnis:** Version 1.5.2 mit 312 Tests, Semgrep und Mustersuche ohne Funde.
 
+#### Finanz-Einstellungen und Chat-Anbindung (Version 1.5.3)
+
+*Claude Code* · Einstellungen nach Vorbild üblicher Finanz-Apps ausgebaut, Auswertung lokal, Pilot nutzt dieselben Zahlen.
+
+Schwerpunkte: Sparziele, Notgroschen, Monatslimits, nächste Schritte
+
+- **Mein Auftrag:** Die Finanz-Einstellungen sollten so erweitert werden, dass der Agent damit arbeiten kann, orientiert an Finanz-Apps, und der Chat sollte mit neuen Funktionen verknüpft sein.
+- **Vorgehen:** Aus dem, was Finanz-Apps abfragen, habe ich umgesetzt, was LifePilot mit vorhandenen Daten auswerten kann: Zahltag, Sparquote, Notgroschen, Sparziele, Kategorie-Limits. Eine lokale Auswertung liefert nächste Schritte; dieselben Zahlen gehen nur bei passenden Fragen an den Chat. Stellensuche- und Ernährungsdaten gehen bewusst nicht an das Modell, bis das abgestimmt ist.
+- **Ergebnis:** Version 1.5.3 mit 313 Tests.
+
 ## Wie ich die Assistenten gebrieft habe
 
 | Muster | Beschreibung |

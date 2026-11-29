@@ -25,6 +25,7 @@ import { scanGroceries } from './grocery-scan.ts'
 import { loadMapState, saveMapState } from './trip-maps-store.ts'
 import { decideMailFinance, decidePayPal, paypalOverview, pendingMailFinances } from './mail-finance.ts'
 import { confirmedMailAccount, enableMailCategorization, mailAccountKey, syncCategorizedMail } from './mail-sync.ts'
+import { financeInsights } from './finance-insights.ts'
 import { deleteFinance, financeMonth, financeOverview, saveFinance, saveFinanceSettings } from './finance.ts'
 import { personalProfile, savePersonalProfile } from './personal-profile.ts'
 import { grocerySettings, saveGrocerySettings, groceryDiets, groceryAllergies, groceryDislikes } from './grocery-settings.ts'
@@ -613,7 +614,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     })
     return reply(res,200,result??{ok:true})
   }
-  if (path === '/api/finance' && method === 'GET') return reply(res,200,financeOverview(store,financeMonth(url.searchParams.get('month'))))
+  if (path === '/api/finance' && method === 'GET') return reply(res,200,{...financeOverview(store,financeMonth(url.searchParams.get('month'))),insights:financeInsights(store)})
   if (path === '/api/finance/entry' && method === 'POST') {
     const input=await body(req,['draft','month','id','revision','remove','confirm'])
     confirmLocalChange(input.confirm)

@@ -1,4 +1,4 @@
-# LifePilot 1.5.2
+# LifePilot 1.5.3
 
 LifePilot ist eine lokale macOS-App für persönliche Organisation. Startseite, Kalender, Aufgaben und Projekte greifen auf denselben SQLite-Datenbestand zu. Pilot hilft bei Rückfragen und bereitet Änderungsvorschläge vor.
 
@@ -65,7 +65,7 @@ Die Aufnahmen zeigen die fiktive Testperson Max Mustermann in einem getrennten T
 <table>
 <tr>
 <td width="50%" valign="top"><strong>Finanzen &amp; Abos</strong><br>Einnahmen, Ausgaben, Fixkosten und Abos im Monatsverlauf prüfen.<br><a href="docs/screenshots/07-finanzen.png"><img src="docs/screenshots/07-finanzen.png" alt="Finanzübersicht mit fiktiven Einnahmen und Ausgaben"></a></td>
-<td width="50%" valign="top"><strong>Sparplan</strong><br>Das Zahnrad in Finanzen öffnet die Einstellungen von rechts. Dort legst du eine monatliche Sparrate fest; sie zählt wie Fixkosten.<br><a href="docs/screenshots/07c-sparplan.png"><img src="docs/screenshots/07c-sparplan.png" alt="Finanz-Einstellungen mit Sparplan von 150 Euro und Fixkostenliste"></a></td>
+<td width="50%" valign="top"><strong>Finanz-Einstellungen</strong><br>Das Zahnrad öffnet die Einstellungen von rechts: Sparplan, Sparquote-Ziel, Notgroschen, Zahltag, Sparziele und Monatslimits. Oben stehen die nächsten Schritte, Pilot nutzt dieselben Zahlen.<br><a href="docs/screenshots/07c-sparplan.png"><img src="docs/screenshots/07c-sparplan.png" alt="Finanz-Einstellungen mit Sparplan von 150 Euro und Fixkostenliste"></a></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><strong>Depot</strong><br>Positionen mit Kaufkurs und Kaufdatum, Depotwert, Gewinn und Verlust, Kreisdiagramm nach Branche, Verlaufs-Chart mit Zeitraumwahl und Positionsliste. Aufnahme mit Beispielwerten.<br><a href="docs/screenshots/23-depot.png"><img src="docs/screenshots/23-depot.png" alt="Depot mit Kreisdiagramm, Verlaufs-Chart und sechs Positionen"></a></td>
@@ -271,6 +271,7 @@ LifePilot begann mit einem lokalen Kern und wurde anhand konkreter Abläufe geme
 | **1.0.58–1.0.88 · 26./27. November 2026** | Weitergeleitete Kurs-Mails als Terminvorschlag, Sicherheitsaudit mit lokalem Prüfbefehl und Bereinigung privater Daten. Pilot versteht Themenwechsel mitten in einer Rückfrage und bietet Kurzantworten zum Anklicken an. Die Finanzen bekamen ein festes Einkommen als Grundlage, eine Zahlungsliste und eine gekürzte, einheitliche Kategorienliste; behaltene Bestellartikel werden automatisch gebucht. |
 | **1.1.0–1.2.1 · 27. November 2026** | Urlaubsplaner: Export der Reiseorte für Google My Maps (CSV, ZIP, KML) mit sichtbarer Auswahl, Outfit-Vorschlag während der Reise mit eigenem Bereich „Urlaub“ bei den Looks. |
 | **1.3.0–1.3.6 · 27./28. November 2026** | Neuer Bereich „News“ mit sechs Kacheln, Hintergrund-Auftrag mit Websuche, Einstellungen für Themenwünsche und aktualisierter Screenshot-Galerie. Im Claude-Modus wird die Websuche nun korrekt freigegeben. |
+| **1.5.3 · 29. November 2026** | Finanz-Einstellungen ausgebaut: Zahltag, Sparquote-Ziel, Notgroschen, Sparziele und Monatslimits je Kategorie. Eine lokale Auswertung zeigt „Nächste Schritte“, Pilot nutzt dieselben Zahlen im Chat |
 | **1.5.2 · 29. November 2026** | Einstellungen überall gleich: nur Zahnrad, Fenster öffnet von rechts (Stellensuche, Finanzen, News, Outfit). Einheitliche runde Knöpfe. Stellensuche fragt fehlende Details nach und kürzt den Lebenslauf auf die wichtigsten Punkte je Stelle. Interessen aufklappbar, Reggaeton ergänzt. Eigene Einstellungen für Vorrat & Einkauf (Ernährung, Allergien, Abneigungen, Haushalt) statt im Profil |
 | **1.5.1 · 29. November 2026** | Werdegang im Bewerbungsprofil strukturiert: Stationen mit Auswahlformularen, automatisches Auslesen aus Lebenslauf (PDF, DOCX) oder LinkedIn-Link, Profil in den Einstellungen übersichtlicher. |
 | **1.5.0 · 29. November 2026** | Bewerbungen mit zweitem Tab „Stellensuche“: Einstellungen der Stellensuche mit Lebenslauf und Kriterien, passende Stellen per Klick, Analyse von Link oder Ausschreibung, Anschreiben und Lebenslauf aus belegten Fakten, Eintrag im Bewerbungstracker per Haken. |

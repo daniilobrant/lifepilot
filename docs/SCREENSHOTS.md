@@ -102,9 +102,9 @@ Einnahmen, Ausgaben, Fixkosten und Abos im Monatsverlauf prüfen.
 
 ![Finanzübersicht mit fiktiven Einnahmen und Ausgaben](screenshots/07-finanzen.png)
 
-### Sparplan
+### Finanz-Einstellungen
 
-Das Zahnrad in Finanzen öffnet die Einstellungen von rechts. Dort legst du eine monatliche Sparrate fest; sie zählt wie Fixkosten.
+Das Zahnrad öffnet die Einstellungen von rechts: Sparplan, Sparquote-Ziel, Notgroschen, Zahltag, Sparziele und Monatslimits. Oben stehen die nächsten Schritte, Pilot nutzt dieselben Zahlen.
 
 ![Finanz-Einstellungen mit Sparplan von 150 Euro und Fixkostenliste](screenshots/07c-sparplan.png)
 
