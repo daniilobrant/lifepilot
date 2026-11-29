@@ -1819,6 +1819,7 @@ function App() {
                 ['Urlaubsplaner','plane','Bündelt Tagespläne, Buchungen und Reisevorbereitung.','Reisen',()=>navigate('Urlaubsplaner')],
                 ['Outfit-Assistent','shirt','Kombiniert Kleidungsstücke und Düfte passend zum Anlass.','Styling-Studio',()=>navigate('Outfit-Assistent')],
                 ['Bewerbungsmanager','briefcase','Verwaltet Bewerbungen, Rückmeldungen und Gespräche.','Bewerbungen',()=>navigate('Bewerbungen')],
+                ['Stellen & Generator','search','Findet passende Stellen, liest Ausschreibungen und bereitet Anschreiben aus belegten Fakten vor.','Bewerbungen',()=>navigate('Bewerbungen')],
                 ['Vorrat & Einkauf','basket','Pflegt Vorräte, Einkaufslisten und Artikel vom Kassenbon.','Vorrat & Einkauf',()=>navigate('Vorrat & Einkauf')],
                 ['Kochassistent','chef','Schlägt Rezepte vor und zeigt fehlende Zutaten.','Rezeptidee anfragen',()=>openDraft('Was kann ich heute aus meinem Vorrat kochen?')],
                 ['Deadline Guardian','clock','Zeigt offene und überfällige Fristen im Chat.','Fristen prüfen',()=>openDraft('Welche Fristen sind offen oder überfällig?')],

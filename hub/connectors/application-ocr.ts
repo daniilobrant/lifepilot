@@ -21,7 +21,7 @@ export async function uploadChatDocument(req: IncomingMessage) {
   return {text}
 }
 
-async function readDocument(req: IncomingMessage) {
+export async function readDocument(req: IncomingMessage) {
   const size = Number(req.headers['content-length'])
   if (Number.isFinite(size) && size > maximum) throw new Problem(413, 'Ein Bild darf höchstens 5 MB groß sein.')
   const chunks: Buffer[] = []
@@ -40,7 +40,7 @@ export async function recognizeApplicationImage(image: Buffer) {
   return { fields:extractApplicationFields(text), text }
 }
 
-async function recognizeDocument(image: Buffer, allowPDF = false) {
+export async function recognizeDocument(image: Buffer, allowPDF = false) {
   const pdf = allowPDF && image.subarray(0,5).toString('ascii') === '%PDF-'
   const png = image.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'))
   const jpeg = image.subarray(0, 3).equals(Buffer.from('ffd8ff', 'hex'))

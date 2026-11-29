@@ -17,7 +17,7 @@ const split=(text:string)=>text.split(',').map(item=>item.trim()).filter(Boolean
 const join=(items:string[])=>items.join(', ')
 
 /** Anklickbare Auswahl (Chips). Eigene Einträge lassen sich ergänzen und wieder entfernen. */
-function Chips({options,value,onChange,custom=false,placeholder,known}:{options:string[],value:string,onChange:(value:string)=>void,custom?:boolean,placeholder?:string,known?:string[]}) {
+export function Chips({options,value,onChange,custom=false,placeholder,known}:{options:string[],value:string,onChange:(value:string)=>void,custom?:boolean,placeholder?:string,known?:string[]}) {
   const [draft,setDraft]=useState('')
   const chosen=split(value)
   const toggle=(item:string)=>onChange(join(chosen.includes(item)?chosen.filter(entry=>entry!==item):[...chosen,item]))

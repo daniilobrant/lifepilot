@@ -1,6 +1,7 @@
 import {BulkApproval,approveEach} from './bulk-approval.tsx'
 import {DateInput} from './presentation.tsx'
 import { useEffect, useState, type FormEvent } from 'react'
+import { Jobs } from './jobs.tsx'
 import { applicationGroups, applicationStatuses, emptyApplication, type Application,
   type ApplicationDraft, type ApplicationOverview, type ApplicationSource } from '../runtime/application-types.ts'
 
@@ -41,7 +42,7 @@ const fields = [
   ['salary','Gehalt oder Gehaltsspanne',100,false], ['link','Link zur Stelle',500,false],
 ] as const
 
-export function Applications({ api, onBack, initialId }: { api: Api, onBack: () => void,initialId?:string }) {
+function ApplicationTracker({ api, onBack, initialId }: { api: Api, onBack: () => void,initialId?:string }) {
   const [data, setData] = useState<ApplicationOverview>()
   const [editor, setEditor] = useState<Editor>()
   const [query, setQuery] = useState('')
@@ -247,4 +248,18 @@ export function ApplicationApprovals({api,refreshKey,onOpen,onUpdate}:{api:Api,r
         </div>
       </article>})}
   </details>
+}
+
+/** Bewerbungen mit zwei Tabs: der bestehende Tracker und „Stellen & Generator“. */
+export function Applications({ api, onBack, initialId }: { api: Api, onBack: () => void, initialId?: string }) {
+  const [tab, setTab] = useState<'tracker' | 'jobs'>('tracker')
+  const [focus, setFocus] = useState<string>()
+  return <div className="applications-tabs-wrap">
+    <div className="application-tabs" role="tablist" aria-label="Bewerbungen">
+      <button role="tab" type="button" aria-selected={tab === 'tracker'} className={tab === 'tracker' ? 'active' : ''} onClick={() => setTab('tracker')}>Bewerbungstracker</button>
+      <button role="tab" type="button" aria-selected={tab === 'jobs'} className={tab === 'jobs' ? 'active' : ''} onClick={() => setTab('jobs')}>Stellen &amp; Generator</button>
+    </div>
+    {tab === 'tracker' ? <ApplicationTracker api={api} onBack={onBack} initialId={focus ?? initialId} />
+      : <Jobs api={api} onOpenTracker={id => { setFocus(id); setTab('tracker') }} />}
+  </div>
 }

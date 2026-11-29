@@ -1,0 +1,30 @@
+/* Reine Typen und Konstanten für „Stellen & Generator“ (Bewerbungen), auch für die Oberfläche. Keine Node-Importe. */
+export const contractTypes=['Werkstudent','Praktikum','Teilzeit','Vollzeit','Abschlussarbeit'] as const
+export const workModels=['Vor Ort','Hybrid','Remote'] as const
+export const radiusOptions=[10,25,50,100] as const
+export const countries=['Deutschland','Österreich','Schweiz','Niederlande','Frankreich','Spanien','Italien','Irland','Vereinigtes Königreich','Dänemark','Schweden','Polen','USA','Kanada'] as const
+export const focusSuggestions=['Marketing','Vertrieb','Data Analytics','Business Intelligence','Projektmanagement','Consulting','Finanzen','Controlling','Personal','Produktmanagement','Einkauf & Logistik','IT & Software','Nachhaltigkeit'] as const
+export type SearchMode='radius'|'country'
+export type JobCriteria={
+  contracts:string[], models:string[], focus:string[], start:string, hours:string,
+  mode:SearchMode, place:string, radius:number, country:string,
+}
+export const emptyCriteria:JobCriteria={contracts:[],models:[],focus:[],start:'',hours:'',mode:'radius',place:'',radius:50,country:'Deutschland'}
+export const cvSectionKeys=['studium','erfahrung','projekte','skills','sprachen'] as const
+export const cvSectionTitles:Record<typeof cvSectionKeys[number],string>={studium:'Studium & Ausbildung',erfahrung:'Praxiserfahrung',projekte:'Projekte',skills:'Skills',sprachen:'Sprachen'}
+export type CvSections=Record<typeof cvSectionKeys[number],string>
+export type JobProfile={
+  cvName:string, cvType:string, cvText:string, cvSections:CvSections, cvUpdated:string|null, criteria:JobCriteria, revision:number,
+}
+export type JobListing={
+  id:string, title:string, company:string, location:string, distanceKm:number|null, contract:string, model:string, url:string,
+  summary:string, tasks:string[], requirements:string[], score:number|null, reason:string, source:'search'|'link', created:string,
+}
+export type JobFact={claim:string, source:'lebenslauf'|'profil'|'zusatzinfo', quote:string}
+export type JobDraft={
+  id:string, listingId:string, mode:'letter'|'letter_cv', notes:string, coverLetter:string, cvAdjusted:string, facts:JobFact[],
+  status:'draft'|'applied', appliedAt:string|null, trackerId:string|null, revision:number, updated:string,
+}
+export type JobTask={kind:'search'|'analyse'|'generate'|null, running:boolean, error:string|null, finished:string|null}
+export type JobState={profile:JobProfile, listings:JobListing[], drafts:JobDraft[], task:JobTask, model:boolean, synthetic:boolean}
+export const draftModes={letter:'Nur Anschreiben erstellen',letter_cv:'Anschreiben und Lebenslauf auf Stelle anpassen'} as const

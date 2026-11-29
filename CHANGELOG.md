@@ -2,6 +2,20 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.5.0 · 29. November 2026
+
+Bewerbungen bekommen einen zweiten Bereich: **Stellen & Generator**.
+
+- **Zwei Tabs in Bewerbungen:** „Bewerbungstracker“ bleibt unverändert, daneben steht „Stellen & Generator“ mit dem Knopf „Such- & Bewerbungsprofil“.
+- **Such- & Bewerbungsprofil:** Lebenslauf als PDF, DOCX oder Text hochladen (wird lokal gelesen), in editierbare Bausteine zerlegt (Studium, Erfahrung, Projekte, Skills, Sprachen) und mit Aktualisierungsdatum gespeichert. Suchkriterien zum Anklicken: Vertragsart, Arbeitsmodell, Fachfokus (frei ergänzbar), Start und Wochenstunden; Standort als Umkreis (Ort aus dem Profil vorbelegt, 10/25/50/100 km) oder landesweit mit Länderauswahl.
+- **Passende Stellen anzeigen:** Ein Klick lässt das Modell mit Websuche passende, offene Stellen zu Lebenslauf, Profil-Hintergrund und Kriterien finden. Karten zeigen Position, Unternehmen, Ort mit Entfernung, Vertragsart, kurze Begründung und Link.
+- **Stelle analysieren:** Link oder Ausschreibungstext einfügen, LifePilot liest Rolle, Unternehmen, Ort, Vertragsart, Aufgaben und Anforderungen aus (bei Links per Websuche, nur nach Klick).
+- **Casting und Generator:** Hauptanforderungen, Feld für eigene Berührungspunkte, Stationen aus dem Lebenslauf zum Anklicken und zwei Modi („Nur Anschreiben“ oder „Anschreiben und Lebenslauf anpassen“). Ergebnis ist editierbar, kopierbar und als Text, DOCX oder PDF exportierbar.
+- **Wahrheitsregel, lokal geprüft:** Das Modell muss jede verwendete Tatsache mit einem wörtlichen Zitat aus Lebenslauf, Profil oder deinen Zusatzinfos belegen. LifePilot prüft die Zitate und Jahreszahlen und verwirft Entwürfe mit Angaben ohne Beleg.
+- **Auto-Tracker:** „Ich habe mich auf diese Stelle beworben“ trägt nach Bestätigung duplikatfrei einen Eintrag im Bewerbungstracker ein (Status „Beworben“, Datum heute, Link). Der Haken kann später gesetzt werden; ein vorhandener Eintrag derselben Stelle wird verknüpft statt verdoppelt.
+- **Sicherheitsgrenze erweitert (auf deinen Wunsch):** Für Suche und Generator gehen Lebenslauf, Suchkriterien, Ort und Profil-Hintergrund (Studium, Beruf, Stellenbezeichnung, Interessen, Sprachen) an das Modell, nur nach Klick und nur mit freigegebenem Chat. Details in docs/SICHERHEIT.md.
+- Neue Datenbank-Migration 046 (Tabellen `job_profile`, `job_listings`, `job_drafts`); vorhandene Daten bleiben unberührt.
+
 ## v1.4.2 · 29. November 2026
 
 - **Skills-Übersicht vervollständigt:** Neun fehlende Skills haben jetzt eine Karte mit eigenem Icon und einem Knopf zum passenden Bereich: Depot & Sparplan, Pilot-Wissen, News-Briefing, Abo-Prüfung, PayPal-Zahlungen, Mail-Tiefenprüfung, Kleiderschrank & Verkauf, Reisekarten sowie Wetter & Feiertage. Neue Icons: Verlaufskurve, Karte, Zahlungskarte, Mail-Scan, Aktualisieren, Kleiderbügel, Landkarte und Sonne.

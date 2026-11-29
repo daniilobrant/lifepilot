@@ -202,6 +202,16 @@ Schwerpunkte: Depot im Verhältnis zum Gehalt, Treffsichere Antwortvorschläge, 
 - **Vorgehen:** Der Hub rechnet Anteile, Rendite, Trend, Sparquote und Spielraum lokal und gibt dem Modell diese Zahlen nur, wenn die Nachricht danach fragt. Antwortvorschläge werden jetzt gegen die Art der Rückfrage geprüft (Uhrzeit, Endzeit, Dauer, Tag, Ja/Nein). Dazu kommen Startfragen im leeren Chat und Anschlussfragen unter Antworten. Live-Tests: 21 Wissensfälle mit erfundenem Profil, 64 bestehende Chatfälle, dazu 10 neue Unit-Tests.
 - **Ergebnis:** Version 1.4.1: Mit Claude zeigte sich, dass Finanzfragen als Erfassung missverstanden wurden; Prompt, Routing und Finanz-Skill wurden nachgezogen. Danach bestanden alle Wissensfälle mit Codex, die Finanzfälle auch mit Claude.
 
+#### Bewerbungen: Stellen & Generator (Version 1.5.0)
+
+*Claude Code* · Zweiter Tab in Bewerbungen: Stellen finden, Anschreiben aus belegten Fakten vorbereiten und per Haken im Tracker eintragen.
+
+Schwerpunkte: Such- & Bewerbungsprofil, Wahrheitsregel mit Beleg-Prüfung, Auto-Tracker ohne Duplikate
+
+- **Mein Auftrag:** Ich übergab einen Nachtlauf-Prompt mit vier Schritten (Datenmodell und zwei Tabs, Profil mit Lebenslauf und Kriterien, Stellen per Klick und per Link, Casting mit faktenbasierten Vorlagen und Tracker-Verknüpfung) und bat um Rückfragen vor dem Start. Der Stand sollte erst lokal geprüft und noch nicht auf GitHub veröffentlicht werden.
+- **Vorgehen:** Der Bewerbungstracker blieb unverändert, der neue Tab nutzt eigene Tabellen (Migration 046). Als Datenumfang habe ich Lebenslauf, Kriterien, Ort und Profil-Hintergrund festgelegt und als Grenzänderung in docs/SICHERHEIT.md dokumentiert; Links liest das Modell per Websuche erst nach Klick. Die Wahrheitsregel prüft LifePilot selbst: jedes Zitat muss wörtlich in Lebenslauf, Profil oder Zusatzinfo stehen, fremde Jahreszahlen werden verworfen. Ein lokales Testmodell mit Beispielfirmen deckt Testprofile und Demo ab.
+- **Ergebnis:** Version 1.5.0 mit 9 neuen Tests (302 gesamt), Semgrep und Mustersuche ohne Funde. Der Ablauf Profil, Stellen, Casting, Anschreiben, „beworben“ und Tracker-Eintrag wurde im Demo-Profil durchgespielt; ein bereits vorhandener Eintrag derselben Stelle wird verknüpft statt verdoppelt.
+
 ## Wie ich die Assistenten gebrieft habe
 
 | Muster | Beschreibung |
