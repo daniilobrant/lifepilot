@@ -202,15 +202,25 @@ Schwerpunkte: Depot im Verhältnis zum Gehalt, Treffsichere Antwortvorschläge, 
 - **Vorgehen:** Der Hub rechnet Anteile, Rendite, Trend, Sparquote und Spielraum lokal und gibt dem Modell diese Zahlen nur, wenn die Nachricht danach fragt. Antwortvorschläge werden jetzt gegen die Art der Rückfrage geprüft (Uhrzeit, Endzeit, Dauer, Tag, Ja/Nein). Dazu kommen Startfragen im leeren Chat und Anschlussfragen unter Antworten. Live-Tests: 21 Wissensfälle mit erfundenem Profil, 64 bestehende Chatfälle, dazu 10 neue Unit-Tests.
 - **Ergebnis:** Version 1.4.1: Mit Claude zeigte sich, dass Finanzfragen als Erfassung missverstanden wurden; Prompt, Routing und Finanz-Skill wurden nachgezogen. Danach bestanden alle Wissensfälle mit Codex, die Finanzfälle auch mit Claude.
 
-#### Bewerbungen: Stellen & Generator (Version 1.5.0)
+#### Bewerbungen: Stellensuche (Version 1.5.0)
 
 *Claude Code* · Zweiter Tab in Bewerbungen: Stellen finden, Anschreiben aus belegten Fakten vorbereiten und per Haken im Tracker eintragen.
 
-Schwerpunkte: Such- & Bewerbungsprofil, Wahrheitsregel mit Beleg-Prüfung, Auto-Tracker ohne Duplikate
+Schwerpunkte: Einstellungen der Stellensuche, Wahrheitsregel mit Beleg-Prüfung, Auto-Tracker ohne Duplikate
 
 - **Mein Auftrag:** Ich übergab einen Nachtlauf-Prompt mit vier Schritten (Datenmodell und zwei Tabs, Profil mit Lebenslauf und Kriterien, Stellen per Klick und per Link, Casting mit faktenbasierten Vorlagen und Tracker-Verknüpfung) und bat um Rückfragen vor dem Start. Der Stand sollte erst lokal geprüft und noch nicht auf GitHub veröffentlicht werden.
 - **Vorgehen:** Der Bewerbungstracker blieb unverändert, der neue Tab nutzt eigene Tabellen (Migration 046). Als Datenumfang habe ich Lebenslauf, Kriterien, Ort und Profil-Hintergrund festgelegt und als Grenzänderung in docs/SICHERHEIT.md dokumentiert; Links liest das Modell per Websuche erst nach Klick. Die Wahrheitsregel prüft LifePilot selbst: jedes Zitat muss wörtlich in Lebenslauf, Profil oder Zusatzinfo stehen, fremde Jahreszahlen werden verworfen. Ein lokales Testmodell mit Beispielfirmen deckt Testprofile und Demo ab.
 - **Ergebnis:** Version 1.5.0 mit 9 neuen Tests (302 gesamt), Semgrep und Mustersuche ohne Funde. Der Ablauf Profil, Stellen, Casting, Anschreiben, „beworben“ und Tracker-Eintrag wurde im Demo-Profil durchgespielt; ein bereits vorhandener Eintrag derselben Stelle wird verknüpft statt verdoppelt.
+
+#### Bewerbungsprofil: Werdegang mit Stationen (Version 1.5.1)
+
+*Claude Code* · Lebenslauf-Upload repariert, Werdegang als Stationen mit Auswahlformularen, Auslesen aus Lebenslauf oder LinkedIn.
+
+Schwerpunkte: Stationsformulare, automatisches Auslesen, LinkedIn-Link
+
+- **Mein Auftrag:** Der Upload-Knopf ließ sich nicht anklicken. Der Werdegang sollte sich nach dem Hochladen automatisch füllen, ein LinkedIn-Link sollte ebenfalls funktionieren, und alles sollte als Stationen mit Auswahlformularen bearbeitbar sein. Dazu sollte das Profil in den Einstellungen übersichtlicher werden, ohne doppelte Interessen. Getestet werden sollte mit echten Lebensläufen und einem LinkedIn-Profil; gepusht wird noch nichts.
+- **Vorgehen:** Der Knopf war durch einen Einwilligungs-Haken gesperrt; der Haken entfällt, ein Hinweistext ersetzt ihn. Der Werdegang liegt jetzt strukturiert (Studium, Erfahrung, Projekte, Skills, Sprachen) im bestehenden Profil, das alte Textformat wird beim Laden umgewandelt. Das Modell liest den Lebenslauf aus, LifePilot verwirft jede Station, die nicht im Dokument steht; ohne Modell erkennt ein lokaler Parser die Stationen. Interessen sind gruppiert und überlappende Vorschläge entfernt.
+- **Ergebnis:** Version 1.5.1 mit 16 Tests für Jobs, darunter Layouts mit Datum in eigener Zeile und englische Lebensläufe.
 
 ## Wie ich die Assistenten gebrieft habe
 

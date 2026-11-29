@@ -1,3 +1,4 @@
+import {SettingsButton} from './settings-button.tsx'
 import { confirmImageTransfer } from './image-consent.ts'
 import {outfitCalendarContext} from '../runtime/outfit-calendar.ts'
 import type {Week} from '../runtime/workspace.ts'
@@ -700,13 +701,7 @@ export function OutfitAssistant({ api, initialPlan, initialChoice, initialError,
           setPackingItem(undefined);setTab(name); if (name==='Verkaufen') setResaleItem(undefined); setError(''); setNotice(''); setRemoving('')
         }}>{name}</button>)}
       </nav>
-      <button className="icon-button outfit-settings-trigger" type="button" aria-label="Outfit-Einstellungen" title="Outfit-Einstellungen"
-        aria-pressed={tab==='Einstellungen'} onClick={()=>{setTab('Einstellungen');setError('');setNotice('');setRemoving('')}}>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true">
-          <path d="M10 3h4l.6 2.5 2 .9 2.3-1.3 2 3.4-1.8 1.8.2 2.3 2 1.6-2 3.5-2.5-.8-1.9 1.2-.3 2.9h-4l-.6-2.5-2-.9-2.3 1.3-2-3.4 1.8-1.8-.2-2.3-2-1.6 2-3.5 2.5.8 1.9-1.2Z"/>
-          <circle cx="12" cy="12" r="3"/>
-        </svg>
-      </button>
+      <SettingsButton open={tab==='Einstellungen'} onClick={()=>{setTab('Einstellungen');setError('');setNotice('');setRemoving('')}}/>
     </div>
     <div className="outfit-body">
       {loading ? <div className="loading" role="status"><span>Kleiderschrank wird geladen …</span><progress aria-label="Kleiderschrank wird geladen" /></div> : null}

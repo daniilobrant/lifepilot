@@ -136,3 +136,116 @@ test('PDF-Export erzeugt ein gültiges Dokument', () => {
   assert.equal(pdf.subarray(0, 5).toString('latin1'), '%PDF-')
   assert.match(pdf.toString('latin1'), /%%EOF\s*$/u)
 })
+
+/* ---------------------------------------------------------------- Strukturierter Werdegang (1.5.1) */
+import { onlyFromSource, parseCvText, readCvData, sectionsFromData } from '../../../hub/runtime/job-cv.ts'
+import { applyCvData, linkedinUrl, saveLinkedin } from '../../../hub/runtime/jobs.ts'
+
+const richCv = `Max Mustermann
+Musterstraße 1, 12345 Musterstadt
+
+Berufserfahrung
+03/2025 – 09/2025 Werkstudent Reporting, Beispiel GmbH
+• Wöchentliche Berichte für die Vertriebsleitung
+• Dashboards in Power BI
+08/2023 – 10/2023 Praktikum Marketing | Muster Media AG
+
+Ausbildung
+10/2024 – heute B.Sc. Wirtschaftsinformatik, Musteruniversität
+Schwerpunkt Data Analytics, Abitur 2024 am Beispiel-Gymnasium
+
+Projekte
+Dashboard für Verkaufszahlen
+• SQL und Excel
+
+Kenntnisse
+Excel, SQL; Power BI
+
+Sprachen
+Deutsch (Muttersprache)
+Englisch – fließend (C1)`
+
+test('Lebenslauf wird lokal in Stationen mit Art, Zeitraum und Aufgaben zerlegt', () => {
+  const data = parseCvText(richCv)
+  assert.equal(data.erfahrung.length, 2)
+  assert.equal(data.erfahrung[0].kind, 'Werkstudent')
+  assert.equal(data.erfahrung[0].title, 'Werkstudent Reporting')
+  assert.equal(data.erfahrung[0].company, 'Beispiel GmbH')
+  assert.match(data.erfahrung[0].period, /03\/2025/u)
+  assert.match(data.erfahrung[0].note, /Power BI/u)
+  assert.equal(data.erfahrung[1].kind, 'Praktikum')
+  assert.equal(data.erfahrung[1].company, 'Muster Media AG')
+  assert.equal(data.studium[0].kind, 'Bachelor')
+  assert.equal(data.studium[0].school, 'Musteruniversität')
+  assert.deepEqual(data.skills, ['Excel', 'SQL', 'Power BI'])
+  assert.deepEqual(data.sprachen, [{ name: 'Deutsch', level: 'Muttersprache' }, { name: 'Englisch', level: 'C1' }])
+  assert.equal(data.projekte[0].title, 'Dashboard für Verkaufszahlen')
+  assert.match(data.projekte[0].note, /SQL/u)
+})
+
+test('Ausgelesene Stationen müssen im Quelltext stehen, Erfundenes fällt weg', () => {
+  const claimed = readCvData({
+    studium: [{ degree: 'B.Sc. Wirtschaftsinformatik', school: 'Musteruniversität' }, { degree: 'MBA', school: 'Harvard' }],
+    erfahrung: [{ title: 'Werkstudent Reporting', company: 'Beispiel GmbH' }, { title: 'CEO', company: 'Google' }],
+    skills: ['SQL', 'Kubernetes'], sprachen: [{ name: 'Englisch', level: 'C1' }, { name: 'Klingonisch', level: 'C2' }],
+  })
+  const checked = onlyFromSource(claimed, richCv)
+  assert.equal(checked.studium.length, 1)
+  assert.equal(checked.erfahrung.length, 1)
+  assert.deepEqual(checked.skills, ['SQL'])
+  assert.deepEqual(checked.sprachen.map(item => item.name), ['Englisch'])
+})
+
+test('Stationen werden bereinigt und als Text für das Modell umgewandelt', () => {
+  const data = readCvData({ erfahrung: [{ kind: 'Unbekannt', title: ' Werkstudent ', company: 'X GmbH', period: '2025', note: 'Berichte' }, { title: '', company: '' }], skills: ['SQL', 'sql', ''] })
+  assert.equal(data.erfahrung.length, 1)
+  assert.equal(data.erfahrung[0].kind, '')
+  assert.deepEqual(data.skills, ['SQL'])
+  assert.equal(sectionsFromData(data).erfahrung, 'Werkstudent, X GmbH, 2025\nBerichte')
+})
+
+test('Profil speichert strukturierte Stationen und liest altes Textformat weiter', () => {
+  const store = new Store(':memory:')
+  const data = parseCvText(richCv)
+  saveJobProfile(store, { criteria: { mode: 'country' }, data }, 0)
+  const loaded = loadJobProfile(store)
+  assert.equal(loaded.cvData.erfahrung.length, 2)
+  assert.match(loaded.cvSections.erfahrung, /Beispiel GmbH/u)
+  store.db.prepare('UPDATE job_profile SET cv_sections=? WHERE id=1').run(JSON.stringify({ studium: 'B.Sc. Informatik, Uni Test, 2020', skills: 'SQL, Excel' }))
+  assert.equal(loadJobProfile(store).cvData.skills.length, 2)
+  assert.ok(loadJobProfile(store).cvData.studium.length >= 1)
+  applyCvData(store, data)
+  assert.equal(loadJobProfile(store).cvData.projekte.length, 1)
+  assert.throws(() => applyCvData(store, readCvData({})))
+})
+
+test('LinkedIn: nur Profil-Links auf linkedin.com, Ergebnis wird als Quelle gespeichert', () => {
+  assert.equal(linkedinUrl('https://www.linkedin.com/in/max-mustermann-123/?trk=abc'), 'https://www.linkedin.com/in/max-mustermann-123/')
+  assert.equal(linkedinUrl('https://de.linkedin.com/in/max'), 'https://de.linkedin.com/in/max')
+  for (const bad of ['http://www.linkedin.com/in/max', 'https://evil.com/in/max', 'https://linkedin.com.evil.com/in/max', 'https://www.linkedin.com/company/x', 'javascript:alert(1)', ''])
+    assert.equal(linkedinUrl(bad), '', bad)
+  const store = new Store(':memory:')
+  const profile = saveLinkedin(store, 'https://www.linkedin.com/in/max/', parseCvText(richCv))
+  assert.equal(profile.cvType, 'linkedin')
+  assert.match(profile.cvName, /LinkedIn-Profil max/u)
+  assert.match(profile.cvText, /Beispiel GmbH/u)
+})
+
+test('Testmodell liest Lebenslauf und LinkedIn aus', async () => {
+  const { testJobs } = await import('../../../hub/runtime/job-test-model.ts')
+  const signal = new AbortController().signal
+  assert.equal((await testJobs.structure(richCv, signal)).erfahrung.length, 2)
+  assert.ok((await testJobs.linkedin('https://www.linkedin.com/in/max/', signal)).studium.length > 0)
+  await assert.rejects(testJobs.structure('Keine Überschriften hier', signal))
+})
+
+test('Layouts mit Datum in eigener Zeile, englische Überschriften und Monatsnamen werden erkannt', () => {
+  const tabular = parseCvText('Berufserfahrung\n09/2025 – heute\nWerkstudentin Controlling, Nordwerk Logistik GmbH, Hamburg\n• Monatsabschlüsse\n07/2024 – 09/2024\nPraktikantin Marketing, Hafenkind Media GmbH')
+  assert.equal(tabular.erfahrung.length, 2)
+  assert.equal(tabular.erfahrung[0].period, '09/2025 – heute')
+  assert.equal(tabular.erfahrung[1].company, 'Hafenkind Media GmbH')
+  const english = parseCvText('PROFESSIONAL EXPERIENCE\nWorking Student Controlling – Nordwerk GmbH    Sep 2025 – present\n- Closing support\n\nLANGUAGES\nGerman (native), English (C1)')
+  assert.equal(english.erfahrung[0].kind, 'Werkstudent')
+  assert.equal(english.erfahrung[0].period, 'Sep 2025 – present')
+  assert.deepEqual(english.sprachen, [{ name: 'German', level: 'Muttersprache' }, { name: 'English', level: 'C1' }])
+})

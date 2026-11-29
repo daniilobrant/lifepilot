@@ -2,12 +2,26 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.5.1 · 29. November 2026
+
+Der Werdegang im Einstellungen ist jetzt strukturiert und füllt sich automatisch.
+
+- **Upload funktioniert direkt:** Der Auswahlknopf war bisher erst nach einem Einwilligungs-Haken klickbar. Der Haken entfällt, ein Hinweis nennt stattdessen, was mit der Datei passiert.
+- **Drei Wege zum Werdegang:** Lebenslauf hochladen (PDF, DOCX, Text), LinkedIn-Profil als Link einfügen oder alles selbst eintragen. Nach dem Upload liest das Modell die Stationen automatisch aus; ohne Modell erkennt LifePilot sie lokal (auch bei Datum in eigener Zeile, englischen Überschriften und Monatsnamen).
+- **Stationen mit Auswahlformularen:** Studium & Ausbildung (Art, Abschluss, Hochschule, Zeitraum, Schwerpunkte), Praxiserfahrung (Art wie Werkstudent oder Praktikum, Stelle, Arbeitgeber, Zeitraum, Aufgaben), Projekte, Skills zum Anklicken und Ergänzen, Sprachen mit Niveau. Jede Station lässt sich bearbeiten, hinzufügen und entfernen.
+- **Nur Belegtes:** Beim Auslesen eines Lebenslaufs verwirft LifePilot jede Station, deren Angaben nicht im Dokument stehen.
+- **LinkedIn:** Der Link muss ein Profil auf linkedin.com sein. Das Modell liest die öffentliche Seite per Websuche, nur nach Klick. Zeigt LinkedIn sie nur nach Anmeldung, nennt LifePilot den sicheren Weg: Profil als PDF speichern und hochladen.
+- **Profil in den Einstellungen übersichtlicher:** Interessen stehen gruppiert zum Aufklappen mit Zähler, deine Auswahl steht oben zum Entfernen. Doppelte und überlappende Vorschläge sind entfernt (zum Beispiel Rap und Hip-Hop, Skiurlaub und Skifahren).
+- **Bereich umbenannt und Einstellungen vereinheitlicht:** Der zweite Tab heißt „Stellensuche“. Die Profilangaben sind jetzt „Einstellungen“, erreichbar über einen einheitlichen Knopf mit Zahnrad rechts in der Kopfzeile. Derselbe Knopf gilt auch in Finanzen, News und Outfit-Assistent.
+- **Prüfung vor der Installation:** `tsc`, 309 Tests, Semgrep, gitleaks (Arbeitsstand und Verlauf) und `npm audit` ohne Funde. Keine neuen Abhängigkeiten, Install-Skripte oder ausgehenden Verbindungen; neuer Code startet nur das feste Werkzeug `textutil` mit festen Argumenten. Alle neuen Routen verlangen Anmeldung, passenden Host und passende Herkunft; Änderungen brauchen die Bestätigung. Geprüft wurden außerdem fremde IDs, Zusatzfelder, übergroße Eingaben, gefälschte LinkedIn-Adressen und eine als DOCX getarnte Datei.
+- Keine neue Migration: Der Werdegang liegt weiter in `job_profile`, das alte Textformat wird beim Laden umgewandelt.
+
 ## v1.5.0 · 29. November 2026
 
-Bewerbungen bekommen einen zweiten Bereich: **Stellen & Generator**.
+Bewerbungen bekommen einen zweiten Bereich: **Stellensuche**.
 
-- **Zwei Tabs in Bewerbungen:** „Bewerbungstracker“ bleibt unverändert, daneben steht „Stellen & Generator“ mit dem Knopf „Such- & Bewerbungsprofil“.
-- **Such- & Bewerbungsprofil:** Lebenslauf als PDF, DOCX oder Text hochladen (wird lokal gelesen), in editierbare Bausteine zerlegt (Studium, Erfahrung, Projekte, Skills, Sprachen) und mit Aktualisierungsdatum gespeichert. Suchkriterien zum Anklicken: Vertragsart, Arbeitsmodell, Fachfokus (frei ergänzbar), Start und Wochenstunden; Standort als Umkreis (Ort aus dem Profil vorbelegt, 10/25/50/100 km) oder landesweit mit Länderauswahl.
+- **Zwei Tabs in Bewerbungen:** „Bewerbungstracker“ bleibt unverändert, daneben steht „Stellensuche“ mit dem Knopf „Einstellungen der Stellensuche“.
+- **Einstellungen der Stellensuche:** Lebenslauf als PDF, DOCX oder Text hochladen (wird lokal gelesen), in editierbare Bausteine zerlegt (Studium, Erfahrung, Projekte, Skills, Sprachen) und mit Aktualisierungsdatum gespeichert. Suchkriterien zum Anklicken: Vertragsart, Arbeitsmodell, Fachfokus (frei ergänzbar), Start und Wochenstunden; Standort als Umkreis (Ort aus dem Profil vorbelegt, 10/25/50/100 km) oder landesweit mit Länderauswahl.
 - **Passende Stellen anzeigen:** Ein Klick lässt das Modell mit Websuche passende, offene Stellen zu Lebenslauf, Profil-Hintergrund und Kriterien finden. Karten zeigen Position, Unternehmen, Ort mit Entfernung, Vertragsart, kurze Begründung und Link.
 - **Stelle analysieren:** Link oder Ausschreibungstext einfügen, LifePilot liest Rolle, Unternehmen, Ort, Vertragsart, Aufgaben und Anforderungen aus (bei Links per Websuche, nur nach Klick).
 - **Casting und Generator:** Hauptanforderungen, Feld für eigene Berührungspunkte, Stationen aus dem Lebenslauf zum Anklicken und zwei Modi („Nur Anschreiben“ oder „Anschreiben und Lebenslauf anpassen“). Ergebnis ist editierbar, kopierbar und als Text, DOCX oder PDF exportierbar.

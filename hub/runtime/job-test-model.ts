@@ -1,4 +1,5 @@
-import { cvForModel, readListing, safeUrl } from './jobs.ts'
+import { cvForModel, parseCvText, readListing, safeUrl } from './jobs.ts'
+import { hasCvData } from './job-cv.ts'
 import type { JobModel } from './jobs.ts'
 import { cvSectionKeys, type JobFact, type JobListing } from './job-types.ts'
 
@@ -45,6 +46,16 @@ export const testJobs: JobModel = {
     }, 'link')
     if (!listing) throw new Error('Die Stelle konnte nicht gelesen werden. Füge den Ausschreibungstext direkt ein.')
     return listing
+  },
+  async structure(cvText) {
+    const data = parseCvText(cvText)
+    if (!hasCvData(data)) throw new Error('Im Lebenslauf wurden keine Stationen erkannt.')
+    return data
+  },
+  async linkedin() {
+    return { studium: [{ kind: 'Bachelor', degree: 'B.Sc. Wirtschaftsinformatik', school: 'Musteruniversität', period: '10/2024 - heute', note: 'Schwerpunkt Data Analytics' }],
+      erfahrung: [{ kind: 'Werkstudent', title: 'Werkstudent Reporting', company: 'Beispiel GmbH', period: '2025', note: 'Wöchentliche Berichte und Dashboards' }],
+      projekte: [{ title: 'Dashboard für Verkaufszahlen', note: 'SQL und Excel' }], skills: ['Excel', 'SQL', 'Power BI'], sprachen: [{ name: 'Deutsch', level: 'Muttersprache' }, { name: 'Englisch', level: 'C1' }] }
   },
   async generate(listing: JobListing, profile, facts, notes, mode) {
     const pieces: JobFact[] = []

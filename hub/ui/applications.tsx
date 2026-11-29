@@ -2,6 +2,7 @@ import {BulkApproval,approveEach} from './bulk-approval.tsx'
 import {DateInput} from './presentation.tsx'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Jobs } from './jobs.tsx'
+import { SettingsButton } from './settings-button.tsx'
 import { applicationGroups, applicationStatuses, emptyApplication, type Application,
   type ApplicationDraft, type ApplicationOverview, type ApplicationSource } from '../runtime/application-types.ts'
 
@@ -250,16 +251,18 @@ export function ApplicationApprovals({api,refreshKey,onOpen,onUpdate}:{api:Api,r
   </details>
 }
 
-/** Bewerbungen mit zwei Tabs: der bestehende Tracker und „Stellen & Generator“. */
+/** Bewerbungen mit zwei Tabs: der bestehende Tracker und „Stellensuche“. */
 export function Applications({ api, onBack, initialId }: { api: Api, onBack: () => void, initialId?: string }) {
   const [tab, setTab] = useState<'tracker' | 'jobs'>('tracker')
   const [focus, setFocus] = useState<string>()
+  const [settings, setSettings] = useState(false)
   return <div className="applications-tabs-wrap">
     <div className="application-tabs" role="tablist" aria-label="Bewerbungen">
       <button role="tab" type="button" aria-selected={tab === 'tracker'} className={tab === 'tracker' ? 'active' : ''} onClick={() => setTab('tracker')}>Bewerbungstracker</button>
-      <button role="tab" type="button" aria-selected={tab === 'jobs'} className={tab === 'jobs' ? 'active' : ''} onClick={() => setTab('jobs')}>Stellen &amp; Generator</button>
+      <button role="tab" type="button" aria-selected={tab === 'jobs'} className={tab === 'jobs' ? 'active' : ''} onClick={() => setTab('jobs')}>Stellensuche</button>
+      {tab === 'jobs' ? <SettingsButton open={settings} onClick={() => setSettings(open => !open)} /> : null}
     </div>
     {tab === 'tracker' ? <ApplicationTracker api={api} onBack={onBack} initialId={focus ?? initialId} />
-      : <Jobs api={api} onOpenTracker={id => { setFocus(id); setTab('tracker') }} />}
+      : <Jobs api={api} settingsOpen={settings} onSettingsClose={() => setSettings(false)} onOpenTracker={id => { setFocus(id); setTab('tracker') }} />}
   </div>
 }

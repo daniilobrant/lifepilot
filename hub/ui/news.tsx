@@ -1,3 +1,4 @@
+import {SettingsButton} from './settings-button.tsx'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { newsCategories, newsOptions, newsTitles, type NewsBriefing, type NewsCategory, type NewsItem, type NewsPreferences, type NewsState } from '../runtime/news-types.ts'
 
@@ -116,7 +117,7 @@ export function NewsPage({api}:{api:Api}) {
         {briefing?.overview?<p className="news-overview">{briefing.overview}</p>:null}
       </div>
       <div className="news-actions">
-        <button className="quiet" type="button" aria-expanded={settings} onClick={()=>setSettings(open=>!open)}>Einstellungen</button>
+        <SettingsButton open={settings} onClick={()=>setSettings(open=>!open)}/>
         <button className="inline-action" type="button" disabled={running} onClick={()=>{void startNews(api)}}>{running?'Briefing wird erstellt …':'News aktualisieren'}</button>
       </div>
     </header>

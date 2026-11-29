@@ -14,7 +14,7 @@ function ageLabel(birthday: string) {
 }
 
 const split=(text:string)=>text.split(',').map(item=>item.trim()).filter(Boolean)
-const join=(items:string[])=>items.join(', ')
+const join=(items:string[])=>{const seen=new Set<string>();return items.filter(item=>{const key=item.toLowerCase();if(seen.has(key))return false;seen.add(key);return true}).join(', ')}
 
 /** Anklickbare Auswahl (Chips). Eigene Einträge lassen sich ergänzen und wieder entfernen. */
 export function Chips({options,value,onChange,custom=false,placeholder,known}:{options:string[],value:string,onChange:(value:string)=>void,custom?:boolean,placeholder?:string,known?:string[]}) {
@@ -101,10 +101,14 @@ export function ProfilePanel({api}: {api: Api}) {
           {fields.jobTitle?<div className="profile-chips"><span className="profile-chip profile-chip-fixed">{fields.jobTitle}<button type="button" aria-label="Stellenbezeichnung entfernen" onClick={()=>change('jobTitle','')}>×</button></span></div>:null}
         </section>
         <section className="profile-section"><h3>Interessen <small>{interestCount?interestCount+' gewählt':'Tippe an, was dir gefällt'}</small></h3>
-          {interestGroups.map(group=><div className="profile-group" key={group.title}><h4>{group.title}</h4>
-            <Chips options={group.items} value={fields.interests} onChange={value=>change('interests',value)}/></div>)}
-          <div className="profile-group"><h4>Eigene Interessen</h4>
-            <Chips options={[]} known={allInterests} custom value={fields.interests} onChange={value=>change('interests',value)} placeholder="Zum Beispiel ein bestimmter Verein oder Künstler"/></div>
+          {interestCount?<div className="profile-chips" aria-label="Deine Auswahl">{split(fields.interests).map(item=>
+            <span className="profile-chip profile-chip-fixed" key={item}>{item}<button type="button" aria-label={item+' entfernen'} onClick={()=>change('interests',join(split(fields.interests).filter(entry=>entry!==item)))}>×</button></span>)}</div>:null}
+          {interestGroups.map(group=>{
+            const chosen=group.items.filter(item=>split(fields.interests).includes(item)).length
+            return <details className="profile-group profile-fold" key={group.title}><summary>{group.title}{chosen?<span className="jobs-count">{chosen}</span>:null}</summary>
+              <Chips options={group.items} value={fields.interests} onChange={value=>change('interests',value)}/></details>})}
+          <details className="profile-group profile-fold"><summary>Eigene Interessen</summary>
+            <Chips options={[]} known={allInterests} custom value={fields.interests} onChange={value=>change('interests',value)} placeholder="Zum Beispiel ein bestimmter Verein oder Künstler"/></details>
         </section>
         <section className="profile-section"><h3>Alltag</h3>
           <div className="profile-grid">

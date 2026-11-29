@@ -1,3 +1,4 @@
+import {SettingsButton} from './settings-button.tsx'
 import { SubscriptionReviewPanel, startSubscriptionReview, useSubscriptionJob } from './subscription-review.tsx'
 import {DateInput,monthAtOffset as shiftMonth} from './presentation.tsx'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
@@ -230,7 +231,7 @@ export function FinancePanel({api,refreshKey,reviewTools,focus}:{api:Api,refresh
       </select>
       <button type="button" aria-label="Nächster Monat" onClick={()=>selectMonth(shiftMonth(month,1))}>›</button>
     </div>
-    <button type="button" className="finance-settings-button" aria-expanded={settingsOpen} disabled={!view} onClick={()=>setSettingsOpen(value=>!value)}>Einstellungen</button>
+    <SettingsButton open={settingsOpen} disabled={!view} onClick={()=>setSettingsOpen(value=>!value)}/>
     </header>
     {settingsOpen&&view?<SavingsSettings api={api} settings={view.settings} onSaved={reload} onClose={()=>setSettingsOpen(false)}/>:null}
     {error?<p role="alert">{error}</p>:null}

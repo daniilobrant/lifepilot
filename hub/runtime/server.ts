@@ -64,7 +64,7 @@ import { berlinInstant } from '../../agents/lifepilot/tools/validate.ts'
 import type { TaskPatch, Step } from './workspace.ts'
 import { bounded, dateInBerlin, isDate, mondayOf, shiftDay } from './values.ts'
 import {
-  editDraft, getDraft, getListing, jobState, loadJobProfile, modelJobs, profileFacts, readGenerated, removeCv, removeDraft, removeListing, saveCv, saveGenerated, saveJobProfile,
+  applyCvData, editDraft, getDraft, linkedinUrl, saveLinkedin, getListing, jobState, loadJobProfile, modelJobs, profileFacts, readGenerated, removeCv, removeDraft, removeListing, saveCv, saveGenerated, saveJobProfile,
   saveListing, setDraftApplied, startJobTask, readCriteria,
 } from './jobs.ts'
 import { testJobs } from './job-test-model.ts'
@@ -1195,9 +1195,9 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     const needModel = () => { if (!jobModel) throw new Problem(423, 'Dafür braucht LifePilot den freigegebenen privaten Chat.'); return jobModel }
     if (path === '/api/jobs' && method === 'GET') return reply(res, 200, jobState(store, Boolean(jobModel), offlineJobs))
     if (path === '/api/jobs/profile' && method === 'POST') {
-      const input = await body(req, ['criteria', 'sections', 'revision', 'confirm'], 60_000)
+      const input = await body(req, ['criteria', 'data', 'sections', 'revision', 'confirm'], 120_000)
       confirmLocalChange(input.confirm)
-      return reply(res, 200, saveJobProfile(store, { criteria: input.criteria, sections: input.sections }, input.revision))
+      return reply(res, 200, saveJobProfile(store, { criteria: input.criteria, data: input.data, sections: input.sections }, input.revision))
     }
     if (path === '/api/jobs/cv' && method === 'POST') {
       if (req.headers['x-lifepilot-confirm'] !== 'cv') throw new Problem(403, 'Bestätige die lokale Verarbeitung des Lebenslaufs.')
@@ -1211,11 +1211,27 @@ async function route(req: IncomingMessage, res: ServerResponse) {
       removeCv(store)
       return reply(res, 200, jobState(store, Boolean(jobModel), offlineJobs))
     }
+    if (path === '/api/jobs/structure' && method === 'POST') {
+      const input = await body(req, ['confirm'])
+      confirmLocalChange(input.confirm)
+      const model = needModel(), profile = loadJobProfile(store)
+      if (!profile.cvText.trim()) throw new Problem(409, 'Lade zuerst einen Lebenslauf hoch.')
+      startJobTask('structure', async signal => { applyCvData(store, await model.structure(profile.cvText, signal)) })
+      return reply(res, 202, jobState(store, true, offlineJobs))
+    }
+    if (path === '/api/jobs/linkedin' && method === 'POST') {
+      const input = await body(req, ['url', 'confirm'])
+      confirmLocalChange(input.confirm)
+      const model = needModel(), link = linkedinUrl(input.url)
+      if (!link) throw new Problem(400, 'Gib den Link zu deinem LinkedIn-Profil an, zum Beispiel https://www.linkedin.com/in/dein-name.')
+      startJobTask('linkedin', async signal => { saveLinkedin(store, link, await model.linkedin(link, signal)) })
+      return reply(res, 202, jobState(store, true, offlineJobs))
+    }
     if (path === '/api/jobs/search' && method === 'POST') {
       const input = await body(req, ['confirm'])
       confirmLocalChange(input.confirm)
       const model = needModel(), profile = loadJobProfile(store)
-      if (!profile.revision) throw new Problem(409, 'Speichere zuerst dein Such- und Bewerbungsprofil.')
+      if (!profile.revision) throw new Problem(409, 'Speichere zuerst deine Einstellungen.')
       if (profile.criteria.mode === 'radius' && !profile.criteria.place) throw new Problem(409, 'Gib im Profil einen Ort an oder wähle „Landesweit“.')
       const facts = profileFacts(store)
       startJobTask('search', async signal => { for (const listing of await model.search(profile, facts, signal)) store.transaction(() => saveListing(store, listing)) })
@@ -1242,7 +1258,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
       const model = needModel(), listing = getListing(store, id(input.listing)), profile = loadJobProfile(store)
       const mode = input.mode === 'letter_cv' ? 'letter_cv' as const : input.mode === 'letter' ? 'letter' as const : null
       if (!mode) throw new Problem(400, 'Wähle, was erstellt werden soll.')
-      if (!profile.cvText.trim() && !Object.values(profile.cvSections).some(value => value.trim())) throw new Problem(409, 'Lade zuerst deinen Lebenslauf im Such- und Bewerbungsprofil hoch.')
+      if (!profile.cvText.trim() && !Object.values(profile.cvSections).some(value => value.trim())) throw new Problem(409, 'Lade zuerst deinen Lebenslauf in den Einstellungen hoch.')
       const notes = typeof input.notes === 'string' ? input.notes.slice(0, 2000).trim() : ''
       const facts = profileFacts(store)
       startJobTask('generate', async signal => {

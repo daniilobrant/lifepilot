@@ -12,7 +12,7 @@
 | [PayPal-Zahlungen](../agents/lifepilot/skills/paypal-zahlungen/SKILL.md) | Absender oder Empfänger, Betrag, Datum und Verwendungszweck |
 | [Urlaubsplaner](../agents/lifepilot/skills/urlaubsplaner/SKILL.md) | Reiseentwurf, Vorbereitung, Packlisten und Reiseguide |
 | [Bewerbungsmanager](../agents/lifepilot/skills/bewerbungsmanager/SKILL.md) | Bestehende Bewerbungen und konkrete Rückmeldungen einordnen |
-| Stellen & Generator (Hub-Funktion) | Passende Stellen finden, Ausschreibungen lesen, Anschreiben und Lebenslauf aus belegten Fakten erstellen, Bewerbung im Tracker eintragen |
+| Stellensuche (Hub-Funktion) | Passende Stellen finden, Ausschreibungen lesen, Anschreiben und Lebenslauf aus belegten Fakten erstellen, Bewerbung im Tracker eintragen |
 | [Outfit-Designer](../agents/lifepilot/skills/outfit-designer/SKILL.md) | Kombinationen und Kleiderschrank |
 | [Vorrat und Einkauf](../agents/lifepilot/skills/vorrat_einkauf_manager/SKILL.md) | Mengen, Vorrat und Einkaufen |
 | [Kochassistent](../agents/lifepilot/skills/kochassistent/SKILL.md) | Rezepte aus Vorräten und fehlende Zutaten |

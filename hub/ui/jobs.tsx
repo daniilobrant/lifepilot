@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { Chips } from './personal-profile.tsx'
 import {
-  contractTypes, countries, cvSectionKeys, cvSectionTitles, draftModes, focusSuggestions, radiusOptions, workModels,
-  type CvSections, type JobCriteria, type JobDraft, type JobListing, type JobState,
+  contractTypes, countries, degreeKinds, draftModes, focusSuggestions, languageLevels, languageNames, radiusOptions, skillSuggestions, workKinds, workModels,
+  cvSectionKeys, type CvData, type JobCriteria, type JobDraft, type JobListing, type JobState,
 } from '../runtime/job-types.ts'
 
 type Api = <T>(path: string, value?: object, timeout?: number) => Promise<T>
 const split = (text: string) => text.split(',').map(item => item.trim()).filter(Boolean)
 const join = (items: string[]) => items.join(', ')
-const taskLabel = { search: 'Passende Stellen werden gesucht …', analyse: 'Die Stelle wird gelesen …', generate: 'Die Unterlagen werden erstellt …' } as const
+const taskLabel = { search: 'Passende Stellen werden gesucht …', analyse: 'Die Stelle wird gelesen …', generate: 'Die Unterlagen werden erstellt …', structure: 'Der Lebenslauf wird ausgelesen …', linkedin: 'Das LinkedIn-Profil wird gelesen …' } as const
 const dateLabel = (value: string | null) => value ? new Date(value).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' }) : ''
 
 function download(name: string, mime: string, base64: string) {
@@ -20,12 +20,11 @@ function download(name: string, mime: string, base64: string) {
   setTimeout(() => URL.revokeObjectURL(link.href), 4000)
 }
 
-export function Jobs({ api, onOpenTracker }: { api: Api, onOpenTracker: (id: string) => void }) {
+export function Jobs({ api, onOpenTracker, settingsOpen, onSettingsClose }: { api: Api, onOpenTracker: (id: string) => void, settingsOpen: boolean, onSettingsClose: () => void }) {
   const [state, setState] = useState<JobState>()
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
-  const [profileOpen, setProfileOpen] = useState(false)
   const [input, setInput] = useState('')
   const [selected, setSelected] = useState<string>()
   const wasRunning = useRef(false)
@@ -51,14 +50,13 @@ export function Jobs({ api, onOpenTracker }: { api: Api, onOpenTracker: (id: str
   const running = Boolean(state?.task.running)
   const listing = state?.listings.find(item => item.id === selected)
 
-  if (!state) return <section className="jobs-space">{error ? <p className="banner" role="alert">{error}</p> : <p role="status">Stellen &amp; Generator wird geladen …</p>}</section>
+  if (!state) return <section className="jobs-space">{error ? <p className="banner" role="alert">{error}</p> : <p role="status">Stellensuche wird geladen …</p>}</section>
   const ready = state.model
   const hasProfile = state.profile.revision > 0
 
-  return <section className="jobs-space" aria-label="Stellen und Generator">
+  return <section className="jobs-space" aria-label="Stellensuche">
     <header className="jobs-head">
       <div><p className="muted">Finde passende Stellen oder füge eine Ausschreibung ein und bereite Anschreiben und Lebenslauf aus deinen belegten Angaben vor.</p></div>
-      <button className="primary" type="button" onClick={() => setProfileOpen(true)}>Such- &amp; Bewerbungsprofil</button>
     </header>
     {error ? <p className="banner" role="alert">{error}</p> : null}
     {notice ? <p className="banner" role="status">{notice}</p> : null}
@@ -71,9 +69,9 @@ export function Jobs({ api, onOpenTracker }: { api: Api, onOpenTracker: (id: str
         <h3>Passende Stellen anzeigen</h3>
         <p className="muted">Nutzt deinen gespeicherten Lebenslauf, dein Profil-Hintergrundwissen und die Suchkriterien. Beim Klick liest ein Modell mit Websuche passende Stellen.</p>
         <button className="primary" type="button" disabled={busy || running || !ready || !hasProfile}
-          title={hasProfile ? undefined : 'Speichere zuerst dein Such- und Bewerbungsprofil.'}
+          title={hasProfile ? undefined : 'Speichere zuerst deine Einstellungen.'}
           onClick={() => act(async () => { setState(await post('/jobs/search')) })}>Passende Stellen anzeigen</button>
-        {!hasProfile ? <p className="muted">Speichere zuerst dein Such- &amp; Bewerbungsprofil.</p> : null}
+        {!hasProfile ? <p className="muted">Speichere zuerst deine Einstellungen (Werdegang, Suchkriterien, Ort).</p> : null}
       </article>
       <article className="card jobs-entry">
         <h3>Stellen-Link oder Ausschreibung einfügen</h3>
@@ -93,7 +91,7 @@ export function Jobs({ api, onOpenTracker }: { api: Api, onOpenTracker: (id: str
 
     {listing ? <Prepare key={listing.id} listing={listing} state={state} api={api} busy={busy || running} ready={ready} act={act} post={post} setState={setState}
       setNotice={setNotice} onClose={() => setSelected(undefined)} onOpenTracker={onOpenTracker} /> : null}
-    {profileOpen ? <ProfileDialog state={state} api={api} onClose={() => setProfileOpen(false)} onChange={setState} setNotice={setNotice} /> : null}
+    {settingsOpen ? <ProfileDialog state={state} api={api} onClose={onSettingsClose} onChange={setState} setNotice={setNotice} /> : null}
   </section>
 }
 
@@ -202,16 +200,22 @@ function Prepare({ listing, state, busy, ready, act, post, setState, setNotice, 
   </section>
 }
 
+type Kind = 'upload' | 'linkedin' | 'manual'
 function ProfileDialog({ state, api, onClose, onChange, setNotice }: { state: JobState, api: Api, onClose: () => void, onChange: (state: JobState) => void, setNotice: (text: string) => void }) {
-  const [criteria, setCriteria] = useState<JobCriteria>(state.profile.criteria)
-  const [sections, setSections] = useState<CvSections>(state.profile.cvSections)
+  const profile = state.profile
+  const [criteria, setCriteria] = useState<JobCriteria>(profile.criteria)
+  const [data, setData] = useState<CvData>(profile.cvData)
+  const [source, setSource] = useState<Kind>(profile.cvType === 'linkedin' ? 'linkedin' : profile.cvName || cvSectionKeys.some(key => profile.cvData[key].length) ? 'upload' : 'upload')
+  const [link, setLink] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [confirmRemove, setConfirmRemove] = useState(false)
-  const [consent, setConsent] = useState(false)
-  const profile = state.profile
   const set = <K extends keyof JobCriteria>(key: K, value: JobCriteria[K]) => setCriteria(current => ({ ...current, [key]: value }))
+  const running = state.task.running
+  const importing = running && (state.task.kind === 'structure' || state.task.kind === 'linkedin')
 
+  // Ein Import (Datei, LinkedIn, Auto-Ausfüllen) ersetzt die Stationen im Formular.
+  useEffect(() => { setData(profile.cvData) }, [profile.revision])
   useEffect(() => {
     if (!profile.criteria.place && !criteria.place) void api<{ fields?: { location?: string } }>('/profile').then(value => {
       const city = value.fields?.location
@@ -224,42 +228,104 @@ function ProfileDialog({ state, api, onClose, onChange, setNotice }: { state: Jo
     try { await action() } catch (cause) { setError(cause instanceof Error ? cause.message : 'Die Aktion ist fehlgeschlagen.') } finally { setBusy(false) }
   }
   const save = () => run(async () => {
-    const next = await api<JobState['profile']>('/jobs/profile', { criteria, sections, revision: profile.revision, confirm: true }, 20000)
-    onChange({ ...state, profile: next }); setNotice('Such- und Bewerbungsprofil gespeichert.'); onClose()
+    const next = await api<JobState['profile']>('/jobs/profile', { criteria, data, revision: profile.revision, confirm: true }, 20000)
+    onChange({ ...state, profile: next }); setNotice('Einstellungen gespeichert.'); onClose()
   })
   const upload = (file: File) => run(async () => {
-    if (file.size > 8 * 1024 * 1024) throw Error('Wähle eine Datei bis 8 MB.')
+    if (file.size > 5 * 1024 * 1024) throw Error('Wähle eine Datei bis 5 MB.')
     const response = await fetch('/api/jobs/cv?name=' + encodeURIComponent(file.name), {
       method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-LifePilot-Confirm': 'cv' }, body: file, signal: AbortSignal.timeout(60000),
     })
     const result = await response.json()
     if (!response.ok) throw Error(result.error)
-    const next = await api<JobState>('/jobs'); onChange(next); setSections(next.profile.cvSections)
-    setNotice('Lebenslauf eingelesen. Prüfe die Bausteine und speichere das Profil.')
+    let next = await api<JobState>('/jobs')
+    if (next.model) next = await api<JobState>('/jobs/structure', { confirm: true }, 20000)
+    onChange(next)
+    setNotice(next.model ? 'Lebenslauf gespeichert. Die Stationen werden automatisch ausgelesen.' : 'Lebenslauf gespeichert. Prüfe die erkannten Stationen.')
   })
-  const removeCv = () => run(async () => {
-    const next = await api<JobState>('/jobs/cv/remove', { confirm: true }, 20000)
-    onChange(next); setSections(next.profile.cvSections); setConfirmRemove(false)
-  })
+  const readLinkedin = () => run(async () => { onChange(await api<JobState>('/jobs/linkedin', { url: link, confirm: true }, 20000)) })
+  const removeCv = () => run(async () => { onChange(await api<JobState>('/jobs/cv/remove', { confirm: true }, 20000)); setConfirmRemove(false) })
+
+  function patch<K extends 'studium' | 'erfahrung' | 'projekte' | 'sprachen'>(key: K, index: number, change: Partial<CvData[K][number]>) {
+    setData(current => ({ ...current, [key]: current[key].map((item, position) => position === index ? { ...item, ...change } : item) }))
+  }
+  const drop = (key: 'studium' | 'erfahrung' | 'projekte' | 'sprachen', index: number) => setData(current => ({ ...current, [key]: current[key].filter((_, position) => position !== index) }))
+  const hasData = cvSectionKeys.some(key => data[key].length)
+  const sourceName = profile.cvName ? `${profile.cvName} · aktualisiert am ${dateLabel(profile.cvUpdated)}` : ''
 
   return <div className="jobs-drawer-backdrop" role="presentation">
-    <aside className="jobs-drawer" role="dialog" aria-modal="true" aria-label="Such- und Bewerbungsprofil">
-      <div className="editor-title"><h3>Such- &amp; Bewerbungsprofil</h3><button className="quiet" type="button" onClick={onClose}>Schließen</button></div>
+    <aside className="jobs-drawer" role="dialog" aria-modal="true" aria-label="Einstellungen der Stellensuche">
+      <div className="editor-title"><h3>Einstellungen · Stellensuche</h3><button className="quiet" type="button" onClick={onClose}>Schließen</button></div>
       {error ? <p className="banner" role="alert">{error}</p> : null}
-      <section>
-        <h4>Lebenslauf</h4>
-        {profile.cvName ? <p>Gespeichert: <strong>{profile.cvName}</strong> ({profile.cvType.toUpperCase()}) · aktualisiert am {dateLabel(profile.cvUpdated)}</p> : <p className="muted">Noch kein Lebenslauf gespeichert.</p>}
-        <label className="jobs-consent"><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} /> Der Lebenslauf wird lokal gelesen und gespeichert. Bei Stellensuche und Generator geht der Text (mit Profil-Hintergrund) an das freigegebene Modell.</label>
-        <label className="application-upload">PDF, DOCX oder Text hochladen
-          <input type="file" accept=".pdf,.docx,.txt,application/pdf,text/plain" disabled={busy || !consent} onChange={event => {
-            const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''; if (file) void upload(file)
-          }} /></label>
-        {profile.cvName ? confirmRemove ? <div className="actions"><button className="primary" type="button" disabled={busy} onClick={removeCv}>Lebenslauf endgültig entfernen</button><button type="button" onClick={() => setConfirmRemove(false)}>Abbrechen</button></div>
-          : <button className="quiet" type="button" onClick={() => setConfirmRemove(true)}>Lebenslauf entfernen</button> : null}
-        <div className="jobs-sections">{cvSectionKeys.map(key => <label key={key}>{cvSectionTitles[key]}
-          <textarea rows={4} maxLength={6000} value={sections[key]} onChange={event => setSections(current => ({ ...current, [key]: event.target.value }))} /></label>)}</div>
+      {!importing && state.task.error && (state.task.kind === 'structure' || state.task.kind === 'linkedin') ? <p className="banner" role="alert">{state.task.error}</p> : null}
+      {importing && state.task.kind ? <p className="banner jobs-running" role="status"><span className="spinner" aria-hidden="true" /> {taskLabel[state.task.kind]}</p> : null}
+
+      <section className="jobs-block">
+        <h4>Werdegang</h4>
+        <p className="muted">Lade deinen Lebenslauf hoch, füge dein LinkedIn-Profil als Link ein oder trage alles selbst ein. Danach kannst du jede Station anpassen.</p>
+        <div className="jobs-sources" role="tablist" aria-label="Quelle des Werdegangs">
+          {([['upload', 'Lebenslauf hochladen'], ['linkedin', 'LinkedIn-Link'], ['manual', 'Selbst eintragen']] as [Kind, string][]).map(([key, label]) =>
+            <button key={key} type="button" role="tab" aria-selected={source === key} className={source === key ? 'active' : ''} onClick={() => setSource(key)}>{label}</button>)}
+        </div>
+        {source === 'upload' ? <div className="jobs-source-panel">
+          <label className={'jobs-file' + (busy || importing ? ' disabled' : '')}><span className="button-like primary">PDF, DOCX oder Text auswählen</span>
+            <input type="file" accept=".pdf,.docx,.txt,application/pdf,text/plain" disabled={busy || importing} onChange={event => {
+              const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''; if (file) void upload(file)
+            }} /></label>
+          <p className="muted">Die Datei wird lokal gelesen und gespeichert. Zum automatischen Ausfüllen geht der Text einmalig an das freigegebene Modell{state.model ? '' : ' (hier nicht verfügbar, die Stationen werden dann nur einfach erkannt)'}.</p>
+        </div> : null}
+        {source === 'linkedin' ? <div className="jobs-source-panel">
+          <label>Link zu deinem LinkedIn-Profil<input type="url" value={link} placeholder="https://www.linkedin.com/in/dein-name" onChange={event => setLink(event.target.value)} /></label>
+          <button className="primary" type="button" disabled={busy || importing || !state.model || link.trim().length < 20} onClick={readLinkedin}>Profil auslesen</button>
+          <p className="muted">LifePilot liest die öffentliche Profilseite per Websuche. Zeigt LinkedIn sie nur nach Anmeldung, gehe auf dein Profil, wähle „Mehr → Als PDF speichern“ und lade die Datei hoch. Das klappt immer.</p>
+          {!state.model ? <p className="muted">Dafür braucht LifePilot den freigegebenen privaten Chat.</p> : null}
+        </div> : null}
+        {source === 'manual' ? <p className="muted jobs-source-panel">Füge unten Stationen hinzu. Du kannst später jederzeit eine Datei oder einen Link ergänzen.</p> : null}
+        {sourceName ? <p className="jobs-current">Gespeicherte Quelle: <strong>{sourceName}</strong>{' '}
+          {confirmRemove ? <><button className="quiet" type="button" disabled={busy} onClick={removeCv}>Wirklich entfernen</button><button className="quiet" type="button" onClick={() => setConfirmRemove(false)}>Abbrechen</button></>
+            : <button className="quiet" type="button" onClick={() => setConfirmRemove(true)}>Entfernen</button>}</p> : null}
       </section>
-      <section>
+
+      <Group title="Studium & Ausbildung" count={data.studium.length} onAdd={() => setData(current => ({ ...current, studium: [...current.studium, { kind: '', degree: '', school: '', period: '', note: '' }] }))} addLabel="Station hinzufügen">
+        {data.studium.map((item, index) => <div className="jobs-station" key={index}>
+          <label>Art<select value={item.kind} onChange={event => patch('studium', index, { kind: event.target.value })}><option value="">Bitte wählen</option>{degreeKinds.map(kind => <option key={kind}>{kind}</option>)}</select></label>
+          <label>Abschluss und Fach<input value={item.degree} maxLength={160} placeholder="z. B. B.Sc. Wirtschaftsinformatik" onChange={event => patch('studium', index, { degree: event.target.value })} /></label>
+          <label>Hochschule oder Schule<input value={item.school} maxLength={160} onChange={event => patch('studium', index, { school: event.target.value })} /></label>
+          <label>Zeitraum<input value={item.period} maxLength={60} placeholder="z. B. 10/2024 – heute" onChange={event => patch('studium', index, { period: event.target.value })} /></label>
+          <label className="wide">Schwerpunkte oder Note (optional)<input value={item.note} maxLength={600} onChange={event => patch('studium', index, { note: event.target.value })} /></label>
+          <button className="quiet" type="button" onClick={() => drop('studium', index)}>Station entfernen</button>
+        </div>)}
+      </Group>
+      <Group title="Praxiserfahrung" count={data.erfahrung.length} onAdd={() => setData(current => ({ ...current, erfahrung: [...current.erfahrung, { kind: '', title: '', company: '', period: '', note: '' }] }))} addLabel="Station hinzufügen">
+        {data.erfahrung.map((item, index) => <div className="jobs-station" key={index}>
+          <label>Art<select value={item.kind} onChange={event => patch('erfahrung', index, { kind: event.target.value })}><option value="">Bitte wählen</option>{workKinds.map(kind => <option key={kind}>{kind}</option>)}</select></label>
+          <label>Stelle<input value={item.title} maxLength={160} placeholder="z. B. Werkstudent Reporting" onChange={event => patch('erfahrung', index, { title: event.target.value })} /></label>
+          <label>Arbeitgeber<input value={item.company} maxLength={160} onChange={event => patch('erfahrung', index, { company: event.target.value })} /></label>
+          <label>Zeitraum<input value={item.period} maxLength={60} placeholder="z. B. 03/2025 – 09/2025" onChange={event => patch('erfahrung', index, { period: event.target.value })} /></label>
+          <label className="wide">Aufgaben (optional)<textarea rows={2} value={item.note} maxLength={900} onChange={event => patch('erfahrung', index, { note: event.target.value })} /></label>
+          <button className="quiet" type="button" onClick={() => drop('erfahrung', index)}>Station entfernen</button>
+        </div>)}
+      </Group>
+      <Group title="Projekte" count={data.projekte.length} onAdd={() => setData(current => ({ ...current, projekte: [...current.projekte, { title: '', note: '' }] }))} addLabel="Projekt hinzufügen">
+        {data.projekte.map((item, index) => <div className="jobs-station" key={index}>
+          <label className="wide">Projekt<input value={item.title} maxLength={160} onChange={event => patch('projekte', index, { title: event.target.value })} /></label>
+          <label className="wide">Beschreibung (optional)<textarea rows={2} value={item.note} maxLength={900} onChange={event => patch('projekte', index, { note: event.target.value })} /></label>
+          <button className="quiet" type="button" onClick={() => drop('projekte', index)}>Projekt entfernen</button>
+        </div>)}
+      </Group>
+      <section className="jobs-block"><h4>Skills</h4>
+        <Chips options={[...skillSuggestions]} value={join(data.skills)} custom known={[...skillSuggestions]} placeholder="Eigenen Skill ergänzen" onChange={value => setData(current => ({ ...current, skills: split(value) }))} /></section>
+      <Group title="Sprachen" count={data.sprachen.length} onAdd={() => setData(current => ({ ...current, sprachen: [...current.sprachen, { name: '', level: '' }] }))} addLabel="Sprache hinzufügen">
+        <datalist id="jobs-languages">{languageNames.map(name => <option key={name} value={name} />)}</datalist>
+        {data.sprachen.map((item, index) => <div className="jobs-station compact" key={index}>
+          <label>Sprache<input list="jobs-languages" value={item.name} maxLength={40} onChange={event => patch('sprachen', index, { name: event.target.value })} /></label>
+          <label>Niveau<select value={item.level} onChange={event => patch('sprachen', index, { level: event.target.value })}><option value="">Bitte wählen</option>{languageLevels.map(level => <option key={level}>{level}</option>)}</select></label>
+          <button className="quiet" type="button" onClick={() => drop('sprachen', index)}>Entfernen</button>
+        </div>)}
+      </Group>
+      {!hasData ? <p className="muted">Noch keine Angaben. Lade einen Lebenslauf hoch oder füge Stationen hinzu.</p> : null}
+
+      <section className="jobs-block">
         <h4>Suchkriterien</h4>
         <div className="jobs-field"><span>Vertragsart</span><Chips options={[...contractTypes]} value={join(criteria.contracts)} onChange={value => set('contracts', split(value))} /></div>
         <div className="jobs-field"><span>Arbeitsmodell</span><Chips options={[...workModels]} value={join(criteria.models)} onChange={value => set('models', split(value))} /></div>
@@ -269,7 +335,7 @@ function ProfileDialog({ state, api, onClose, onChange, setNotice }: { state: Jo
           <label>Wochenstunden<input value={criteria.hours} maxLength={40} placeholder="z. B. 15–20" onChange={event => set('hours', event.target.value)} /></label>
         </div>
       </section>
-      <section>
+      <section className="jobs-block">
         <h4>Standort &amp; Umkreis</h4>
         <div className="jobs-modes" role="group" aria-label="Suchbereich">
           <button type="button" className={criteria.mode === 'radius' ? 'primary' : ''} aria-pressed={criteria.mode === 'radius'} onClick={() => set('mode', 'radius')}>Umkreis</button>
@@ -281,7 +347,14 @@ function ProfileDialog({ state, api, onClose, onChange, setNotice }: { state: Jo
         </div> : <div className="application-fields"><label>Land<select value={criteria.country} onChange={event => set('country', event.target.value)}>
           {countries.map(name => <option key={name} value={name}>{name}</option>)}</select></label></div>}
       </section>
-      <div className="actions jobs-save"><button type="button" onClick={onClose}>Abbrechen</button><button className="primary" type="button" disabled={busy} onClick={save}>Speichern</button></div>
+      <div className="actions jobs-save"><button type="button" onClick={onClose}>Abbrechen</button><button className="primary" type="button" disabled={busy || importing} onClick={save}>Speichern</button></div>
     </aside>
   </div>
+}
+
+function Group({ title, count, onAdd, addLabel, children }: { title: string, count: number, onAdd: () => void, addLabel: string, children: React.ReactNode }) {
+  return <section className="jobs-block">
+    <div className="jobs-group-head"><h4>{title}{count ? <span className="jobs-count">{count}</span> : null}</h4><button type="button" onClick={onAdd}>+ {addLabel}</button></div>
+    {children}
+  </section>
 }

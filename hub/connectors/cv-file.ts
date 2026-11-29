@@ -28,7 +28,8 @@ export async function readCvFile(bytes: Buffer, name: string): Promise<{ type: '
   return { type: 'txt', text: clean(bytes.toString('utf8')) }
 }
 export async function uploadCv(req: IncomingMessage, name: string) {
-  const result = await readCvFile(await readDocument(req), name)
+  const bytes = await readDocument(req).catch(error => { throw error instanceof Problem && error.status === 413 ? new Problem(413, 'Der Lebenslauf darf höchstens 5 MB groß sein.') : error })
+  const result = await readCvFile(bytes, name)
   if (!result.text) throw new Problem(422, 'Die Datei enthält keinen lesbaren Text. Verwende ein Text-PDF oder ein DOCX.')
   return result
 }
