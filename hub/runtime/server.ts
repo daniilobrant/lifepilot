@@ -1221,7 +1221,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
       return reply(res, 200, jobState(store, Boolean(jobModel), offlineJobs))
     }
     if (path === '/api/jobs/structure' && method === 'POST') {
-      const input = await body(req, ['refresh', 'confirm'])
+      const input = await body(req, ['confirm'])
       confirmLocalChange(input.confirm)
       const model = needModel(), profile = loadJobProfile(store)
       if (!profile.cvText.trim()) throw new Problem(409, 'Lade zuerst einen Lebenslauf hoch.')
@@ -1237,7 +1237,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
       return reply(res, 202, jobState(store, true, offlineJobs))
     }
     if (path === '/api/jobs/search' && method === 'POST') {
-      const input = await body(req, ['confirm'])
+      const input = await body(req, ['refresh', 'confirm'])
       confirmLocalChange(input.confirm)
       const model = needModel(), profile = loadJobProfile(store)
       if (!profile.revision) throw new Problem(409, 'Speichere zuerst deine Einstellungen.')

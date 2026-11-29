@@ -7,6 +7,7 @@ Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände
 Kleine Aufräumarbeiten in News und Depot.
 
 - **News:** Das Zahnrad steht ganz rechts, „News aktualisieren“ daneben links davon, wie in den anderen Bereichen.
+- **Fehler behoben:** „Stellen aktualisieren“ meldete „Ungültige Felder für diese Aktion“, weil der Server den Zusatz nicht annahm. Jetzt klappt die Suche nach neueren Stellen auch nach einer Änderung des Profils (zum Beispiel auf Praktika).
 - **Depot:** Die lose Knopfreihe über den Karten entfällt. „Kurse aktualisieren“ steht im Depotwert, „+ Position“ und „Screenshot importieren“ im Kopf der Karte „Positionen“, im selben Stil wie die Finanz-Karten.
 
 ## v1.5.4 · 29. November 2026

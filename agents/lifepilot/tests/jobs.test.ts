@@ -323,3 +323,11 @@ test('Stellen aktualisieren ersetzt alte Vorschläge ohne Entwurf und legt keine
 test('Kontaktdaten werden bereinigt und gespeichert', () => {
   assert.deepEqual(readContact({ name: ' Max ', linkedin: 'https://www.linkedin.com/in/max', phone: 5 }), { name: 'Max', address: '', phone: '', email: '', linkedin: 'linkedin.com/in/max' })
 })
+
+test('Server: Stellensuche nimmt „refresh“ an, die Strukturierung nicht', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const source = await readFile(new URL('../../../hub/runtime/server.ts', import.meta.url), 'utf8')
+  const block = (path: string) => source.slice(source.indexOf(`'${path}'`), source.indexOf(`'${path}'`) + 260)
+  assert.match(block('/api/jobs/search'), /\['refresh', 'confirm'\]/u)
+  assert.doesNotMatch(block('/api/jobs/structure'), /refresh/u)
+})
