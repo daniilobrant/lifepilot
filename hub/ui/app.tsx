@@ -198,7 +198,7 @@ function AppearanceSettings() {
     <p>Wähle das Design und bestätige mit „Anwenden“.</p>
     <div className="appearance-choice" role="radiogroup" aria-label="Erscheinungsbild">
       {([['light','Heller Modus','sun'],['dark','Dunkler Modus','moon']] as const).map(([value,label,icon])=>
-        <button type="button" key={value} role="radio" aria-checked={choice===value}
+        <button type="button" key={value} className="appearance-tile" role="radio" aria-checked={choice===value}
           onClick={()=>{setChoice(value);setSaved(false)}}>
           <span className="appearance-preview" data-preview={value} aria-hidden><i/><b/></span>
           <span className="appearance-label"><Icon name={icon}/>{label}{applied===value?<small>Aktiv</small>:null}</span>

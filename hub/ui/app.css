@@ -1488,7 +1488,7 @@ input::selection, textarea::selection { color:var(--ink); background:var(--accen
 .appearance-choice button { display: grid; gap: 10px; min-height: 0; height: auto; padding: 10px; text-align: left; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); font-weight: 500; }
 .appearance-choice button:hover:not(:disabled) { border-color: var(--hover-line); background: var(--card); }
 .appearance-choice button[aria-checked="true"], .appearance-choice button[aria-checked="true"]:hover:not(:disabled) { border-color: var(--mint); box-shadow: inset 0 0 0 1px var(--mint); }
-.appearance-preview { display: grid; grid-template-columns: 26% 1fr; height: 64px; border-radius: 9px; overflow: hidden; border: 1px solid var(--line); }
+.appearance-preview { display: grid; grid-template-columns: 26% 1fr; height: 72px; border-radius: 9px; overflow: hidden; border: 1px solid var(--line); }
 .appearance-preview i { display: block; }
 .appearance-preview b { display: block; margin: 10px; border-radius: 6px; }
 .appearance-preview[data-preview="light"] { background: #f5f3ee; }
@@ -1496,7 +1496,7 @@ input::selection, textarea::selection { color:var(--ink); background:var(--accen
 .appearance-preview[data-preview="light"] b { background: #fcfbf8; box-shadow: 0 0 0 1px #e4e0d8; }
 .appearance-preview[data-preview="dark"] { background: #161719; }
 .appearance-preview[data-preview="dark"] i { background: #1F2022; }
-.appearance-preview[data-preview="dark"] b { background: #292B2D; box-shadow: inset 0 -10px 0 #5EBB8055; }
+.appearance-preview[data-preview="dark"] b { background: #292B2D; box-shadow: 0 0 0 1px #393B3E; }
 .appearance-label { display: flex; align-items: center; gap: 8px; font-size: var(--type-label); }
 .appearance-label small { margin-inline-start: auto; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: .72rem; font-weight: 650; }
 .appearance-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 520px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
@@ -2366,7 +2366,7 @@ button.settings-button,.application-tabs button.settings-button,.outfit-space bu
 .profile-toggle-all{margin-left:auto;font-size:.8rem;font-weight:600}
 
 /* Einheitliche Knopfform: alle Aktions-, Tab- und Filterknöpfe sind rund, gewählt wie nicht gewählt. Ausgenommen sind Zeilen, Karten und Symbolknöpfe. */
-button:not(.application-card):not(.travel-card):not(.calendar-entry):not(.news-headline):not(.grocery-check):not(.icon-button):not(.week-date):not(.board-chip):not(.calendar-date-button):not(.brand):not([class*="title"]){border-radius:999px}
+button:not(.application-card):not(.travel-card):not(.calendar-entry):not(.news-headline):not(.grocery-check):not(.icon-button):not(.week-date):not(.board-chip):not(.calendar-date-button):not(.brand):not(.appearance-tile):not([class*="title"]){border-radius:999px}
 button.primary[aria-pressed],button[aria-pressed="true"],button.active{border-radius:999px}
 
 .jobs-questions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0;padding:12px 14px;border:1px dashed var(--control-line);border-radius:14px;background:var(--panel)}
