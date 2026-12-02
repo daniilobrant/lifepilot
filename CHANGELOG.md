@@ -5,6 +5,7 @@ Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände
 ## v1.5.6 · 30. November 2026
 
 - **Mails:** Weitergeleitete Mails von Dozenten mit Feedback (zum Beispiel zur Präsentation) gelten jetzt auch ohne Termin oder Frist als wichtig. Die Google-Fehlermeldung nennt den Grund (Anmeldung abgelaufen, im Testmodus nach sieben Tagen) und den Weg zur erneuten Anmeldung.
+- **Google:** Ein abgelaufener Zugang blockiert die Neuanmeldung nicht mehr („Trenne zuerst…“). Neben „Trennen“ steht „Erneut anmelden“.
 - **Start:** „Wartet auf dein OK“ zeigt alle Bereiche mit möglichen offenen Punkten, auch mit 0.
 - **Sicherheit:** Schutzschicht vor Codex/Claude (Zugangsdaten, IBAN, Karten, Kontaktdaten werden ersetzt) und automatische Prüfung der Git-Dateien auf private Daten (siehe docs/SICHERHEIT.md).
 

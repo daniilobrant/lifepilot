@@ -256,11 +256,11 @@ function GoogleSettings({onMailConnectionChange}: {onMailConnectionChange:()=>vo
     {status?.filter(entry=>entry.service!=='gmail'||entry.connected||!status.some(other=>other.service==='gmail-content'&&other.connected))
       .map(entry=><article className="google-connection" key={entry.service}>
         <div><h3>{googleNames[entry.service]}</h3><span className="status">{entry.connected?'Verbunden':entry.configured?'Anmeldung offen':'Einrichtung offen'}</span></div>
-        {entry.connected ? <button type="button" disabled={busy} onClick={()=>void act(async()=>{
+        {entry.connected ? <div className="google-actions"><button type="button" disabled={busy} onClick={()=>void connect(entry.service)}>Erneut anmelden</button><button type="button" disabled={busy} onClick={()=>void act(async()=>{
           if (!window.confirm(googleNames[entry.service]+' lokal von LifePilot trennen? Die Berechtigung bei Google kannst du in deinem Google-Konto widerrufen.')) return
           setStatus(await api('/google/disconnect',{service:entry.service,confirm:true}))
           if (entry.service==='gmail'||entry.service==='gmail-content') onMailConnectionChange()
-        })}>Trennen</button> : entry.configured ?
+        })}>Trennen</button></div> : entry.configured ?
           <button type="button" disabled={busy} onClick={()=>void connect(entry.service)}>Mit Google anmelden</button> :
           <label>OAuth-Clientdatei<input type="file" accept=".json,application/json" disabled={busy} onChange={event=>{
             const file=event.currentTarget.files?.[0]

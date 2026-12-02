@@ -2298,3 +2298,4 @@ button.primary[aria-pressed],button[aria-pressed="true"],button.active{border-ra
 .depot-positions{margin-top:.5rem}
 
 
+.google-actions{display:flex;gap:.5rem;flex-wrap:wrap}

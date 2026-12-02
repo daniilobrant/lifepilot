@@ -152,8 +152,7 @@ export class GoogleConnector {
     if (!client) throw new Problem(409, 'Hinterlege zuerst die OAuth-Datei für diesen Dienst.')
     const expectedEmail = service === 'calendar-write' ? accountEmail(account) : undefined
     if (service === 'calendar-write' && !expectedEmail) throw new Problem(409, 'Verbinde zuerst das Gmail-Hauptkonto.')
-    const connected = service === 'calendar-write' ? this.calendarWriteGrant() : existsSync(this.path(service, 'grant'))
-    if (connected) throw new Problem(409, 'Trenne zuerst die vorhandene Verbindung.')
+    // Eine erneute Anmeldung ersetzt den alten Zugang erst nach erfolgreicher Bestätigung; so blockiert ein abgelaufener Zugang die Anmeldung nicht.
     for (const [state, attempt] of this.attempts) {
       if (attempt.expiresAt <= Date.now() || attempt.service === service) this.attempts.delete(state)
     }
