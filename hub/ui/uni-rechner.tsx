@@ -18,7 +18,7 @@ const goals = [1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0, 2.3]
 const goalText = { reached: 'Erreicht', possible: 'Möglich', impossible: 'Nicht möglich' } as const
 
 const demo = (): UniCalc => readUniCalc({
-  university: 'Musterhochschule', program: 'Betriebswirtschaft B.Sc. (Beispiel)', targetEcts: 210, rounding: 'truncate',
+  university: 'Musterhochschule', program: 'Betriebswirtschaft (Beispiel)', degree: 'bachelor', regulation: '', major: '', startTerm: '', notes: [], targetEcts: 210, rounding: 'truncate',
   groups: [{ id: 'g', name: 'Grundlagenstudium', factor: 0.5 }, { id: 'v', name: 'Vertiefungsstudium', factor: 1 }, { id: 'p', name: 'Praxissemester', factor: 0 }, { id: 'b', name: 'Bachelorarbeit', factor: 1 }],
   semesterNames: { '3': 'Auslandssemester', '5': 'Praxissemester' },
   modules: [
@@ -104,7 +104,7 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
     setBusy(true); setError(''); setNotice(''); setProposal(undefined)
     try {
       if (file.size > 5 * 1024 * 1024) throw Error('Wähle eine Datei bis 5 MB.')
-      const response = await fetch('/api/uni/analyze?name=' + encodeURIComponent(file.name) + '&program=' + encodeURIComponent(draft.program), {
+      const response = await fetch('/api/uni/analyze?name=' + encodeURIComponent(file.name) + '&program=' + encodeURIComponent(draft.program) + '&university=' + encodeURIComponent(draft.university) + '&degree=' + draft.degree + '&regulation=' + encodeURIComponent(draft.regulation) + '&major=' + encodeURIComponent(draft.major) + '&start=' + encodeURIComponent(draft.startTerm), {
         method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-LifePilot-Confirm': 'uni-model' }, body: file, signal: AbortSignal.timeout(260000) })
       const value = await response.json()
       if (!response.ok) throw Error(value.error)
@@ -115,7 +115,7 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
   function adopt(fresh = false) {
     if (!proposal) return
     const data = fresh ? { ...proposal.data, modules: proposal.data.modules.map(module => ({ ...module, grade: null })) } : proposal.data
-    edit({ ...data, university: draft.university, program: draft.program, targetEcts: draft.targetEcts || data.targetEcts })
+    edit({ ...data, university: data.university || draft.university, program: data.program || draft.program, degree: data.degree || draft.degree, regulation: data.regulation || draft.regulation, major: data.major || draft.major, startTerm: draft.startTerm, targetEcts: draft.targetEcts || data.targetEcts })
     setProposal(undefined); setEditing(true); setNotice(fresh ? 'Studienbeginn: Alle Noten sind offen. Trage sie unter „Module bearbeiten“ ein, sobald du sie hast.' : 'Prüfe Gewichtung und Semester der erkannten Module, bevor du rechnest.')
   }
   const profileStudy = state?.study?.trim()
@@ -126,8 +126,12 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
       <div className="uni-title"><h2>Unirechner</h2>
         <span className="uni-saved" role="status">{saved ? 'Gespeichert' : 'Speichert …'}</span></div>
       <div className="uni-fields">
-        <label>Hochschule<input value={draft.university} maxLength={120} placeholder="z. B. Musterhochschule" onChange={event => edit({ ...draft, university: event.target.value })} /></label>
-        <label>Studiengang<input value={draft.program} maxLength={120} placeholder={profileStudy || 'z. B. Betriebswirtschaft B.Sc.'} onChange={event => edit({ ...draft, program: event.target.value })} /></label>
+        <label>Hochschule<input type="search" value={draft.university} maxLength={120} placeholder="Name oder Ort, z. B. Hochschule Nürtingen-Geislingen" onChange={event => edit({ ...draft, university: event.target.value })} /></label>
+        <label>Studiengang<input type="search" value={draft.program} maxLength={120} placeholder={profileStudy || 'z. B. Betriebswirtschaft'} onChange={event => edit({ ...draft, program: event.target.value })} /></label>
+        <label>Abschluss<select value={draft.degree} onChange={event => edit({ ...draft, degree: event.target.value as UniCalc['degree'] })}><option value="">Bitte wählen</option><option value="bachelor">Bachelor</option><option value="master">Master</option></select></label>
+        <label>Schwerpunkt / Vertiefung<input value={draft.major} maxLength={80} placeholder="optional" onChange={event => edit({ ...draft, major: event.target.value })} /></label>
+        <label>Prüfungsordnung (Version)<input value={draft.regulation} maxLength={80} placeholder="optional, steht oft auf der Leistungsübersicht" onChange={event => edit({ ...draft, regulation: event.target.value })} /></label>
+        <label>Studienbeginn<input value={draft.startTerm} maxLength={40} placeholder="z. B. WiSe 2023/24" onChange={event => edit({ ...draft, startTerm: event.target.value })} /></label>
       </div>
       {profileStudy && !draft.program ? <p className="uni-hint">Aus deinem Profil: „{profileStudy}“ <button type="button" className="quiet" onClick={() => edit({ ...draft, program: profileStudy })}>Übernehmen</button></p> : null}
       <div className="uni-actions">
@@ -138,7 +142,7 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
         <button type="button" onClick={() => { edit(demo()); setEditing(false) }}>Beispiel laden</button>
         <button type="button" className={editing ? 'primary' : ''} aria-pressed={editing} onClick={() => setEditing(!editing)}>{editing ? 'Bearbeiten beenden' : 'Module bearbeiten'}</button>
       </div>
-      <p className="uni-privacy">Beim Auslesen gehen nur Modulnamen, Credits, Noten, Semester und Studiengang an das Modell. Name, Matrikelnummer, Geburtsdatum, Arbeitgeber und Adresse bleiben auf deinem Mac. Zum Nachschlagen der öffentlichen Prüfungsordnung sucht das Modell nur mit Hochschule und Studiengang. Gerechnet wird lokal.</p>
+      <p className="uni-privacy">Beim Auslesen gehen nur Modulnamen, Credits, Noten, Semester und Studiengang an das Modell. Name, Matrikelnummer, Geburtsdatum, Arbeitgeber und Adresse bleiben auf deinem Mac. Zum Nachschlagen der öffentlichen Prüfungsordnung sucht das Modell nur mit diesen Angaben (Hochschule, Studiengang, Abschluss, Schwerpunkt, Ordnungsversion). Gerechnet wird lokal.</p>
       {error ? <p role="alert" className="error">{error}</p> : null}
       {notice ? <p role="status">{notice}</p> : null}
     </div>
@@ -154,7 +158,7 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
       <div className="card uni-result" aria-live="polite">
         <div className="uni-big"><span>{changed ? 'Abschlussnote im Szenario' : 'Aktuelle Abschlussnote'}</span><strong>{formatGrade(scenario.official, draft.rounding === 'exact' ? 2 : 1)}</strong>
           <small>Exakt {formatGrade(scenario.exact, 4)}{changed ? ' · tatsächlich ' + formatGrade(now.exact, 4) : ''}</small></div>
-        <div className="uni-progress"><div><span>Studienfortschritt</span><strong>{scenario.ectsEarned} / {draft.targetEcts} ECTS</strong></div>
+        <div className="uni-progress"><div><span>Fortschritt</span><strong>{scenario.ectsEarned} / {draft.targetEcts} ECTS</strong></div>
           <progress max={Math.max(1, draft.targetEcts)} value={Math.min(scenario.ectsEarned, draft.targetEcts)} aria-label="Erreichte ECTS" /></div>
         <div className="uni-best"><span>Bestmöglich bei 1,0 in allen offenen Modulen</span><strong>{formatGrade(span.best.official, draft.rounding === 'exact' ? 2 : 1)}</strong><small>Exakt {formatGrade(span.best.exact, 4)}</small></div>
         <div className="uni-goals" role="list" aria-label="Notenziele">
@@ -176,9 +180,10 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
         const share = summarize({ ...draft, modules: draft.modules.filter(module => module.group === group.id) }, mode)
         const totalWeight = draft.modules.reduce((sum, module) => sum + module.ects * (draft.groups.find(item => item.id === module.group)?.factor ?? 1), 0)
         const weight = totalWeight > 0 ? modules.reduce((sum, module) => sum + module.ects * group.factor, 0) / totalWeight * 100 : 0
-        return <section className="card uni-group" key={group.id} aria-label={group.name}>
-          <div className="uni-group-head"><h3>{group.name}</h3>
-            <span>{modules.reduce((sum, module) => sum + module.ects, 0)} ECTS · {group.factor === 0 ? 'ohne Gewichtung' : weight.toFixed(1).replace('.', ',') + ' % der Abschlussnote'}{share.exact !== null ? ' · Schnitt ' + formatGrade(share.exact, 2) : ''}</span></div>
+        const hasOpen = modules.some(module => module.graded && module.grade === null)
+        return <details className="card uni-group" key={group.id + (hasOpen || editing ? 'o' : 'c')} open={hasOpen || editing || modules.length === 0}>
+          <summary className="uni-group-head"><h3>{group.name}</h3>
+            <span>{modules.reduce((sum, module) => sum + module.ects, 0)} ECTS · {group.factor === 0 ? 'ohne Gewichtung' : weight.toFixed(1).replace('.', ',') + ' % der Abschlussnote'}{share.exact !== null ? ' · Schnitt ' + formatGrade(share.exact, 2) : ''}{hasOpen ? ' · offen' : ''}</span></summary>
           <ul className={editing ? 'uni-modules editing' : 'uni-modules'}>
             {modules.map(module => { const value = Object.prototype.hasOwnProperty.call(draft.scenario, module.id) ? draft.scenario[module.id] : module.grade
               return <li key={module.id} className={module.grade === null && module.graded ? 'open' : ''}>
@@ -195,7 +200,7 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
               </li> })}
           </ul>
           {editing ? <button type="button" onClick={() => edit({ ...draft, modules: [...draft.modules, { id: newId(), name: 'Neues Modul', ects: 6, group: group.id, semester: 1, grade: null, graded: true }] })}>+ Modul</button> : null}
-        </section>
+        </details>
       })}
 
       <section className="card uni-semesters" aria-label="Semesterschnitte">
@@ -223,6 +228,7 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
 
       <details className="card uni-rules" open={editing}>
         <summary>Regeln und Gewichtung</summary>
+        {draft.notes.length ? <div className="uni-notes"><strong>Aus der Prüfungsordnung gefunden</strong><ul>{draft.notes.map((note, index) => <li key={index}>{note}</li>)}</ul><p className="uni-hint">Vom Modell aus öffentlichen Seiten gelesen. Prüfe sie vor wichtigen Entscheidungen in der Ordnung deiner Hochschule.</p></div> : null}
         <p>Jede Note zählt mit Credits mal Faktor. Faktor 0 nimmt einen Bereich aus der Abschlussnote heraus (zum Beispiel ein unbenotetes Praxissemester).</p>
         <ul className="uni-groups">{draft.groups.map(group => <li key={group.id}>
           <input aria-label="Bereich" value={group.name} maxLength={60} onChange={event => edit({ ...draft, groups: draft.groups.map(item => item.id === group.id ? { ...item, name: event.target.value } : item) })} />

@@ -1222,11 +1222,13 @@ async function route(req: IncomingMessage, res: ServerResponse) {
       const lines = minimalOverview(file.text)
       if (!lines) throw new Problem(422, 'In der Datei sind keine Module mit Noten oder Credits erkennbar. Verwende ein Text-PDF oder ein Foto der Übersicht.')
       const current = loadUni(store).data
-      const hint = String(url.searchParams.get('program') ?? current.program).slice(0, 120)
+      const field = (key: string, fallback: string, max: number) => String(url.searchParams.get(key) ?? fallback).replace(/\p{Cc}/gu, ' ').trim().slice(0, max)
+      const hints = { university: field('university', current.university, 120), program: field('program', current.program, 120), degree: field('degree', current.degree, 10),
+        regulation: field('regulation', current.regulation, 80), major: field('major', current.major, 80), start: field('start', current.startTerm, 40) }
       const controller = new AbortController()
       const timer = setTimeout(() => controller.abort(), 240_000)
       try {
-        const outcome = await runStructuredCodex(uniPrompt(lines, hint), uniContract, controller.signal, raw => raw, undefined, { web: true })
+        const outcome = await runStructuredCodex(uniPrompt(lines, hints), uniContract, controller.signal, raw => raw, undefined, { web: true })
         if (!outcome.result) throw new Problem(502, outcome.error ?? 'Das Modell hat nicht geantwortet.')
         return reply(res, 200, { proposed: readExtraction(outcome.result, current), lines: lines.split('\n').length })
       } finally { clearTimeout(timer) }

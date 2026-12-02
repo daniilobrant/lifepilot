@@ -2,13 +2,15 @@
 export const gradeSteps = [1.0, 1.3, 1.7, 2.0, 2.3, 2.7, 3.0, 3.3, 3.7, 4.0] as const
 export type Rounding = 'truncate' | 'round' | 'exact'
 export const roundingNames: Record<Rounding, string> = { truncate: 'Nachkommastellen abschneiden (eine Stelle)', round: 'Auf eine Stelle runden', exact: 'Zwei Stellen, ohne Rundungsregel' }
+export type Degree = '' | 'bachelor' | 'master'
+export const degreeNames: Record<Exclude<Degree, ''>, string> = { bachelor: 'Bachelor', master: 'Master' }
 export type UniGroup = { id: string, name: string, factor: number }
 export type UniModule = { id: string, name: string, ects: number, group: string, semester: number, grade: number | null, graded: boolean }
 export type UniCalc = {
-  university: string, program: string, targetEcts: number, rounding: Rounding,
+  university: string, program: string, degree: Degree, regulation: string, major: string, startTerm: string, notes: string[], targetEcts: number, rounding: Rounding,
   groups: UniGroup[], modules: UniModule[], semesterNames: Record<string, string>, scenario: Record<string, number | null>,
 }
-export const emptyUniCalc = (): UniCalc => ({ university: '', program: '', targetEcts: 180, rounding: 'truncate',
+export const emptyUniCalc = (): UniCalc => ({ university: '', program: '', degree: '', regulation: '', major: '', startTerm: '', notes: [], targetEcts: 180, rounding: 'truncate',
   groups: [{ id: 'g1', name: 'Alle Module', factor: 1 }], modules: [], semesterNames: {}, scenario: {} })
 
 const text = (value: unknown, max: number) => typeof value === 'string' ? value.replace(/\p{Cc}/gu, ' ').replace(/\s+/gu, ' ').trim().slice(0, max) : ''
@@ -51,7 +53,9 @@ export function readUniCalc(raw: unknown): UniCalc {
   const semesterNames: Record<string, string> = {}
   const rawNames = (input.semesterNames && typeof input.semesterNames === 'object' ? input.semesterNames : {}) as Record<string, unknown>
   for (const [key, value] of Object.entries(rawNames).slice(0, 14)) if (/^\d{1,2}$/u.test(key) && text(value, 40)) semesterNames[key] = text(value, 40)
-  return { university: text(input.university, 120), program: text(input.program, 120), targetEcts: Math.round(num(input.targetEcts, 0, 400, 180)),
+  return { university: text(input.university, 120), program: text(input.program, 120),
+    degree: input.degree === 'bachelor' || input.degree === 'master' ? input.degree : '', regulation: text(input.regulation, 80), major: text(input.major, 80), startTerm: text(input.startTerm, 40),
+    notes: (Array.isArray(input.notes) ? input.notes : []).map(n => text(n, 240)).filter(Boolean).slice(0, 8), targetEcts: Math.round(num(input.targetEcts, 0, 400, 180)),
     rounding, groups, modules, semesterNames, scenario }
 }
 

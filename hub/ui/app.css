@@ -2380,3 +2380,13 @@ button.primary[aria-pressed],button[aria-pressed="true"],button.active{border-ra
 .project-archive-list li { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; background:var(--card, #fff); border:1px solid var(--line); border-radius:12px; padding:.75rem 1rem; }
 .project-archive-list li > div { margin-right:auto; min-width:0; overflow-wrap:anywhere; }
 .project-archive-list li p { margin:.15rem 0 0; color:var(--muted); }
+
+.uni-notes { display:grid; gap:.35rem; padding:.7rem .9rem; border:1px solid var(--line); border-radius:12px; background:var(--chip); }
+.uni-notes ul { margin:0; padding-left:1.1rem; display:grid; gap:.25rem; }
+.uni-fields select { min-height:2.4rem; }
+
+.uni-group > summary.uni-group-head { cursor:pointer; list-style:none; }
+.uni-group > summary.uni-group-head::-webkit-details-marker { display:none; }
+.uni-group > summary.uni-group-head::after { content:'▾'; margin-left:.6rem; color:var(--muted); transition:transform .15s; }
+.uni-group:not([open]) > summary.uni-group-head::after { transform:rotate(-90deg); }
+.uni-group[open] > summary.uni-group-head { margin-bottom:.4rem; }
