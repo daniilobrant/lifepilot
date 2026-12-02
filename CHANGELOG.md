@@ -2,6 +2,14 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.6.1 · 2. Dezember 2026
+
+- **Planung (neu unter Einstellungen):** Wochenrhythmus mit festen Zeiten für Uni, Arbeit und Freizeit. Vorschläge leitet LifePilot lokal aus regelmäßigen Kalenderterminen ab. Orte werden per Suche oder Google-Maps-Link gewählt, die Fahrzeit von zu Hause wird geschätzt und rund um feste Zeiten freigehalten. Die Suche nach freier Zeit spart all das aus.
+- **Wartet auf dein OK:** Offene Bereiche stehen als Karten da; alle leeren sind in einer Zeile „Alles erledigt“ zusammengefasst.
+- **Pilot-Startfragen:** Eine alltagstaugliche Frage je Bereich, gruppiert nach Heute, Planen und Persönlich.
+- **Fragen mit Umlauten:** „übrig“, „Rücklage“, „Börse“, „Verhältnis“ und „Vermögen“ wurden nicht als Finanz- oder Nachrichtenfrage erkannt; beide Schreibweisen greifen jetzt.
+- **Google-Verbindungen:** Anmeldedatum je Dienst, klarer Status „Abgelaufen“ mit „Neu anmelden“, Zweck je Verbindung; „Erneut anmelden“ und „Trennen“ liegen unter „Verwalten“.
+
 ## v1.6.0 · 2. Dezember 2026
 
 - **Terminvorschläge:** Überschneidet sich ein Termin, nennt LifePilot beim Bestätigen den anderen Termin mit Datum und Uhrzeit. Erst die zweite Bestätigung („Trotz Überschneidung bestätigen“) trägt ihn ein. „Alle Vorschläge bestätigen“ lässt solche Termine offen.

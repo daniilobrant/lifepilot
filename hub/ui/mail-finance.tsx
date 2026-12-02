@@ -1,5 +1,4 @@
 import {BulkApproval} from './bulk-approval.tsx'
-import {ZeroApproval} from './zero-approval.tsx'
 import {displayIdentity} from './presentation.tsx'
 import {DateInput} from './presentation.tsx'
 import {useEffect,useState,type FormEvent} from 'react'
@@ -46,8 +45,8 @@ function Proposal({proposal,decide}:{proposal:MailFinanceProposal,decide:Decide}
   </form></details>
 }
 
-export function MailFinance({api,refreshKey,onUpdate,compact,onOpen,showEmpty}:{
-  api:Api,refreshKey:string,onUpdate:()=>void,compact?:boolean,onOpen?:()=>void,showEmpty?:boolean,
+export function MailFinance({api,refreshKey,onUpdate,compact,onOpen}:{
+  api:Api,refreshKey:string,onUpdate:()=>void,compact?:boolean,onOpen?:()=>void,
 }){
   const [entries,setEntries]=useState<MailFinanceProposal[]>([])
   const [error,setError]=useState('')
@@ -76,8 +75,8 @@ export function MailFinance({api,refreshKey,onUpdate,compact,onOpen,showEmpty}:{
     catch(cause){setError(cause instanceof Error?cause.message:'Finanzvorschläge konnten nicht aktualisiert werden.')}
     return {approved:accepted.length,failures:failed.map(item=>({...item,title:items.find(entry=>entry.id===item.id)?.title??'Finanzvorschlag'}))}
   }
-  if(!entries.length && !error && !submitted) return showEmpty?<ZeroApproval title="Finanzvorschläge"/>:null
-  return <details className="card settings mail-finance disclosure" aria-label="Finanzvorschläge aus Gmail">
+  if(!entries.length && !error && !submitted) return null
+  return <details className="card settings mail-finance disclosure" aria-label="Finanzvorschläge aus Gmail" data-area="finance">
     <summary><strong>Finanzvorschläge</strong><span className="count-badge">{entries.length} offen</span></summary>
     {error ? <p role="alert">{error}</p>:null}
     {compact && entries.length ? <><p>{entries.length===1?'Eine Buchung wartet auf deine Entscheidung.':entries.length+' Buchungen warten auf deine Entscheidung.'}</p>

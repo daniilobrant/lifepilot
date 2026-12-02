@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { ZeroApproval } from './zero-approval.tsx'
 
 type Suggestion = { label: string, text: string }
 type Item = { id: string, mailId: string, subject: string, sender: string, excerpt: string, receivedAt: string | null, suggestions: Suggestion[] }
@@ -14,7 +13,7 @@ async function request<T>(path: string, payload?: object, headers: Record<string
 }
 
 /** „Wartet auf Antwort“: Mails, deren neueste Nachricht dich etwas fragt. Antwortvorschläge auf Knopfdruck. */
-export function ReplyWaiting({ refreshKey, showEmpty = false }: { refreshKey?: string, showEmpty?: boolean }) {
+export function ReplyWaiting({ refreshKey }: { refreshKey?: string }) {
   const [items, setItems] = useState<Item[]>()
   const [model, setModel] = useState(false)
   const [busy, setBusy] = useState('')
@@ -25,7 +24,7 @@ export function ReplyWaiting({ refreshKey, showEmpty = false }: { refreshKey?: s
     request<{ items: Item[], model: boolean }>('').then(value => { if (active) { setItems(value.items); setModel(value.model) } }, cause => active && setError(cause.message))
     return () => { active = false }
   }, [refreshKey])
-  if (!items?.length && !error) return showEmpty ? <ZeroApproval title="Wartet auf Antwort" /> : null
+  if (!items?.length && !error) return null
   async function decide(item: Item, decision: 'done' | 'dismissed') {
     setBusy(item.id); setError('')
     try { await request('/decision', { id: item.id, decision, confirm: true }); setItems(list => list?.filter(entry => entry.id !== item.id)) }
@@ -42,7 +41,7 @@ export function ReplyWaiting({ refreshKey, showEmpty = false }: { refreshKey?: s
     try { await navigator.clipboard.writeText(text); setCopied(key); setTimeout(() => setCopied(current => current === key ? '' : current), 2000) }
     catch { setError('Kopieren ist hier nicht erlaubt. Markiere den Text und kopiere ihn selbst.') }
   }
-  return <details className="card settings mail-finance disclosure reply-waiting">
+  return <details className="card settings mail-finance disclosure reply-waiting" data-area="replies">
     <summary><strong>Wartet auf Antwort</strong><span className="count-badge">{items?.length ?? 0} offen</span></summary>
     {error ? <p role="alert">{error}</p> : null}
     {items?.map(item => <section className="proposal-card" key={item.id}>

@@ -2,6 +2,8 @@ import { berlinInstant } from '../../agents/lifepilot/tools/validate.ts'
 import { Problem } from './settings.ts'
 import { isDate, shiftDay } from './values.ts'
 import type { Workspace } from './workspace.ts'
+import { routineBusy } from './planning-settings.ts'
+import type { PlanningValues } from './planning-types.ts'
 
 export type FreeQuery = { date: string, days: number, start: string, end: string, minutes: number }
 export type FreeWindow = { at: string, endsAt: string, day: string }
@@ -21,7 +23,7 @@ export function validateFreeQuery(query: FreeQuery) {
   return query
 }
 
-export function availability(workspace: Workspace, query: FreeQuery, now = Date.now(), extraBusy: BusySpan[] = []): FreePlan {
+export function availability(workspace: Workspace, query: FreeQuery, now = Date.now(), extraBusy: BusySpan[] = [], routine?: PlanningValues): FreePlan {
   validateFreeQuery(query)
   const windows: FreeWindow[] = []
   const datesWithUntimedAppointments: string[] = []
@@ -43,8 +45,8 @@ export function availability(workspace: Workspace, query: FreeQuery, now = Date.
     const toDay = berlinInstant(shiftDay(day, 1) + 'T00:00')
     if (workspace.hasUntimedAppointment(day, fromDay, toDay)) datesWithUntimedAppointments.push(day)
     const firstInstant = new Date(first).toISOString()
-    const busy = [...workspace.busySpans(firstInstant, end),
-      ...extraBusy.filter(item => item.at < end && item.endsAt > firstInstant)]
+    const busy = [...workspace.busySpans(firstInstant, end), ...extraBusy, ...(routine ? routineBusy(routine, day, 1) : [])]
+      .filter(item => item.at < end && item.endsAt > firstInstant)
       .sort((a, b) => a.at.localeCompare(b.at))
 
     let cursor = first

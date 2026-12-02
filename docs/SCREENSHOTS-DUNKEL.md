@@ -258,6 +258,12 @@ Profil der fiktiven Testperson: Person, Studium und Beruf, Interessen zum Anklic
 
 ![Profil mit Max Mustermann, Auswahlfeldern und anklickbaren Interessen](screenshots/dunkel/13-einstellungen.png)
 
+### Planung
+
+Wochenrhythmus mit festen Zeiten, Vorschläge aus dem Kalender, Orte mit geschätzter Fahrzeit.
+
+![Planung mit Wochenrhythmus, Orten und Fahrzeiten](screenshots/dunkel/27-planung.png)
+
 ## Erscheinungsbild
 
 ### Dunkler Modus „Graphit“

@@ -1,4 +1,3 @@
-import { ZeroApproval } from './zero-approval.tsx'
 import {BulkApproval,approveEach} from './bulk-approval.tsx'
 import {DateInput} from './presentation.tsx'
 import { useEffect, useState, type FormEvent } from 'react'
@@ -219,7 +218,7 @@ function ApplicationTracker({ api, onBack, initialId }: { api: Api, onBack: () =
 }
 
 /** Auf der Startseite unter „Wartet auf dein OK“: Bewerbungen, die LifePilot in Mails erkannt hat, zum Bestätigen. */
-export function ApplicationApprovals({api,refreshKey,onOpen,onUpdate,showEmpty}:{api:Api,refreshKey:string,onOpen:()=>void,onUpdate:()=>void,showEmpty?:boolean}){
+export function ApplicationApprovals({api,refreshKey,onOpen,onUpdate}:{api:Api,refreshKey:string,onOpen:()=>void,onUpdate:()=>void}){
   const [data,setData]=useState<ApplicationOverview>()
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
@@ -230,13 +229,13 @@ export function ApplicationApprovals({api,refreshKey,onOpen,onUpdate,showEmpty}:
     return ()=>{active=false}
   },[api,refreshKey])
   const sources=data?.sources??[]
-  if(!sources.length&&!error)return showEmpty?<ZeroApproval title="Bewerbungen"/>:null
+  if(!sources.length&&!error)return null
   const eligible=eligibleSources(data)
   async function run(action:()=>Promise<unknown>){
     setBusy(true);setError('')
     try{await action();await load();onUpdate()}catch(reason){setError(reason instanceof Error?reason.message:'Die Änderung konnte nicht gespeichert werden.')}finally{setBusy(false)}
   }
-  return <details className="card settings mail-finance disclosure application-approvals" aria-label="Bewerbungen, die auf dich warten">
+  return <details data-area="applications" className="card settings mail-finance disclosure application-approvals" aria-label="Bewerbungen, die auf dich warten">
     <summary><strong>Bewerbungen</strong><span className="count-badge">{sources.length} offen</span></summary>
     {error?<p role="alert">{error}</p>:null}
     {sources.map(source=>{

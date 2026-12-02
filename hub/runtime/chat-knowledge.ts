@@ -90,7 +90,7 @@ export function newsKnowledge(store:Store,message:string) {
   const text=strip(message)
   const briefing=loadNews(store), depot=loadDepotNews(store)
   const wanted=newsCategories.filter(key=>text.includes(strip(newsTitles[key]).split(' ')[0])||
-    (key==='aktien'&&/\b(boerse|dax|aktie|aktien|etf|zins|markt)/u.test(text))||(key==='technik'&&/\b(ki|tech|software|apple|iphone)\b/u.test(text))) as NewsCategory[]
+    (key==='aktien'&&/\b(boe?rse|dax|aktie|aktien|etf|zins|markt)/u.test(text))||(key==='technik'&&/\b(ki|tech|software|apple|iphone)\b/u.test(text))) as NewsCategory[]
   const categories=(wanted.length?wanted:newsCategories) as NewsCategory[]
   return {
     briefingVom:briefing?.created.slice(0,10)??null,

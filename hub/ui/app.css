@@ -184,6 +184,9 @@ dd { margin: 4px 0 0; }
 .chat-skill { border-radius: 999px; padding: .2rem .55rem; background: var(--accent-soft); color: var(--mint); font-size: .79rem; }
 .chat-quick-replies { gap: .45rem; margin-top: .55rem; }
 .chat-quick-replies button { border-radius: 999px; font-size: .83rem; }
+.chat-starters > small { display:block; margin-top:.8rem; color:var(--muted); font-weight:600; }
+.chat-starters .chat-quick-replies { display:grid; grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr)); gap:.45rem; margin-top:.35rem; }
+.chat-starters .chat-quick-replies button { width:100%; height:100%; margin:0; padding:.45rem .65rem; min-height:2.75rem; border-radius:14px; line-height:1.25; text-align:center; text-wrap:balance; justify-content:center; }
 .chat-quick-replies button.quiet { background: transparent; border-style: dashed; color: var(--muted); }
 
 .outfit-space {
@@ -1667,6 +1670,16 @@ input[type=file]::file-selector-button {
 .google-connection {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.65rem;padding:.8rem;border:1px solid var(--line);border-radius:var(--control-radius)}
 .google-connection > div {flex:1 1 11rem;min-width:0}
 .google-connection h3 {margin:0 0 .25rem;font-size:1rem;text-wrap:pretty}
+.google-connection .status[data-state="expired"] {background:var(--soft-amber);color:var(--soft-amber-ink)}
+.google-since {display:block;margin-top:.3rem;color:var(--muted)}
+.google-purpose {margin:0 0 .35rem;color:var(--muted);font-size:.85rem;text-wrap:pretty}
+.google-summary {margin:0;color:var(--muted)}
+.google-summary[data-state="expired"] {color:var(--soft-amber-ink)}
+.google-summary[data-state="ok"] {color:var(--positive)}
+.google-connection .google-manage {flex:0 0 auto;margin-inline-start:auto}
+.google-connection .google-manage[open] {flex-basis:100%;margin:0}
+.google-manage summary {cursor:pointer;color:var(--muted);min-height:var(--control-height);display:flex;align-items:center;gap:.35rem}
+.google-manage .google-actions {margin-top:.4rem}
 .google-connection > button {min-height:var(--control-height);border-radius:var(--control-radius);margin-inline-start:auto}
 .google-account strong {overflow-wrap:anywhere}
 .google-connection label {max-width:100%}
@@ -2366,7 +2379,7 @@ button.settings-button,.application-tabs button.settings-button,.outfit-space bu
 .profile-toggle-all{margin-left:auto;font-size:.8rem;font-weight:600}
 
 /* Einheitliche Knopfform: alle Aktions-, Tab- und Filterknöpfe sind rund, gewählt wie nicht gewählt. Ausgenommen sind Zeilen, Karten und Symbolknöpfe. */
-button:not(.application-card):not(.travel-card):not(.calendar-entry):not(.news-headline):not(.grocery-check):not(.icon-button):not(.week-date):not(.board-chip):not(.calendar-date-button):not(.brand):not(.appearance-tile):not([class*="title"]){border-radius:999px}
+button:not(.application-card):not(.travel-card):not(.calendar-entry):not(.news-headline):not(.grocery-check):not(.icon-button):not(.week-date):not(.board-chip):not(.calendar-date-button):not(.brand):not(.appearance-tile):not(.chat-starter):not([class*="title"]){border-radius:999px}
 button.primary[aria-pressed],button[aria-pressed="true"],button.active{border-radius:999px}
 
 .jobs-questions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0;padding:12px 14px;border:1px dashed var(--control-line);border-radius:14px;background:var(--panel)}
@@ -2526,3 +2539,53 @@ button.primary[aria-pressed],button[aria-pressed="true"],button.active{border-ra
 .reply-suggestion button { margin-top:6px; min-height:30px; padding:2px 10px; font-size:.82rem; }
 .reply-waiting .proposal-actions { grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); }
 .reply-waiting .proposal-actions .button-link { display:flex; align-items:center; justify-content:center; border-radius:8px; min-height:32px; padding:4px 8px; font-size:.82rem; border-color:var(--line); }
+
+/* Einstellungen → Planung */
+.planning-hint {margin:0 0 .5rem;color:var(--muted)}
+.planning-blocks {list-style:none;margin:0;padding:0;display:grid;gap:.4rem}
+.planning-blocks li {display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.6rem .8rem;border:1px solid var(--line);border-radius:var(--control-radius)}
+.planning-blocks li > div {min-width:0;display:grid}
+.planning-blocks strong, .planning-blocks small {overflow-wrap:anywhere}
+.planning-blocks small {color:var(--muted)}
+.planning-new {justify-self:start}
+.planning-actions {display:flex;gap:.25rem;flex-wrap:wrap;flex-shrink:0}
+.planning-draft {display:grid;gap:.75rem;padding:.8rem;border:1px solid var(--line);border-radius:var(--control-radius)}
+.planning-times {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+.planning-check {display:flex;flex-direction:row;align-items:center;gap:.5rem}
+.planning-check input {width:auto;min-height:0;margin:0}
+.planning-suggest > summary {cursor:pointer;color:var(--mint);font-weight:600;padding:.35rem 0}
+.planning-suggest-body {display:grid;gap:.5rem}
+.planning-routes {list-style:none;margin:0;padding:0;display:grid}
+.planning-route, .planning-picker {display:grid;gap:.5rem}
+.planning-route {padding-top:.75rem;margin-top:.75rem;border-top:1px solid var(--line)}
+.planning-spot {display:flex;align-items:center;justify-content:space-between;gap:.75rem}
+.planning-spot > div {min-width:0;display:grid}
+.planning-spot small {color:var(--muted);overflow-wrap:anywhere}
+.planning-search {display:grid;gap:.5rem}
+.planning-query {display:flex;gap:.5rem}
+.planning-query input {flex:1;min-width:0}
+.planning-hits {list-style:none;margin:0;padding:0;display:grid;gap:.35rem}
+.planning-hits button:not(.appearance-tile):not(.chat-starter) {width:100%;display:grid;justify-items:start;text-align:left;border-radius:var(--control-radius)}
+.planning-hits small {color:var(--muted)}
+.planning-clear {justify-self:start}
+.planning-panel a {color:var(--mint)}
+.planning-travel {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;align-items:end}
+.planning-footer {display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
+@media (max-width:480px) { .planning-blocks li {flex-wrap:wrap} .planning-travel {grid-template-columns:1fr} }
+
+/* Pilot-Startfragen: ruhige, gleich große Kacheln statt Ovale */
+.chat-starters .chat-quick-replies button:last-child:nth-child(odd) {grid-column:1/-1}
+
+/* Startseite: Leere Freigabebereiche verschwinden; bleibt nichts übrig, steht dort eine Zeile. */
+/* Gefüllte Bereiche verschwinden aus der Liste; ist keiner mehr leer, verschwindet die ganze Zeile. */
+.ok-section .ok-done {display:grid;gap:.35rem;margin:0;padding:.85rem 1rem}
+.ok-done p {display:flex;align-items:center;gap:.6rem;margin:0}
+.ok-done p > span {color:var(--mint);font-weight:700}
+.ok-done ul {list-style:none;margin:0;padding:0 0 0 1.35rem;display:flex;flex-wrap:wrap;column-gap:1.1rem;color:var(--muted);font-size:.88rem;line-height:1.6}
+.ok-section:has([data-area="pilot"]) .ok-done li[data-for="pilot"],
+.ok-section:has([data-area="replies"]) .ok-done li[data-for="replies"],
+.ok-section:has([data-area="finance"]) .ok-done li[data-for="finance"],
+.ok-section:has([data-area="orders"]) .ok-done li[data-for="orders"],
+.ok-section:has([data-area="applications"]) .ok-done li[data-for="applications"],
+.ok-section:has([data-area="slots"]) .ok-done li[data-for="slots"] {display:none}
+.ok-section:has([data-area="pilot"]):has([data-area="replies"]):has([data-area="finance"]):has([data-area="orders"]):has([data-area="applications"]):has([data-area="slots"]) .ok-done {display:none}

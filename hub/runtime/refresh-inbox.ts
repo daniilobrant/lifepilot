@@ -1,3 +1,4 @@
+import { planningSettings } from './planning-settings.ts'
 import {scanProjectMails} from './project-mail.ts'
 import { isPersonMail } from '../ui/mail-filter.ts'
 import { courseFromSubject } from './slot-mail.ts'
@@ -207,7 +208,7 @@ export function inboxPlans(store: Store, busy: BusySpan[] = [], now = Date.now()
   const day = dateInBerlin(new Date(now))
   const candidates = listInbox(store).filter(item => item.state === 'pending' && item.due_date && item.due_date >= day && item.category !== 'appointments')
   if (!candidates.length) return []
-  const free = availability(store.workspace, { date: day, days: 7, minutes: 30, start: '09:00', end: '19:00' }, now, busy)
+  const free = availability(store.workspace, { date: day, days: 7, minutes: 30, start: '09:00', end: '19:00' }, now, busy, planningSettings(store))
   const windows = [...free.windows]
   return candidates.flatMap(item => {
     const index = windows.findIndex(window => window.day <= item.due_date! && !free.datesWithUntimedAppointments.includes(window.day))

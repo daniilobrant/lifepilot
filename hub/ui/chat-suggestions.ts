@@ -1,7 +1,13 @@
 import {chatTopics,strip} from '../runtime/chat-topics.ts'
 
 /* Vorschläge zum Antippen: Startfragen im leeren Chat und passende Anschlussfragen nach einer Antwort zu Finanzen, Depot oder News. */
-export const starterSuggestions=['Wie steht mein Depot?','Was bleibt mir diesen Monat übrig?','Was gibt es Neues bei meinen Aktien?','Was steht diese Woche an?']
+/* Eine alltagstaugliche Frage je Bereich. Nur Fragen, für die LifePilot eigene Daten oder einen Skill hat; bei Finanzen die zwei wichtigsten. */
+export const starterGroups=[
+  {title:'Heute',items:['Was steht heute an?','Welche Fristen kommen?','Prüf meine Mails','Wie wird das Wetter morgen?','Aktuelle News?']},
+  {title:'Planen',items:['Wann habe ich 2 Stunden frei?','Stand meiner Projekte?','Stand meiner Bewerbungen?','Wann ist meine nächste Reise?']},
+  {title:'Persönlich',items:['Was bleibt mir übrig?','Wie steht mein Depot?','Was koche ich mit meinem Vorrat?','Was fehlt beim Einkauf?','Was ziehe ich heute an?','Offene Rückgaben?']},
+]
+export const starterSuggestions=starterGroups.flatMap(group=>group.items)
 
 type Follow={text:string,skip:RegExp}
 const follow={

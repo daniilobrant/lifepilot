@@ -1,4 +1,3 @@
-import {ZeroApproval} from './zero-approval.tsx'
 import {UniCalculator} from './uni-rechner.tsx'
 import {BulkApproval,type BatchResult} from './bulk-approval.tsx'
 import {useEffect,useRef,useState,type FormEvent} from 'react'
@@ -206,10 +205,10 @@ function ProjectOverlay({project,focus,close,save,saveEditor,archive,busy,error,
   </dialog>
 }
 
-export function ProjectMailSuggestions({suggestions,decide,approveAll,busy=false,compact=false,showEmpty=false}:{
-  suggestions:ProjectSuggestion[],decide:DecideMail,approveAll:ApproveMails,busy?:boolean,compact?:boolean,showEmpty?:boolean,
+export function ProjectMailSuggestions({suggestions,decide,approveAll,busy=false,compact=false}:{
+  suggestions:ProjectSuggestion[],decide:DecideMail,approveAll:ApproveMails,busy?:boolean,compact?:boolean,
 }){
-  if(!suggestions.length)return showEmpty?<ZeroApproval title="E-Mail-Updates für Projekte"/>:null
+  if(!suggestions.length)return null
   return <details className={compact?'project-mail disclosure':'card settings project-mail disclosure'}><summary>E-Mail-Updates für Projekte ({suggestions.length})</summary>
     {suggestions.map(item=><details key={item.id} className="project-mail-item">
       <summary>{item.subject} · {item.projectTitle}</summary>

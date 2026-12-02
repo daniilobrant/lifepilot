@@ -1,4 +1,4 @@
-import { ZeroApproval } from './zero-approval.tsx'
+import { PlanningPanel } from './planning-settings.tsx'
 import {BulkApproval,approveEach} from './bulk-approval.tsx'
 import { confirmImageTransfer } from './image-consent.ts'
 import {TasksBoard} from './tasks-board.tsx'
@@ -11,7 +11,7 @@ import type {CalendarConfirmation} from '../runtime/calendar-conflicts.ts'
 import {briefingClock,calendarWeek,visibleOnStart} from './home-briefing.ts'
 import {calendarLanes} from './calendar-lanes.ts'
 import {quickReplyFor} from './chat-quick-replies.ts'
-import {followUpSuggestions,starterSuggestions} from './chat-suggestions.ts'
+import {followUpSuggestions,starterGroups} from './chat-suggestions.ts'
 import {DateInput,TimeInput} from './presentation.tsx'
 import {MAX_CHAT_INPUT} from '../runtime/model-payload.ts'
 import { MailFinance } from './mail-finance.tsx'
@@ -146,6 +146,9 @@ function Status({ state }: { state: State }) {
   return <span className={`status ${state}`}><span className="dot" />{labels[state]}</span>
 }
 
+const signInFormat = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' })
+const googlePurpose = { calendar: 'Termine im Kalender anzeigen', 'calendar-write': 'Ausgefallene Vorlesungen im Hauptkalender anpassen', gmail: 'Betreff und Absender lesen', 'gmail-content': 'Posteingang, Fristen und Bestellungen lesen',
+  'calendar-test': 'Bestätigte Termine in Google speichern', 'gmail-sort': 'LifePilot-Labels an Mails setzen' }
 const googleNames = { calendar: 'Google Kalender', 'calendar-write':'Google-Hauptkalender · Vorlesungsausfälle', gmail: 'Gmail · Nur Kopfzeilen', 'gmail-content': 'Gmail',
   'calendar-test': 'Google Kalender · Termine speichern', 'gmail-sort': 'Gmail · Labels verwalten' }
 
@@ -243,10 +246,19 @@ function GoogleSettings({onMailConnectionChange}: {onMailConnectionChange:()=>vo
     ? 'Die Google-Anmeldung wurde nicht abgeschlossen. Du kannst es erneut versuchen.' : '')
   useEffect(() => {
     let active = true
-    void api<GoogleStatus[]>('/google/status').then(entries => { if (active) setStatus(entries) },
-      cause => { if (active) setError(cause instanceof Error ? cause.message : 'Verbindungen konnten nicht geladen werden.') })
-    return () => { active = false }
+    const load = () => api<GoogleStatus[]>('/google/status').then(entries => {
+      if (!active) return
+      setStatus(entries)
+      void api<GoogleStatus[]>('/google/check', {}, 20000).then(checked => { if (active) setStatus(checked) }, () => {})
+    }, cause => { if (active) setError(cause instanceof Error ? cause.message : 'Verbindungen konnten nicht geladen werden.') })
+    void load()
+    // Wurde in einem anderen Tab angemeldet, ist der Stand beim Zurückkehren aktuell.
+    const back = () => { if (document.visibilityState === 'visible') void load() }
+    document.addEventListener('visibilitychange', back)
+    return () => { active = false; document.removeEventListener('visibilitychange', back) }
   }, [])
+  const expired = status?.filter(entry => entry.expired).length ?? 0
+  const open = status?.filter(entry => !entry.connected && entry.configured && entry.service !== 'gmail').length ?? 0
   async function act(action: () => Promise<void>) {
     setBusy(true); setError('')
     try { await action() }
@@ -273,17 +285,22 @@ function GoogleSettings({onMailConnectionChange}: {onMailConnectionChange:()=>vo
   return <section className="card settings google-connections" aria-label="Google-Verbindungen">
     <h2>Google-Verbindungen</h2>
     {gmailAccount && <p className="google-account"><small>Verbundenes Gmail-Konto</small><strong>{gmailAccount}</strong></p>}
+    {new URLSearchParams(location.search).get('google') === 'linked' ? <p role="status" className="google-summary" data-state="ok">Anmeldung bei Google erfolgreich.</p> : null}
+    {status?.some(entry => entry.connected || entry.configured) ? <p className="google-summary" data-state={expired ? 'expired' : undefined}>{expired ? expired + (expired === 1 ? ' Anmeldung ist abgelaufen.' : ' Anmeldungen sind abgelaufen.')
+      : open ? open + (open === 1 ? ' Anmeldung ist offen.' : ' Anmeldungen sind offen.') : 'Alle eingerichteten Verbindungen sind angemeldet. Du musst nichts tun.'}</p> : null}
     {!status && !error && <p role="status">Verbindungen werden geladen …</p>}
     {error && <p role="alert">{error}</p>}
     {!status && error && <button type="button" disabled={busy} onClick={()=>void act(async()=>setStatus(await api('/google/status')))}>Erneut versuchen</button>}
     {status?.filter(entry=>entry.service!=='gmail'||entry.connected||!status.some(other=>other.service==='gmail-content'&&(other.connected||other.configured)))
       .map(entry=><article className="google-connection" key={entry.service}>
-        <div><h3>{googleNames[entry.service]}</h3><span className="status">{entry.connected?'Verbunden':entry.configured?'Anmeldung offen':'Einrichtung offen'}</span></div>
-        {entry.connected ? <div className="google-actions"><button type="button" disabled={busy} onClick={()=>void connect(entry.service)}>Erneut anmelden</button><button type="button" disabled={busy} onClick={()=>void act(async()=>{
+        <div><h3>{googleNames[entry.service]}</h3><p className="google-purpose">{googlePurpose[entry.service]}</p><span className="status" data-state={entry.expired?'expired':undefined}>{entry.expired?'Abgelaufen':entry.connected?'Verbunden':entry.configured?'Anmeldung offen':'Einrichtung offen'}</span>
+          {entry.connected&&entry.since?<small className="google-since">Angemeldet am {signInFormat.format(new Date(entry.since))}</small>:null}</div>
+        {entry.expired ? <button type="button" className="primary" disabled={busy} onClick={()=>void connect(entry.service)}>Neu anmelden</button> : null}
+        {entry.connected ? <details className="google-manage"><summary>Verwalten</summary><div className="google-actions"><button type="button" disabled={busy} onClick={()=>void connect(entry.service)}>Erneut anmelden</button><button type="button" disabled={busy} onClick={()=>void act(async()=>{
           if (!window.confirm(googleNames[entry.service]+' lokal von LifePilot trennen? Die Berechtigung bei Google kannst du in deinem Google-Konto widerrufen.')) return
           setStatus(await api('/google/disconnect',{service:entry.service,confirm:true}))
           if (entry.service==='gmail'||entry.service==='gmail-content') onMailConnectionChange()
-        })}>Trennen</button></div> : entry.configured ?
+        })}>Trennen</button></div></details> : entry.configured ?
           <button type="button" disabled={busy} onClick={()=>void connect(entry.service)}>Mit Google anmelden</button> :
           <label>OAuth-Clientdatei<input type="file" accept=".json,application/json" disabled={busy} onChange={event=>{
             const file=event.currentTarget.files?.[0]
@@ -301,8 +318,15 @@ function GoogleSettings({onMailConnectionChange}: {onMailConnectionChange:()=>vo
   </section>
 }
 
-function Section({ title, icon, children }: { title: string, icon: string, children: ReactNode }) {
-  return <section className="section"><h2><span aria-hidden>{icon}</span>{title}</h2>{children}</section>
+const okAreas = { pilot: 'Pilot-Vorschläge', replies: 'Wartet auf Antwort', finance: 'Finanzvorschläge', orders: 'Bestellungen', applications: 'Bewerbungen', slots: 'Terminvorschläge' }
+/** Eine Zeile für alle Bereiche, in denen nichts wartet. Welche Namen sichtbar sind, entscheidet das Stylesheet anhand der gefüllten Karten. */
+function OkDone() {
+  return <div className="card ok-done"><p><span aria-hidden>✓</span><strong>Alles erledigt</strong></p>
+    <ul aria-label="Bereiche ohne offene Punkte">{Object.entries(okAreas).map(([area, name]) => <li key={area} data-for={area}>{name}</li>)}</ul></div>
+}
+
+function Section({ title, icon, children, className }: { title: string, icon: string, children: ReactNode, className?: string }) {
+  return <section className={className ? 'section ' + className : 'section'}><h2><span aria-hidden>{icon}</span>{title}</h2>{children}</section>
 }
 
 const inboxTopics = { returns: 'Retoure', deadlines: 'Frist', orders: 'Bestellung', appointments: 'Termin' }
@@ -319,8 +343,8 @@ function lectureTime(target: NonNullable<InboxProposal['lecture']>) {
   return start?.includes('T') && end ? ' · ' + clockFormat.format(new Date(start)) + '–' + clockFormat.format(new Date(end)) : ''
 }
 
-function LiveInbox({ onDecision, batch, lecturesOnly=false, mailRefresh, onLectures, sourceId, silent=false, showEmpty=false }: {
-  onDecision: () => void, batch?: InboxRefresh, lecturesOnly?:boolean, silent?:boolean, showEmpty?:boolean, mailRefresh?:string, onLectures?:(rows:InboxProposal[])=>void,sourceId?:string,
+function LiveInbox({ onDecision, batch, lecturesOnly=false, mailRefresh, onLectures, sourceId, silent=false }: {
+  onDecision: () => void, batch?: InboxRefresh, lecturesOnly?:boolean, silent?:boolean, mailRefresh?:string, onLectures?:(rows:InboxProposal[])=>void,sourceId?:string,
 }) {
   const [proposals, setProposals] = useState<InboxProposal[]>()
   const [busy, setBusy] = useState(false)
@@ -358,7 +382,7 @@ function LiveInbox({ onDecision, batch, lecturesOnly=false, mailRefresh, onLectu
 
   const pending = proposals?.filter(item => item.id===sourceId||item.state === 'pending' && item.category !== 'orders' && item.category !== 'returns' && (!lecturesOnly||Boolean(item.lectureCancellation))) ?? []
   if (silent) return null
-  if (!pending.length && !error && !submitted) return showEmpty ? <ZeroApproval title="Terminvorschläge" /> : null
+  if (!pending.length && !error && !submitted) return null
   const heading=lecturesOnly?'Vorgeschlagene Vorlesungsausfälle':'Terminvorschläge'
   const visible=sourceId?[...pending].sort((a,b)=>Number(b.id===sourceId)-Number(a.id===sourceId)):pending
   const batchItems=visible.filter(item=>item.state==='pending'&&(!item.lectureCancellation||
@@ -380,7 +404,7 @@ function LiveInbox({ onDecision, batch, lecturesOnly=false, mailRefresh, onLectu
   }
   const wrap=!lecturesOnly&&!sourceId
   const Shell=(wrap?'details':'section') as 'section'
-  return <Shell className={wrap?'card settings mail-finance disclosure':'card settings'} aria-label={heading}>
+  return <Shell data-area={wrap?'slots':undefined} className={wrap?'card settings mail-finance disclosure':'card settings'} aria-label={heading}>
     {wrap ? <summary><strong>Terminvorschläge</strong><span className="count-badge">{pending.length} offen</span></summary> : <h2>{heading}</h2>}
 
     {error ? <p role="alert">{error}</p> : null}
@@ -1046,7 +1070,7 @@ function App() {
     },()=>{})
     return ()=>{current=false}
   },[page,briefingVersion])
-  const [settingsSection, setSettingsSection] = useState<'Übersicht' | 'Profil' | 'Verbindungen'>(opensGoogle ? 'Verbindungen' : 'Profil')
+  const [settingsSection, setSettingsSection] = useState<'Übersicht' | 'Profil' | 'Planung' | 'Verbindungen'>(opensGoogle ? 'Verbindungen' : 'Profil')
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null)
   const [newConversation, setNewConversation] = useState(()=>!viewQuery.get('run')&&sessionStorage.getItem('lifepilot-chat')==='closed')
   const [replyTo, setReplyTo] = useState<{ id: string, turn: number } | null>(null)
@@ -1827,23 +1851,23 @@ function App() {
                   <li key={'task:'+task.id} className={task.status==='done'?'done':''}>{homeTaskFields(task)}</li>)}</ul>:
                   <p className="empty">Keine Aufgaben ohne Frist.</p>}
               </Section>
-              <Section title="Wartet auf dein OK" icon="◇">
-                {!waiting.some(run=>run.approvals.some(item=>item.action==='adopt'&&item.state==='pending')&&run.state==='review')?<ZeroApproval title="Pilot-Vorschläge"/>:null}
+              <Section title="Wartet auf dein OK" icon="◇" className="ok-section">
                 {waiting.filter(run=>run.approvals.some(item=>item.action==='adopt'&&item.state==='pending')&&
-                  (run.state==='review')).map(run=><details key={'run:'+run.id} className="briefing-approval">
+                  (run.state==='review')).map(run=><details key={'run:'+run.id} className="briefing-approval" data-area="pilot">
                     <summary>{run.projectChange?.data.title??run.result?.summary??run.input}</summary>
                     <RunDetail compact auditDetails={false} run={run} googleWrite={!!snapshot.googleAppointmentWrite}
                       modelName={snapshot.modelName??'Codex'} busy={busy||!!offline} mutate={mutate}/>
                   </details>)}
 
-                <ReplyWaiting showEmpty refreshKey={inboxFeed?.loadedAt+':'+briefingVersion}/>
-                <MailFinance api={api} refreshKey={inboxFeed?.loadedAt+':'+briefingVersion} onUpdate={financeMailUpdated} showEmpty/>
-                <OrderApprovals showEmpty api={api} refreshKey={inboxFeed?.loadedAt+':'+briefingVersion+':'+orderRefreshKey}
+                <ReplyWaiting refreshKey={inboxFeed?.loadedAt+':'+briefingVersion}/>
+                <MailFinance api={api} refreshKey={inboxFeed?.loadedAt+':'+briefingVersion} onUpdate={financeMailUpdated}/>
+                <OrderApprovals api={api} refreshKey={inboxFeed?.loadedAt+':'+briefingVersion+':'+orderRefreshKey}
                   onOpen={id=>{navigate('Bestellungstracker');setBoardSource({source_type:'order',source_id:id} as never)}} onUpdate={()=>void refresh()}/>
-                <ApplicationApprovals showEmpty api={api} refreshKey={inboxFeed?.loadedAt+':'+briefingVersion+':'+orderRefreshKey} onOpen={()=>navigate('Bewerbungen')} onUpdate={()=>void refresh()}/>
-                <LiveInbox showEmpty onLectures={setLectureNotices} batch={inboxBatch} mailRefresh={inboxFeed?.loadedAt+':'+briefingVersion} onDecision={()=>{setLectureRefresh(value=>value+1);void refresh()}}/>
+                <ApplicationApprovals api={api} refreshKey={inboxFeed?.loadedAt+':'+briefingVersion+':'+orderRefreshKey} onOpen={()=>navigate('Bewerbungen')} onUpdate={()=>void refresh()}/>
+                <LiveInbox onLectures={setLectureNotices} batch={inboxBatch} mailRefresh={inboxFeed?.loadedAt+':'+briefingVersion} onDecision={()=>{setLectureRefresh(value=>value+1);void refresh()}}/>
                 <BulkApproval items={pendingAdoptions} disabled={busy||!!offline} approve={approvePilotProposals}
                   description="LifePilot übernimmt die angezeigten Pilot-Vorschläge. Kalenderänderungen werden lokal ausgeführt."/>
+                <OkDone/>
               </Section>
             </div>
             {inboxFeed?.messages.some(item=>item.important) ? <section className="card settings start-inbox">
@@ -1866,7 +1890,7 @@ function App() {
               // Nur echte Skills: Pilot-Skills im Chat (agents/lifepilot/skills) oder Abläufe, die ein Modell nutzen. Reine Funktionen stehen in ihrem Bereich.
               const list = ([
                 ['Kalenderplanung','calendar','Plant Termine, Zeitfenster und wiederkehrende Serien aus deinen Aufträgen und bereitet Kalenderänderungen zur Freigabe vor.','Kalender',()=>navigate('Kalender')],
-                ['Smart Planning','wand','Findet freie Zeitfenster anhand deiner Aufgaben und Kalender.','Planung anfragen',()=>openDraft('Welche freien Zeitfenster habe ich diese Woche?')],
+                ['Smart Planning','wand','Findet freie Zeitfenster anhand deiner Aufgaben, Kalender und festen Zeiten.','Planung anfragen',()=>openDraft('Welche freien Zeitfenster habe ich diese Woche?')],
                 ['Deadline Guardian','clock','Zeigt offene und überfällige Fristen und setzt neue Fristen auf Wunsch.','Fristen prüfen',()=>openDraft('Welche Fristen sind offen oder überfällig?')],
                 ['E-Mail-Manager','envelope','Ordnet Mails ein und schlägt Termine (auch Teams- und Zoom-Einladungen mit Link), Fristen und Ausgaben vor. Liest dabei nur die neueste Nachricht einer Mail-Kette.','Posteingang',()=>navigate('Posteingang')],
                 ['Antwortvorschläge','chat','Erkennt Mails, die auf deine Antwort warten, und schreibt auf Knopfdruck drei passende Antwortentwürfe zum Kopieren.','Start',()=>navigate('Start')],
@@ -1926,11 +1950,12 @@ function App() {
           {page === 'Bewerbungen' ? <Applications initialId={boardSource?.source_type==='application'?boardSource.source_id:undefined} api={api} onBack={() => setPage('Skills')} /> : null}
           {page === 'Einstellungen' ? <>
             <nav className="actions settings-tabs" aria-label="Einstellungsbereiche">
-              {(['Profil','Übersicht','Verbindungen'] as const).map(item=><button type="button" key={item}
+              {(['Profil','Planung','Übersicht','Verbindungen'] as const).map(item=><button type="button" key={item}
                 className={settingsSection===item?'primary':undefined} aria-pressed={settingsSection===item}
                 onClick={()=>setSettingsSection(item)}>{item}</button>)}
             </nav>
             {settingsSection==='Profil' ? <><ProfilePanel api={api} /></> : null}
+            {settingsSection==='Planung' ? <PlanningPanel api={api} /> : null}
             {settingsSection==='Verbindungen' && !snapshot.acceptance ? <GoogleSettings onMailConnectionChange={clearInboxFeed} /> : null}
             {settingsSection==='Verbindungen' && snapshot.acceptance ? <p>Google-Verbindungen sind im persönlichen Profil verfügbar.</p> : null}
             {settingsSection==='Übersicht' ? <>
@@ -1997,7 +2022,8 @@ function App() {
           canChat && mayReply && focus.turn < 24 && !activeReply ? () => chooseReply(focus) : undefined
         } /> :
           canChat ? <><p className="empty">Hier erscheinen dein Auftrag und die Vorschläge von LifePilot.</p>
-            <div className="actions chat-quick-replies" role="group" aria-label="Startfragen">{starterSuggestions.map(text=><button type="button" disabled={busy||!!offline} key={text} onClick={()=>askPilot(text)}>{text}</button>)}</div></> : null}
+            {starterGroups.map(group=><div className="chat-starters" role="group" aria-label={'Startfragen: '+group.title} key={group.title}><small>{group.title}</small>
+              <div className="actions chat-quick-replies">{group.items.map(text=><button type="button" className="chat-starter" disabled={busy||!!offline} key={text} onClick={()=>askPilot(text)}>{text}</button>)}</div></div>)}</> : null}
         {focus?.result?.skill==='outfit' && focus.result.skillData && 'fragrances' in focus.result.skillData &&
           !focus.result.questions.length && ['review','accepted'].includes(focus.state) ? <section className="approval" aria-label="Duftaufnahme">
             <ul>{focus.result.skillData.fragrances.map(name=><li key={name}>{name}</li>)}</ul>

@@ -28,6 +28,10 @@ import { confirmedMailAccount, enableMailCategorization, mailAccountKey, syncCat
 import { financeInsights } from './finance-insights.ts'
 import { deleteFinance, financeMonth, financeOverview, saveFinance, saveFinanceSettings } from './finance.ts'
 import { personalProfile, savePersonalProfile } from './personal-profile.ts'
+import { planningSettings, savePlanningSettings, knownBlocks } from './planning-settings.ts'
+import { suggestBlocks, type CalendarSample } from './planning-suggestions.ts'
+import type { WeekBlock } from './planning-types.ts'
+import { searchPlanningPlaces } from '../connectors/place-search.ts'
 import { grocerySettings, saveGrocerySettings, groceryDiets, groceryAllergies, groceryDislikes } from './grocery-settings.ts'
 import { createTripGuide } from './trip-guide.ts'
 import { reviewSubscriptions } from './subscription-review.ts'
@@ -390,6 +394,30 @@ async function googleConflicts(windows:CalendarWindow[]):Promise<ExternalConflic
   return {windows:[...events.values()],incomplete}
 }
 
+/** Vorschläge für den Wochenrhythmus aus acht Wochen vor und nach heute: lokaler Kalender und verbundene Google-Kalender. */
+async function planningSuggestions(existing: WeekBlock[]) {
+  const today = dateInBerlin(), first = shiftDay(today, -56)
+  const from = berlinInstant(first + 'T00:00'), to = berlinInstant(shiftDay(today, 56) + 'T00:00')
+  const samples: CalendarSample[] = store.db.prepare(`SELECT t.title, t.category, s.at AS start, s.ends_at AS end FROM schedule AS s JOIN tasks AS t ON t.id=s.task_id
+    WHERE s.kind='slot' AND s.state!='dismissed' AND s.ends_at IS NOT NULL AND s.at>=? AND s.at<? ORDER BY s.at LIMIT 2000`).all(from, to) as CalendarSample[]
+  const synced = new Set(store.db.prepare(`SELECT event_id FROM google_appointment_sync WHERE event_id IS NOT NULL AND removed=0
+    UNION SELECT event_id FROM trip_google_events WHERE event_id IS NOT NULL`).all().map(row => row.event_id))
+  const sources = googleCalendarSources()
+  let incomplete = false
+  for (let offset = 0; offset < 112; offset += 14) {
+    const part = await Promise.allSettled(sources.map(source => google.calendarRange(berlinInstant(shiftDay(first, offset) + 'T00:00'),
+      berlinInstant(shiftDay(first, offset + 14) + 'T00:00'), source)))
+    for (const result of part) {
+      if (result.status === 'rejected') { incomplete = true; continue }
+      if (result.value.limited) incomplete = true
+      for (const event of result.value.events) {
+        if (!event.allDay && !synced.has(event.id)) samples.push({ title: event.title, category: null, start: event.start, end: event.end })
+      }
+    }
+  }
+  return { suggestions: suggestBlocks(samples, existing, today), google: sources.length > 0, incomplete }
+}
+
 function syncWorker() {
   if (active && store.run(active.id).state === 'cancelled') active.controller.abort()
 }
@@ -503,7 +531,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
   if (method === 'GET' && path === '/oauth/google/callback') {
     if (acceptance) throw new Problem(403, 'Google ist nur im Hauptprofil verfügbar.')
     const linked = await google.complete(url.searchParams)
-    res.writeHead(303, { Location: linked ? '/?view=google' : '/?view=google&google=cancelled' })
+    res.writeHead(303, { Location: linked ? '/?view=google&google=linked' : '/?view=google&google=cancelled' })
     return res.end()
   }
   const asset = method === 'GET' ? assets.get(path) : undefined
@@ -764,6 +792,23 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     const place=personalProfile(store).fields.location
     startNews(store,outfitLocation(place)?String(place).trim():'')
     return reply(res, 202, newsState(store))
+  }
+  if (path === '/api/planning-settings' && method === 'GET') return reply(res, 200, planningSettings(store))
+  if (path === '/api/planning-settings' && method === 'POST') {
+    const { settings, revision, confirm } = await body(req, ['settings','revision','confirm'])
+    confirmLocalChange(confirm)
+    return reply(res, 200, savePlanningSettings(store, settings, revision))
+  }
+  if (path === '/api/planning-settings/places' && method === 'POST') {
+    const { query, confirm } = await body(req, ['query','confirm'])
+    confirmLocalChange(confirm)
+    return reply(res, 200, { hits: await searchPlanningPlaces(query) })
+  }
+  if (path === '/api/planning-settings/suggestions' && method === 'POST') {
+    const { blocks, confirm } = await body(req, ['blocks','confirm'])
+    confirmLocalChange(confirm)
+    const known = knownBlocks(blocks)
+    return reply(res, 200, await planningSuggestions(known))
   }
   if (path === '/api/profile' && method === 'GET') return reply(res, 200, personalProfile(store))
   if (path === '/api/profile' && method === 'POST') {
@@ -1410,7 +1455,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
       at: item.allDay ? berlinInstant(item.start + 'T00:00') : new Date(item.start).toISOString(),
       endsAt: item.allDay ? berlinInstant(item.end + 'T00:00') : new Date(item.end).toISOString(),
     })))
-    return reply(res, 200, { ...availability(store.workspace,query,Date.now(),busy), calendar })
+    return reply(res, 200, { ...availability(store.workspace,query,Date.now(),busy,planningSettings(store)), calendar })
   }
   if (path==='/api/inbox/finance' && method==='GET') {
     const account=acceptance ? 'fixture' : await confirmedMailAccount(google)
@@ -1651,7 +1696,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
         days: typeof days === 'number' ? days : 0, minutes: typeof minutes === 'number' ? minutes : 0 })
       const busy = await macCalendar.occupied(berlinInstant(query.date + 'T00:00'),
         berlinInstant(shiftDay(query.date, query.days) + 'T00:00'))
-      return reply(res, 200, availability(store.workspace, query, Date.now(), busy))
+      return reply(res, 200, availability(store.workspace, query, Date.now(), busy, planningSettings(store)))
     }
     if (path === '/api/mac-calendar/preview') {
       const { slot, calendar } = await body(req, ['slot', 'calendar'])
@@ -1734,6 +1779,10 @@ async function route(req: IncomingMessage, res: ServerResponse) {
       confirmLocalChange(confirm)
       return reply(res, 200, await google.mailContent(message))
     }
+    if (method === 'POST' && path === '/api/google/check') {
+      await body(req, [])
+      return reply(res, 200, await google.check())
+    }
     if (method === 'POST' && path === '/api/google/configure') {
       const { service, credentials, confirm } = await body(req, ['service', 'credentials', 'confirm'])
       confirmLocalChange(confirm)
@@ -1792,7 +1841,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
       date: url.searchParams.get('date') ?? dateInBerlin(), days: Number(url.searchParams.get('days') ?? '7'),
       start: url.searchParams.get('start') ?? '09:00', end: url.searchParams.get('end') ?? '20:00',
       minutes: Number(url.searchParams.get('minutes') ?? '60'),
-    }))
+    }, Date.now(), [], planningSettings(store)))
     if (path === '/api/week') {
       const day = url.searchParams.get('date') ?? dateInBerlin()
       if (!isDate(day) || day < '2000-01-03' || day > '9998-12-31') throw new Problem(400, 'Wähle ein gültiges Datum ab dem Jahr 2000.')

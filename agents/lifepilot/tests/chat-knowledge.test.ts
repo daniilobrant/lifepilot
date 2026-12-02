@@ -129,7 +129,15 @@ test('Fallback-Vorschläge der Oberfläche passen zur Rückfrage',()=>{
 })
 
 test('Anschlussfragen passen zum Thema und wiederholen die gestellte Frage nicht',()=>{
-  assert.equal(starterSuggestions.length,4)
+  assert.equal(starterSuggestions.length,15)
+  assert.equal(new Set(starterSuggestions).size,15)
+  // Die Fragen zu Zahlen und News müssen das passende lokale Wissen auslösen.
+  assert.equal(chatTopics(['Was bleibt mir übrig?']).finance,true)
+  assert.equal(chatTopics(['Wie steht mein Depot?']).depot,true)
+  assert.equal(chatTopics(['Aktuelle News?']).news,true)
+  // Umlaute werden zu u/o/a vereinfacht; beide Schreibweisen müssen greifen.
+  for(const text of ['Wie viel ist übrig?','Wie viel ist uebrig?','Wie hoch ist meine Rücklage?'])assert.equal(chatTopics([text]).finance,true,text)
+  assert.equal(chatTopics(['Was macht die Börse?']).news,true)
   const depot=followUpSuggestions('Wie hoch ist mein Depot gerade?')
   assert.equal(depot.length,3)
   assert.ok(depot.every(text=>/Depot|Gehalt|Meldungen|Positionen/u.test(text)))

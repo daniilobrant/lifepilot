@@ -1,4 +1,3 @@
-import {ZeroApproval} from './zero-approval.tsx'
 import {MonthStepper,displayDay,displayIdentity} from './presentation.tsx'
 import {DateInput} from './presentation.tsx'
 import {useEffect,useState,type FormEvent} from 'react'
@@ -201,7 +200,7 @@ export function OrderTracker({api,refreshKey,onTask,onUpdate,focusId}:{
   </section>
 }
 
-export function OrderApprovals({api,refreshKey,onOpen,onUpdate,showEmpty}:{api:Api,refreshKey:string,onOpen:(id:string)=>void,onUpdate:()=>void,showEmpty?:boolean}){
+export function OrderApprovals({api,refreshKey,onOpen,onUpdate}:{api:Api,refreshKey:string,onOpen:(id:string)=>void,onUpdate:()=>void}){
   const [orders,setOrders]=useState<ClothingOrderView[]>([])
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
@@ -212,7 +211,7 @@ export function OrderApprovals({api,refreshKey,onOpen,onUpdate,showEmpty}:{api:A
     return ()=>{active=false}
   },[api,refreshKey])
   const open=orderDecisions(orders)
-  if(!open.length&&!error)return showEmpty?<ZeroApproval title="Bestellungen"/>:null
+  if(!open.length&&!error)return null
   const count=open.reduce((sum,entry)=>sum+entry.pending.length+entry.returns.length+(entry.due?1:0),0)
   async function change(order:string,action:string,item?:string){
     setBusy(true);setError('')
@@ -222,7 +221,7 @@ export function OrderApprovals({api,refreshKey,onOpen,onUpdate,showEmpty}:{api:A
       onUpdate()
     }catch(reason){setError(errorText(reason))}finally{setBusy(false)}
   }
-  return <details className="card settings mail-finance disclosure order-approvals" aria-label="Bestellungen, die auf dich warten">
+  return <details data-area="orders" className="card settings mail-finance disclosure order-approvals" aria-label="Bestellungen, die auf dich warten">
     <summary><strong>Bestellungen</strong><span className="count-badge">{count} offen</span></summary>
     {error?<p role="alert">{error}</p>:null}
     <ul className="order-approval-list">{open.map(({order,pending,returns,due})=><li key={order.id}>

@@ -75,7 +75,7 @@ export async function searchTripPlaces(query:string,citiesOnly:boolean) {
 const addressCache=new Map<string,{until:number,result:Promise<TripAddress[]>}>()
 let addressPending=0
 
-async function fetchBoundedJson(url:URL) {
+export async function fetchBoundedJson(url:URL) {
   const response=await fetch(url,{signal:AbortSignal.timeout(4500),redirect:'error',headers:{Accept:'application/json'}})
   if (!response.ok || !response.headers.get('content-type')?.includes('json') || !response.body) throw Error()
   const reader=response.body.getReader()

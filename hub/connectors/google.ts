@@ -17,7 +17,7 @@ export const googleScopes = {
   'gmail-sort': 'https://www.googleapis.com/auth/gmail.modify',
 } as const
 export type GoogleService = keyof typeof googleScopes
-export type GoogleStatus = { service: GoogleService, configured: boolean, connected: boolean }
+export type GoogleStatus = { service: GoogleService, configured: boolean, connected: boolean, since?: string, expired?: boolean }
 export type GoogleEvent = { id: string, title: string, start: string, end: string, allDay: boolean }
 export type GoogleMail = { id: string, subject: string, from: string, at: string | null }
 export type MailCategory = 'deadlines' | 'orders' | 'returns'
@@ -32,7 +32,7 @@ const mailQueries: Record<MailCategory, string> = {
 const validMessageId = (id: unknown): id is string => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(id)
 type Client = { client_id: string, client_secret: string }
 type GoogleIdentity = { subject: string, email: string }
-type Grant = { token: string, refresh: string, expiresAt: number, scope: string, identity?: GoogleIdentity }
+type Grant = { token: string, refresh: string, expiresAt: number, scope: string, identity?: GoogleIdentity, since?: string, rejected?: boolean }
 type OAuthAttempt = { service: GoogleService, verifier: string, expiresAt: number, epoch: number, expectedEmail?: string }
 
 const tokenEndpoint = 'https://oauth2.googleapis.com/token'
@@ -56,6 +56,10 @@ const credential = (value: unknown, limit: number): value is string =>
 export function googleService(value: unknown): GoogleService {
   if (typeof value !== 'string' || !Object.hasOwn(googleScopes, value)) throw new Problem(400, 'Wähle Gmail oder Google Calendar.')
   return value as GoogleService
+}
+
+export class GoogleSignInRejected extends Problem {
+  constructor() { super(409, 'Die Google-Anmeldung ist abgelaufen oder wurde widerrufen. Melde dich unter Einstellungen → Verbindungen erneut an.') }
 }
 
 export class GmailRateLimit extends Problem {
@@ -119,11 +123,25 @@ export class GoogleConnector {
   }
 
   status(): GoogleStatus[] {
-    return (Object.keys(googleScopes) as GoogleService[]).map(service => ({
-      service, configured: existsSync(this.path(service, 'client')) ||
-        (service === 'gmail-content' && existsSync(this.path('gmail', 'client'))) ||
-        (service==='calendar-write'&&existsSync(this.path('calendar','client'))), connected: service === 'calendar-write' ? Boolean(this.calendarWriteGrant()) : existsSync(this.path(service, 'grant')),
-    }))
+    return (Object.keys(googleScopes) as GoogleService[]).map(service => {
+      const connected = service === 'calendar-write' ? Boolean(this.calendarWriteGrant()) : existsSync(this.path(service, 'grant'))
+      let grant: Grant | undefined
+      if (connected) try { grant = this.read<Grant>(service, 'grant') } catch { /* unlesbare Datei: nur der Verbindungsstatus */ }
+      return {
+        service, configured: existsSync(this.path(service, 'client')) ||
+          (service === 'gmail-content' && existsSync(this.path('gmail', 'client'))) ||
+          (service==='calendar-write'&&existsSync(this.path('calendar','client'))), connected,
+        ...(typeof grant?.since === 'string' && Number.isFinite(Date.parse(grant.since)) ? { since: grant.since } : {}),
+        ...(grant?.rejected === true ? { expired: true } : {}),
+      }
+    })
+  }
+
+  /** Erneuert abgelaufene Kurzzeit-Token, damit eine bei Google beendete Anmeldung sichtbar wird. Liest keine Kontodaten. */
+  async check() {
+    await Promise.all(this.status().filter(entry => entry.connected && !entry.expired)
+      .map(entry => this.access(entry.service).catch(() => undefined)))
+    return this.status()
   }
 
   configure(service: GoogleService, input: unknown) {
@@ -216,7 +234,7 @@ export class GoogleConnector {
         if (response.status === 401) throw new Problem(409, 'Google-Zugriff abgelaufen. Verbinde den Dienst erneut.')
         if (response.status === 403) throw new Problem(403, 'Google hat den Zugriff verweigert. Prüfe API und Kontofreigabe.')
         if (response.status === 429) throw new Problem(503, 'Google begrenzt gerade die Anfragen. Versuche es später erneut.')
-        if (url === tokenEndpoint && response.status === 400) throw new Problem(409, 'Die Google-Anmeldung ist abgelaufen oder wurde widerrufen. Melde dich unter Einstellungen → Google erneut an. Im Google-Testmodus läuft die Anmeldung nach sieben Tagen ab.')
+        if (url === tokenEndpoint && response.status === 400) throw new GoogleSignInRejected()
         throw new Problem(502, 'Google konnte die Anfrage nicht abschließen.')
       }
       if (response.status === 204) return {}
@@ -256,7 +274,8 @@ export class GoogleConnector {
         typeof response.token_type !== 'string' || response.token_type.toLowerCase() !== 'bearer') {
       throw new Problem(409, 'Google hat die erwarteten Berechtigungen nicht bestätigt.')
     }
-    return { token: response.access_token, refresh, scope: googleScopes[service], expiresAt: Date.now() + response.expires_in * 1000 }
+    return { token: response.access_token, refresh, scope: googleScopes[service], expiresAt: Date.now() + response.expires_in * 1000,
+      ...(existing?.since ? { since: existing.since } : {}) }
   }
 
   private async verifyCalendarIdentity(grant: Grant, expectedEmail: string | undefined, expectedSubject?: string) {
@@ -290,7 +309,7 @@ export class GoogleConnector {
       await this.verifyCalendarIdentity(grant, attempt.expectedEmail)
       this.ensureEpoch(attempt.service, attempt.epoch)
     }
-    this.save(attempt.service, 'grant', grant)
+    this.save(attempt.service, 'grant', { ...grant, since: new Date().toISOString() })
     return true
   }
 
@@ -314,6 +333,10 @@ export class GoogleConnector {
         }
         this.save(service, 'grant', updated)
         return updated.token
+      }).catch(error => {
+        // Nur eine eindeutige Ablehnung durch Google markieren, keine Netzfehler.
+        if (error instanceof GoogleSignInRejected && epoch === this.epochs[service]) this.save(service, 'grant', { ...grant, rejected: true })
+        throw error
       }).finally(() => { if (this.refreshing.get(service) === pending) this.refreshing.delete(service) })
     this.refreshing.set(service, pending)
     return pending

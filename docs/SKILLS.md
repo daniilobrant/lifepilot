@@ -6,7 +6,7 @@ Als Skill zählt, was der Pilot im Chat als Skill nutzt (Ordner `agents/lifepilo
 
 | Skill | Zuständigkeit |
 | --- | --- |
-| [Alltag](../agents/lifepilot/skills/alltag/SKILL.md) | Pilot-Aufträge, Rückfragen, Aufgaben, Erinnerungen, Smart Planning und Deadline Guardian |
+| [Alltag](../agents/lifepilot/skills/alltag/SKILL.md) | Pilot-Aufträge, Rückfragen, Aufgaben, Erinnerungen, Smart Planning (spart den Wochenrhythmus samt Fahrzeiten aus) und Deadline Guardian |
 | [Kalenderplanung](../agents/lifepilot/skills/calendar-planning/SKILL.md) | Termine, Zeitfenster, Serien und Kalenderänderungen |
 | [Mail-Posteingang](../agents/lifepilot/skills/mail-inbox/SKILL.md) | Relevanz, Labels und Vorschläge; nur die neueste Nachricht einer Kette zählt; Teams-, Zoom- und Outlook-Einladungen mit Datum aus dem Kalenderteil und Beitritts-Link |
 | Antwortvorschläge (Hub, ab 1.5.6) | „Wartet auf Antwort“: persönliche Mails, deren neueste Nachricht fragt; drei Entwürfe auf Knopfdruck, nur mit Betreff, Anrede und neuester Nachricht ohne Kontaktdaten |

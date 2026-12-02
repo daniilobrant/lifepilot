@@ -1,4 +1,4 @@
-# LifePilot 1.6.0
+# LifePilot 1.6.1
 
 LifePilot ist eine lokale macOS-App für persönliche Organisation. Startseite, Kalender, Aufgaben und Projekte greifen auf denselben SQLite-Datenbestand zu. Pilot hilft bei Rückfragen und bereitet Änderungsvorschläge vor.
 
@@ -14,7 +14,7 @@ Die Aufnahmen zeigen die fiktive Testperson Max Mustermann in einem getrennten T
 
 <table>
 <tr>
-<td width="50%" valign="top"><strong>Startseite</strong><br>Wochenbriefing mit Aufgaben, Fristen, nächsten Terminen und wichtigen Mails. Unter „Wartet auf dein OK“ stehen Vorschläge und Mails, die auf deine Antwort warten, mit Antwortvorschlägen auf Knopfdruck.<br><a href="docs/screenshots/01-start.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/01-start.png"><img src="docs/screenshots/01-start.png" alt="Wochenbriefing mit anstehenden Aufgaben und Terminen"></picture></a></td>
+<td width="50%" valign="top"><strong>Startseite</strong><br>Wochenbriefing mit Aufgaben, Fristen, nächsten Terminen und wichtigen Mails. Unter „Wartet auf dein OK“ stehen Vorschläge und Mails, die auf deine Antwort warten, mit Antwortvorschlägen auf Knopfdruck; leere Bereiche sind in einer Zeile „Alles erledigt“ zusammengefasst.<br><a href="docs/screenshots/01-start.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/01-start.png"><img src="docs/screenshots/01-start.png" alt="Wochenbriefing mit anstehenden Aufgaben und Terminen"></picture></a></td>
 <td width="50%" valign="top"><strong>Pilot-Chat</strong><br>Pilot nimmt Aufträge im Chat entgegen. Aus einer einzigen Nachricht entstehen ein Kalendertermin und eine Aufgabe mit Erinnerung; du bestätigst jeden Vorschlag einzeln.<br><a href="docs/screenshots/15-pilot.png"><img src="docs/screenshots/15-pilot.png" alt="Pilot-Chat mit einem Brunchtermin und einer Erinnerung, daneben der Kalender mit den übernommenen Einträgen"></a></td>
 </tr>
 <tr>
@@ -136,6 +136,10 @@ Die Aufnahmen zeigen die fiktive Testperson Max Mustermann in einem getrennten T
 <tr>
 <td width="50%" valign="top"><strong>Skills</strong><br>Alle echten Skills (Pilot-Skills und Abläufe mit Modell), sortiert wie die linke Leiste: Übersicht, Planen, Persönlich.<br><a href="docs/screenshots/12-skills.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/12-skills.png"><img src="docs/screenshots/12-skills.png" alt="Skill-Übersicht mit verknüpften Modulen"></picture></a></td>
 <td width="50%" valign="top"><strong>Einstellungen &amp; Profil</strong><br>Profil der fiktiven Testperson: Person, Studium und Beruf, Interessen zum Anklicken (auf- und zuklappbar) sowie Tagesrhythmus, Verkehrsmittel und Sprachen. Ernährung und Allergien stehen in den Einstellungen von Vorrat &amp; Einkauf.<br><a href="docs/screenshots/13-einstellungen.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/13-einstellungen.png"><img src="docs/screenshots/13-einstellungen.png" alt="Profil mit Max Mustermann, Auswahlfeldern und anklickbaren Interessen"></picture></a></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><strong>Planung</strong><br>Feste Zeiten für Uni, Arbeit und Freizeit, Vorschläge aus regelmäßigen Kalenderterminen, Orte per Suche oder Google-Maps-Link mit geschätzter Fahrzeit von zu Hause. Freie Zeit schlägt LifePilot nur außerhalb davon vor.<br><a href="docs/screenshots/27-planung.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/27-planung.png"><img src="docs/screenshots/27-planung.png" alt="Planung mit Wochenrhythmus, Orten und Fahrzeiten"></picture></a></td>
+<td width="50%"></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><strong>Dunkler Modus „Graphit“</strong><br>Neutrales Anthrazit ohne Farbstich, Tiefe über drei Flächenstufen, LifePilot-Grün nur als Akzent. Alle Textkontraste liegen über WCAG AA.<br><a href="docs/screenshots/26-dunkler-modus.png"><img src="docs/screenshots/26-dunkler-modus.png" alt="Startseite im dunklen Modus"></a></td>

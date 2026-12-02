@@ -280,6 +280,15 @@ Schwerpunkte: Dunkler Modus, Farbtoken, Überschneidungen, Terminlisten, wichtig
 - **Vorgehen:** Rund 150 fest eingetragene Farben wurden auf gemeinsame Farbtoken umgestellt; der dunkle Modus setzt nur diese Token neu, Aufbau und Abstände bleiben gleich. Eine automatische Prüfung über alle Seiten, Reiter und Klappbereiche fand keine hellen Restflächen und keinen Text unter 4,5:1. Terminlisten werden lokal gelesen, nur die eigene Zeile wird gespeichert. Die README zeigt die Bilder passend zum GitHub-Design, die Galerie gibt es hell und dunkel.
 - **Ergebnis:** Version 1.6.0 mit 346 Tests.
 
+#### Planung, Startfragen und Google-Status (Version 1.6.1)
+
+*Claude Code* · Eigene Planungsangaben, mehr sinnvolle Pilot-Fragen und eine ehrliche Anzeige der Google-Anmeldung.
+
+- **Mein Auftrag:** Die Google-Anmeldung sollte dauerhaft bleiben und aktuell angezeigt werden. Danach sollte der erste Schritt aus dem gemeinsamen Brainstorming kommen, ohne die Sicherheit zu lockern, und Pilot sollte zu jedem Bereich eine Frage anbieten.
+- **Vorgehen:** Das Google-Projekt wurde auf „In Produktion“ gestellt. Planungsangaben wirken nur lokal auf die Suche nach freier Zeit. Beim Prüfen der Startfragen fiel auf, dass Umlaute die Themenerkennung verhinderten.
+- **Nachgebessert:** Die erste Planungsseite fragte zu viel Privates ab. Schlaf und Puffer sind wieder entfernt; dafür kommen Vorschläge aus dem Kalender, Orte per Suche oder Maps-Link mit geschätzter Fahrzeit. Leere Freigabebereiche auf der Startseite sind in einer Zeile „Alles erledigt“ zusammengefasst. Ein Abschnitt mit bereichsübergreifenden Hinweisen wurde gebaut, überzeugte noch nicht und ist wieder herausgenommen.
+- **Ergebnis:** Version 1.6.1 mit 352 Tests.
+
 ## Wie ich die Assistenten gebrieft habe
 
 | Muster | Beschreibung |
