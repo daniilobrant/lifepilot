@@ -73,7 +73,7 @@ function History({history}:{history:DepotState['history']}) {
   const x=(date:string)=>shown.length<2?width/2:(stamp(date)-t0)/(t1-t0)*width
   const y=(value:number)=>top+(1-(value-min)/span)*(height-top-bottom)
   const up=!first||!current||current.totalCents>=first.totalCents
-  const color=up?'#1f8a5b':'#c0463a'
+  const color=up?'var(--chart-up)':'var(--chart-down)'
   const diff=first&&current?current.totalCents-first.totalCents:0
   const line=shown.map(item=>x(item.date).toFixed(1)+','+y(item.totalCents).toFixed(1)).join(' ')
   function move(event:React.PointerEvent<SVGSVGElement>) {
@@ -92,10 +92,10 @@ function History({history}:{history:DepotState['history']}) {
     <div className="depot-chart-plot">{shown.length<2?<p className="empty">Ab dem zweiten Tag mit einem Stand erscheint hier der Verlauf. Jede Änderung und jede Aktualisierung legt den Stand des Tages ab.</p>:
     <svg className="depot-chart-svg" viewBox={'0 0 '+width+' '+height} preserveAspectRatio="none" role="img" aria-label="Verlauf des Depotwerts"
       onPointerMove={move} onPointerDown={move} onPointerLeave={()=>setHover(null)}>
-      <defs><linearGradient id="depot-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={color} stopOpacity=".22"/><stop offset="1" stopColor={color} stopOpacity="0"/></linearGradient></defs>
+      <defs><linearGradient id="depot-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style={{stopColor:color}} stopOpacity=".22"/><stop offset="1" style={{stopColor:color}} stopOpacity="0"/></linearGradient></defs>
       {withCost?<polyline fill="none" stroke="#9aa5a0" strokeWidth="1.4" strokeDasharray="4 5" vectorEffect="non-scaling-stroke" points={shown.map(item=>x(item.date).toFixed(1)+','+y(item.investedCents).toFixed(1)).join(' ')}/>:null}
       <polygon fill="url(#depot-fill)" points={line+' '+width+','+height+' 0,'+height}/>
-      <polyline fill="none" stroke={color} strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" points={line}/>
+      <polyline fill="none" style={{stroke:color}} strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" points={line}/>
       {hover!==null?<line x1={x(shown[hover].date)} x2={x(shown[hover].date)} y1="0" y2={height} stroke="#7d8984" strokeWidth="1" vectorEffect="non-scaling-stroke"/>:null}
     </svg>}
     {shown.length>=2&&hover!==null?<span className="depot-chart-dot" style={{left:(x(shown[hover].date)/width*100)+'%',top:(y(shown[hover].totalCents)/height*100)+'%',background:color}} aria-hidden/>:null}</div>

@@ -1430,6 +1430,7 @@ input::selection, textarea::selection { color:var(--ink); background:var(--accen
   --badge-bg: #eee9df; --badge-ink: #4e4536;
   --error-soft: #f6e3e0;
   --positive: #2f6b4a;
+  --chart-up: #1f8a5b; --chart-down: #c0463a;
   --negative: #a8453a;
   --backdrop: #19282163;
   --shadow-pop: 0 10px 24px #17251c1f;
@@ -1470,6 +1471,7 @@ input::selection, textarea::selection { color:var(--ink); background:var(--accen
   --error: #FF9A8A;
   --error-soft: #3D2320;
   --positive: #7FD49E;
+  --chart-up: #5EBB80; --chart-down: #FF9A8A;
   --negative: #FF9A8A;
   --backdrop: #000000a6;
   --shadow: 0 1px 2px #0000004d;
