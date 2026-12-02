@@ -258,7 +258,12 @@ var D=[
  hl:['News','Depot'],
  a:'In News soll das Zahnrad ganz rechts stehen. Im Depot sollen Position hinzufügen, Screenshot hochladen und Aktualisieren sauberer gestaltet werden.',
  g:'Die Aktionen stehen jetzt dort, wo sie wirken: Kurse aktualisieren im Depotwert, Position und Screenshot im Kopf der Positionen, im Stil der Finanz-Karten.',
- r:'Version 1.5.5.'}
+ r:'Version 1.5.5.'},
+{day:'2. Dezember 2026',date:'02.12.',w:'claude',v:'1.5.6',t:'Projekte in Uni, Arbeit, Privat und der Unirechner',s:'Notenrechner mit Studienplan aus der Prüfungsordnung, Wartet auf Antwort, Teams-Einladungen mit Link.',
+ hl:['Unirechner','Prüfungsordnung','Wartet auf Antwort','Datensparsamkeit'],
+ a:'Projekte sollten in Uni, Arbeit und Privat mit Archiv aufgeteilt werden, im Reiter Uni ein Notenrechner wie im ChatGPT-Verlauf: Leistungsübersicht oder Studienplan aus der Prüfungsordnung, Schnitt oben, Semester zum Aufklappen, feste Credits, Kurse verschieben, Freimodule, Auslandssemester ersetzen, für jede Hochschule. Dazu Mails, die auf eine Antwort warten, Teams-Einladungen mit Datum und Link und eine aufgeräumte Skills-Seite, bei möglichst wenig privaten Daten für das Modell.',
+ g:'Gerechnet wird lokal, das Modell bekommt nur Kursnamen, Credits, Noten und Semester und sucht die Ordnung nur mit Hochschule und Studiengang. Eine Schutzschicht entfernt Kennungen aus jedem Modellaufruf. Mit der echten Übersicht wurde die Gewichtung nachgeschärft, seitdem gleicht LifePilot mit der Gesamtnote der Übersicht ab. Mail-Ketten werden auf die neueste Nachricht gekürzt, Kalendereinladungen nach Freigabe lokal gelesen.',
+ r:'Version 1.5.6 mit 343 Tests, geprüft mit Uni Konstanz und Uni Wien im Testprofil.'}
 ];
 var tl=document.getElementById('tl'),filter='all',all=false;
 function el(tag,cls,html){var e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}

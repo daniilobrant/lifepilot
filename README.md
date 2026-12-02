@@ -12,7 +12,7 @@ Die Aufnahmen zeigen die fiktive Testperson Max Mustermann in einem getrennten T
 
 <table>
 <tr>
-<td width="50%" valign="top"><strong>Startseite</strong><br>Wochenbriefing mit Aufgaben, Fristen, nächsten Terminen und wichtigen Mails.<br><a href="docs/screenshots/01-start.png"><img src="docs/screenshots/01-start.png" alt="Wochenbriefing mit anstehenden Aufgaben und Terminen"></a></td>
+<td width="50%" valign="top"><strong>Startseite</strong><br>Wochenbriefing mit Aufgaben, Fristen, nächsten Terminen und wichtigen Mails. Unter „Wartet auf dein OK“ stehen Vorschläge und Mails, die auf deine Antwort warten, mit Antwortvorschlägen auf Knopfdruck.<br><a href="docs/screenshots/01-start.png"><img src="docs/screenshots/01-start.png" alt="Wochenbriefing mit anstehenden Aufgaben und Terminen"></a></td>
 <td width="50%" valign="top"><strong>Pilot-Chat</strong><br>Pilot nimmt Aufträge im Chat entgegen. Aus einer einzigen Nachricht entstehen ein Kalendertermin und eine Aufgabe mit Erinnerung; du bestätigst jeden Vorschlag einzeln.<br><a href="docs/screenshots/15-pilot.png"><img src="docs/screenshots/15-pilot.png" alt="Pilot-Chat mit einem Brunchtermin und einer Erinnerung, daneben der Kalender mit den übernommenen Einträgen"></a></td>
 </tr>
 <tr>
@@ -20,8 +20,12 @@ Die Aufnahmen zeigen die fiktive Testperson Max Mustermann in einem getrennten T
 <td width="50%" valign="top"><strong>Aufgaben &amp; Fristen</strong><br>Aufgaben nach Uni, Privat und Arbeit organisieren und bei Bedarf einem Projekt zuordnen.<br><a href="docs/screenshots/03-aufgaben.png"><img src="docs/screenshots/03-aufgaben.png" alt="Aufgabenboard in drei Spalten mit Prioritäten und Fristen"></a></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><strong>Projekte</strong><br>Phasen, Checkpoints, verknüpfte Fristen und Fortschritt auf einer Projektkarte sehen.<br><a href="docs/screenshots/04-projekte.png"><img src="docs/screenshots/04-projekte.png" alt="Projektkarte mit Phasen und Fortschrittsanzeige"></a></td>
-<td width="50%"></td>
+<td width="50%" valign="top"><strong>Projekte</strong><br>Projekte in drei Reitern (Uni, Arbeit, Privat) plus Archiv. Phasen, Checkpoints, verknüpfte Fristen und Fortschritt auf einer Projektkarte.<br><a href="docs/screenshots/04-projekte.png"><img src="docs/screenshots/04-projekte.png" alt="Projekte mit Reitern Uni, Arbeit, Privat und Archiv, darunter Projektkarte und Unirechner"></a></td>
+<td width="50%" valign="top"><strong>Unirechner</strong><br>Im Reiter Uni: oben immer der aktuelle Schnitt mit Fortschritt und Ziel, darunter die Semester zugeklappt. Credits sind fest, du tippst nur Noten ein (1,7 oder 1.7). „Noten durchspielen“ rechnet gedachte Noten, ohne die echten zu ändern.<br><a href="docs/screenshots/25-unirechner.png"><img src="docs/screenshots/25-unirechner.png" alt="Unirechner mit Schnitt 1,9, Ziel 1,7 und aufgeklapptem 2. Semester"></a></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><strong>Studienplan aus der Prüfungsordnung</strong><br>„Studienplan laden“ holt Kurse, Credits, Gewichtung und Regeln aus der öffentlichen Prüfungsordnung der Hochschule (hier Uni Konstanz, fiktive Noten). Ein Semester lässt sich durch ein Auslandssemester mit eigenem Schnitt ersetzen.<br><a href="docs/screenshots/25c-unirechner-studienplan.png"><img src="docs/screenshots/25c-unirechner-studienplan.png" alt="Studienplan der Uni Konstanz mit eingetragenen Noten und einem ersetzten Auslandssemester"></a></td>
+<td width="50%" valign="top"><strong>Kurse verschieben und wählen</strong><br>Über „···“ wandert ein Kurs in ein anderes Semester und zählt dort. Wahlmodule ohne Belegung erscheinen als „Freimodul“, den gewählten Kurs trägst du selbst ein.<br><a href="docs/screenshots/25b-unirechner-kurse.png"><img src="docs/screenshots/25b-unirechner-kurse.png" alt="Semester mit Freimodulen und geöffnetem Menü zum Verschieben und Benennen"></a></td>
 </tr>
 </table>
 
@@ -52,7 +56,7 @@ Die Aufnahmen zeigen die fiktive Testperson Max Mustermann in einem getrennten T
 <table>
 <tr>
 <td width="50%" valign="top"><strong>Posteingang</strong><br>Wichtige Nachrichten priorisieren und begründen, warum sie wichtig sind.<br><a href="docs/screenshots/05-posteingang.png"><img src="docs/screenshots/05-posteingang.png" alt="Posteingang mit ausgewählten fiktiven Nachrichten"></a></td>
-<td width="50%" valign="top"><strong>Terminvorschläge</strong><br>Aus Mails abgeleitete Termine, Fristen und Aufgaben stehen unter dem Kalender und lassen sich einzeln oder gesammelt übernehmen.<br><a href="docs/screenshots/05b-mailvorschlaege.png"><img src="docs/screenshots/05b-mailvorschlaege.png" alt="Terminvorschlag für eine Aufgabe mit Bestätigen und Ablehnen"></a></td>
+<td width="50%" valign="top"><strong>Terminvorschläge</strong><br>Aus Mails abgeleitete Termine, Fristen und Aufgaben lassen sich einzeln oder gesammelt übernehmen. Teams-, Zoom- und Outlook-Einladungen kommen mit Datum aus dem Kalenderteil und klickbarem Beitritts-Link; aus Mail-Ketten zählt nur die neueste Nachricht.<br><a href="docs/screenshots/05b-mailvorschlaege.png"><img src="docs/screenshots/05b-mailvorschlaege.png" alt="Terminvorschlag für eine Aufgabe mit Bestätigen und Ablehnen"></a></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><strong>Bestellungstracker</strong><br>Lieferstatus verfolgen und je Artikel entscheiden, was behalten oder retourniert wird.<br><a href="docs/screenshots/06-bestellungen.png"><img src="docs/screenshots/06-bestellungen.png" alt="Musterbestellung mit Lieferstatus und Artikelentscheidungen"></a></td>
@@ -128,7 +132,7 @@ Die Aufnahmen zeigen die fiktive Testperson Max Mustermann in einem getrennten T
 
 <table>
 <tr>
-<td width="50%" valign="top"><strong>Skills</strong><br>Verfügbare Fähigkeiten und ihre Verknüpfungen mit den Modulen einsehen.<br><a href="docs/screenshots/12-skills.png"><img src="docs/screenshots/12-skills.png" alt="Skill-Übersicht mit verknüpften Modulen"></a></td>
+<td width="50%" valign="top"><strong>Skills</strong><br>Alle echten Skills (Pilot-Skills und Abläufe mit Modell), sortiert wie die linke Leiste: Übersicht, Planen, Persönlich.<br><a href="docs/screenshots/12-skills.png"><img src="docs/screenshots/12-skills.png" alt="Skill-Übersicht mit verknüpften Modulen"></a></td>
 <td width="50%" valign="top"><strong>Einstellungen &amp; Profil</strong><br>Profil der fiktiven Testperson: Person, Studium und Beruf, Interessen zum Anklicken (auf- und zuklappbar) sowie Tagesrhythmus, Verkehrsmittel und Sprachen. Ernährung und Allergien stehen in den Einstellungen von Vorrat &amp; Einkauf.<br><a href="docs/screenshots/13-einstellungen.png"><img src="docs/screenshots/13-einstellungen.png" alt="Profil mit Max Mustermann, Auswahlfeldern und anklickbaren Interessen"></a></td>
 </tr>
 </table>
@@ -275,7 +279,7 @@ LifePilot begann mit einem lokalen Kern und wurde anhand konkreter Abläufe geme
 | **1.0.58–1.0.88 · 26./27. November 2026** | Weitergeleitete Kurs-Mails als Terminvorschlag, Sicherheitsaudit mit lokalem Prüfbefehl und Bereinigung privater Daten. Pilot versteht Themenwechsel mitten in einer Rückfrage und bietet Kurzantworten zum Anklicken an. Die Finanzen bekamen ein festes Einkommen als Grundlage, eine Zahlungsliste und eine gekürzte, einheitliche Kategorienliste; behaltene Bestellartikel werden automatisch gebucht. |
 | **1.1.0–1.2.1 · 27. November 2026** | Urlaubsplaner: Export der Reiseorte für Google My Maps (CSV, ZIP, KML) mit sichtbarer Auswahl, Outfit-Vorschlag während der Reise mit eigenem Bereich „Urlaub“ bei den Looks. |
 | **1.3.0–1.3.6 · 27./28. November 2026** | Neuer Bereich „News“ mit sechs Kacheln, Hintergrund-Auftrag mit Websuche, Einstellungen für Themenwünsche und aktualisierter Screenshot-Galerie. Im Claude-Modus wird die Websuche nun korrekt freigegeben. |
-| **1.5.6 · 30. November 2026** | Mails: Dozenten-Feedback wichtig, klarere Google-Meldung. Start: alle Freigabe-Zeilen auch mit 0. Sicherheit: Schutzschicht vor Codex/Claude, Privacy-Check für Git. |
+| **1.5.6 · 30. November – 2. Dezember 2026** | Projekte in Uni, Arbeit, Privat und Archiv. Neuer **Unirechner**: Studienplan aus der Prüfungsordnung (Websuche) oder aus der Leistungsübersicht, Schnitt oben, Semester zugeklappt, Noten eintippen, Kurse verschieben, Freimodule, Auslandssemester ersetzen, Notenskala Deutschland und Österreich, Abgleich mit der Gesamtnote der Übersicht. Mails: **Wartet auf Antwort** mit Antwortvorschlägen, nur neueste Nachricht einer Kette, Teams-/Zoom-Einladungen mit Datum und Link, keine PayPal-Mails unter Terminen, Dozenten-Feedback wichtig. Skills wie die Leiste geordnet, nur echte Skills. Sicherheit: Schutzschicht vor Codex/Claude (Matrikelnummer, Geburtsdatum, IBAN …), Privacy-Check für Git. |
 | **1.5.5 · 29. November 2026** | News: Zahnrad ganz rechts. Depot: Aktionen aufgeräumt, „Kurse aktualisieren“ im Depotwert, „+ Position“ und „Screenshot importieren“ im Kopf der Positionen |
 | **1.5.4 · 29. November 2026** | „Bewerbung vorbereiten“ öffnet im Einstellungsfenster, ein Hinweisfeld statt Lebenslauf-Chips, Wahl von Sprache (Deutsch/English) und Ausgabe (Text, Word, PDF). Neue Vorlagen für Lebenslauf und Anschreiben nach deinem Aufbau, Kontaktdaten im Profil und „Stellen aktualisieren“ |
 | **1.5.3 · 29. November 2026** | Finanz-Einstellungen ausgebaut: Zahltag, Sparquote-Ziel, Notgroschen, Sparziele und Monatslimits je Kategorie. Eine lokale Auswertung zeigt „Nächste Schritte“, Pilot nutzt dieselben Zahlen im Chat |

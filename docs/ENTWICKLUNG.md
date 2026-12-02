@@ -260,6 +260,16 @@ Schwerpunkte: Vorlage, Zweisprachigkeit, Dateien erst auf Klick, Stellen aktuali
 - **Mein Auftrag:** In News sollte das Zahnrad wie überall ganz rechts stehen. Im Depot wirkten „Position hinzufügen“, „Screenshot hochladen“ und „Aktualisieren“ lose über den Karten und sollten sauberer gestaltet werden.
 - **Vorgehen:** Die Aktionen wandern dorthin, wo sie wirken: Kurse aktualisieren in den Depotwert, Position und Screenshot in den Kopf der Positionen, im Stil der Finanz-Karten.
 
+#### Projekte in Uni, Arbeit, Privat und der Unirechner (Version 1.5.6)
+
+*Claude Code* · Neue Reiter in Projekte, Notenrechner im Reiter Uni, Mails, die auf eine Antwort warten, und mehr Datensparsamkeit bei allen Modellaufrufen.
+
+Schwerpunkte: Unirechner, Prüfungsordnung per Websuche, Wartet auf Antwort, Teams-Einladungen, Skills wie die Leiste
+
+- **Mein Auftrag:** Projekte sollten in Uni, Arbeit und Privat aufgeteilt werden, mit einem Archiv. Im Reiter Uni wollte ich einen Notenrechner wie in meinem ChatGPT-Verlauf: Leistungsübersicht hochladen oder am Studienanfang den Plan aus der Prüfungsordnung holen, Schnitt immer oben, Semester zum Aufklappen, feste Credits, Noten nur eintippen, Kurse verschieben, Freimodule, Auslandssemester ersetzen. Das sollte für jede Hochschule funktionieren, getestet mit meiner Übersicht, der Uni Konstanz und der Uni Wien. Bei den Mails sollte eine Kategorie „Wartet auf Antwort“ mit Antwortvorschlägen kommen, Teams-Einladungen sollten mit richtigem Datum und Link erkannt werden, und die Skills-Seite sollte wie die Leiste geordnet sein und nur echte Skills zeigen. Dazu: so wenig private Daten wie möglich an Codex oder Claude.
+- **Vorgehen:** Gerechnet wird lokal; das Modell liest nur Kursnamen, Credits, Noten und Semester und sucht die Ordnung nur mit Hochschule, Studiengang, Abschluss und Version. Eine zentrale Schutzschicht entfernt Matrikelnummer, Geburtsdatum, Steuer-ID, IBAN und Kartennummern aus jedem Modellaufruf. Mit meiner echten Übersicht stimmte die Rechnung erst nach einer verbesserten Gewichtungsregel mit der Gesamtnote der Übersicht überein; seitdem vergleicht LifePilot beide selbst. Mail-Ketten werden auf die neueste Nachricht gekürzt, Kalendereinladungen (.ics) werden als einzige Anhänge lokal gelesen, nach ausdrücklicher Freigabe.
+- **Ergebnis:** Version 1.5.6 mit 343 Tests; Uni Konstanz (31 Kurse, Gewichtung 30/50/5/15 %) und Uni Wien (36 Lehrveranstaltungen, österreichische Notenskala) im Testprofil geprüft.
+
 ## Wie ich die Assistenten gebrieft habe
 
 | Muster | Beschreibung |
