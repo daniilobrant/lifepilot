@@ -101,7 +101,7 @@ Kurse (modules):
 Regeln:
 - groups: jeder Studienbereich mit factor = Gewicht je Credit für die Endnote. Achte auf Spalten wie "GM", "Gewichtung" oder "Notengewichtung": factor = Summe dieser Gewichte im Bereich geteilt durch die Credits des Bereichs (Beispiel: 120 Credits mit Gewicht 60 ergibt 0.5). 0 wenn der Bereich nicht in die Endnote eingeht, 1 wenn nach Credits gewichtet, null wenn unbekannt. group jedes Kurses = Name des Bereichs.
 - scale: "de" für Noten 1,0 bis 4,0 in Drittelschritten (Deutschland), "at" für ganze Noten 1 bis 4 (Österreich, 5 = nicht genügend).
-- rounding: "truncate" wenn die Ordnung ein Abschneiden nach der ersten Dezimale nennt, "round" bei Runden, sonst "exact".
+- rounding: "truncate" wenn die Ordnung ein Abschneiden nach der ersten Dezimale nennt, "round" bei Runden auf eine Dezimale, "exact" bei zwei Dezimalen oder ohne Regel.
 - notes: höchstens 6 kurze Sätze (je höchstens 300 Zeichen, Quelle als Markdown-Link [§ x](https://…) am Ende) zu Regeln, die die Endnote betreffen: Gewichtung, Anerkennung, Auslands- und Praxissemester, Streich- oder Wiederholungsregeln, welche Leistungen nicht zählen. Nur Belegtes.
 - university, program, degree, regulation, major: so, wie sie in den Zeilen oder der Ordnung stehen, sonst leer.
 - Findest du die Ordnung nicht sicher, liefere nur, was in den Zeilen steht, factor=null, und schreibe das in notes.
