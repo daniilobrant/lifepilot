@@ -207,13 +207,14 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
           <small>{planning ? 'tatsächlich ' + show(now.official) : current.exact === null ? 'noch keine Note' : 'genau ' + formatGrade(current.exact, 2)}</small></div>
         <div className="uni-progress"><span>{current.ectsEarned} von {draft.targetEcts} ECTS</span>
           <progress max={Math.max(1, draft.targetEcts)} value={Math.min(current.ectsEarned, draft.targetEcts)} aria-label="Erreichte ECTS" />
-          <small>Bestmöglich {show(span.best.official)}</small></div>
+          <small>Bestmöglich {show(span.best.official)}</small>
+          <button type="button" className={'uni-plan' + (planning ? ' primary' : ' quiet')} aria-pressed={planning} onClick={togglePlanning}>{planning ? 'Planung beenden' : 'Noten durchspielen'}</button>
+        </div>
         <div className="uni-target">
           <label>Ziel<select value={goal === null ? '' : String(goal)} onChange={event => edit({ ...draft, goal: event.target.value === '' ? null : Number(event.target.value) })}>
             <option value="">Kein Ziel</option>{goals.map(value => <option key={value} value={value}>{formatGrade(value)} oder besser</option>)}</select></label>
           {goalState ? <p className={'uni-goal-line ' + goalState}>{goalState === 'reached' ? 'Erreicht.' : goalState === 'impossible' ? 'Nicht mehr erreichbar.'
             : need === null ? 'Erreichbar.' : 'Erreichbar mit Ø ' + formatGrade(need, 1) + ' in den offenen Kursen.'}</p> : null}
-          <button type="button" className={'uni-plan' + (planning ? ' primary' : ' quiet')} aria-pressed={planning} onClick={togglePlanning}>{planning ? 'Planung beenden' : 'Noten durchspielen'}</button>
         </div>
       </div>
       {planning ? <p className="uni-plan-hint">Planung: Noten, die du jetzt wählst, sind nur gedacht und ändern deine echten Noten nicht.</p> : null}

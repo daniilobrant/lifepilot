@@ -2351,10 +2351,7 @@ button.primary[aria-pressed],button[aria-pressed="true"],button.active{border-ra
 .uni-now strong { font-family:var(--display); font-size:2.5rem; line-height:1; color:var(--mint); }
 .uni-progress { display:grid; gap:.35rem; }
 .uni-progress progress { width:100%; height:.55rem; accent-color:var(--mint); }
-.uni-target { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.35rem .6rem; align-items:center; }
-.uni-target label { grid-column:1/-1; grid-row:1; }
-.uni-target .uni-plan { grid-column:2; grid-row:2; }
-.uni-target .uni-goal-line { grid-column:1; grid-row:2; align-self:center; }
+.uni-target { display:grid; gap:.35rem; align-items:center; }
 .uni-target select { min-height:2.4rem; }
 .uni-goal-line { margin:0; font-size:.85rem; font-weight:600; }
 .uni-goal-line.reached, .uni-goal-line.possible { color:var(--mint); }
