@@ -2,7 +2,7 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
-## v1.5.7 · 2. Dezember 2026 (noch nicht veröffentlicht)
+## v1.6.0 · 2. Dezember 2026
 
 - **Terminvorschläge:** Überschneidet sich ein Termin, nennt LifePilot beim Bestätigen den anderen Termin mit Datum und Uhrzeit. Erst die zweite Bestätigung („Trotz Überschneidung bestätigen“) trägt ihn ein. „Alle Vorschläge bestätigen“ lässt solche Termine offen.
 - **Terminlisten:** Aus Mails wie „Anna - 11:00, Max - 11:30 … seid 20 Minuten vorher da“ entsteht lokal ein Vorschlag für deine eigene Zeile, mit Vorlauf und Ende bis zum nächsten Platz. Gehört er zu einer Vorlesung im Kalender, kannst du diese dadurch ersetzen oder den Termin zusätzlich eintragen.

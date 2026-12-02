@@ -270,6 +270,16 @@ Schwerpunkte: Unirechner, Prüfungsordnung per Websuche, Wartet auf Antwort, Tea
 - **Vorgehen:** Gerechnet wird lokal; das Modell liest nur Kursnamen, Credits, Noten und Semester und sucht die Ordnung nur mit Hochschule, Studiengang, Abschluss und Version. Eine zentrale Schutzschicht entfernt Matrikelnummer, Geburtsdatum, Steuer-ID, IBAN und Kartennummern aus jedem Modellaufruf. Mit meiner echten Übersicht stimmte die Rechnung erst nach einer verbesserten Gewichtungsregel mit der Gesamtnote der Übersicht überein; seitdem vergleicht LifePilot beide selbst. Mail-Ketten werden auf die neueste Nachricht gekürzt, Kalendereinladungen (.ics) werden als einzige Anhänge lokal gelesen, nach ausdrücklicher Freigabe.
 - **Ergebnis:** Version 1.5.6 mit 343 Tests; Uni Konstanz (31 Kurse, Gewichtung 30/50/5/15 %) und Uni Wien (36 Lehrveranstaltungen, österreichische Notenskala) im Testprofil geprüft.
 
+#### Dunkler Modus „Graphit“ und klügere Terminvorschläge (Version 1.6.0)
+
+*Claude Code* · Zweites Erscheinungsbild für die ganze App, Überschneidungen mit Nachfrage, Terminlisten aus Hochschulmails, aufgeräumte wichtige Nachrichten.
+
+Schwerpunkte: Dunkler Modus, Farbtoken, Überschneidungen, Terminlisten, wichtige Nachrichten
+
+- **Mein Auftrag:** Bei einer Überschneidung sollte LifePilot den anderen Termin nennen und erst nach einer zweiten Bestätigung eintragen. Aus einer Hochschulmail mit einer Liste von Feedback-Zeiten sollte mein eigener Termin mit Vorlauf entstehen und der Vorlesung zugeordnet werden. „Wichtige Nachrichten“ sollten wirklich wichtig sein. Die Versionsübersicht sollte aus README und Profil verschwinden. Dazu ein dunkler Modus nach einer Lovable-Palette („Graphit“), in den Einstellungen per Klick wählbar und mit „Anwenden“ bestätigt, und Screenshots in beiden Modi.
+- **Vorgehen:** Rund 150 fest eingetragene Farben wurden auf gemeinsame Farbtoken umgestellt; der dunkle Modus setzt nur diese Token neu, Aufbau und Abstände bleiben gleich. Eine automatische Prüfung über alle Seiten, Reiter und Klappbereiche fand keine hellen Restflächen und keinen Text unter 4,5:1. Terminlisten werden lokal gelesen, nur die eigene Zeile wird gespeichert. Die README zeigt die Bilder passend zum GitHub-Design, die Galerie gibt es hell und dunkel.
+- **Ergebnis:** Version 1.6.0 mit 346 Tests.
+
 ## Wie ich die Assistenten gebrieft habe
 
 | Muster | Beschreibung |

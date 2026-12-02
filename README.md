@@ -1,4 +1,4 @@
-# LifePilot 1.5.6
+# LifePilot 1.6.0
 
 LifePilot ist eine lokale macOS-App für persönliche Organisation. Startseite, Kalender, Aufgaben und Projekte greifen auf denselben SQLite-Datenbestand zu. Pilot hilft bei Rückfragen und bereitet Änderungsvorschläge vor.
 
@@ -6,26 +6,28 @@ LifePilot ist eine lokale macOS-App für persönliche Organisation. Startseite, 
 
 ## LifePilot im Einsatz
 
-Die Aufnahmen zeigen die fiktive Testperson Max Mustermann in einem getrennten Testprofil; alle Namen, Mails, Beträge und Depotwerte sind erfunden (Beispielwerte, keine echten Konten). Die Produktbilder für Kleidung und Düfte wurden für diese Demo erstellt. Klicke auf eine Aufnahme, um sie in voller Größe zu sehen.
+Die Aufnahmen zeigen die fiktive Testperson Max Mustermann in einem getrennten Testprofil; alle Namen, Mails, Beträge und Depotwerte sind erfunden (Beispielwerte, keine echten Konten). Die Produktbilder für Kleidung und Düfte wurden für diese Demo erstellt. Klicke auf eine Aufnahme, um sie in voller Größe zu sehen. Die Bilder folgen deinem GitHub-Design: Im dunklen GitHub-Modus erscheinen die Aufnahmen im dunklen LifePilot-Modus „Graphit“.
+
+**Galerie ansehen:** [Heller Modus](docs/SCREENSHOTS.md) · [Dunkler Modus](docs/SCREENSHOTS-DUNKEL.md)
 
 ### Planung und Pilot
 
 <table>
 <tr>
-<td width="50%" valign="top"><strong>Startseite</strong><br>Wochenbriefing mit Aufgaben, Fristen, nächsten Terminen und wichtigen Mails. Unter „Wartet auf dein OK“ stehen Vorschläge und Mails, die auf deine Antwort warten, mit Antwortvorschlägen auf Knopfdruck.<br><a href="docs/screenshots/01-start.png"><img src="docs/screenshots/01-start.png" alt="Wochenbriefing mit anstehenden Aufgaben und Terminen"></a></td>
+<td width="50%" valign="top"><strong>Startseite</strong><br>Wochenbriefing mit Aufgaben, Fristen, nächsten Terminen und wichtigen Mails. Unter „Wartet auf dein OK“ stehen Vorschläge und Mails, die auf deine Antwort warten, mit Antwortvorschlägen auf Knopfdruck.<br><a href="docs/screenshots/01-start.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/01-start.png"><img src="docs/screenshots/01-start.png" alt="Wochenbriefing mit anstehenden Aufgaben und Terminen"></picture></a></td>
 <td width="50%" valign="top"><strong>Pilot-Chat</strong><br>Pilot nimmt Aufträge im Chat entgegen. Aus einer einzigen Nachricht entstehen ein Kalendertermin und eine Aufgabe mit Erinnerung; du bestätigst jeden Vorschlag einzeln.<br><a href="docs/screenshots/15-pilot.png"><img src="docs/screenshots/15-pilot.png" alt="Pilot-Chat mit einem Brunchtermin und einer Erinnerung, daneben der Kalender mit den übernommenen Einträgen"></a></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><strong>Kalender</strong><br>Termine und Serien in der Wochen- oder Monatsansicht planen und freie Zeitfenster finden.<br><a href="docs/screenshots/02-kalender.png"><img src="docs/screenshots/02-kalender.png" alt="Monatskalender und Suche nach freien Zeitfenstern"></a></td>
-<td width="50%" valign="top"><strong>Aufgaben &amp; Fristen</strong><br>Aufgaben nach Uni, Privat und Arbeit organisieren und bei Bedarf einem Projekt zuordnen.<br><a href="docs/screenshots/03-aufgaben.png"><img src="docs/screenshots/03-aufgaben.png" alt="Aufgabenboard in drei Spalten mit Prioritäten und Fristen"></a></td>
+<td width="50%" valign="top"><strong>Kalender</strong><br>Termine und Serien in der Wochen- oder Monatsansicht planen und freie Zeitfenster finden.<br><a href="docs/screenshots/02-kalender.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/02-kalender.png"><img src="docs/screenshots/02-kalender.png" alt="Monatskalender und Suche nach freien Zeitfenstern"></picture></a></td>
+<td width="50%" valign="top"><strong>Aufgaben &amp; Fristen</strong><br>Aufgaben nach Uni, Privat und Arbeit organisieren und bei Bedarf einem Projekt zuordnen.<br><a href="docs/screenshots/03-aufgaben.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/03-aufgaben.png"><img src="docs/screenshots/03-aufgaben.png" alt="Aufgabenboard in drei Spalten mit Prioritäten und Fristen"></picture></a></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><strong>Projekte</strong><br>Projekte in drei Reitern (Uni, Arbeit, Privat) plus Archiv. Phasen, Checkpoints, verknüpfte Fristen und Fortschritt auf einer Projektkarte.<br><a href="docs/screenshots/04-projekte.png"><img src="docs/screenshots/04-projekte.png" alt="Projekte mit Reitern Uni, Arbeit, Privat und Archiv, darunter Projektkarte und Unirechner"></a></td>
-<td width="50%" valign="top"><strong>Unirechner</strong><br>Im Reiter Uni: oben immer der aktuelle Schnitt mit Fortschritt und Ziel, darunter die Semester zugeklappt. Credits sind fest, du tippst nur Noten ein (1,7 oder 1.7). „Noten durchspielen“ rechnet gedachte Noten, ohne die echten zu ändern.<br><a href="docs/screenshots/25-unirechner.png"><img src="docs/screenshots/25-unirechner.png" alt="Unirechner mit Schnitt 1,9, Ziel 1,7 und aufgeklapptem 2. Semester"></a></td>
+<td width="50%" valign="top"><strong>Projekte</strong><br>Projekte in drei Reitern (Uni, Arbeit, Privat) plus Archiv. Phasen, Checkpoints, verknüpfte Fristen und Fortschritt auf einer Projektkarte.<br><a href="docs/screenshots/04-projekte.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/04-projekte.png"><img src="docs/screenshots/04-projekte.png" alt="Projekte mit Reitern Uni, Arbeit, Privat und Archiv, darunter Projektkarte und Unirechner"></picture></a></td>
+<td width="50%" valign="top"><strong>Unirechner</strong><br>Im Reiter Uni: oben immer der aktuelle Schnitt mit Fortschritt und Ziel, darunter die Semester zugeklappt. Credits sind fest, du tippst nur Noten ein (1,7 oder 1.7). „Noten durchspielen“ rechnet gedachte Noten, ohne die echten zu ändern.<br><a href="docs/screenshots/25-unirechner.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/25-unirechner.png"><img src="docs/screenshots/25-unirechner.png" alt="Unirechner mit Schnitt 1,9, Ziel 1,7 und aufgeklapptem 2. Semester"></picture></a></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><strong>Studienplan aus der Prüfungsordnung</strong><br>„Studienplan laden“ holt Kurse, Credits, Gewichtung und Regeln aus der öffentlichen Prüfungsordnung der Hochschule (hier Uni Konstanz, fiktive Noten). Ein Semester lässt sich durch ein Auslandssemester mit eigenem Schnitt ersetzen.<br><a href="docs/screenshots/25c-unirechner-studienplan.png"><img src="docs/screenshots/25c-unirechner-studienplan.png" alt="Studienplan der Uni Konstanz mit eingetragenen Noten und einem ersetzten Auslandssemester"></a></td>
-<td width="50%" valign="top"><strong>Kurse verschieben und wählen</strong><br>Über „···“ wandert ein Kurs in ein anderes Semester und zählt dort. Wahlmodule ohne Belegung erscheinen als „Freimodul“, den gewählten Kurs trägst du selbst ein.<br><a href="docs/screenshots/25b-unirechner-kurse.png"><img src="docs/screenshots/25b-unirechner-kurse.png" alt="Semester mit Freimodulen und geöffnetem Menü zum Verschieben und Benennen"></a></td>
+<td width="50%" valign="top"><strong>Kurse verschieben und wählen</strong><br>Über „···“ wandert ein Kurs in ein anderes Semester und zählt dort. Wahlmodule ohne Belegung erscheinen als „Freimodul“, den gewählten Kurs trägst du selbst ein.<br><a href="docs/screenshots/25b-unirechner-kurse.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/25b-unirechner-kurse.png"><img src="docs/screenshots/25b-unirechner-kurse.png" alt="Semester mit Freimodulen und geöffnetem Menü zum Verschieben und Benennen"></picture></a></td>
 </tr>
 </table>
 
@@ -46,8 +48,8 @@ Die Aufnahmen zeigen die fiktive Testperson Max Mustermann in einem getrennten T
 
 <table>
 <tr>
-<td width="50%" valign="top"><strong>News-Briefing</strong><br>Auf Knopfdruck sammelt Pilot je Bereich drei bis fünf aktuelle Meldungen aus festen Quellen. Zugeklappt steht nur die Schlagzeile, aufgeklappt die Einordnung mit Link zur Quelle. Das Briefing bleibt bis zur nächsten Aktualisierung gespeichert.<br><a href="docs/screenshots/22-news.png"><img src="docs/screenshots/22-news.png" alt="News-Briefing mit sechs Kacheln für Wirtschaft, Technik, Politik, Aktien, Regional und Sport"></a></td>
-<td width="50%" valign="top"><strong>News-Einstellungen</strong><br>Ein kleiner Fragebogen je Bereich: allgemeiner Überblick oder gezielte Schwerpunkte per Kästchen, dazu ein Freitextfeld für Vereine, Werte oder Begriffe.<br><a href="docs/screenshots/22b-news-einstellungen.png"><img src="docs/screenshots/22b-news-einstellungen.png" alt="Einstellungen mit Kästchen und Freitext für jede News-Kategorie"></a></td>
+<td width="50%" valign="top"><strong>News-Briefing</strong><br>Auf Knopfdruck sammelt Pilot je Bereich drei bis fünf aktuelle Meldungen aus festen Quellen. Zugeklappt steht nur die Schlagzeile, aufgeklappt die Einordnung mit Link zur Quelle. Das Briefing bleibt bis zur nächsten Aktualisierung gespeichert.<br><a href="docs/screenshots/22-news.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/22-news.png"><img src="docs/screenshots/22-news.png" alt="News-Briefing mit sechs Kacheln für Wirtschaft, Technik, Politik, Aktien, Regional und Sport"></picture></a></td>
+<td width="50%" valign="top"><strong>News-Einstellungen</strong><br>Ein kleiner Fragebogen je Bereich: allgemeiner Überblick oder gezielte Schwerpunkte per Kästchen, dazu ein Freitextfeld für Vereine, Werte oder Begriffe.<br><a href="docs/screenshots/22b-news-einstellungen.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/22b-news-einstellungen.png"><img src="docs/screenshots/22b-news-einstellungen.png" alt="Einstellungen mit Kästchen und Freitext für jede News-Kategorie"></picture></a></td>
 </tr>
 </table>
 
@@ -55,11 +57,11 @@ Die Aufnahmen zeigen die fiktive Testperson Max Mustermann in einem getrennten T
 
 <table>
 <tr>
-<td width="50%" valign="top"><strong>Posteingang</strong><br>Wichtige Nachrichten priorisieren und begründen, warum sie wichtig sind.<br><a href="docs/screenshots/05-posteingang.png"><img src="docs/screenshots/05-posteingang.png" alt="Posteingang mit ausgewählten fiktiven Nachrichten"></a></td>
-<td width="50%" valign="top"><strong>Terminvorschläge</strong><br>Bei Überschneidungen nennt LifePilot den anderen Termin und fragt ein zweites Mal; aus Terminlisten wird nur die eigene Zeile übernommen. Aus Mails abgeleitete Termine, Fristen und Aufgaben lassen sich einzeln oder gesammelt übernehmen. Teams-, Zoom- und Outlook-Einladungen kommen mit Datum aus dem Kalenderteil und klickbarem Beitritts-Link; aus Mail-Ketten zählt nur die neueste Nachricht.<br><a href="docs/screenshots/05b-mailvorschlaege.png"><img src="docs/screenshots/05b-mailvorschlaege.png" alt="Terminvorschlag für eine Aufgabe mit Bestätigen und Ablehnen"></a></td>
+<td width="50%" valign="top"><strong>Posteingang</strong><br>Wichtige Nachrichten priorisieren und begründen, warum sie wichtig sind.<br><a href="docs/screenshots/05-posteingang.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/05-posteingang.png"><img src="docs/screenshots/05-posteingang.png" alt="Posteingang mit ausgewählten fiktiven Nachrichten"></picture></a></td>
+<td width="50%" valign="top"><strong>Terminvorschläge</strong><br>Bei Überschneidungen nennt LifePilot den anderen Termin und fragt ein zweites Mal; aus Terminlisten wird nur die eigene Zeile übernommen. Aus Mails abgeleitete Termine, Fristen und Aufgaben lassen sich einzeln oder gesammelt übernehmen. Teams-, Zoom- und Outlook-Einladungen kommen mit Datum aus dem Kalenderteil und klickbarem Beitritts-Link; aus Mail-Ketten zählt nur die neueste Nachricht.<br><a href="docs/screenshots/05b-mailvorschlaege.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/05b-mailvorschlaege.png"><img src="docs/screenshots/05b-mailvorschlaege.png" alt="Terminvorschlag für eine Aufgabe mit Bestätigen und Ablehnen"></picture></a></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><strong>Bestellungstracker</strong><br>Lieferstatus verfolgen und je Artikel entscheiden, was behalten oder retourniert wird.<br><a href="docs/screenshots/06-bestellungen.png"><img src="docs/screenshots/06-bestellungen.png" alt="Musterbestellung mit Lieferstatus und Artikelentscheidungen"></a></td>
+<td width="50%" valign="top"><strong>Bestellungstracker</strong><br>Lieferstatus verfolgen und je Artikel entscheiden, was behalten oder retourniert wird.<br><a href="docs/screenshots/06-bestellungen.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/06-bestellungen.png"><img src="docs/screenshots/06-bestellungen.png" alt="Musterbestellung mit Lieferstatus und Artikelentscheidungen"></picture></a></td>
 <td width="50%"></td>
 </tr>
 </table>
@@ -68,15 +70,15 @@ Die Aufnahmen zeigen die fiktive Testperson Max Mustermann in einem getrennten T
 
 <table>
 <tr>
-<td width="50%" valign="top"><strong>Finanzen &amp; Abos</strong><br>Einnahmen, Ausgaben, Fixkosten und Abos im Monatsverlauf prüfen.<br><a href="docs/screenshots/07-finanzen.png"><img src="docs/screenshots/07-finanzen.png" alt="Finanzübersicht mit fiktiven Einnahmen und Ausgaben"></a></td>
-<td width="50%" valign="top"><strong>Finanz-Einstellungen</strong><br>Das Zahnrad öffnet die Einstellungen von rechts: Sparplan, Sparquote-Ziel, Notgroschen, Zahltag, Sparziele und Monatslimits. Oben stehen die nächsten Schritte, Pilot nutzt dieselben Zahlen.<br><a href="docs/screenshots/07c-sparplan.png"><img src="docs/screenshots/07c-sparplan.png" alt="Finanz-Einstellungen mit Sparplan von 150 Euro und Fixkostenliste"></a></td>
+<td width="50%" valign="top"><strong>Finanzen &amp; Abos</strong><br>Einnahmen, Ausgaben, Fixkosten und Abos im Monatsverlauf prüfen.<br><a href="docs/screenshots/07-finanzen.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/07-finanzen.png"><img src="docs/screenshots/07-finanzen.png" alt="Finanzübersicht mit fiktiven Einnahmen und Ausgaben"></picture></a></td>
+<td width="50%" valign="top"><strong>Finanz-Einstellungen</strong><br>Das Zahnrad öffnet die Einstellungen von rechts: Sparplan, Sparquote-Ziel, Notgroschen, Zahltag, Sparziele und Monatslimits. Oben stehen die nächsten Schritte, Pilot nutzt dieselben Zahlen.<br><a href="docs/screenshots/07c-sparplan.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/07c-sparplan.png"><img src="docs/screenshots/07c-sparplan.png" alt="Finanz-Einstellungen mit Sparplan von 150 Euro und Fixkostenliste"></picture></a></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><strong>Depot</strong><br>Positionen mit Kaufkurs und Kaufdatum, Depotwert, Gewinn und Verlust, Kreisdiagramm nach Branche, Verlaufs-Chart mit Zeitraumwahl und Positionsliste. Aufnahme mit Beispielwerten.<br><a href="docs/screenshots/23-depot.png"><img src="docs/screenshots/23-depot.png" alt="Depot mit Kreisdiagramm, Verlaufs-Chart und sechs Positionen"></a></td>
-<td width="50%" valign="top"><strong>Depot: Schlagzeilen &amp; Ausblick</strong><br>Pilot sucht aktuelle Meldungen zu deinen Positionen (nur Namen werden gesendet, nie Beträge) und nennt Themen, die das Depot ergänzen könnten.<br><a href="docs/screenshots/23b-depot-news.png"><img src="docs/screenshots/23b-depot-news.png" alt="Schlagzeilen zu Depotpositionen mit Quelle und Ausblick"></a></td>
+<td width="50%" valign="top"><strong>Depot</strong><br>Positionen mit Kaufkurs und Kaufdatum, Depotwert, Gewinn und Verlust, Kreisdiagramm nach Branche, Verlaufs-Chart mit Zeitraumwahl und Positionsliste. Aufnahme mit Beispielwerten.<br><a href="docs/screenshots/23-depot.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/23-depot.png"><img src="docs/screenshots/23-depot.png" alt="Depot mit Kreisdiagramm, Verlaufs-Chart und sechs Positionen"></picture></a></td>
+<td width="50%" valign="top"><strong>Depot: Schlagzeilen &amp; Ausblick</strong><br>Pilot sucht aktuelle Meldungen zu deinen Positionen (nur Namen werden gesendet, nie Beträge) und nennt Themen, die das Depot ergänzen könnten.<br><a href="docs/screenshots/23b-depot-news.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/23b-depot-news.png"><img src="docs/screenshots/23b-depot-news.png" alt="Schlagzeilen zu Depotpositionen mit Quelle und Ausblick"></picture></a></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><strong>Abo-Prüfung</strong><br>Pilot sucht im Web nach günstigeren Tarifen und sagt je Abo, ob es sich lohnt zu wechseln. Gekündigt oder gebucht wird nichts.<br><a href="docs/screenshots/07b-abo-pruefung.png"><img src="docs/screenshots/07b-abo-pruefung.png" alt="Abo-Prüfung mit Empfehlung Behalten oder Wechseln und einer Tarifalternative"></a></td>
+<td width="50%" valign="top"><strong>Abo-Prüfung</strong><br>Pilot sucht im Web nach günstigeren Tarifen und sagt je Abo, ob es sich lohnt zu wechseln. Gekündigt oder gebucht wird nichts.<br><a href="docs/screenshots/07b-abo-pruefung.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/07b-abo-pruefung.png"><img src="docs/screenshots/07b-abo-pruefung.png" alt="Abo-Prüfung mit Empfehlung Behalten oder Wechseln und einer Tarifalternative"></picture></a></td>
 <td width="50%"></td>
 </tr>
 </table>
@@ -85,11 +87,11 @@ Die Aufnahmen zeigen die fiktive Testperson Max Mustermann in einem getrennten T
 
 <table>
 <tr>
-<td width="50%" valign="top"><strong>Bewerbungstracker</strong><br>Bewerbungen nach Status organisieren, Gespräche planen und Vorschläge aus Mails bestätigen.<br><a href="docs/screenshots/11-bewerbungen.png"><img src="docs/screenshots/11-bewerbungen.png" alt="Bewerbungsboard mit Bewerbungsvorschlag aus einer Mail"></a></td>
-<td width="50%" valign="top"><strong>Stellensuche</strong><br>Passende Stellen per Klick finden oder einen Stellen-Link einfügen. Das Zahnrad rechts öffnet die Einstellungen mit Werdegang, Suchkriterien und Umkreis.<br><a href="docs/screenshots/14-stellen.png"><img src="docs/screenshots/14-stellen.png" alt="Stellensuche mit Stellenkarten"></a></td>
+<td width="50%" valign="top"><strong>Bewerbungstracker</strong><br>Bewerbungen nach Status organisieren, Gespräche planen und Vorschläge aus Mails bestätigen.<br><a href="docs/screenshots/11-bewerbungen.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/11-bewerbungen.png"><img src="docs/screenshots/11-bewerbungen.png" alt="Bewerbungsboard mit Bewerbungsvorschlag aus einer Mail"></picture></a></td>
+<td width="50%" valign="top"><strong>Stellensuche</strong><br>Passende Stellen per Klick finden oder einen Stellen-Link einfügen. Das Zahnrad rechts öffnet die Einstellungen mit Werdegang, Suchkriterien und Umkreis.<br><a href="docs/screenshots/14-stellen.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/14-stellen.png"><img src="docs/screenshots/14-stellen.png" alt="Stellensuche mit Stellenkarten"></picture></a></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><strong>Anschreiben &amp; Lebenslauf</strong><br>Sprache (Deutsch oder English) und Ausgabe (Text, Word, PDF) vorab wählen. Fehlende Details werden nachgefragt, der Lebenslauf zeigt nur die wichtigsten Punkte je Stelle, und mit einem Haken landet die Bewerbung ohne Duplikat im Tracker.<br><a href="docs/screenshots/13-stellen-generator.png"><img src="docs/screenshots/13-stellen-generator.png" alt="Bewerbung vorbereiten mit Sprach- und Ausgabewahl, Anschreiben, Lebenslauf und Haken für den Bewerbungstracker"></a></td>
+<td width="50%" valign="top"><strong>Anschreiben &amp; Lebenslauf</strong><br>Sprache (Deutsch oder English) und Ausgabe (Text, Word, PDF) vorab wählen. Fehlende Details werden nachgefragt, der Lebenslauf zeigt nur die wichtigsten Punkte je Stelle, und mit einem Haken landet die Bewerbung ohne Duplikat im Tracker.<br><a href="docs/screenshots/13-stellen-generator.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/13-stellen-generator.png"><img src="docs/screenshots/13-stellen-generator.png" alt="Bewerbung vorbereiten mit Sprach- und Ausgabewahl, Anschreiben, Lebenslauf und Haken für den Bewerbungstracker"></picture></a></td>
 <td width="50%" valign="top"><strong>Vorlage: Lebenslauf</strong><br>Feste Vorlage nach dem eigenen Aufbau, hier mit der fiktiven Person Max Mustermann. Als PDF oder frei bearbeitbares Word-Dokument, auf Deutsch oder English.<br><a href="docs/screenshots/13-vorlage-lebenslauf.png"><img src="docs/screenshots/13-vorlage-lebenslauf.png" alt="Lebenslauf-Vorlage mit Ausbildung, Berufserfahrung, Projekten, Ehrenamt, Kenntnissen und Sprachen"></a></td>
 </tr>
 <tr>
@@ -102,16 +104,16 @@ Die Aufnahmen zeigen die fiktive Testperson Max Mustermann in einem getrennten T
 
 <table>
 <tr>
-<td width="50%" valign="top"><strong>Kleiderschrank</strong><br>Kleidung mit Produktbildern, Kategorien, Farben und Passformen verwalten.<br><a href="docs/screenshots/09-kleiderschrank.png"><img src="docs/screenshots/09-kleiderschrank.png" alt="Fiktive Kleidungsstücke mit Produktbildern"></a></td>
-<td width="50%" valign="top"><strong>Parfüm &amp; Düfte</strong><br>Düfte mit Flakonbild, Duftnoten, Größe und passenden Anlässen sammeln.<br><a href="docs/screenshots/14-duefte.png"><img src="docs/screenshots/14-duefte.png" alt="Vier fiktive Düfte mit Flakonbildern und Duftnoten"></a></td>
+<td width="50%" valign="top"><strong>Kleiderschrank</strong><br>Kleidung mit Produktbildern, Kategorien, Farben und Passformen verwalten.<br><a href="docs/screenshots/09-kleiderschrank.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/09-kleiderschrank.png"><img src="docs/screenshots/09-kleiderschrank.png" alt="Fiktive Kleidungsstücke mit Produktbildern"></picture></a></td>
+<td width="50%" valign="top"><strong>Parfüm &amp; Düfte</strong><br>Düfte mit Flakonbild, Duftnoten, Größe und passenden Anlässen sammeln.<br><a href="docs/screenshots/14-duefte.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/14-duefte.png"><img src="docs/screenshots/14-duefte.png" alt="Vier fiktive Düfte mit Flakonbildern und Duftnoten"></picture></a></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><strong>Styling-Studio</strong><br>Ein Outfit nach Anlass, Tageszeit, Wetter und vorhandenen Kleidungsstücken zusammenstellen, passend mit Duft.<br><a href="docs/screenshots/16-styling.png"><img src="docs/screenshots/16-styling.png" alt="Styling-Studio mit Outfitvorschlag für ein Vorstellungsgespräch"></a></td>
-<td width="50%" valign="top"><strong>Meine Looks</strong><br>Kombinationen und eigene Outfit-Fotos als Looks zusammenhalten.<br><a href="docs/screenshots/17-looks.png"><img src="docs/screenshots/17-looks.png" alt="Lookbook mit gespeicherten Outfit-Kombinationen"></a></td>
+<td width="50%" valign="top"><strong>Meine Looks</strong><br>Kombinationen und eigene Outfit-Fotos als Looks zusammenhalten.<br><a href="docs/screenshots/17-looks.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/17-looks.png"><img src="docs/screenshots/17-looks.png" alt="Lookbook mit gespeicherten Outfit-Kombinationen"></picture></a></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><strong>Urlaubsgarderobe</strong><br>Kleidungsstücke aus dem Schrank für eine konkrete Reise auswählen und als Packauswahl speichern.<br><a href="docs/screenshots/20-urlaubsgarderobe.png"><img src="docs/screenshots/20-urlaubsgarderobe.png" alt="Urlaubsgarderobe mit bebilderter Packauswahl für eine Musterreise"></a></td>
-<td width="50%" valign="top"><strong>Verkaufen</strong><br>Für ein Kleidungsstück einen Verkaufsentwurf mit Zustand, Preisrahmen und Inseratstext erstellen.<br><a href="docs/screenshots/21-verkaufen.png"><img src="docs/screenshots/21-verkaufen.png" alt="Verkaufsbereich mit einer fiktiven Baseballcap"></a></td>
+<td width="50%" valign="top"><strong>Urlaubsgarderobe</strong><br>Kleidungsstücke aus dem Schrank für eine konkrete Reise auswählen und als Packauswahl speichern.<br><a href="docs/screenshots/20-urlaubsgarderobe.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/20-urlaubsgarderobe.png"><img src="docs/screenshots/20-urlaubsgarderobe.png" alt="Urlaubsgarderobe mit bebilderter Packauswahl für eine Musterreise"></picture></a></td>
+<td width="50%" valign="top"><strong>Verkaufen</strong><br>Für ein Kleidungsstück einen Verkaufsentwurf mit Zustand, Preisrahmen und Inseratstext erstellen.<br><a href="docs/screenshots/21-verkaufen.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/21-verkaufen.png"><img src="docs/screenshots/21-verkaufen.png" alt="Verkaufsbereich mit einer fiktiven Baseballcap"></picture></a></td>
 </tr>
 </table>
 
@@ -119,12 +121,12 @@ Die Aufnahmen zeigen die fiktive Testperson Max Mustermann in einem getrennten T
 
 <table>
 <tr>
-<td width="50%" valign="top"><strong>Einkaufsliste</strong><br>Lebensmittel auf einer nach Warengruppen gegliederten Liste abhaken.<br><a href="docs/screenshots/10-einkauf.png"><img src="docs/screenshots/10-einkauf.png" alt="Einkaufsliste mit Kategoriegruppen"></a></td>
-<td width="50%" valign="top"><strong>Mein Vorrat</strong><br>Vorräte nach Kategorien durchsuchen und den Bestand pflegen.<br><a href="docs/screenshots/18-vorrat.png"><img src="docs/screenshots/18-vorrat.png" alt="Kategorisierte Vorratsverwaltung"></a></td>
+<td width="50%" valign="top"><strong>Einkaufsliste</strong><br>Lebensmittel auf einer nach Warengruppen gegliederten Liste abhaken.<br><a href="docs/screenshots/10-einkauf.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/10-einkauf.png"><img src="docs/screenshots/10-einkauf.png" alt="Einkaufsliste mit Kategoriegruppen"></picture></a></td>
+<td width="50%" valign="top"><strong>Mein Vorrat</strong><br>Vorräte nach Kategorien durchsuchen und den Bestand pflegen.<br><a href="docs/screenshots/18-vorrat.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/18-vorrat.png"><img src="docs/screenshots/18-vorrat.png" alt="Kategorisierte Vorratsverwaltung"></picture></a></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><strong>Meine Rezepte</strong><br>Rezepte speichern, Portionen umstellen und Mengen mit Zahl und Einheit bearbeiten. Der Status je Zutat folgt live dem Vorrat; fehlende Zutaten wandern auf die Einkaufsliste.<br><a href="docs/screenshots/19-rezepte.png"><img src="docs/screenshots/19-rezepte.png" alt="Rezept mit geöffnetem Mengen-Editor, Zahl und Einheit je Zutat"></a></td>
-<td width="50%" valign="top"><strong>Einstellungen Vorrat &amp; Einkauf</strong><br>Eigene Einstellungen für Ernährung, Haushalt, Allergien und Abneigungen mit Suche. Pilot nutzt sie für Rezeptvorschläge.<br><a href="docs/screenshots/24-vorrat-einstellungen.png"><img src="docs/screenshots/24-vorrat-einstellungen.png" alt="Einstellungsfenster von Vorrat und Einkauf mit Allergien und Suche"></a></td>
+<td width="50%" valign="top"><strong>Meine Rezepte</strong><br>Rezepte speichern, Portionen umstellen und Mengen mit Zahl und Einheit bearbeiten. Der Status je Zutat folgt live dem Vorrat; fehlende Zutaten wandern auf die Einkaufsliste.<br><a href="docs/screenshots/19-rezepte.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/19-rezepte.png"><img src="docs/screenshots/19-rezepte.png" alt="Rezept mit geöffnetem Mengen-Editor, Zahl und Einheit je Zutat"></picture></a></td>
+<td width="50%" valign="top"><strong>Einstellungen Vorrat &amp; Einkauf</strong><br>Eigene Einstellungen für Ernährung, Haushalt, Allergien und Abneigungen mit Suche. Pilot nutzt sie für Rezeptvorschläge.<br><a href="docs/screenshots/24-vorrat-einstellungen.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/24-vorrat-einstellungen.png"><img src="docs/screenshots/24-vorrat-einstellungen.png" alt="Einstellungsfenster von Vorrat und Einkauf mit Allergien und Suche"></picture></a></td>
 </tr>
 </table>
 
@@ -132,12 +134,16 @@ Die Aufnahmen zeigen die fiktive Testperson Max Mustermann in einem getrennten T
 
 <table>
 <tr>
-<td width="50%" valign="top"><strong>Skills</strong><br>Alle echten Skills (Pilot-Skills und Abläufe mit Modell), sortiert wie die linke Leiste: Übersicht, Planen, Persönlich.<br><a href="docs/screenshots/12-skills.png"><img src="docs/screenshots/12-skills.png" alt="Skill-Übersicht mit verknüpften Modulen"></a></td>
-<td width="50%" valign="top"><strong>Einstellungen &amp; Profil</strong><br>Profil der fiktiven Testperson: Person, Studium und Beruf, Interessen zum Anklicken (auf- und zuklappbar) sowie Tagesrhythmus, Verkehrsmittel und Sprachen. Ernährung und Allergien stehen in den Einstellungen von Vorrat &amp; Einkauf.<br><a href="docs/screenshots/13-einstellungen.png"><img src="docs/screenshots/13-einstellungen.png" alt="Profil mit Max Mustermann, Auswahlfeldern und anklickbaren Interessen"></a></td>
+<td width="50%" valign="top"><strong>Skills</strong><br>Alle echten Skills (Pilot-Skills und Abläufe mit Modell), sortiert wie die linke Leiste: Übersicht, Planen, Persönlich.<br><a href="docs/screenshots/12-skills.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/12-skills.png"><img src="docs/screenshots/12-skills.png" alt="Skill-Übersicht mit verknüpften Modulen"></picture></a></td>
+<td width="50%" valign="top"><strong>Einstellungen &amp; Profil</strong><br>Profil der fiktiven Testperson: Person, Studium und Beruf, Interessen zum Anklicken (auf- und zuklappbar) sowie Tagesrhythmus, Verkehrsmittel und Sprachen. Ernährung und Allergien stehen in den Einstellungen von Vorrat &amp; Einkauf.<br><a href="docs/screenshots/13-einstellungen.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/13-einstellungen.png"><img src="docs/screenshots/13-einstellungen.png" alt="Profil mit Max Mustermann, Auswahlfeldern und anklickbaren Interessen"></picture></a></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><strong>Dunkler Modus „Graphit“</strong><br>Neutrales Anthrazit ohne Farbstich, Tiefe über drei Flächenstufen, LifePilot-Grün nur als Akzent. Alle Textkontraste liegen über WCAG AA.<br><a href="docs/screenshots/26-dunkler-modus.png"><img src="docs/screenshots/26-dunkler-modus.png" alt="Startseite im dunklen Modus"></a></td>
+<td width="50%" valign="top"><strong>Erscheinungsbild umschalten</strong><br>Unter Einstellungen → Übersicht die Kachel wählen und mit „Anwenden“ bestätigen. Die Wahl bleibt gespeichert.<br><a href="docs/screenshots/26c-erscheinungsbild.png"><img src="docs/screenshots/26c-erscheinungsbild.png" alt="Auswahl zwischen hellem und dunklem Modus mit Anwenden-Knopf"></a></td>
 </tr>
 </table>
 
-[Galerie als eigene Seite](docs/SCREENSHOTS.md)
+[Galerie: heller Modus](docs/SCREENSHOTS.md) · [Galerie: dunkler Modus](docs/SCREENSHOTS-DUNKEL.md)
 
 ## Installation
 

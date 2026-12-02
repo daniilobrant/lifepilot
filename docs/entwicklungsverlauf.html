@@ -263,7 +263,12 @@ var D=[
  hl:['Unirechner','Prüfungsordnung','Wartet auf Antwort','Datensparsamkeit'],
  a:'Projekte sollten in Uni, Arbeit und Privat mit Archiv aufgeteilt werden, im Reiter Uni ein Notenrechner wie im ChatGPT-Verlauf: Leistungsübersicht oder Studienplan aus der Prüfungsordnung, Schnitt oben, Semester zum Aufklappen, feste Credits, Kurse verschieben, Freimodule, Auslandssemester ersetzen, für jede Hochschule. Dazu Mails, die auf eine Antwort warten, Teams-Einladungen mit Datum und Link und eine aufgeräumte Skills-Seite, bei möglichst wenig privaten Daten für das Modell.',
  g:'Gerechnet wird lokal, das Modell bekommt nur Kursnamen, Credits, Noten und Semester und sucht die Ordnung nur mit Hochschule und Studiengang. Eine Schutzschicht entfernt Kennungen aus jedem Modellaufruf. Mit der echten Übersicht wurde die Gewichtung nachgeschärft, seitdem gleicht LifePilot mit der Gesamtnote der Übersicht ab. Mail-Ketten werden auf die neueste Nachricht gekürzt, Kalendereinladungen nach Freigabe lokal gelesen.',
- r:'Version 1.5.6 mit 343 Tests, geprüft mit Uni Konstanz und Uni Wien im Testprofil.'}
+ r:'Version 1.5.6 mit 343 Tests, geprüft mit Uni Konstanz und Uni Wien im Testprofil.'},
+{day:'2. Dezember 2026',date:'02.12.',w:'claude',v:'1.6.0',t:'Dunkler Modus „Graphit“ und klügere Terminvorschläge',s:'Zweites Erscheinungsbild, Überschneidungen mit Nachfrage, Terminlisten aus Hochschulmails.',
+ hl:['Dunkler Modus','Farbtoken','Überschneidungen','Wichtige Nachrichten'],
+ a:'Bei Überschneidungen den anderen Termin nennen und erst nach zweiter Bestätigung eintragen, eigene Zeit aus einer Feedback-Liste übernehmen und der Vorlesung zuordnen, wichtige Nachrichten wirklich wichtig machen, Versionsübersicht entfernen und einen dunklen Modus nach der Lovable-Palette „Graphit“ bauen, umschaltbar in den Einstellungen.',
+ g:'Feste Farben wurden zu gemeinsamen Farbtoken, der dunkle Modus setzt nur diese neu. Eine automatische Prüfung aller Seiten fand keine hellen Reste und keinen zu schwachen Kontrast. Terminlisten werden lokal gelesen, gespeichert wird nur die eigene Zeile.',
+ r:'Version 1.6.0 mit 346 Tests, Screenshots hell und dunkel.'}
 ];
 var tl=document.getElementById('tl'),filter='all',all=false;
 function el(tag,cls,html){var e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}

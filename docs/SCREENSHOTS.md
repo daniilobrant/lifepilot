@@ -1,6 +1,8 @@
 # LifePilot im Testprofil
 
-Alle Aufnahmen zeigen die Version 1.5 (Unirechner, Projekte, Start und Skills aus 1.5.6) mit vollständig fiktiven Daten der Testperson Max Mustermann (Person, Termine, Mails, Bestellungen, Finanzen, Bewerbungen). Sie entstanden in einem getrennten Testprofil. Pilot-Chat, Styling-Studio, Rezeptideen, Reiseplan und Abo-Prüfung wurden mit dem echten Modell erzeugt; die Mails und Bestellungen sind Musterdaten, kein Google-Konto war verbunden. Die Kleidungs- und Flakonbilder sind generierte Beispielmotive. Wetterdaten stammen von Open-Meteo, Tarifangaben der Abo-Prüfung aus einer Websuche und können abweichen. Das News-Briefing entstand am 28. November 2026 mit dem echten Modell und Websuche für die fiktive Person (Wohnort Freiburg); die Meldungen sind echt und über die Quelle prüfbar.
+**Heller Modus** · [Dunkler Modus](SCREENSHOTS-DUNKEL.md)
+
+Alle Aufnahmen zeigen die Version 1.6 (Unirechner, Projekte, Start, Skills und Erscheinungsbild aus 1.5.6 und 1.6.0) mit vollständig fiktiven Daten der Testperson Max Mustermann (Person, Termine, Mails, Bestellungen, Finanzen, Bewerbungen). Sie entstanden in einem getrennten Testprofil. Pilot-Chat, Styling-Studio, Rezeptideen, Reiseplan und Abo-Prüfung wurden mit dem echten Modell erzeugt; die Mails und Bestellungen sind Musterdaten, kein Google-Konto war verbunden. Die Kleidungs- und Flakonbilder sind generierte Beispielmotive. Wetterdaten stammen von Open-Meteo, Tarifangaben der Abo-Prüfung aus einer Websuche und können abweichen. Das News-Briefing entstand am 28. November 2026 mit dem echten Modell und Websuche für die fiktive Person (Wohnort Freiburg); die Meldungen sind echt und über die Quelle prüfbar.
 
 ## Planung und Pilot
 
@@ -253,3 +255,19 @@ Verfügbare Fähigkeiten und ihre Verknüpfungen mit den Modulen einsehen.
 Profil der fiktiven Testperson: Person, Studium und Beruf, Interessen zum Anklicken (auf- und zuklappbar) sowie Tagesrhythmus, Verkehrsmittel und Sprachen. Ernährung und Allergien stehen in den Einstellungen von Vorrat & Einkauf.
 
 ![Profil mit Max Mustermann, Auswahlfeldern und anklickbaren Interessen](screenshots/13-einstellungen.png)
+
+## Erscheinungsbild
+
+### Dunkler Modus „Graphit“
+
+Neutrales Anthrazit, drei Flächenstufen, LifePilot-Grün als Akzent.
+
+![Startseite im dunklen Modus](screenshots/26-dunkler-modus.png)
+
+![Finanzen im dunklen Modus](screenshots/26b-dunkler-modus-finanzen.png)
+
+### Erscheinungsbild umschalten
+
+Einstellungen → Übersicht: Kachel wählen, „Anwenden“.
+
+![Auswahl zwischen hellem und dunklem Modus](screenshots/26c-erscheinungsbild.png)
