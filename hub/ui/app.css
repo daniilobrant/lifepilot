@@ -2299,3 +2299,7 @@ button.primary[aria-pressed],button[aria-pressed="true"],button.active{border-ra
 
 
 .google-actions{display:flex;gap:.5rem;flex-wrap:wrap}
+
+.skill-group { margin-block-end:1.4rem; }
+.skill-group-title { margin:0 0 .7rem; font-size:1rem; letter-spacing:.02em; color:var(--muted); font-weight:650; }
+.skill-card h3 { margin:0; font-size:1.2rem; }

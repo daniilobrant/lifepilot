@@ -1821,8 +1821,8 @@ function App() {
           {page === 'Skills' ? <>
             {waiting.length ? <Section title="Freigaben" icon="◇">{waiting.map(run => <RunRow key={run.id} run={run} onClick={() => { show(run.id); document.getElementById('agent-chat')?.focus() }} />)}<BulkApproval items={pendingAdoptions} disabled={busy||!!offline} approve={approvePilotProposals}
               description="LifePilot übernimmt die offenen Pilot-Vorschläge. Kalenderänderungen werden lokal ausgeführt."/></Section> : null}
-            <div className="skill-grid">
-              {([
+            {(()=>{
+              const list = ([
                 ['E-Mail-Manager','envelope','Prüft relevante Mails und schlägt Ausgaben, Abos und Fristen vor.','Posteingang',()=>navigate('Posteingang')],
                 ['Projektplaner','folder','Verwaltet Projektaufgaben, Meilensteine und Fristen.','Projekte',()=>navigate('Projekte')],
                 ['Bestellungstracker','parcel','Verfolgt Lieferungen, Retouren und Erstattungen.','Bestellungen',()=>navigate('Bestellungstracker')],
@@ -1846,11 +1846,32 @@ function App() {
                 ['Kleiderschrank & Verkauf','hanger','Pflegt deine Teile, schätzt Verkaufspreise und markiert verkaufte Stücke.','Outfit-Assistent',()=>navigate('Outfit-Assistent')],
                 ['Reisekarten','map','Exportiert Reiseorte nach Kategorien für Google My Maps (CSV, ZIP oder KML).','Urlaubsplaner',()=>navigate('Urlaubsplaner')],
                 ['Wetter & Feiertage','sun','Beantwortet Wetterfragen und kennt die Feiertage deines Wohnorts.','Wetter fragen',()=>openDraft('Wie wird das Wetter morgen?')],
-              ] as const).map(([title,icon,description,label,action])=><section className="card skill-card" key={title}>
-                <span className="skill-icon"><Icon name={icon}/></span><h2>{title}</h2><p>{description}</p>
-                {action&&<button type="button" onClick={action}>{label}</button>}
-              </section>)}
-            </div>
+              ] as const)
+              const groups: Array<[string, string[]]> = [
+                ['Alltag & Planung', ['Aufgaben & Fristen','Deadline Guardian','Smart Planning','Kalender & Serien','Projektplaner','Wetter & Feiertage']],
+                ['Mail & News', ['E-Mail-Manager','Mail-Tiefenprüfung','News-Briefing']],
+                ['Bewerbungen & Karriere', ['Bewerbungsmanager','Stellensuche']],
+                ['Finanzen', ['Finanzen & Abos','Depot & Sparplan','Abo-Prüfung','PayPal-Zahlungen','Pilot-Wissen']],
+                ['Haushalt & Einkauf', ['Vorrat & Einkauf','Kochassistent','Bestellungstracker']],
+                ['Outfit & Styling', ['Outfit-Assistent','Kleiderschrank & Verkauf']],
+                ['Reisen', ['Urlaubsplaner','Reisekarten']],
+              ]
+              const placed = new Set(groups.flatMap(([, titles]) => titles))
+              const rest = list.filter(([title]) => !placed.has(title)).map(([title]) => title)
+              return [...groups, ...(rest.length ? [['Weitere', rest] as [string, string[]]] : [])].map(([group, titles]) =>
+                <section className="skill-group" key={group} aria-label={group}>
+                  <h2 className="skill-group-title">{group}</h2>
+                  <div className="skill-grid">
+                    {titles.map(name => list.find(([title]) => title === name)).filter(Boolean).map(entry => {
+                      const [title,icon,description,label,action] = entry!
+                      return <section className="card skill-card" key={title}>
+                        <span className="skill-icon"><Icon name={icon}/></span><h3>{title}</h3><p>{description}</p>
+                        {action&&<button type="button" onClick={action}>{label}</button>}
+                      </section>
+                    })}
+                  </div>
+                </section>)
+            })()}
           </> : null}
           {page==='Vorrat & Einkauf' ? <GroceryPanel cloudImages={snapshot.cloudModel === true} api={api} recipeVersion={recipeVersion} onAsk={servings=>openDraft('Was kann ich heute mit meinem Vorrat für '+servings+' '+(servings===1?'Portion':'Portionen')+' kochen?')} refreshKey={skillRefresh('grocery')}/> : null}
           {page==='News' ? <NewsPage api={api} /> : null}
