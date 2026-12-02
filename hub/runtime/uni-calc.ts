@@ -8,7 +8,7 @@ export const roundingNames: Record<Rounding, string> = { truncate: 'Nach erster 
 export type Degree = '' | 'bachelor' | 'master'
 export const degreeNames: Record<Exclude<Degree, ''>, string> = { bachelor: 'Bachelor', master: 'Master' }
 export type UniGroup = { id: string, name: string, factor: number }
-export type UniModule = { id: string, name: string, ects: number, group: string, semester: number, grade: number | null, graded: boolean, elective: boolean, planned: number | null, replaced: boolean, average: boolean }
+export type UniModule = { id: string, name: string, ects: number, group: string, semester: number, grade: number | null, graded: boolean, elective: boolean, planned: number | null, replaced: boolean, average: boolean, passed: boolean }
 export type UniCalc = {
   university: string, program: string, degree: Degree, regulation: string, major: string, startTerm: string, notes: string[], goal: number | null, targetEcts: number, rounding: Rounding, scale: Scale,
   groups: UniGroup[], modules: UniModule[], semesterNames: Record<string, string>, scenario: Record<string, number | null>,
@@ -49,7 +49,7 @@ export function readUniCalc(raw: unknown): UniCalc {
     const graded = m.graded !== false
     modules.push({ id, name: text(m.name, 80) || 'Modul', ects: Math.round(num(m.ects, 0, 60, 6) * 2) / 2, group,
       semester: Math.round(num(m.semester, 1, 14, 1)), grade: graded ? grade(m.grade) : null, graded, elective: m.elective === true,
-      planned: m.planned === null || m.planned === undefined ? null : Math.round(num(m.planned, 1, 14, 1)), replaced: m.replaced === true, average: m.average === true })
+      planned: m.planned === null || m.planned === undefined ? null : Math.round(num(m.planned, 1, 14, 1)), replaced: m.replaced === true, average: m.average === true, passed: m.passed !== false })
   }
   const scenario: Record<string, number | null> = {}
   const rawScenario = (input.scenario && typeof input.scenario === 'object' ? input.scenario : {}) as Record<string, unknown>
@@ -59,7 +59,7 @@ export function readUniCalc(raw: unknown): UniCalc {
   for (const [key, value] of Object.entries(rawNames).slice(0, 14)) if (/^\d{1,2}$/u.test(key) && text(value, 40)) semesterNames[key] = text(value, 40)
   return { university: text(input.university, 120), program: text(input.program, 120),
     degree: input.degree === 'bachelor' || input.degree === 'master' ? input.degree : '', regulation: text(input.regulation, 80), major: text(input.major, 80), startTerm: text(input.startTerm, 40),
-    notes: (Array.isArray(input.notes) ? input.notes : []).map(n => text(n, 240)).filter(Boolean).slice(0, 8), goal: input.goal === null || input.goal === undefined ? null : Math.round(num(input.goal, 1, 4, 1.7) * 10) / 10,
+    notes: (Array.isArray(input.notes) ? input.notes : []).map(n => text(n, 420)).filter(Boolean).slice(0, 8), goal: input.goal === null || input.goal === undefined ? null : Math.round(num(input.goal, 1, 4, 1.7) * 10) / 10,
     targetEcts: Math.round(num(input.targetEcts, 0, 400, 180)),
     rounding, scale: input.scale === 'at' ? 'at' : 'de', groups, modules, semesterNames, scenario }
 }
@@ -87,7 +87,7 @@ export function summarize(state: UniCalc, mode: Mode = 'actual', override?: Reco
   let sum = 0, weight = 0, earned = 0, open = 0, gradedEcts = 0
   for (const mod of counted(state)) {
     const g = override && Object.prototype.hasOwnProperty.call(override, mod.id) ? override[mod.id] : effective(state, mod, mode)
-    if (!mod.graded) { earned += mod.ects; continue }
+    if (!mod.graded) { if (mod.passed) earned += mod.ects; else open += mod.ects; continue }
     if (g === null) { open += mod.ects; continue }
     earned += mod.ects; gradedEcts += mod.ects
     const w = mod.ects * factorOf(state, mod)
@@ -121,7 +121,7 @@ export function replaceSemester(state: UniCalc, semester: number, name: string):
   const group = [...groupCount.entries()].sort((a, b) => b[1] - a[1])[0][0]
   const id = 'x' + semester + Math.random().toString(36).slice(2, 6)
   return { ...state, modules: [...state.modules.map(m => m.semester === semester ? { ...m, replaced: true } : m),
-    { id, name, ects, group, semester, grade: null, graded: true, elective: false, planned: null, replaced: false, average: true }] }
+    { id, name, ects, group, semester, grade: null, graded: true, elective: false, planned: null, replaced: false, average: true, passed: false }] }
 }
 export function restoreSemester(state: UniCalc, semester: number): UniCalc {
   return { ...state, modules: state.modules.filter(m => !(m.semester === semester && m.average && !m.replaced))
@@ -172,7 +172,7 @@ export function semesters(state: UniCalc, mode: Mode = 'scenario'): SemesterRow[
     let sum = 0, ects = 0, earned = 0, open = 0
     for (const m of mods) {
       const g = effective(state, m, mode)
-      if (!m.graded) { earned += m.ects; continue }
+      if (!m.graded) { if (m.passed) earned += m.ects; else open += m.ects; continue }
       if (g === null) { open += m.ects; continue }
       earned += m.ects; sum += g * m.ects; ects += m.ects
     }
@@ -193,7 +193,7 @@ export function importModules(textInput: string, state: UniCalc): UniModule[] {
     const g = graded ? grade(cells[2]) : null
     const group = state.groups.find(x => x.name.toLowerCase() === (cells[4] ?? '').toLowerCase())?.id ?? state.groups[0].id
     rows.push({ id: 'm' + Math.random().toString(36).slice(2, 9), name: text(cells[0], 80) || 'Modul', ects: Math.round(Math.min(60, Math.max(0, ects)) * 2) / 2,
-      group, semester: Math.round(num(cells[3], 1, 14, 1)), grade: g, graded, elective: false, planned: null, replaced: false, average: false })
+      group, semester: Math.round(num(cells[3], 1, 14, 1)), grade: g, graded, elective: false, planned: null, replaced: false, average: false, passed: !graded })
   }
   return rows
 }

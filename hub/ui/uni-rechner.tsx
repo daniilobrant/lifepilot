@@ -18,7 +18,7 @@ const isFree = (module: UniModule) => module.elective && /^freimodul/iu.test(mod
 // Erfundenes Beispiel (kein echter Studiengang).
 const demo = (): UniCalc => {
   const m = (id: string, name: string, ects: number, group: string, semester: number, grade: number | null, extra: Partial<UniModule> = {}) =>
-    ({ id, name, ects, group, semester, grade, graded: true, elective: false, planned: null, replaced: false, average: false, ...extra })
+    ({ id, name, ects, group, semester, grade, graded: true, elective: false, planned: null, replaced: false, average: false, passed: false, ...extra })
   return readUniCalc({
     university: 'Musterhochschule', program: 'Betriebswirtschaft (Beispiel)', degree: 'bachelor', regulation: '', major: 'Handel', startTerm: 'WiSe 2024/25',
     notes: ['Beispiel: Grundlagen zählen mit halbem Gewicht, Vertiefung und Abschlussarbeit voll, das Praxissemester zählt nicht.'], goal: 1.7, targetEcts: 210, rounding: 'truncate', scale: 'de',
@@ -29,7 +29,7 @@ const demo = (): UniCalc => {
       m('b1', 'Marketing', 6, 'g', 2, 1.7), m('b2', 'Statistik', 6, 'g', 2, null), m('b3', 'Kostenrechnung', 6, 'g', 2, null), m('b4', 'Wirtschaftsinformatik', 6, 'g', 2, null), m('b5', 'Methoden', 6, 'g', 2, null),
       m('c1', 'Finanzierung', 6, 'g', 3, null), m('c2', 'Personal', 6, 'g', 3, null), m('c3', 'Logistik', 6, 'g', 3, null), m('c4', 'Steuern', 6, 'g', 3, null), m('c5', 'Strategie', 6, 'g', 3, null),
       m('d1', 'Controlling', 6, 'g', 4, null), m('d2', 'Projektarbeit', 6, 'g', 4, null), m('d3', 'Wirtschaftsrecht', 6, 'g', 4, null), m('d4', 'Organisation', 6, 'g', 4, null), m('d5', 'Empirische Forschung', 6, 'g', 4, null),
-      m('p1', 'Praxissemester', 30, 'p', 5, null, { graded: false }),
+      m('p1', 'Praxissemester', 30, 'p', 5, null, { graded: false, passed: false }),
       m('e1', 'Freimodul', 6, 'v', 6, null, { elective: true }), m('e2', 'Freimodul', 6, 'v', 6, null, { elective: true }), m('e3', 'Freimodul', 6, 'v', 6, null, { elective: true }),
       m('e4', 'Wissenschaftliches Arbeiten', 6, 'v', 6, null), m('e5', 'Freimodul', 6, 'v', 6, null, { elective: true }),
       m('f1', 'Freimodul', 6, 'v', 7, null, { elective: true }), m('f2', 'Freimodul', 6, 'v', 7, null, { elective: true }), m('f3', 'Freimodul', 6, 'v', 7, null, { elective: true }),
@@ -56,6 +56,17 @@ function GradeInput({ value, onChange, label, scale, average }: { value: number 
       onBlur={commit} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); if (event.key === 'Escape') { setText(shown); setWrong(false) } }} />
     {wrong ? <small role="alert">{scale === 'at' && !average ? 'Note von 1 bis 5' : 'z. B. 1,7 (1 bis 5, eine Stelle)'}</small> : null}
   </span>
+}
+
+/** Hinweis mit Quellen: nur https-Links im Format [Text](https://…) werden verlinkt. */
+function NoteText({ text }: { text: string }) {
+  const parts: (string | { label: string, href: string })[] = []
+  let rest = text
+  for (let match = /\[([^\]]{1,60})\]\((https:\/\/[^\s)]{1,300})\)/u.exec(rest); match; match = /\[([^\]]{1,60})\]\((https:\/\/[^\s)]{1,300})\)/u.exec(rest)) {
+    parts.push(rest.slice(0, match.index), { label: match[1], href: match[2] }); rest = rest.slice(match.index + match[0].length)
+  }
+  parts.push(rest)
+  return <>{parts.map((part, index) => typeof part === 'string' ? part : <a key={index} href={part.href} target="_blank" rel="noopener noreferrer">{part.label}</a>)}</>
 }
 
 function ModuleMenu({ module, last, move, rename, remove }: { module: UniModule, last: number, move: (semester: number) => void, rename: (name: string) => void, remove: () => void }) {
@@ -207,7 +218,7 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
         return <p className={'uni-check ' + (same ? 'ok' : 'warn')}>{same ? '✓ Passt: Deine Übersicht nennt ' + formatGrade(proposal.reported.grade) + ', LifePilot rechnet ' + formatGrade(mine) + '.'
           : 'Achtung: Deine Übersicht nennt ' + formatGrade(proposal.reported.grade) + ', LifePilot rechnet ' + formatGrade(mine) + '. Prüf nach dem Übernehmen die Gewichtung unter „Details und Regeln“.'}</p> })() : null}
       <div className="uni-actions"><button type="button" className="primary" onClick={() => adopt()}>Übernehmen</button>
-        <button type="button" onClick={() => adopt(true)}>Ohne Noten übernehmen</button>
+        {proposal.data.modules.some(module => module.grade !== null) ? <button type="button" onClick={() => adopt(true)}>Ohne Noten übernehmen</button> : null}
         <button type="button" className="quiet" onClick={() => setProposal(undefined)}>Verwerfen</button></div>
     </div> : null}
 
@@ -236,7 +247,7 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
           const mods = all.filter(module => !module.replaced), replaced = all.filter(module => module.replaced)
           const substitute = mods.find(module => module.average)
           const term = draft.semesterNames[String(row.semester)] || termLabel(draft.startTerm, row.semester)
-          const openCount = mods.filter(module => module.graded && valueOf(module) === null).length
+          const openCount = mods.filter(module => module.graded ? valueOf(module) === null : !module.passed).length
           return <details className="card uni-sem" key={row.semester}>
             <summary>
               <span className="uni-sem-title">{row.semester}. Semester{term ? <small>{term}</small> : null}</span>
@@ -249,7 +260,7 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
                 {module.planned ? <small>verschoben aus dem {module.planned}. Semester</small> : null}</div>
               <span className="uni-ects">{module.ects} ECTS</span>
               {module.graded ? <GradeInput value={valueOf(module)} label={module.name + ' Note'} scale={draft.scale} average={module.average} onChange={value => setGrade(module, value)} />
-                : <span className="uni-pass">bestanden</span>}
+                : <label className="uni-pass"><input type="checkbox" checked={module.passed} onChange={event => setModule(module.id, { passed: event.target.checked })} />bestanden</label>}
               <ModuleMenu module={module} last={lastSemester} move={semester => move(module, semester)} rename={name => setModule(module.id, { name })}
                 remove={() => edit({ ...draft, modules: draft.modules.filter(item => item.id !== module.id) })} />
             </li>)}</ul>
@@ -264,7 +275,7 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
 
       <details className="card uni-details">
         <summary>Details und Regeln</summary>
-        {draft.notes.length ? <div className="uni-notes"><strong>Aus der Prüfungsordnung</strong><ul>{draft.notes.map((note, index) => <li key={index}>{note}</li>)}</ul></div> : null}
+        {draft.notes.length ? <div className="uni-notes"><strong>Aus der Prüfungsordnung</strong><ul>{draft.notes.map((note, index) => <li key={index}><NoteText text={note} /></li>)}</ul></div> : null}
         <div className="uni-groups-head"><h4>Gewichtung</h4><span>Faktor je Credit</span></div>
         <ul className="uni-groups">{draft.groups.map(group => {
           const share = factorTotal > 0 ? draft.modules.filter(module => module.group === group.id).reduce((sum, module) => sum + module.ects * group.factor, 0) / factorTotal * 100 : 0
@@ -287,7 +298,7 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
         </div>
       </details>
       <span className="uni-saved" role="status">{saved ? 'Gespeichert' : 'Speichert …'}</span>
-    </> : configured && !proposal ? <div className="card uni-empty"><p>Lade deine Leistungsübersicht hoch, dann stehen Kurse und Noten gleich drin. Am Studienanfang reicht „Studienplan laden“: LifePilot holt die Kurse aus der Prüfungsordnung deiner Hochschule.</p>
+    </> : configured && !proposal && !setup ? <div className="card uni-empty"><p>Lade deine Leistungsübersicht hoch, dann stehen Kurse und Noten gleich drin. Am Studienanfang reicht „Studienplan laden“: LifePilot holt die Kurse aus der Prüfungsordnung deiner Hochschule.</p>
       <div className="uni-actions">{upload}{planButton}<button type="button" className="quiet" onClick={() => edit(demo())}>Beispiel ansehen</button></div></div> : null}
   </section>
 }

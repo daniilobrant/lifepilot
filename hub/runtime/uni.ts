@@ -72,12 +72,12 @@ export const uniContract = {
   properties: {
     scale: { type: 'string', enum: ['de', 'at'] }, targetEcts: { type: 'integer' },
     university: { type: 'string', maxLength: 120 }, program: { type: 'string', maxLength: 120 }, degree: { type: 'string', enum: ['bachelor', 'master', ''] },
-    regulation: { type: 'string', maxLength: 80 }, major: { type: 'string', maxLength: 80 }, notes: { type: 'array', maxItems: 8, items: { type: 'string', maxLength: 240 } },
+    regulation: { type: 'string', maxLength: 80 }, major: { type: 'string', maxLength: 80 }, notes: { type: 'array', maxItems: 8, items: { type: 'string', maxLength: 420 } },
     rounding: { type: 'string', enum: ['truncate', 'round', 'exact'] },
     groups: { type: 'array', maxItems: 12, items: { type: 'object', additionalProperties: false, required: ['name', 'factor'],
       properties: { name: { type: 'string', maxLength: 60 }, factor: { type: ['number', 'null'] } } } },
-    modules: { type: 'array', maxItems: 100, items: { type: 'object', additionalProperties: false, required: ['name', 'ects', 'grade', 'graded', 'elective', 'replaced', 'average', 'semester', 'group'],
-      properties: { name: { type: 'string', maxLength: 80 }, ects: { type: 'number' }, grade: { type: ['number', 'null'] }, graded: { type: 'boolean' }, elective: { type: 'boolean' }, replaced: { type: 'boolean' }, average: { type: 'boolean' },
+    modules: { type: 'array', maxItems: 100, items: { type: 'object', additionalProperties: false, required: ['name', 'ects', 'grade', 'graded', 'elective', 'replaced', 'average', 'passed', 'semester', 'group'],
+      properties: { name: { type: 'string', maxLength: 80 }, ects: { type: 'number' }, grade: { type: ['number', 'null'] }, graded: { type: 'boolean' }, elective: { type: 'boolean' }, replaced: { type: 'boolean' }, average: { type: 'boolean' }, passed: { type: 'boolean' },
         semester: { type: ['integer', 'null'] }, group: { type: 'string', maxLength: 60 } } } },
   },
 } as const
@@ -93,7 +93,7 @@ Recherche:
 Kurse (modules):
 - Alle Kurse des Studienplans mit festen Credits (ects) und Fachsemester laut Studienverlaufsplan (semester). Summe der Credits = Gesamtcredits des Studiengangs (targetEcts).
 - Pflichtkurse: elective=false. Wahlpflicht-/Wahlbereiche: je freiem Platz ein Kurs mit elective=true; ist schon ein konkreter Kurs belegt, dessen Name, sonst name="Freimodul" und die Credits laut Ordnung. Sehr kleine Kurse eines Pflichtmoduls dürfen zu einem Modul zusammengefasst werden, wenn die Note nur für das Modul vergeben wird.
-- Unbenotete Leistungen (Praktikum, Praxissemester, Studium generale, bestanden/nicht bestanden): graded=false, grade=null.
+- Unbenotete Leistungen (Praktikum, Praxissemester, Studium generale, bestanden/nicht bestanden): graded=false, grade=null, passed=true nur wenn die Zeilen sie als bestanden zeigen, sonst false. Bei benoteten Kursen passed=false.
 - Noten: nur aus den Zeilen, nie erfinden; sonst grade=null. Note als Zahl mit Punkt (1.7).
 - In der Übersicht steht oft erst eine Liste der Modulnamen ("Modul: …"), danach die Zeilen mit Semester, Status, Credits und Note in derselben Reihenfolge; ordne sie nach Reihenfolge zu. Status "AN" (angemeldet): grade=null.
 - semester bei abgelegten Kursen aus dem Prüfungstermin (Studienbeginn = 1. Semester, jedes Winter- und Sommersemester eins weiter), sonst laut Studienplan. Praxis- oder Auslandssemester gehören in das Semester, in dem sie stattfanden.
@@ -102,7 +102,7 @@ Regeln:
 - groups: jeder Studienbereich mit factor = Gewicht je Credit für die Endnote. Achte auf Spalten wie "GM", "Gewichtung" oder "Notengewichtung": factor = Summe dieser Gewichte im Bereich geteilt durch die Credits des Bereichs (Beispiel: 120 Credits mit Gewicht 60 ergibt 0.5). 0 wenn der Bereich nicht in die Endnote eingeht, 1 wenn nach Credits gewichtet, null wenn unbekannt. group jedes Kurses = Name des Bereichs.
 - scale: "de" für Noten 1,0 bis 4,0 in Drittelschritten (Deutschland), "at" für ganze Noten 1 bis 4 (Österreich, 5 = nicht genügend).
 - rounding: "truncate" wenn die Ordnung ein Abschneiden nach der ersten Dezimale nennt, "round" bei Runden, sonst "exact".
-- notes: höchstens 6 kurze Sätze zu Regeln, die die Endnote betreffen: Gewichtung, Anerkennung, Auslands- und Praxissemester, Streich- oder Wiederholungsregeln, welche Leistungen nicht zählen. Nur Belegtes.
+- notes: höchstens 6 kurze Sätze (je höchstens 300 Zeichen, Quelle als Markdown-Link [§ x](https://…) am Ende) zu Regeln, die die Endnote betreffen: Gewichtung, Anerkennung, Auslands- und Praxissemester, Streich- oder Wiederholungsregeln, welche Leistungen nicht zählen. Nur Belegtes.
 - university, program, degree, regulation, major: so, wie sie in den Zeilen oder der Ordnung stehen, sonst leer.
 - Findest du die Ordnung nicht sicher, liefere nur, was in den Zeilen steht, factor=null, und schreibe das in notes.
 ${lines ? 'Zeilen:\n' + lines : ''}`
@@ -122,7 +122,7 @@ export function readExtraction(raw: unknown, base: UniCalc): UniCalc {
   const modules = (Array.isArray(input.modules) ? input.modules : []).slice(0, 100).map((item, index) => {
     const m = (item ?? {}) as Record<string, unknown>
     const group = safeGroups.find(g => g.name.toLowerCase() === String(m.group ?? '').trim().toLowerCase()) ?? safeGroups[0]
-    return { id: 'm' + (index + 1), name: m.name, ects: m.ects, group: group.id, semester: m.semester ?? 1, grade: m.grade, graded: m.graded !== false, elective: m.elective === true, planned: null, replaced: m.replaced === true, average: m.average === true }
+    return { id: 'm' + (index + 1), name: m.name, ects: m.ects, group: group.id, semester: m.semester ?? 1, grade: m.grade, graded: m.graded !== false, elective: m.elective === true, planned: null, replaced: m.replaced === true, average: m.average === true, passed: m.passed === true }
   })
   const pick = (key: 'university' | 'program' | 'regulation' | 'major') => typeof input[key] === 'string' && (input[key] as string).trim() ? input[key] : base[key]
   return readUniCalc({ ...base, university: pick('university'), program: pick('program'), regulation: pick('regulation'), major: pick('major'),

@@ -2387,7 +2387,8 @@ button.primary[aria-pressed],button[aria-pressed="true"],button.active{border-ra
 .uni-sem-foot { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.4rem .8rem; padding:.2rem 1.25rem .9rem; }
 .uni-sem-foot p { margin:0; color:var(--muted); font-size:.82rem; flex:1 1 240px; }
 .uni-sem-foot button { min-height:2rem; padding:0 .8rem; font-size:.85rem; margin-left:auto; }
-.uni-pass { color:var(--muted); font-size:.85rem; text-align:left; padding-left:.6rem; }
+.uni-pass { display:flex; align-items:center; justify-content:center; gap:.35rem; color:var(--muted); font-size:.82rem; cursor:pointer; }
+.uni-pass input { width:auto; margin:0; accent-color:var(--mint); }
 .uni-more { position:relative; justify-self:end; }
 .uni-more > summary { list-style:none; width:2.2rem; height:2.2rem; display:grid; place-items:center; border-radius:999px; cursor:pointer; color:var(--muted); letter-spacing:.05em; }
 .uni-more > summary:hover, .uni-more[open] > summary { background:var(--chip); }
