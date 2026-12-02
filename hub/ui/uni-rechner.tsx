@@ -96,7 +96,7 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
     let active = true
     call<UniState>('').then(value => {
       if (!active) return
-      setState(value); setDraft(value.data); revision.current = value.revision
+      setState(value); setDraft(value.data); revision.current = value.revision; setSetup(!(value.data.university && value.data.program))
       setPlanning(Object.keys(value.data.scenario).length > 0); onLoaded?.(value.study)
     }, cause => active && setError(cause instanceof Error ? cause.message : 'Der Unirechner konnte nicht geladen werden.'))
     return () => { active = false; clearTimeout(timer.current) }
@@ -177,8 +177,8 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
   const factorTotal = draft.modules.reduce((sum, module) => sum + module.ects * (draft.groups.find(group => group.id === module.group)?.factor ?? 1), 0)
 
   return <section className="uni-calc" aria-label="Unirechner">
-    {!configured || setup ? <div className="card uni-setup">
-      <div className="uni-title"><h2>Unirechner</h2>{configured ? <button type="button" className="primary" onClick={() => setSetup(false)}>Fertig</button> : null}</div>
+    {setup ? <div className="card uni-setup">
+      <div className="uni-title"><h2>Unirechner</h2><button type="button" className="primary" disabled={!configured} onClick={() => setSetup(false)}>Fertig</button></div>
       <p className="muted">Mit diesen Angaben findet LifePilot die richtige Prüfungsordnung deiner Hochschule.</p>
       <div className="uni-fields">
         <label>Hochschule<input type="search" value={draft.university} maxLength={120} placeholder="Name oder Ort" onChange={event => edit({ ...draft, university: event.target.value })} /></label>
