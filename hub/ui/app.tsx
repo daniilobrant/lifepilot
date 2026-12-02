@@ -1828,6 +1828,7 @@ function App() {
                 ['Bestellungstracker','parcel','Verfolgt Lieferungen, Retouren und Erstattungen.','Bestellungen',()=>navigate('Bestellungstracker')],
                 ['Urlaubsplaner','plane','Bündelt Tagespläne, Buchungen und Reisevorbereitung.','Reisen',()=>navigate('Urlaubsplaner')],
                 ['Outfit-Assistent','shirt','Kombiniert Kleidungsstücke und Düfte passend zum Anlass.','Styling-Studio',()=>navigate('Outfit-Assistent')],
+                ['Unirechner','listtodo','Rechnet deine Abschlussnote aus Modulen, Credits und Gewichtung. Noten fiktiv ändern, Semesterschnitte sehen, benötigte Note für ein Ziel berechnen. Eine Leistungsübersicht liest LifePilot auf Wunsch aus, nur mit Modul, Credits und Note.','Projekte',()=>navigate('Projekte')],
                 ['Bewerbungsmanager','briefcase','Verwaltet Bewerbungen, Rückmeldungen und Gespräche.','Bewerbungen',()=>navigate('Bewerbungen')],
                 ['Stellensuche','search','Findet passende Stellen, liest Ausschreibungen, fragt fehlende Details nach und erstellt Anschreiben und einen kompakten, auf die Stelle gekürzten Lebenslauf aus belegten Fakten.','Bewerbungen',()=>navigate('Bewerbungen')],
                 ['Vorrat & Einkauf','basket','Pflegt Vorräte, Einkaufslisten und Artikel vom Kassenbon. Eigene Einstellungen für Ernährung, Allergien und Abneigungen.','Vorrat & Einkauf',()=>navigate('Vorrat & Einkauf')],
@@ -1850,6 +1851,7 @@ function App() {
               const groups: Array<[string, string[]]> = [
                 ['Alltag & Planung', ['Aufgaben & Fristen','Deadline Guardian','Smart Planning','Kalender & Serien','Projektplaner','Wetter & Feiertage']],
                 ['Mail & News', ['E-Mail-Manager','Mail-Tiefenprüfung','News-Briefing']],
+                ['Studium', ['Unirechner']],
                 ['Bewerbungen & Karriere', ['Bewerbungsmanager','Stellensuche']],
                 ['Finanzen', ['Finanzen & Abos','Depot & Sparplan','Abo-Prüfung','PayPal-Zahlungen','Pilot-Wissen']],
                 ['Haushalt & Einkauf', ['Vorrat & Einkauf','Kochassistent','Bestellungstracker']],

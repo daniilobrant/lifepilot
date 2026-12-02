@@ -1,4 +1,5 @@
 import {ZeroApproval} from './zero-approval.tsx'
+import {UniCalculator} from './uni-rechner.tsx'
 import {BulkApproval,type BatchResult} from './bulk-approval.tsx'
 import {useEffect,useRef,useState,type FormEvent} from 'react'
 import type {TaskRow} from '../runtime/workspace.ts'
@@ -232,6 +233,7 @@ export function ProjectsPanel({overview,save,saveEditor,mail,approveMails,work,b
   selected?:ProjectFocus,tasks:TaskRow[],openTask:(id:string)=>void,addTask:(id:string)=>void
 }){
   const [focus,setFocus]=useState<ProjectFocus>()
+  const [area,setArea]=useState<ProjectArea>('uni')
   const [toast,setToast]=useState<Project>()
   const [deleteTarget,setDeleteTarget]=useState<Project>()
   useEffect(()=>{
@@ -259,15 +261,25 @@ export function ProjectsPanel({overview,save,saveEditor,mail,approveMails,work,b
       <button type="button" className="primary" onClick={()=>setFocus({area:'uni'})}>+ Neues Projekt</button>
     </div>
     <ProjectMailSuggestions suggestions={overview.suggestions} decide={mail} approveAll={approveMails} busy={busy}/>
-    {(Object.keys(projectAreas) as ProjectArea[]).map(area=>{
-      const rows=active.filter(project=>project.area===area)
-      return <section key={area} className="project-area" aria-label={projectAreas[area]}>
-        <div className="editor-title"><h2>{projectAreas[area]}</h2><button type="button" onClick={()=>setFocus({area})}>+ {projectAreas[area]}</button></div>
-        {rows.length?rows.map(project=><ProjectCard key={project.id} item={project} save={save} busy={busy}
-          open={step=>setFocus({id:project.id,area,step})} archive={()=>void archive(project)}/>):
-          <p className="empty">Keine aktiven Projekte in diesem Bereich.</p>}
-      </section>
-    })}
+    <div className="project-tabs" role="tablist" aria-label="Bereich">
+      {(['uni','arbeit','privat'] as ProjectArea[]).map(key=>{
+        const count=active.filter(project=>project.area===key).length
+        return <button key={key} type="button" role="tab" id={'project-tab-'+key} aria-selected={area===key} aria-controls="project-tabpanel"
+          className={area===key?'active':''} onClick={()=>setArea(key)}>{projectAreas[key]}<span className="count-badge">{count}</span></button>
+      })}
+    </div>
+    <section id="project-tabpanel" role="tabpanel" aria-labelledby={'project-tab-'+area} className="project-area">
+      {(()=>{
+        const rows=active.filter(project=>project.area===area)
+        return <>
+          <div className="editor-title"><h2>{projectAreas[area]}</h2><button type="button" onClick={()=>setFocus({area})}>+ Neues Projekt in {projectAreas[area]}</button></div>
+          {rows.length?rows.map(project=><ProjectCard key={project.id} item={project} save={save} busy={busy}
+            open={step=>setFocus({id:project.id,area,step})} archive={()=>void archive(project)}/>):
+            <p className="empty">Keine aktiven Projekte in diesem Bereich.</p>}
+        </>
+      })()}
+      {area==='uni'?<UniCalculator/>:null}
+    </section>
     {archived.length?<details className="card settings project-archive">
       <summary>Archivierte Projekte ({archived.length})</summary>
       <ul>{archived.map(project=><li key={project.id}>

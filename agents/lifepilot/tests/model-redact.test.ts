@@ -19,3 +19,9 @@ test('maskContact lässt Daten und Zeiten unberührt', () => {
   const text = 'Frist 2026-12-01, 12.03.2026 14:30 Uhr, Zeitraum 03/2024 - 09/2025'
   assert.equal(maskContact(text), text)
 })
+
+test('scrubSecrets entfernt Matrikelnummer und Geburtsdatum, lässt Noten und Credits stehen', () => {
+  const out = scrubSecrets('Matrikelnummer: 1234567, Geburtsdatum: 03.04.2001, Statistik 6 ECTS Note 1,7, Mat.-Nr. 7654321')
+  assert.doesNotMatch(out, /1234567|7654321|03\.04\.2001/)
+  assert.match(out, /Statistik 6 ECTS Note 1,7/)
+})

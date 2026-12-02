@@ -73,6 +73,9 @@ import { testJobs } from './job-test-model.ts'
 import { exportName } from './job-export.ts'
 import { cvDocx, cvPdf, letterDocx, letterPdf } from './job-layout.ts'
 import { readCvFile, uploadCv } from '../connectors/cv-file.ts'
+import { readDocument } from '../connectors/application-ocr.ts'
+import { loadUni, saveUni, minimalOverview, uniContract, uniPrompt, readExtraction } from './uni.ts'
+import { runStructuredCodex } from '../adapters/codex.ts'
 import { applicationHistory, deleteApplication, applicationOverview, denyApplicationSource, saveApplication, scanApplicationMails } from './applications.ts'
 import { uploadApplicationImage, uploadChatDocument } from '../connectors/application-ocr.ts'
 import { finishAppointmentChange, googleLifePilotCalendar, queueAppointmentChange, syncApprovedAppointment } from './google-appointment.ts'
@@ -217,6 +220,7 @@ async function runAutomaticMailSync() {
     if (!(error instanceof Problem && error.status===503)) console.warn('LifePilot-Mailabgleich pausiert.',error instanceof Problem ? error.status : '')
   } finally { scanningInbox=false }
 }
+let analysingUni = false
 const mailSyncTimer=setInterval(()=>void runAutomaticMailSync(),120_000)
 mailSyncTimer.unref()
 function refreshAttentionFeed() {
@@ -1197,6 +1201,36 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     readingChatDocument = true
     try { return reply(res, 200, await uploadChatDocument(req)) }
     finally { readingChatDocument = false }
+  }
+  if (path === '/api/uni' && method === 'GET') {
+    return reply(res, 200, { ...loadUni(store), model: Boolean(cloudModel) && !acceptance, study: personalProfile(store).fields.study })
+  }
+  if (path === '/api/uni' && method === 'POST') {
+    const input = await body(req, ['data', 'revision', 'confirm'], 120_000)
+    confirmLocalChange(input.confirm)
+    return reply(res, 200, { ...saveUni(store, input.data, input.revision), model: Boolean(cloudModel) && !acceptance, study: personalProfile(store).fields.study })
+  }
+  if (path === '/api/uni/analyze' && method === 'POST') {
+    if (req.headers['x-lifepilot-confirm'] !== 'uni-model') throw new Problem(403, 'Bestätige das Auslesen der Leistungsübersicht.')
+    if (!cloudModel || acceptance) throw new Problem(423, 'Dafür braucht LifePilot den freigegebenen privaten Chat.')
+    if (analysingUni) throw new Problem(409, 'Eine Leistungsübersicht wird bereits ausgelesen.')
+    analysingUni = true
+    try {
+      const name = decodeURIComponent(String(url.searchParams.get('name') ?? 'Leistungsübersicht')).slice(0, 120)
+      const bytes = await readDocument(req).catch(error => { throw error instanceof Problem && error.status === 413 ? new Problem(413, 'Die Datei darf höchstens 5 MB groß sein.') : error })
+      const file = await readCvFile(bytes, name)
+      const lines = minimalOverview(file.text)
+      if (!lines) throw new Problem(422, 'In der Datei sind keine Module mit Noten oder Credits erkennbar. Verwende ein Text-PDF oder ein Foto der Übersicht.')
+      const current = loadUni(store).data
+      const hint = String(url.searchParams.get('program') ?? current.program).slice(0, 120)
+      const controller = new AbortController()
+      const timer = setTimeout(() => controller.abort(), 150_000)
+      try {
+        const outcome = await runStructuredCodex(uniPrompt(lines, hint), uniContract, controller.signal, raw => raw)
+        if (!outcome.result) throw new Problem(502, outcome.error ?? 'Das Modell hat nicht geantwortet.')
+        return reply(res, 200, { proposed: readExtraction(outcome.result, current), lines: lines.split('\n').length })
+      } finally { clearTimeout(timer) }
+    } finally { analysingUni = false }
   }
   if (path.startsWith('/api/jobs')) {
     const offlineJobs = acceptance || nightbot

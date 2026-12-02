@@ -14,6 +14,13 @@ const SECRET_PATTERNS: [RegExp, string][] = [
   [/\b(api[_-]?key|secret|token|passwort|password|client_secret|refresh_token)(["']?\s*[:=]\s*["']?)[^\s"',;]{8,}/giu, '$1$2[entfernt]'],
 ]
 
+// Kennungen, die nie an ein Modell gehen: Matrikelnummer, Geburtsdatum, Steuer-ID, Sozialversicherungs- und Passnummer.
+const IDENTIFIER_PATTERNS: [RegExp, string][] = [
+  [/\b(matrikel(?:nummer|nr\.?)?|mat\.?[ -]?nr\.?|student(?:en)?[ -]?(?:id|nummer)|registration (?:no|number))\b[\s:.#-]{0,6}[A-Za-z]{0,3}\d{5,12}/giu, '$1: [entfernt]'],
+  [/\b(geburtsdatum|geboren(?: am)?|date of birth|dob|born)\b[\s:.-]{0,4}\d{1,2}[./-]\d{1,2}[./-]\d{2,4}/giu, '$1: [entfernt]'],
+  [/\b(steuer-?id(?:entifikationsnummer)?|steuernummer|sozialversicherungsnummer|rentenversicherungsnummer|reisepass(?:nummer)?|personalausweis(?:nummer)?|passport (?:no|number))\b[\s:.#-]{0,6}[A-Za-z0-9 ]{6,20}/giu, '$1: [entfernt]'],
+]
+
 const IBAN = /\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){3,7}(?:[ ]?[A-Z0-9]{1,4})?\b/gu
 const CARD = /\b(?:\d[ -]?){13,19}\b/gu
 
@@ -27,10 +34,11 @@ function luhn(digits: string) {
   return sum % 10 === 0
 }
 
-/** Entfernt Zugangsdaten, IBAN und Kartennummern aus jedem Text, der das Gerät verlässt. */
+/** Entfernt Zugangsdaten, Kennungen (Matrikelnummer, Geburtsdatum …), IBAN und Kartennummern aus jedem Text, der das Gerät verlässt. */
 export function scrubSecrets(text: string): string {
   let out = text
   for (const [pattern, replacement] of SECRET_PATTERNS) out = out.replace(pattern, replacement)
+  for (const [pattern, replacement] of IDENTIFIER_PATTERNS) out = out.replace(pattern, replacement)
   out = out.replace(IBAN, match => (match.replace(/\s/gu, '').length >= 15 ? '[IBAN entfernt]' : match))
   out = out.replace(CARD, match => {
     const digits = match.replace(/\D/gu, '')

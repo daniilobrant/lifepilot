@@ -19,7 +19,7 @@ export const version = '1.5.6'
 export const chatMode: ChatMode = acceptance ? 'synthetic' :
   hasPrivateChatRelease(root, join(data, 'private-chat-release.json'), version) ? 'private' : 'disabled'
 export const cloudModel = chatMode === 'private'
-export const schemaVersion = 49
+export const schemaVersion = 50
 export const MAX_INPUT = 6000
 export const APPROVAL_MS = 30 * 60 * 1000
 export const MODEL_MS = 90_000

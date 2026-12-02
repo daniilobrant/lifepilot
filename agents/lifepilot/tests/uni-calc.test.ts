@@ -1,0 +1,71 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readUniCalc, summarize, range, goalStatus, neededGrade, semesters, official, importModules, formatGrade } from '../../../hub/runtime/uni-calc.ts'
+import { minimalOverview, readExtraction } from '../../../hub/runtime/uni.ts'
+import { scrubSecrets } from '../../../hub/runtime/model-redact.ts'
+
+// Fiktives Beispiel (Max Mustermann), Gewichtung wie im Verlauf: Grundlagen 0,5 je Credit, Vertiefung und Abschlussarbeit 1,0, Praxis 0.
+const fixture = () => readUniCalc({
+  university: 'Musterhochschule', program: 'BWL B.Sc.', targetEcts: 210, rounding: 'truncate',
+  groups: [{ id: 'g', name: 'Grundlagenstudium', factor: 0.5 }, { id: 'v', name: 'Vertiefungsstudium', factor: 1 }, { id: 'p', name: 'Praxissemester', factor: 0 }, { id: 'b', name: 'Bachelorarbeit', factor: 1 }],
+  modules: [
+    { id: 'a1', name: 'Semester 1', ects: 30, group: 'g', semester: 1, grade: 1.66 }, { id: 'a2', name: 'Semester 2', ects: 30, group: 'g', semester: 2, grade: 2.3567 },
+    { id: 'a3', name: 'Semester 3', ects: 30, group: 'g', semester: 3, grade: 1.9 }, { id: 'a4', name: 'Semester 4', ects: 30, group: 'g', semester: 4, grade: 2.5933 },
+    { id: 'm2', name: 'Praxissemester', ects: 30, group: 'p', semester: 5, grade: null, graded: false },
+    { id: 'v1', name: 'V1', ects: 6, group: 'v', semester: 6, grade: 1.0 }, { id: 'v2', name: 'V2', ects: 6, group: 'v', semester: 6, grade: 1.7 },
+    { id: 'v3', name: 'V3', ects: 6, group: 'v', semester: 6, grade: 1.7 }, { id: 'v4', name: 'V4', ects: 6, group: 'v', semester: 6, grade: 2.3 },
+    { id: 'v5', name: 'V5', ects: 6, group: 'v', semester: 6, grade: 1.3 },
+    { id: 'v6', name: 'V6 offen', ects: 6, group: 'v', semester: 7, grade: null },
+    { id: 'ba', name: 'Bachelorarbeit', ects: 12, group: 'b', semester: 7, grade: null },
+  ],
+})
+
+test('gewichteter Schnitt und Abschneiderregel entsprechen dem Beispiel', () => {
+  const now = summarize(fixture())
+  assert.ok(Math.abs(now.exact! - 1.951667) < 1e-5)
+  assert.equal(now.official, 1.9)
+  assert.equal(now.ectsEarned, 180)
+  assert.equal(now.ectsOpen, 18)
+})
+test('Szenario mit einer weiteren 1,0 ergibt 1,8922 und offiziell 1,8', () => {
+  const state = fixture(); state.scenario = { v6: 1.0 }
+  const result = summarize(state, 'scenario')
+  assert.ok(Math.abs(result.exact! - (127.65 + 48 + 6) / 96) < 1e-9)
+  assert.equal(result.official, 1.8)
+})
+test('bestmöglicher Abschluss, Ziele und benötigte Note', () => {
+  const state = fixture()
+  const best = range(state, 'actual').best
+  assert.equal(best.official, 1.7)
+  assert.equal(goalStatus(state, 1.6, 'actual'), 'impossible')
+  assert.equal(goalStatus(state, 1.7, 'actual'), 'possible')
+  assert.equal(goalStatus(state, 1.9, 'actual'), 'reached')
+  const need = neededGrade(state, 1.8, 'ba', 1.3, 'actual')
+  assert.equal(need.possible, true)
+  assert.ok(need.grade !== null && need.grade >= 1.0)
+})
+test('Semesterschnitte, Rundungsregeln und Eingabeprüfung', () => {
+  const rows = semesters(fixture(), 'actual')
+  assert.equal(rows.find(row => row.semester === 6)?.average?.toFixed(2), '1.60')
+  assert.equal(official(1.99, 'truncate'), 1.9); assert.equal(official(1.95, 'round'), 2.0); assert.equal(official(1.9567, 'exact'), 1.96)
+  const dirty = readUniCalc({ modules: [{ name: 'x'.repeat(500), ects: 999, grade: 9, group: 'unbekannt', semester: 99 }] })
+  assert.equal(dirty.modules[0].ects, 60); assert.equal(dirty.modules[0].grade, null); assert.equal(dirty.modules[0].semester, 14)
+  assert.equal(formatGrade(1.7), '1,7')
+})
+test('Import aus eingefügter Tabelle', () => {
+  const rows = importModules('Statistik;6;1,7;2\nPraktikum;30;bestanden;5\nMarketing;6;offen;3', fixture())
+  assert.equal(rows.length, 3); assert.equal(rows[0].grade, 1.7); assert.equal(rows[1].graded, false); assert.equal(rows[2].grade, null)
+})
+test('Datenminimierung: nur Modulzeilen, keine Kennungen, Name oder Adresse', () => {
+  const overview = ['Leistungsübersicht Musterhochschule', 'Max Mustermann, Musterstraße 12, 70173 Stuttgart', 'Matrikelnummer: 1234567', 'Geburtsdatum: 03.04.2001',
+    '1. Semester Statistik 6 ECTS Note 1,7 Prüfungsnr. 98765432', 'Praxissemester 30 ECTS bestanden', 'max.mustermann@example.com'].join('\n')
+  const lines = minimalOverview(overview)
+  assert.match(lines, /Statistik 6 ECTS Note 1,7/); assert.match(lines, /Praxissemester/)
+  assert.doesNotMatch(lines, /Mustermann|Musterstraße|1234567|98765432|03\.04\.2001|example\.com/)
+  assert.doesNotMatch(scrubSecrets(overview), /1234567|03\.04\.2001/)
+})
+test('Auslese des Modells wird geprüft und begrenzt', () => {
+  const next = readExtraction({ rounding: 'truncate', groups: [{ name: 'Grundlagenstudium', factor: null }, { name: 'Vertiefung', factor: 1 }],
+    modules: [{ name: 'Statistik', ects: 6, grade: 1.7, graded: true, semester: 1, group: 'Grundlagenstudium' }, { name: 'Unbekannt', ects: 6, grade: 9, graded: true, semester: null, group: 'Gibtsnicht' }] }, fixture())
+  assert.equal(next.modules.length, 2); assert.equal(next.modules[1].grade, null); assert.equal(next.groups[0].factor, 1); assert.equal(next.modules[1].group, next.groups[0].id)
+})
