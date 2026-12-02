@@ -62,4 +62,7 @@ test('Wichtige Nachrichten: Menschen mit Anzeigenamen bleiben dabei', async () =
     mail, { id: 'p', from: 'Prof. Weber <weber@hfwu.de>', subject: 'Feedback zu deiner Präsentation', text: 'Hallo Max, hier mein Feedback zur Präsentation.', at: '2030-12-01T10:00:00Z', truncated: false, dates: [] },
   ] }) } as never, false)
   assert.deepEqual(feed.messages.filter(item => item.important && item.person).map(item => item.id).sort(), ['liste', 'p'])
+  const listed = feed.messages.find(item => item.id === 'liste')
+  assert.equal(listed?.course, 'Data Science und KI')
+  assert.equal(listed?.subject, 'Feedback morgen')
 })

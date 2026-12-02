@@ -1,5 +1,6 @@
 import {scanProjectMails} from './project-mail.ts'
 import { isPersonMail } from '../ui/mail-filter.ts'
+import { courseFromSubject } from './slot-mail.ts'
 import { pruneAnsweredReplies, scanReplyMails } from './reply-mail.ts'
 import { scanClothingOrders } from './clothing-orders.ts'
 import { GmailRateLimit, type GmailPage, type GoogleConnector, type MailContent } from '../connectors/google.ts'
@@ -22,7 +23,9 @@ import { triageMails, triagedImportant } from './mail-triage.ts'
 export const refreshPageLimit = 3
 export type AttentionMail = MailClassification & { from: string, at: string | null, label:InboxLabel, preview?: string, forwardedBy?: string,
   /** Von einem Menschen geschrieben (nach der Absenderadresse entschieden, die in der Anzeige fehlt). */
-  person: boolean }
+  person: boolean,
+  /** Zugeordnete Vorlesung aus dem Betreff von Hochschulmails. */
+  course?: string }
 
 /** Zerlegt „"Name" <adresse>“ in Name und Adresse. Ist der Name nur die Adresse, bleibt er leer. */
 export function parseSender(raw: string) {
@@ -97,7 +100,10 @@ export async function readInboxFeed(google: GoogleConnector, synthetic: boolean,
         const original = forwardedOriginal(mail)
         const label = overrides.get(mail.id) ?? inboxLabel(mail,classified)
         const person = !mail.mailingList && isPersonMail({ label, from: personAddress(mail), shipment: classified.shipment })
-        relevant.push({ ...classified, from: original ?? senderLabel(classified.university?.sender ?? mail.from), at:mail.at,label,person,preview:mailPreview(mail.text),
+        const course = classified.university ? courseFromSubject(classified.subject) : undefined
+        // Aus „WG: [Hochschulportal] [123: Kurs (4 SWS)] Feedback morgen“ wird „Feedback morgen“ mit dem Kurs als Marke.
+        const subject = course && classified.subject.replace(/^(?:(?:wg|fw|fwd)\s*:\s*)+/iu, '').replace(/\[[^\]]*\]/gu, '').trim() || classified.subject
+        relevant.push({ ...classified, subject, ...(course && { course }), from: original ?? senderLabel(classified.university?.sender ?? mail.from), at:mail.at,label,person,preview:mailPreview(mail.text),
           ...(original && { forwardedBy: senderLabel(mail.from) }) })
       }
     }

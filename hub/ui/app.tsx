@@ -1652,6 +1652,7 @@ function App() {
               <span className="inbox-mail-main"><strong>{item.subject}</strong><small className="inbox-sender">{item.from}{item.forwardedBy ? <em> · weitergeleitet</em> : null}</small>
                 <span className="inbox-row-meta">
                   <small className="inbox-category" data-category={item.label}>{shownLabelName(item.label) || (item.category && mailCategoryNames[item.category])}</small>
+                  {item.course ? <small>Vorlesung · {item.course}</small> : null}
                   {item.shipment && <small>{shipmentLabels[item.shipment]}</small>}
                 </span></span>
               <span className="inbox-mail-side">
