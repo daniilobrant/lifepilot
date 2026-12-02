@@ -7,6 +7,7 @@ Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände
 - **Terminvorschläge:** Überschneidet sich ein Termin, nennt LifePilot beim Bestätigen den anderen Termin mit Datum und Uhrzeit. Erst die zweite Bestätigung („Trotz Überschneidung bestätigen“) trägt ihn ein. „Alle Vorschläge bestätigen“ lässt solche Termine offen.
 - **Terminlisten:** Aus Mails wie „Anna - 11:00, Max - 11:30 … seid 20 Minuten vorher da“ entsteht lokal ein Vorschlag für deine eigene Zeile, mit Vorlauf und Ende bis zum nächsten Platz. Gehört er zu einer Vorlesung im Kalender, kannst du diese dadurch ersetzen oder den Termin zusätzlich eintragen.
 - **Wichtige Nachrichten:** Mails von Menschen mit Anzeigenamen (und Weiterleitungen) fielen fälschlich heraus. Die Startseite zeigt jetzt bis zu fünf wichtige Nachrichten, je Absender die neueste; Hochschulmails stehen mit kurzem Betreff und ihrer Vorlesung da.
+- **Dunkler Modus „Graphit“:** Neutrales Anthrazit mit drei Flächenstufen, LifePilot-Grün als Akzent, gedämpfte Farben für Arbeit, Uni und Freizeit; alle Bereiche nutzen dieselben Farbtoken, der Aufbau bleibt gleich. Umschalten unter Einstellungen → Übersicht → Erscheinungsbild: Kachel wählen, „Anwenden“. Die Wahl bleibt gespeichert.
 - **Versionsangaben:** Die Versionsübersicht in der README und der Versionsverlauf im Profil entfallen; die App zeigt nur die aktuelle Version, die Geschichte steht im Entwicklungsverlauf.
 - **Tiefenprüfung:** Prüft auch Hochschulmails mit Uhrzeit, aus denen die lokalen Regeln noch keinen Termin ableiten konnten.
 
