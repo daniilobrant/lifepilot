@@ -113,14 +113,14 @@ export function goalStatus(state: UniCalc, target: number, mode: Mode = 'scenari
 
 /** Ersetzt die Kurse eines Semesters durch eine Leistung mit einem Schnitt (z. B. Auslandssemester); rückgängig mit restoreSemester. */
 export function replaceSemester(state: UniCalc, semester: number, name: string): UniCalc {
-  const mods = state.modules.filter(m => m.semester === semester && !m.replaced)
+  const mods = state.modules.filter(m => m.semester === semester && !m.replaced && m.graded && !m.average)
   if (!mods.length) return state
   const ects = mods.reduce((sum, m) => sum + m.ects, 0)
   const groupCount = new Map<string, number>()
   for (const m of mods) groupCount.set(m.group, (groupCount.get(m.group) ?? 0) + m.ects)
   const group = [...groupCount.entries()].sort((a, b) => b[1] - a[1])[0][0]
   const id = 'x' + semester + Math.random().toString(36).slice(2, 6)
-  return { ...state, modules: [...state.modules.map(m => m.semester === semester ? { ...m, replaced: true } : m),
+  return { ...state, modules: [...state.modules.map(m => mods.includes(m) ? { ...m, replaced: true } : m),
     { id, name, ects, group, semester, grade: null, graded: true, elective: false, planned: null, replaced: false, average: true, passed: false }] }
 }
 export function restoreSemester(state: UniCalc, semester: number): UniCalc {
