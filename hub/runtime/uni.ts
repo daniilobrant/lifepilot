@@ -98,7 +98,7 @@ Regeln:
 - group ist der Studienbereich (zum Beispiel Grundlagenstudium, Vertiefungsstudium, Praxissemester, Bachelorarbeit), sonst "Alle Module".
 - notes: höchstens 6 kurze Sätze zu Regeln aus der Ordnung, die die Endnote betreffen: Wie werden anerkannte Leistungen (zum Beispiel Auslandssemester) gewertet, welche Leistungen gehen nicht oder doppelt in die Note ein, Wiederholungs- und Streichregeln, Gewichtung der Bereiche. Nur Belegtes, sonst leere Liste.
 - university, program, degree, regulation, major: so, wie sie in den Zeilen oder der Ordnung stehen, sonst leer.
-- groups listet jeden verwendeten Studienbereich mit factor (Gewichtung nach ECTS-Anteil laut Ordnung; 0 wenn der Bereich nicht in die Endnote eingeht; null wenn unbekannt).
+- groups listet jeden verwendeten Studienbereich mit factor = Gewicht je Credit. Achte in den Modultabellen der Ordnung auf Spalten wie "GM", "Gewichtung" oder "Notengewichtung": factor = Summe dieser Gewichte im Bereich geteilt durch die Credits des Bereichs (Beispiel: 120 Credits mit Gewicht 60 ergibt 0.5). 0 wenn der Bereich nicht in die Endnote eingeht, null wenn unbekannt.
 - rounding: "truncate" wenn die Ordnung oder Zeilen ein Abschneiden der Nachkommastellen nennen, "round" bei Runden, sonst "exact".
 Zeilen:\n${lines}`
 }
@@ -122,4 +122,14 @@ export function readExtraction(raw: unknown, base: UniCalc): UniCalc {
   const pick = (key: 'university' | 'program' | 'regulation' | 'major') => typeof input[key] === 'string' && (input[key] as string).trim() ? input[key] : base[key]
   return readUniCalc({ ...base, university: pick('university'), program: pick('program'), regulation: pick('regulation'), major: pick('major'),
     degree: input.degree === 'bachelor' || input.degree === 'master' ? input.degree : base.degree, notes: Array.isArray(input.notes) ? input.notes : base.notes, groups: safeGroups, modules, scenario: {}, rounding: input.rounding === 'truncate' || input.rounding === 'round' ? input.rounding : base.rounding })
+}
+
+/** Gesamtnote, die die Leistungsübersicht selbst nennt (zum Abgleich, bleibt lokal). */
+export function reportedTotal(raw: string): { grade: number, ects: number | null } | null {
+  const text = raw.replace(/\s+/gu, ' ')
+  const match = /(?:vorläufiges )?gesamt(?:ergebnis|note)[^0-9]{0,80}?(?:(\d{2,3})[.,]\d{2}\s+)?([1-4][,.]\d)\s*(?:\((\d{2,3})[.,]?\d*\s*(?:cp|ects|lp))?/iu.exec(text)
+  if (!match) return null
+  const grade = Number(match[2].replace(',', '.'))
+  const ects = match[3] ? Number(match[3]) : match[1] ? Number(match[1]) : null
+  return grade >= 1 && grade <= 4 ? { grade, ects } : null
 }

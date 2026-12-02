@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readUniCalc, summarize, range, goalStatus, neededGrade, neededAverage, termLabel, semesters, official, importModules, formatGrade } from '../../../hub/runtime/uni-calc.ts'
-import { minimalOverview, readExtraction } from '../../../hub/runtime/uni.ts'
+import { minimalOverview, readExtraction, reportedTotal } from '../../../hub/runtime/uni.ts'
 import { scrubSecrets } from '../../../hub/runtime/model-redact.ts'
 
 // Fiktives Beispiel (Max Mustermann), Gewichtung wie im Verlauf: Grundlagen 0,5 je Credit, Vertiefung und Abschlussarbeit 1,0, Praxis 0.
@@ -87,4 +87,9 @@ test('Semesterbezeichnung, Ziel-Schnitt und Verschieben', () => {
   assert.equal(v6.semester, 8); assert.equal(v6.planned, 7); assert.equal(v6.elective, true)
   assert.ok(semesters(moved, 'actual').some(row => row.semester === 8))
   assert.equal(readUniCalc({ ...state, goal: 1.7 }).goal, 1.7); assert.equal(readUniCalc({ ...state, goal: 9 }).goal, 4)
+})
+
+test('Gesamtnote der Übersicht wird zum Abgleich erkannt', () => {
+  assert.deepEqual(reportedTotal('Bachelorvorprüfung 2,1 (120.00 CP)\nVorläufiges Gesamtergebnis der\nBachelorprüfung\nProvisional total result\n1,9 (180.00 CP)'), { grade: 1.9, ects: 180 })
+  assert.equal(reportedTotal('Statistik 6 ECTS 1,7'), null)
 })

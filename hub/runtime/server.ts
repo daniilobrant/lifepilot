@@ -74,7 +74,7 @@ import { exportName } from './job-export.ts'
 import { cvDocx, cvPdf, letterDocx, letterPdf } from './job-layout.ts'
 import { readCvFile, uploadCv } from '../connectors/cv-file.ts'
 import { readDocument } from '../connectors/application-ocr.ts'
-import { loadUni, saveUni, minimalOverview, uniContract, uniPrompt, readExtraction } from './uni.ts'
+import { loadUni, saveUni, minimalOverview, reportedTotal, uniContract, uniPrompt, readExtraction } from './uni.ts'
 import { runStructuredCodex } from '../adapters/codex.ts'
 import { applicationHistory, deleteApplication, applicationOverview, denyApplicationSource, saveApplication, scanApplicationMails } from './applications.ts'
 import { uploadApplicationImage, uploadChatDocument } from '../connectors/application-ocr.ts'
@@ -1230,7 +1230,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
       try {
         const outcome = await runStructuredCodex(uniPrompt(lines, hints), uniContract, controller.signal, raw => raw, undefined, { web: true })
         if (!outcome.result) throw new Problem(502, outcome.error ?? 'Das Modell hat nicht geantwortet.')
-        return reply(res, 200, { proposed: readExtraction(outcome.result, current), lines: lines.split('\n').length })
+        return reply(res, 200, { proposed: readExtraction(outcome.result, current), lines: lines.split('\n').length, reported: reportedTotal(file.text) })
       } finally { clearTimeout(timer) }
     } finally { analysingUni = false }
   }

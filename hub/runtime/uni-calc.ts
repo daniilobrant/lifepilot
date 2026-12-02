@@ -1,7 +1,7 @@
 // Unirechner: reine, lokale Rechenlogik. Das Modell liest höchstens die Regeln aus einem Dokument aus, gerechnet wird hier.
 export const gradeSteps = [1.0, 1.3, 1.7, 2.0, 2.3, 2.7, 3.0, 3.3, 3.7, 4.0] as const
 export type Rounding = 'truncate' | 'round' | 'exact'
-export const roundingNames: Record<Rounding, string> = { truncate: 'Nachkommastellen abschneiden (eine Stelle)', round: 'Auf eine Stelle runden', exact: 'Zwei Stellen, ohne Rundungsregel' }
+export const roundingNames: Record<Rounding, string> = { truncate: 'Nach erster Stelle abschneiden', round: 'Auf eine Stelle runden', exact: 'Ohne Rundung' }
 export type Degree = '' | 'bachelor' | 'master'
 export const degreeNames: Record<Exclude<Degree, ''>, string> = { bachelor: 'Bachelor', master: 'Master' }
 export type UniGroup = { id: string, name: string, factor: number }

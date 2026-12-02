@@ -77,7 +77,7 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState(true)
-  const [proposal, setProposal] = useState<{ data: UniCalc, lines: number }>()
+  const [proposal, setProposal] = useState<{ data: UniCalc, lines: number, reported: { grade: number, ects: number | null } | null }>()
   const [target, setTarget] = useState('')
   const revision = useRef(0)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -140,7 +140,7 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
         method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-LifePilot-Confirm': 'uni-model' }, body: file, signal: AbortSignal.timeout(260000) })
       const value = await response.json()
       if (!response.ok) throw Error(value.error)
-      setProposal({ data: value.proposed, lines: value.lines })
+      setProposal({ data: readUniCalc(value.proposed), lines: value.lines, reported: value.reported ?? null })
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Die Übersicht konnte nicht ausgelesen werden.') }
     finally { setBusy(false) }
   }
@@ -192,6 +192,9 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
       <h3>{proposal.data.modules.length} Kurse erkannt</h3>
       <p>{new Set(proposal.data.modules.map(module => module.semester)).size} Semester · {proposal.data.modules.filter(module => module.grade !== null).length} mit Note · {proposal.data.modules.filter(isFree).length} Freimodule
         {proposal.data.notes.length ? ' · ' + proposal.data.notes.length + ' Regeln aus der Prüfungsordnung' : ''}</p>
+      {proposal.reported ? (() => { const mine = summarize(proposal.data, 'actual').official, same = mine !== null && Math.abs(mine - proposal.reported.grade) < 0.05
+        return <p className={'uni-check ' + (same ? 'ok' : 'warn')}>{same ? '✓ Passt: Deine Übersicht nennt ' + formatGrade(proposal.reported.grade) + ', LifePilot rechnet ' + formatGrade(mine) + '.'
+          : 'Achtung: Deine Übersicht nennt ' + formatGrade(proposal.reported.grade) + ', LifePilot rechnet ' + formatGrade(mine) + '. Prüf nach dem Übernehmen die Gewichtung unter „Details und Regeln“.'}</p> })() : null}
       <div className="uni-actions"><button type="button" className="primary" onClick={() => adopt()}>Übernehmen</button>
         <button type="button" onClick={() => adopt(true)}>Ohne Noten übernehmen</button>
         <button type="button" className="quiet" onClick={() => setProposal(undefined)}>Verwerfen</button></div>
@@ -243,11 +246,11 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
       <details className="card uni-details">
         <summary>Details und Regeln</summary>
         {draft.notes.length ? <div className="uni-notes"><strong>Aus der Prüfungsordnung</strong><ul>{draft.notes.map((note, index) => <li key={index}>{note}</li>)}</ul></div> : null}
-        <h4>Gewichtung</h4>
+        <div className="uni-groups-head"><h4>Gewichtung</h4><span>Faktor je Credit</span></div>
         <ul className="uni-groups">{draft.groups.map(group => {
           const share = factorTotal > 0 ? draft.modules.filter(module => module.group === group.id).reduce((sum, module) => sum + module.ects * group.factor, 0) / factorTotal * 100 : 0
           return <li key={group.id}><span>{group.name}</span><small>{group.factor === 0 ? 'zählt nicht' : formatGrade(share, 0) + ' % der Note'}</small>
-            <label>Faktor je Credit<input type="number" min={0} max={10} step={0.1} value={group.factor} onChange={event => edit({ ...draft, groups: draft.groups.map(item => item.id === group.id ? { ...item, factor: Number(event.target.value) } : item) })} /></label></li>
+            <input type="number" aria-label={'Faktor je Credit für ' + group.name} min={0} max={10} step={0.1} value={group.factor} onChange={event => edit({ ...draft, groups: draft.groups.map(item => item.id === group.id ? { ...item, factor: Number(event.target.value) } : item) })} /></li>
         })}</ul>
         <div className="uni-fields">
           <label>Rundung<select value={draft.rounding} onChange={event => edit({ ...draft, rounding: event.target.value as Rounding })}>{(Object.keys(roundingNames) as Rounding[]).map(key => <option key={key} value={key}>{roundingNames[key]}</option>)}</select></label>
