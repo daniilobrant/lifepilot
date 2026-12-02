@@ -29,6 +29,12 @@ const applicationUpdate = /bewerbung.{0,65}(?:erhalten|eingegangen|rückmeldung|
 const risky = /passwort.{0,30}(?:bestätigen|eingeben)|zahlungsdaten.{0,30}(?:aktualisieren|eingeben)|sie haben gewonnen|krypto.{0,30}garantiert/iu
 const deadline = /(?:abgabe|frist|fällig|rücksendung|retoure|spätestens|zahlung).{0,85}(?:bis|am|spätestens)\s+(?:\d|morgen|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)|\b(?:abgabefrist|rückgabefrist|zahlungsfrist)\b.{0,40}\d/iu
 const asks = /(?:kannst du|können sie|könntest du|würdest du|würden sie|passt dir|passt ihnen)[^?\n]{1,125}\?|bitte (?:antworte|antworten|bestätige|bestätigen|melde dich|melden sie sich)|(?:bitte um|brauch(?:e|en))\s+(?:eine |deine |ihre )?rückmeldung/iu
+// Persönlich geschriebene Mails (auch englisch): Anrede mit Namen plus Termin-, Praktikums- oder Rückfragebezug.
+const greeting = /^\s*(?:hello|hi|hey|dear|hallo|liebe[rn]?|guten (?:tag|morgen|abend)|sehr geehrte[rn]?)\s+(?:(?:mr|ms|mrs|herr|frau)\.?\s+)?[A-ZÄÖÜ][\wäöüß-]+/imu
+const outreach = /available (?:times?|slots?|dates?)|set up (?:a |the |our )?(?:next )?(?:call|meeting)|schedule (?:a |the |our )?(?:call|meeting|interview)|(?:sent|send|attached|attach)\w* (?:you )?(?:the |an? )?(?:invitation|invite)|invitation for|international internship|internship|offer letter|start date|visa|passport|onboarding|introduction call|interview|praktikum|verfügbare termine|terminvorschlag|termin vereinbaren|einladung/iu
+const invitationSubject = /\b(?:call|meeting|interview|besprechung|gespräch|einladung|invitation)\b/iu
+const joinLink = /(?:teams\.microsoft\.com\/(?:l\/)?meet|zoom\.us\/j|meet\.google\.com\/|webex\.com\/)/iu
+const careerCue = /internship|praktikum|visa\b|offer letter|introduction call|interview|onboarding|recruit/iu
 const changes = /(?:abgesagt|verschoben|abholbereit|vorstellungsgespräch|prüfungstermin|mahnung|zahlungserinnerung)/iu
 
 export function classifyMail(mail: { id: string, subject: string, from: string, text: string, mailingList?: boolean, at?:string|null, originalRecipients?:string, replyToMessage?:boolean, previewOnly?:boolean }): MailClassification {
@@ -55,7 +61,12 @@ export function classifyMail(mail: { id: string, subject: string, from: string, 
   const changed = actionable && category !== null && changes.test(subject + '\n' + text)
   const hiring = actionable && category === 'applications' && applicationUpdate.test(subject + '\n' + text)
   const meeting = actionable && !transactional && Boolean(readMeetingMail(mail))
+  const noReply = /\b(?:no[.-]?reply|do[.-]?not[.-]?reply|noreply|mailer-daemon|notifications?)\b/iu.test(mail.from)
+  const personal = actionable && !transactional && !isRisky && !noReply && !mail.mailingList &&
+    ((greeting.test(text) && (outreach.test(subject + '\n' + text) || /\?/u.test(text))) ||
+     (invitationSubject.test(subject) && joinLink.test(text)))
   const reasons = [
+    ...(personal ? ['Persönliche Nachricht mit Termin- oder Rückfragebezug'] : []),
     ...(meeting ? ['Termin mit Uhrzeit'] : []),
     ...(hiring ? ['Rückmeldung zu einer Bewerbung'] : []),
     ...(isRisky ? ['Auffällige Zahlungs- oder Passwortaufforderung'] : []),
@@ -74,7 +85,7 @@ export function classifyMail(mail: { id: string, subject: string, from: string, 
     else if (ownDeadline || /bitte.{0,65}(?:zurücksenden|zurückschicken|abgeben)|rücksendeetikett/iu.test(transactionText)) shipment = 'return-open'
     else if (/retoure|rücksendung|rückgabe/iu.test(subject)) shipment = 'return-unknown'
   }
-  return { id: mail.id, subject, category, shipment, important: ownDeadline || reply || changed || hiring || meeting, reply, reasons }
+  return { id: mail.id, subject, category, shipment, important: ownDeadline || reply || changed || hiring || meeting || personal, reply, reasons }
 }
 
 export function automaticLabelCategory(mail: Parameters<typeof classifyMail>[0]) {
@@ -122,6 +133,7 @@ export function inboxLabel(mail:Parameters<typeof classifyMail>[0], classificati
       ['immobilienscout24.de','roomies.com'].some(from)) return 'housing'
   if (/sicherheitswarnung|neue anmeldung|bestätigungscode|verification code|passwort zurücksetzen|security alert/iu.test(subject) ||
       ['supabase.com','groq.com','ollama.com','elicit.com','stackfield.help','google.com','apple.com'].some(from)) return 'accounts'
+  if (!mail.mailingList && careerCue.test(subject + '\n' + mail.text.slice(0, 800))) return 'careers'
   if (!mail.mailingList && /^(?:re|aw|sv|fw|fwd|wg):/iu.test(subject)) return 'personal'
   return 'review'
 }

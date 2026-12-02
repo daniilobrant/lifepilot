@@ -6,6 +6,7 @@ Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände
 
 - **Mails:** Weitergeleitete Mails von Dozenten mit Feedback (zum Beispiel zur Präsentation) gelten jetzt auch ohne Termin oder Frist als wichtig. Die Google-Fehlermeldung nennt den Grund (Anmeldung abgelaufen, im Testmodus nach sieben Tagen) und den Weg zur erneuten Anmeldung.
 - **Google:** Ein abgelaufener Zugang blockiert die Neuanmeldung nicht mehr („Trenne zuerst…“). Neben „Trennen“ steht „Erneut anmelden“. Im Posteingang öffnet „Gmail neu anmelden“ direkt die eine passende Google-Seite; ein Klick öffnet nie mehrere. „Nur Kopfzeilen“ ist ausgeblendet, wenn Gmail eingerichtet ist.
+- **Mails:** Persönlich geschriebene Mails mit Terminbezug, Praktikums-, Visa- oder Bewerbungsthema (auch englisch, auch Teams-Einladungen) gelten als wichtig und landen unter „Bewerbungen, Jobs & Einsätze“. Gmail-Anfragen teilen sich zwei Plätze, nach einer Drosselung wartet LifePilot nur 20 statt 60 Sekunden.
 - **Start:** „Wartet auf dein OK“ zeigt alle Bereiche mit möglichen offenen Punkten, auch mit 0.
 - **Sicherheit:** Schutzschicht vor Codex/Claude (Zugangsdaten, IBAN, Karten, Kontaktdaten werden ersetzt) und automatische Prüfung der Git-Dateien auf private Daten (siehe docs/SICHERHEIT.md).
 

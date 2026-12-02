@@ -169,7 +169,25 @@ export class GoogleConnector {
     return { url: url.href }
   }
 
+  // Gmail begrenzt gleichzeitige Anfragen. Alle Bereiche (Abgleich, Posteingang, Finanzen, Bestellungen) teilen sich deshalb wenige Plätze.
+  private gmailActive = 0
+  private readonly gmailQueue: Array<() => void> = []
+  private async gmailSlot<T>(work: () => Promise<T>): Promise<T> {
+    if (this.gmailActive >= 2) await new Promise<void>(resolve => this.gmailQueue.push(resolve))
+    else this.gmailActive++
+    try { return await work() }
+    finally {
+      const next = this.gmailQueue.shift()
+      if (next) next(); else this.gmailActive--
+    }
+  }
+
   private async json(url: string, args?: RequestInit): Promise<Record<string, unknown>> {
+    if (new URL(url).hostname !== 'gmail.googleapis.com') return this.jsonRequest(url, args)
+    return this.gmailSlot(() => this.jsonRequest(url, args))
+  }
+
+  private async jsonRequest(url: string, args?: RequestInit): Promise<Record<string, unknown>> {
     const gmail = new URL(url).hostname === 'gmail.googleapis.com'
     if (gmail && Date.now() < this.gmailRetryAt) throw new GmailRateLimit()
     try {
@@ -178,7 +196,7 @@ export class GoogleConnector {
         const rateLimited = () => {
           const hint = response.headers.get('retry-after')
           const wait = hint && /^\d+$/u.test(hint) ? Number(hint)*1000 : Date.parse(hint ?? '')-Date.now()
-          this.gmailRetryAt = Math.max(this.gmailRetryAt, Date.now()+Math.max(60_000, Number.isFinite(wait)?wait:0))
+          this.gmailRetryAt = Math.max(this.gmailRetryAt, Date.now()+Math.max(20_000, Number.isFinite(wait)?wait:0))
           return new GmailRateLimit()
         }
         if (gmail && response.status===429) {
