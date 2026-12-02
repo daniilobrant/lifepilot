@@ -74,7 +74,7 @@ export function cleanCourse(value:string){
     .replace(/\b(?:re|aw|fw|fwd|wg|ausfall|entfällt|entfallen|fällt|findet|statt|nicht|aus|abgesagt|cancelled|canceled|vorlesungs?|vorlesungsausfall|seminar|modul|übung|tutorium|lehrveranstaltung|veranstaltung|lecture|klasse|class|der|die|das|des|am|vom|für|von|um|uhr|heute|morgen|übermorgen|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|so|mo|di|mi|do|fr|sa|januar|februar|märz|april|mai|juni|juli|august|september|oktober|november|dezember)\b/giu,' ')
     .replace(/\b20\d\d\b|[^\p{L}\p{N}]+/gu,' ').trim().replace(/ +/gu,' ').slice(0,115)
 }
-function noticeDates(value:string,at?:string|null){
+export function noticeDates(value:string,at?:string|null){
   const origin=at&&Number.isFinite(Date.parse(at))?dateInBerlin(new Date(at)):undefined
   const result=new Set<string>()
   const put=(d:string)=>{if(isDate(d))result.add(d)}

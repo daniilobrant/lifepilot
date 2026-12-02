@@ -12,6 +12,8 @@ import { berlinInstant } from '../../agents/lifepilot/tools/validate.ts'
 import { eventIdentity, readTicketEvent, type TicketEvent } from './event-mail.ts'
 import { readMeetingMail } from './meeting-mail.ts'
 import { latestMessage } from './mail-thread.ts'
+import { courseFromSubject, readSlotMail } from './slot-mail.ts'
+import type { CalendarWindow } from './calendar-conflicts.ts'
 
 const topics = [
   ['returns', /retoure|rücksend|rückgabefrist|zurücksenden|return by/iu, 'Rücksendung prüfen'],
@@ -23,6 +25,8 @@ const topics = [
 export type InboxProposal = {
   id: string, subject: string, evidence: string, due_date: string | null, category: typeof topics[number][0],
   state: 'pending' | 'accepted' | 'denied', task_id: string | null, event?: TicketEvent,
+  /** Regulärer Vorlesungstermin am Tag eines Terminvorschlags zu diesem Kurs. */
+  lecture?: LectureTarget,
   lectureCancellation?: {course:string,date:string|null,time:string|null,sender:string,approvedTarget?:LectureTarget,target?:LectureTarget,reason?:string},
 }
 
@@ -75,7 +79,9 @@ export function scanTicketEvents(store:Store,mails:MailContent[],account:string,
     (id,source_key,subject,category,evidence,due_date,created_at) VALUES (?,?,?,'appointments',?,?,?)`)
   let added=0
   for(const mail of mails){
-    const event=readTicketEvent(mail)??readMeetingMail(mail,today)
+    const found=readTicketEvent(mail)??readSlotMail(mail)??readMeetingMail(mail,today)
+    const course=found?.course??courseFromSubject(mail.subject)
+    const event=found&&{...found,...(course&&{course})}
     if(!event||event.date<today)continue
     const source=createHash('sha256').update(JSON.stringify(['ticket-event',account,event.date,event.time,eventIdentity(event.title)])).digest('hex')
     added+=Number(insert.run(randomUUID(),source,event.title,JSON.stringify(event),event.date,new Date().toISOString()).changes)
@@ -108,7 +114,7 @@ function decodeInboxEvent(row:InboxProposal):InboxProposal{
   try{
     const event=JSON.parse(row.evidence) as TicketEvent
     if(!isDate(event.date)||!/^\d{2}:\d{2}$/u.test(event.time)||typeof event.title!=='string')return row
-    const evidence=['Beginn '+event.time+' Uhr',event.doors?'Einlass '+event.doors+' Uhr':'',event.venue,
+    const evidence=[event.note??'','Beginn '+event.time+' Uhr',event.doors?'Einlass '+event.doors+' Uhr':'',event.venue,
       event.end?'Ende '+event.end+' Uhr':'Kalenderdauer ohne Endzeit: 1 Stunde'].filter(Boolean).join(' · ')+(event.link?'\nBeitreten: '+event.link:'')
     return {...row,event,evidence}
   }catch{return row}
@@ -124,7 +130,27 @@ export function inboxProposal(store:Store,id:string){
   return row&&decodeInboxEvent(row)
 }
 
-export function decideInbox(store: Store, id: string, decision: 'accept' | 'deny', via: Channel, slot?: FreeWindow) {
+function eventWindow(event:TicketEvent){
+  const start=berlinInstant(event.date+'T'+event.time)
+  const statedEnd=event.end&&event.end!==event.time?berlinInstant((event.end<event.time?shiftDay(event.date,1):event.date)+'T'+event.end):undefined
+  return {start,end:statedEnd??new Date(Date.parse(start)+3600_000).toISOString()}
+}
+const sameAppointment=(store:Store,title:string,start:string)=>store.db.prepare(`SELECT tasks.id FROM tasks JOIN schedule ON schedule.task_id=tasks.id
+  WHERE tasks.kind='appointment' AND tasks.status='open' AND lower(tasks.title)=lower(?) AND schedule.kind='slot' AND schedule.at=? AND schedule.state!='dismissed'`)
+  .get(title,start)
+
+/** Zeitblöcke, die ein bestätigter Vorschlag neu in den Kalender schreibt (für die Überschneidungsprüfung). */
+export function inboxWindows(store:Store,id:string,slot?:FreeWindow):CalendarWindow[]{
+  const row=inboxProposal(store,id)
+  if(!row||row.state!=='pending'||row.lectureCancellation)return []
+  if(row.event){
+    const {start,end}=eventWindow(row.event)
+    return sameAppointment(store,row.event.title,start)?[]:[{title:row.event.title,at:start,endsAt:end}]
+  }
+  return slot?[{title:row.subject,at:slot.at,endsAt:slot.endsAt}]:[]
+}
+
+export function decideInbox(store: Store, id: string, decision: 'accept' | 'deny', via: Channel, slot?: FreeWindow, allowOverlap = false) {
   return store.transaction(() => {
     const row = store.db.prepare('SELECT * FROM inbox_proposals WHERE id=?').get(id) as InboxProposal | undefined
     if (!row) throw new Problem(404, 'Der Terminvorschlag ist nicht vorhanden.')
@@ -134,14 +160,10 @@ export function decideInbox(store: Store, id: string, decision: 'accept' | 'deny
     const decoded=decodeInboxEvent(row)
     if(decision==='accept'&&decoded.event){
       const event=decoded.event
-      const start=berlinInstant(event.date+'T'+event.time)
-      const statedEnd=event.end&&event.end!==event.time?berlinInstant((event.end<event.time?shiftDay(event.date,1):event.date)+'T'+event.end):undefined
-      const end=statedEnd??new Date(Date.parse(start)+3600_000).toISOString()
-      const existing=store.db.prepare(`SELECT tasks.id FROM tasks JOIN schedule ON schedule.task_id=tasks.id
-        WHERE tasks.kind='appointment' AND tasks.status='open' AND lower(tasks.title)=lower(?) AND schedule.kind='slot' AND schedule.at=? AND schedule.state!='dismissed'`)
-        .get(event.title,start)
-      const taskId=existing?String(existing.id):store.workspace.add(null,{title:event.title,kind:'appointment',category:'leisure',detail:decoded.evidence,date:event.date},via).id
-      const calendarSlot=existing?undefined:store.workspace.addSchedule(taskId,'slot',start,end,via)
+      const {start,end}=eventWindow(event)
+      const existing=sameAppointment(store,event.title,start)
+      const taskId=existing?String(existing.id):store.workspace.add(null,{title:event.title,kind:'appointment',category:event.course?'university':'leisure',detail:decoded.evidence,date:event.date},via).id
+      const calendarSlot=existing?undefined:store.workspace.addSchedule(taskId,'slot',start,end,via,allowOverlap)
       store.db.prepare("UPDATE inbox_proposals SET state='accepted',task_id=?,decided_at=?,decided_via=? WHERE id=?")
         .run(taskId,new Date().toISOString(),via,id)
       return {id,state,taskId,slotId:calendarSlot?.id??null}
@@ -151,7 +173,7 @@ export function decideInbox(store: Store, id: string, decision: 'accept' | 'deny
     const saved = decision === 'accept' ? store.workspace.add(null, {
       title: title.slice(0, 120), kind: 'task', detail: '', date: row.due_date,
     }, via) : undefined
-    const calendarSlot = saved && slot ? store.workspace.addSchedule(saved.id, 'slot', slot.at, slot.endsAt, via) : undefined
+    const calendarSlot = saved && slot ? store.workspace.addSchedule(saved.id, 'slot', slot.at, slot.endsAt, via, allowOverlap) : undefined
     store.db.prepare('UPDATE inbox_proposals SET state=?,task_id=?,decided_at=?,decided_via=? WHERE id=?')
       .run(state, saved?.id ?? null, new Date().toISOString(), via, id)
     return { id, state, taskId: saved?.id ?? null, slotId: calendarSlot?.id ?? null }

@@ -30,7 +30,7 @@ const help = `LifePilot [--acceptance | --nightbot] <Befehl>
   google-status | google-calendar [TAGE] | google-mail [ANZAHL]
   google-mail-search deadlines|orders|returns --confirm | google-mail-content NACHRICHT-ID --confirm
   mail-categorize KONTO --confirm [START-EPOCH]
-  inbox | inbox-feed | inbox-refresh --confirm [--restart] | inbox-scan --confirm [--restart] | inbox-decide ID accept|deny --confirm [START-UTC]
+  inbox | inbox-feed | inbox-refresh --confirm [--restart] | inbox-scan --confirm [--restart] | inbox-decide ID accept|deny --confirm [START-UTC] [--overlap TOKEN]
   google-sync-appointment VORGANGS-ID --confirm
   google-appointment-move VORGANGS-ID TITEL START MINUTEN --confirm | google-appointment-remove VORGANGS-ID --confirm
   google-calendar-test YYYY-MM-DDTHH:mm --confirm | google-gmail-sort-test NACHRICHT-ID --confirm
@@ -253,7 +253,11 @@ async function dispatch() {
     case 'inbox-feed': return call('/inbox/feed', undefined, 60_000)
     case 'inbox-refresh': return call('/inbox/refresh', { confirm: confirm(args[0]), restart: args[1] === '--restart' }, 100000)
     case 'inbox-scan': return call('/inbox/scan', { confirm: confirm(args[0]), restart: args[1] === '--restart' }, 45000)
-    case 'inbox-decide': return call('/inbox/decision', { proposal: args[0], decision: args[1], confirm: confirm(args[2]), slot: args[3] }, 15000)
+    case 'inbox-decide': {
+      const overlap=args.indexOf('--overlap')
+      return call('/inbox/decision', { proposal: args[0], decision: args[1], confirm: confirm(args[2]), slot: overlap===3?undefined:args[3],
+        overlapToken: overlap<0?undefined:args[overlap+1] }, 40_000)
+    }
     case 'google-appointment-move': return call('/google/appointment-change', { run:args[0],operation:'update',title:args[1],start:args[2],minutes:Number(args[3]),confirm:confirm(args[4]) },30000)
     case 'google-appointment-remove': return call('/google/appointment-change', { run:args[0],operation:'remove',confirm:confirm(args[1]) },30000)
     case 'google-sync-appointment': return call('/google/sync-appointment', { run: args[0], confirm: confirm(args[1]) }, 30000)

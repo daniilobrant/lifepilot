@@ -41,7 +41,6 @@ import type { AttentionMail, InboxRefresh, InboxPlan } from '../runtime/refresh-
 import type { InboxProposal } from '../runtime/inbox.ts'
 import type { FreePlan } from '../runtime/availability.ts'
 import { MAX_SOURCE_BYTES, sourceNote, type SourceNote } from '../runtime/source-note.ts'
-import { isPersonMail } from './mail-filter.ts'
 import { inboxLabelNames, mailCategoryNames } from '../../agents/lifepilot/tools/classify-mail.ts'
 import { categoryLabels, suggestCategory } from '../runtime/categories.ts'
 import { dateInBerlin, mondayOf, shiftDay } from '../runtime/values.ts'
@@ -298,6 +297,11 @@ const inboxPollMs = 120_000
 type InboxFeed = { account?:string, incomplete?:boolean, rateLimited?:boolean, messages: AttentionMail[], loadedAt: string }
 const mailDate = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Berlin' })
 
+function lectureTime(target: NonNullable<InboxProposal['lecture']>) {
+  const start = target.google?.start ?? target.local?.start, end = target.google?.end ?? target.local?.end
+  return start?.includes('T') && end ? ' · ' + clockFormat.format(new Date(start)) + '–' + clockFormat.format(new Date(end)) : ''
+}
+
 function LiveInbox({ onDecision, batch, lecturesOnly=false, mailRefresh, onLectures, sourceId, silent=false, showEmpty=false }: {
   onDecision: () => void, batch?: InboxRefresh, lecturesOnly?:boolean, silent?:boolean, showEmpty?:boolean, mailRefresh?:string, onLectures?:(rows:InboxProposal[])=>void,sourceId?:string,
 }) {
@@ -305,6 +309,7 @@ function LiveInbox({ onDecision, batch, lecturesOnly=false, mailRefresh, onLectu
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [submitted,setSubmitted]=useState(false)
+  const [overlap,setOverlap]=useState<{payload:object,confirmation:CalendarConfirmation}>()
   useEffect(() => {
     let active = true
     void api<InboxProposal[]>('/inbox').then(items => { if (active) setProposals(items) },
@@ -322,6 +327,16 @@ function LiveInbox({ onDecision, batch, lecturesOnly=false, mailRefresh, onLectu
     } finally { setBusy(false) }
   }
 
+  /** Erst prüfen: Überschneidet sich der Termin, nennt der Dialog den anderen Termin; erst die zweite Bestätigung trägt ein. */
+  async function accept(payload:object){
+    await act(async()=>{
+      const result=await api<{calendarConfirmation?:CalendarConfirmation}>('/inbox/decision',{...payload,decision:'accept',confirm:true},40_000)
+      if(result.calendarConfirmation){setOverlap({payload,confirmation:result.calendarConfirmation});return}
+      setOverlap(undefined)
+      onDecision()
+    })
+  }
+
   useEffect(()=>{if(proposals)onLectures?.(proposals.filter(item=>item.state==='pending'&&item.lectureCancellation))},[proposals,onLectures])
 
   const pending = proposals?.filter(item => item.id===sourceId||item.state === 'pending' && item.category !== 'orders' && item.category !== 'returns' && (!lecturesOnly||Boolean(item.lectureCancellation))) ?? []
@@ -335,9 +350,12 @@ function LiveInbox({ onDecision, batch, lecturesOnly=false, mailRefresh, onLectu
   async function approveAll(items:readonly (typeof batchItems)[number][]){
     setBusy(true);setError('');setSubmitted(true)
     try{
-      const result=await approveEach(items,item=>api('/inbox/decision',{
-        proposal:item.id,decision:'accept',lectureTarget:item.lectureCancellation?.target,confirm:true,
-      },20000))
+      const result=await approveEach(items,async item=>{
+        const saved=await api<{calendarConfirmation?:CalendarConfirmation}>('/inbox/decision',{
+          proposal:item.id,decision:'accept',lectureTarget:item.lectureCancellation?.target,confirm:true,
+        },40_000)
+        if(saved.calendarConfirmation)throw Error('Überschneidung: Bitte diesen Termin einzeln bestätigen.')
+      })
       setProposals(await api('/inbox'))
       if(result.approved)onDecision()
       return result
@@ -379,22 +397,25 @@ function LiveInbox({ onDecision, batch, lecturesOnly=false, mailRefresh, onLectu
         <small>{[inboxTopics[item.category],when,slot].filter(Boolean).join(' · ')}</small></div>
       <details className="proposal-details"><summary>Details</summary>
         <p>{item.evidence.split('\nBeitreten: ')[0]}</p>
+        {item.lecture ? <p>Regulär an diesem Tag: {item.lecture.title}{lectureTime(item.lecture)}</p> : null}
         {item.event?.link?.startsWith('https://') ? <p><a href={item.event.link} target="_blank" rel="noopener noreferrer">{item.event.venue ? 'Online beitreten (' + item.event.venue + ')' : 'Online beitreten'}</a></p> : null}
         {!item.event && !item.due_date ? <p>Keine eindeutige Frist im Mailtext.</p> : null}
       </details>
       {item.state === 'pending' ? <>
-        {plan ? <button type="button" className="proposal-wide" disabled={busy} onClick={() => void act(async () => {
-          await api('/inbox/decision', { proposal: item.id, decision: 'accept', slot: plan.at, confirm: true }, 15000)
-          onDecision()
-        })}>Aufgabe und Zeitblock bestätigen</button> : null}
+        {plan ? <button type="button" className="proposal-wide" disabled={busy} onClick={() => void accept({ proposal: item.id, slot: plan.at })}>Aufgabe und Zeitblock bestätigen</button> : null}
+        {item.lecture ? <button type="button" className="proposal-wide primary" disabled={busy}
+          onClick={() => void accept({ proposal: item.id, replaceLecture: item.lecture })}>Vorlesung durch diesen Termin ersetzen</button> : null}
         <div className="proposal-actions">
-        {(['accept', 'deny'] as const).map(decision => <button key={decision} type="button" className={decision === 'accept' ? 'primary' : undefined} disabled={busy}
-          onClick={() => void act(async () => {
-            await api('/inbox/decision', { proposal: item.id, decision, confirm: true })
+          <button type="button" className={item.lecture ? undefined : 'primary'} disabled={busy} onClick={() => void accept({ proposal: item.id })}>
+            {item.lecture ? 'Zusätzlich eintragen' : item.event ? 'In Kalender übernehmen' : 'Als Aufgabe bestätigen'}</button>
+          <button type="button" disabled={busy} onClick={() => void act(async () => {
+            await api('/inbox/decision', { proposal: item.id, decision: 'deny', confirm: true })
             onDecision()
-          })}>{decision === 'accept' ? item.event ? 'In Kalender übernehmen' : 'Als Aufgabe bestätigen' : 'Ablehnen'}</button>)}
+          })}>Ablehnen</button>
         </div></> : <p className="proposal-note">{item.state === 'accepted' ? 'Aufgabe gespeichert' : 'Abgelehnt'}</p>}
     </section>})}
+    {overlap?<CalendarConflictDialog confirmation={overlap.confirmation} busy={busy} error={error||undefined}
+      onCancel={()=>setOverlap(undefined)} onConfirm={()=>void accept({...overlap.payload,overlapToken:overlap.confirmation.token})}/>:null}
     <BulkApproval items={batchItems} disabled={busy} approve={approveAll} description={lecturesOnly?
       'LifePilot entfernt die zugeordneten Vorlesungstermine aus den angegebenen Kalendern.':
       'LifePilot übernimmt Aufgaben und Termine, ohne vorgeschlagene Zeitblöcke zu buchen. Eindeutig zugeordnete Vorlesungsausfälle entfernen den angezeigten Termin.'}/>
@@ -1605,7 +1626,7 @@ function App() {
 
   function inboxFeedContents(compact: boolean) {
     const allMessages=inboxFeed?.messages
-    const messages=compact ? allMessages?.filter(item=>item.important&&isPersonMail(item)).slice(0,3) :
+    const messages=compact ? allMessages?.filter(item=>item.important&&item.person).slice(0,5) :
       mailFilter ? allMessages?.filter(item=>shownLabel(item.label)===mailFilter) : allMessages
     const filterLabels=!compact&&allMessages ? shownLabels
       .map(label=>({label,count:allMessages.filter(item=>shownLabel(item.label)===label).length})).filter(entry=>entry.count) : []

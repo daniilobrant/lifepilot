@@ -1,4 +1,5 @@
 import {scanProjectMails} from './project-mail.ts'
+import { isPersonMail } from '../ui/mail-filter.ts'
 import { pruneAnsweredReplies, scanReplyMails } from './reply-mail.ts'
 import { scanClothingOrders } from './clothing-orders.ts'
 import { GmailRateLimit, type GmailPage, type GoogleConnector, type MailContent } from '../connectors/google.ts'
@@ -19,7 +20,9 @@ import { financeFromMail, scanMailFinances } from './mail-finance.ts'
 import { triageMails, triagedImportant } from './mail-triage.ts'
 
 export const refreshPageLimit = 3
-export type AttentionMail = MailClassification & { from: string, at: string | null, label:InboxLabel, preview?: string, forwardedBy?: string }
+export type AttentionMail = MailClassification & { from: string, at: string | null, label:InboxLabel, preview?: string, forwardedBy?: string,
+  /** Von einem Menschen geschrieben (nach der Absenderadresse entschieden, die in der Anzeige fehlt). */
+  person: boolean }
 
 /** Zerlegt „"Name" <adresse>“ in Name und Adresse. Ist der Name nur die Adresse, bleibt er leer. */
 export function parseSender(raw: string) {
@@ -36,6 +39,15 @@ export function forwardedOriginal(mail: Pick<MailContent, 'subject' | 'text'>) {
   const line = mail.text.split(/\r?\n/u).slice(0, 30).find(entry => /^\s*(?:von|from|absender)\s*:\s*\S/iu.test(entry))
   const original = line?.replace(/^\s*(?:von|from|absender)\s*:\s*/iu, '')
   return original ? senderLabel(original) : undefined
+}
+
+/** Adresse, nach der entschieden wird, ob ein Mensch schreibt: die ursprüngliche bei Weiterleitungen, sonst die des Absenders. */
+function personAddress(mail: Pick<MailContent, 'subject' | 'text' | 'from'>) {
+  if (!forwardedOriginal(mail)) return mail.from
+  const line = mail.text.split(/\r?\n/u).slice(0, 30).find(entry => /^\s*(?:von|from|absender)\s*:\s*\S/iu.test(entry)) ?? ''
+  const { address } = parseSender(line.replace(/^\s*(?:von|from|absender)\s*:\s*/iu, ''))
+  // Weiterleitungen nennen oft nur den Namen („Prof. Dr. …“): dann zählt die weiterleitende Adresse.
+  return address || mail.from
 }
 
 /** Kurzer Textauszug für die aufgeklappte Mail: ohne Zitate, Kopfzeilen weitergeleiteter Mails und Links. */
@@ -83,7 +95,9 @@ export async function readInboxFeed(google: GoogleConnector, synthetic: boolean,
       const classified = modelImportant.has(mail.id) ? { ...classifyMail(mail), important: true, reasons: ['Vom Modell als wichtig eingestuft'] } : classifyMail(mail)
       if (modelImportant.has(mail.id) || needsAttention(classified,mail)) {
         const original = forwardedOriginal(mail)
-        relevant.push({ ...classified, from: original ?? senderLabel(classified.university?.sender ?? mail.from), at:mail.at,label:overrides.get(mail.id) ?? inboxLabel(mail,classified),preview:mailPreview(mail.text),
+        const label = overrides.get(mail.id) ?? inboxLabel(mail,classified)
+        const person = !mail.mailingList && isPersonMail({ label, from: personAddress(mail), shipment: classified.shipment })
+        relevant.push({ ...classified, from: original ?? senderLabel(classified.university?.sender ?? mail.from), at:mail.at,label,person,preview:mailPreview(mail.text),
           ...(original && { forwardedBy: senderLabel(mail.from) }) })
       }
     }

@@ -13,7 +13,7 @@ const amount=/(?:€\s*)?((?:\d{1,3}(?:[. ]\d{3})+|\d+)[,.]\d{2})\s*(?:€|EUR)/
 const money=(value:string)=>Number(amount.exec(value)?.[1]?.replace(/\D/gu,'')||0)
 export const eventIdentity=(value:string)=>value.normalize('NFKD').toLowerCase().replace(/\p{M}/gu,'').replace(/[^a-z0-9]/gu,'')
 
-export type TicketEvent={title:string,date:string,time:string,doors:string,end:string,venue:string,reference:string,cents:number,merchants:string[],link?:string}
+export type TicketEvent={title:string,date:string,time:string,doors:string,end:string,venue:string,reference:string,cents:number,merchants:string[],link?:string,note?:string,course?:string}
 
 export function readTicketEvent(mail:{subject:string,from:string,text:string}):TicketEvent|undefined{
   if(!ticketSubject.test(mail.subject)||cancelled.test(mail.subject))return

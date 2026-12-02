@@ -2,6 +2,13 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.5.7 · 2. Dezember 2026 (noch nicht veröffentlicht)
+
+- **Terminvorschläge:** Überschneidet sich ein Termin, nennt LifePilot beim Bestätigen den anderen Termin mit Datum und Uhrzeit. Erst die zweite Bestätigung („Trotz Überschneidung bestätigen“) trägt ihn ein. „Alle Vorschläge bestätigen“ lässt solche Termine offen.
+- **Terminlisten:** Aus Mails wie „Anna - 11:00, Max - 11:30 … seid 20 Minuten vorher da“ entsteht lokal ein Vorschlag für deine eigene Zeile, mit Vorlauf und Ende bis zum nächsten Platz. Gehört er zu einer Vorlesung im Kalender, kannst du diese dadurch ersetzen oder den Termin zusätzlich eintragen.
+- **Wichtige Nachrichten:** Mails von Menschen mit Anzeigenamen (und Weiterleitungen) fielen fälschlich heraus. Die Startseite zeigt jetzt bis zu fünf wichtige Nachrichten.
+- **Tiefenprüfung:** Prüft auch Hochschulmails mit Uhrzeit, aus denen die lokalen Regeln noch keinen Termin ableiten konnten.
+
 ## v1.5.6 · 30. November 2026
 
 - **Mails:** Weitergeleitete Mails von Dozenten mit Feedback (zum Beispiel zur Präsentation) gelten jetzt auch ohne Termin oder Frist als wichtig. Die Google-Fehlermeldung nennt den Grund (Anmeldung abgelaufen, im Testmodus nach sieben Tagen) und den Weg zur erneuten Anmeldung.

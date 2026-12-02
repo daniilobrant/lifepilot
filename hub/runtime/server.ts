@@ -10,7 +10,7 @@ import {decideProjectMail} from './project-mail.ts'
 import {extendReminders,holidayRegion} from './calendar-series.ts'
 import {honorSeriesPeriod,seriesFromChat} from './calendar-series-chat.ts'
 import {publicHoliday,travelDays} from './trip-windows.ts'
-import {approveLectureCancellation,inboxWithLectureTargets} from './university-calendar.ts'
+import {approveLectureCancellation,inboxWithLectureTargets,removeReplacedLecture,replacementTarget} from './university-calendar.ts'
 import {MAX_CHAT_BODY_BYTES,MAX_CHAT_INPUT} from './model-payload.ts'
 import { addTravelWardrobeItem, changeResale, fragranceList, fragrancePhoto, updateFragranceTags, resaleList, saveFragrance, saveTravelWardrobe, travelWardrobe } from './wardrobe-extras.ts'
 import { exchangeRate } from './currency.ts'
@@ -81,7 +81,7 @@ import { applicationHistory, deleteApplication, applicationOverview, denyApplica
 import { uploadApplicationImage, uploadChatDocument } from '../connectors/application-ocr.ts'
 import { finishAppointmentChange, googleLifePilotCalendar, queueAppointmentChange, syncApprovedAppointment } from './google-appointment.ts'
 import { refreshInbox, planRefreshedInbox, readInboxFeed } from './refresh-inbox.ts'
-import { scanInbox, decideInbox, inboxProposal, clothingDemoMail,mailDemoFixtures, readGmailPage } from './inbox.ts'
+import { scanInbox, decideInbox, inboxProposal, inboxWindows, clothingDemoMail,mailDemoFixtures, readGmailPage } from './inbox.ts'
 import { classifyMail, inboxLabelNames, mailCategoryNames, type MailClassificationCategory } from '../../agents/lifepilot/tools/classify-mail.ts'
 import { explicitCategory, isCategory, suggestCategory } from './categories.ts'
 import { availability, validateFreeQuery } from './availability.ts'
@@ -1601,7 +1601,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     } finally { scanningInbox = false }
   }
   if (path === '/api/inbox/decision' && method === 'POST') {
-    const values = await body(req, ['proposal', 'decision', 'confirm', 'slot', 'lectureTarget'])
+    const values = await body(req, ['proposal', 'decision', 'confirm', 'slot', 'lectureTarget', 'overlapToken', 'replaceLecture'])
     confirmLocalChange(values.confirm)
     if (values.decision !== 'accept' && values.decision !== 'deny') throw new Problem(400, 'Ungültige Entscheidung.')
     const proposal = id(values.proposal)
@@ -1610,14 +1610,32 @@ async function route(req: IncomingMessage, res: ServerResponse) {
       await approveLectureCancellation(store,acceptance?undefined:google,existing,values.lectureTarget,client)
       return reply(res,200,{id:proposal,state:'accepted'})
     }
-    if (values.slot !== undefined) {
-      if (values.decision !== 'accept' || typeof values.slot !== 'string') throw new Problem(400, 'Ungültiger Zeitblock.')
-      const { plans } = await planRefreshedInbox(store, google, acceptance)
-      const slot = plans.find(plan => plan.id === proposal && plan.at === values.slot)
-      if (!slot) throw new Problem(409, 'Zeitfenster inzwischen nicht verfügbar. Aktualisiere die Übersicht.')
-      return reply(res, 200, decideInbox(store, proposal, 'accept', client, slot))
+    if (values.decision === 'deny') {
+      if (values.slot !== undefined || values.replaceLecture !== undefined) throw new Problem(400, 'Ungültiger Zeitblock.')
+      return reply(res, 200, decideInbox(store, proposal, 'deny', client))
     }
-    return reply(res, 200, decideInbox(store, proposal, values.decision, client))
+    let slot: Awaited<ReturnType<typeof planRefreshedInbox>>['plans'][number] | undefined
+    if (values.slot !== undefined) {
+      if (typeof values.slot !== 'string') throw new Problem(400, 'Ungültiger Zeitblock.')
+      const { plans } = await planRefreshedInbox(store, google, acceptance)
+      slot = plans.find(plan => plan.id === proposal && plan.at === values.slot)
+      if (!slot) throw new Problem(409, 'Zeitfenster inzwischen nicht verfügbar. Aktualisiere die Übersicht.')
+    }
+    // „Vorlesung ersetzen“: der angezeigte reguläre Termin zählt nicht als Überschneidung und wird entfernt.
+    if (values.replaceLecture !== undefined && !existing) throw new Problem(404, 'Der Terminvorschlag ist nicht vorhanden.')
+    const lectureGoogle = acceptance ? undefined : google
+    const replaced = values.replaceLecture === undefined ? undefined : await replacementTarget(store, lectureGoogle, existing!, values.replaceLecture)
+    const windows = inboxWindows(store, proposal, slot).map(window => ({ ...window, exclude: replaced?.local?.slot ?? undefined }))
+    if (windows.some(window => window.at <= new Date().toISOString())) throw new Problem(409, 'Dieser Termin liegt bereits in der Vergangenheit.')
+    const checked = await googleConflicts(windows)
+    const external = checked && { ...checked, windows: checked.windows.filter(window => window.id !== replaced?.google?.id) }
+    const confirmationKey = JSON.stringify(['inbox', proposal, client, windows, replaced ?? null])
+    const calendarConfirmation = store.calendarConfirmations.check(confirmationKey, windows, values.overlapToken, external)
+    if (calendarConfirmation) return reply(res, 200, { calendarConfirmation })
+    if (replaced) await removeReplacedLecture(store, lectureGoogle, replaced, existing!.event!.date, client)
+    const decided = decideInbox(store, proposal, 'accept', client, slot, windows.length > 0)
+    store.calendarConfirmations.finish(confirmationKey)
+    return reply(res, 200, decided)
   }
   if (path.startsWith('/api/mac-calendar/')) {
     if (acceptance || method !== 'POST') throw new Problem(403, 'Der Mac-Kalender ist nur im Hauptprofil verfügbar.')

@@ -18,7 +18,11 @@ export type LectureTarget={
 const named=(course:string,title:string)=>{
   const candidate=cleanCourse(title)
   if(course.length<3||!candidate)return false
-  return course===candidate||(' '+course+' ').includes(' '+candidate+' ')||(' '+candidate+' ').includes(' '+course+' ')
+  if(course===candidate||(' '+course+' ').includes(' '+candidate+' ')||(' '+candidate+' ').includes(' '+course+' '))return true
+  // „Data Science und KI“ und „KI & Data Science“ sind derselbe Kurs: gleiche Wörter, andere Reihenfolge.
+  const words=(value:string)=>value.split(' ').filter(word=>!/^(?:und|and|sws|\d+)$/u.test(word)).sort().join(' ')
+  const left=words(course)
+  return left.includes(' ')&&left===words(candidate)
 }
 const berlinTime=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
 
@@ -73,7 +77,12 @@ export async function resolveLecture(store:Store,google:CalendarReader|undefined
 export async function inboxWithLectureTargets(store:Store,google:CalendarReader|undefined){
   const proposals=listInbox(store)
   return Promise.all(proposals.map(async(row,index)=>{
-    if(!row.lectureCancellation||row.state!=='pending'||index>=20)return row
+    if(row.state!=='pending'||index>=20)return row
+    if(row.event?.course){
+      const {target,reason}=await resolveLecture(store,google,{course:cleanCourse(row.event.course),date:row.event.date,time:null,sender:''})
+      return target&&!reason?{...row,lecture:target}:row
+    }
+    if(!row.lectureCancellation)return row
     return {...row,lectureCancellation:{...row.lectureCancellation,...await resolveLecture(store,google,row.lectureCancellation)}}
   }))
 }
@@ -87,6 +96,48 @@ function validateLocal(store:Store,target:LectureTarget){
     slot&&(!current||current.state==='dismissed'||current.at!==start||current.ends_at!==end))
     throw new Problem(409,'Der Kalendertermin hat sich geändert. Prüfe den Vorschlag erneut.')
   return task
+}
+
+async function lectureCalendar(store:Store,google:CalendarWriter|undefined,remote:NonNullable<LectureTarget['google']>){
+  const primary=remote.calendar==='primary'
+  const calendar=primary?await google?.mailboxAddress():googleLifePilotCalendar(store)
+  if(!google||!calendar||calendar==='pending')throw new Problem(409,'Verbinde zuerst das passende Google-Konto.')
+  return {calendar,service:primary?'calendar-write' as const:'calendar-test' as const}
+}
+
+/** Nimmt genau diesen Vorlesungstermin aus dem lokalen Kalender. Weitere Zeitblöcke der Aufgabe bleiben stehen. */
+function removeLocalLecture(store:Store,target:LectureTarget,date:string|null,actor:Channel){
+  const task=validateLocal(store,target)
+  if(task&&target.local){
+    const {slot}=target.local
+    const hasOther=slot&&store.db.prepare("SELECT 1 FROM schedule WHERE task_id=? AND kind='slot' AND state!='dismissed' AND id<>?").get(task.id,slot)
+    if(hasOther&&slot){
+      store.workspace.dismiss(slot,actor)
+      const next=store.db.prepare("SELECT at FROM schedule WHERE task_id=? AND kind='slot' AND state!='dismissed' ORDER BY at LIMIT 1").get(task.id)
+      if(next&&task.due_date===date)store.workspace.update(task.id,task.revision,{due_date:dateInBerlin(new Date(String(next.at)))},actor)
+    }else store.workspace.update(task.id,task.revision,{status:'archived'},actor)
+    if(slot&&target.google)store.db.prepare('UPDATE google_appointment_sync SET removed=1 WHERE slot_id=? AND event_id=?').run(slot,target.google.id)
+  }
+  return task
+}
+
+/** Der reguläre Termin, den ein Terminvorschlag ersetzen soll; nur wenn er noch genau so besteht wie angezeigt. */
+export async function replacementTarget(store:Store,google:CalendarReader|undefined,proposal:InboxProposal,expected:unknown){
+  if(!proposal.event?.course||proposal.state!=='pending')throw new Problem(409,'Zu diesem Vorschlag gibt es keinen Vorlesungstermin.')
+  const {target,reason}=await resolveLecture(store,google,{course:cleanCourse(proposal.event.course),date:proposal.event.date,time:null,sender:''})
+  if(!target||reason||JSON.stringify(target)!==JSON.stringify(expected))
+    throw new Problem(409,reason??'Der Kalendertermin wurde geändert. Lade die Vorschläge neu.')
+  validateLocal(store,target)
+  return target
+}
+
+export async function removeReplacedLecture(store:Store,google:CalendarWriter|undefined,target:LectureTarget,date:string,actor:Channel){
+  if(target.google){
+    const {calendar,service}=await lectureCalendar(store,google,target.google)
+    validateLocal(store,target)
+    await google!.changeAppointment(calendar,target.google.id,target.google,null,service)
+  }
+  store.transaction(()=>{removeLocalLecture(store,target,date,actor)})
 }
 
 const approving=new Set<string>()
@@ -103,10 +154,7 @@ export async function approveLectureCancellation(store:Store,google:CalendarWrit
       throw new Problem(409,resolution.reason??'Der Kalendertermin wurde geändert. Lade die Vorschläge neu.')
     validateLocal(store,target)
     if(target.google){
-      const remote=target.google
-      const primary=remote.calendar==='primary'
-      const calendar=primary?await google?.mailboxAddress():googleLifePilotCalendar(store)
-      if(!google||!calendar||calendar==='pending')throw new Problem(409,'Verbinde zuerst das passende Google-Konto.')
+      const {calendar,service}=await lectureCalendar(store,google,target.google)
       store.transaction(()=>{
         const row=store.db.prepare('SELECT state FROM inbox_proposals WHERE id=?').get(proposal.id)
         if(row?.state!=='pending')throw new Problem(409,'Der Vorschlag ist nicht mehr offen.')
@@ -115,22 +163,12 @@ export async function approveLectureCancellation(store:Store,google:CalendarWrit
         store.db.prepare('UPDATE inbox_proposals SET evidence=? WHERE id=?')
           .run(JSON.stringify({lectureCancellation:{...record,approvedTarget:target}}),proposal.id)
       })
-      await google.changeAppointment(calendar,remote.id,remote,null,primary?'calendar-write':'calendar-test')
+      await google!.changeAppointment(calendar,target.google.id,target.google,null,service)
     }
     store.transaction(()=>{
       const current=store.db.prepare("SELECT state FROM inbox_proposals WHERE id=?").get(proposal.id)
       if(current?.state!=='pending')throw new Problem(409,'Der Vorschlag ist nicht mehr offen.')
-      const task=validateLocal(store,target)
-      if(task&&target.local){
-        const {slot}=target.local
-        const hasOther=slot&&store.db.prepare("SELECT 1 FROM schedule WHERE task_id=? AND kind='slot' AND state!='dismissed' AND id<>?").get(task.id,slot)
-        if(hasOther&&slot){
-          store.workspace.dismiss(slot,actor)
-          const next=store.db.prepare("SELECT at FROM schedule WHERE task_id=? AND kind='slot' AND state!='dismissed' ORDER BY at LIMIT 1").get(task.id)
-          if(next&& task.due_date===notice.date)store.workspace.update(task.id,task.revision,{due_date:dateInBerlin(new Date(String(next.at)))},actor)
-        }else store.workspace.update(task.id,task.revision,{status:'archived'},actor)
-        if(slot&&target.google)store.db.prepare('UPDATE google_appointment_sync SET removed=1 WHERE slot_id=? AND event_id=?').run(slot,target.google.id)
-      }
+      const task=removeLocalLecture(store,target,notice.date,actor)
       store.db.prepare("UPDATE inbox_proposals SET state='accepted',task_id=?,decided_at=?,decided_via=? WHERE id=? AND state='pending'")
         .run(task?.id??null,new Date().toISOString(),actor,proposal.id)
     })
