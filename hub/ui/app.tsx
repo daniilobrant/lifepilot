@@ -253,7 +253,7 @@ function GoogleSettings({onMailConnectionChange}: {onMailConnectionChange:()=>vo
     {!status && !error && <p role="status">Verbindungen werden geladen …</p>}
     {error && <p role="alert">{error}</p>}
     {!status && error && <button type="button" disabled={busy} onClick={()=>void act(async()=>setStatus(await api('/google/status')))}>Erneut versuchen</button>}
-    {status?.filter(entry=>entry.service!=='gmail'||entry.connected||!status.some(other=>other.service==='gmail-content'&&other.connected))
+    {status?.filter(entry=>entry.service!=='gmail'||entry.connected||!status.some(other=>other.service==='gmail-content'&&(other.connected||other.configured)))
       .map(entry=><article className="google-connection" key={entry.service}>
         <div><h3>{googleNames[entry.service]}</h3><span className="status">{entry.connected?'Verbunden':entry.configured?'Anmeldung offen':'Einrichtung offen'}</span></div>
         {entry.connected ? <div className="google-actions"><button type="button" disabled={busy} onClick={()=>void connect(entry.service)}>Erneut anmelden</button><button type="button" disabled={busy} onClick={()=>void act(async()=>{
