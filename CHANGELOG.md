@@ -2,7 +2,7 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
-## Unveröffentlicht
+## v1.5.6 · 30. November 2026
 
 - **Mails:** Weitergeleitete Mails von Dozenten mit Feedback (zum Beispiel zur Präsentation) gelten jetzt auch ohne Termin oder Frist als wichtig. Die Google-Fehlermeldung nennt den Grund (Anmeldung abgelaufen, im Testmodus nach sieben Tagen) und den Weg zur erneuten Anmeldung.
 - **Start:** „Wartet auf dein OK“ zeigt alle Bereiche mit möglichen offenen Punkten, auch mit 0.

@@ -17,7 +17,7 @@ for (const file of files) {
     next = next.replaceAll(m[0], '~')
   }
   for (const m of text.matchAll(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/gu)) if ((privateProvider.test(m[0]) || (!file.includes('/tests/') && !/\.example$/u.test(m[0]) && !allowedMail.test(m[0]))) && !/\.(png|jpg|svg|css|js|ts)$/u.test(m[0])) findings.push(`${file}: E-Mail-Adresse ${m[0]}`)
-  for (const m of text.matchAll(/(?<![\w.])\+49[\d ()/-]{8,}/gu)) if (!/0000000/u.test(m[0])) findings.push(`${file}: Telefonnummer ${m[0]}`)
+  for (const m of text.matchAll(/(?<![\w.])\+49[\d ()/-]{8,}/gu)) if (!file.includes('/tests/')) findings.push(`${file}: Telefonnummer ${m[0]}`)
   if (fix && next !== text) writeFileSync(file, next)
 }
 if (findings.length) { console.log(findings.join('\n')); process.exit(fix ? 0 : 1) }
