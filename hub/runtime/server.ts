@@ -1218,15 +1218,15 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     try {
       const name = decodeURIComponent(String(url.searchParams.get('name') ?? 'Leistungsübersicht')).slice(0, 120)
       const bytes = await readDocument(req).catch(error => { throw error instanceof Problem && error.status === 413 ? new Problem(413, 'Die Datei darf höchstens 5 MB groß sein.') : error })
-      const file = await readCvFile(bytes, name)
+      const file = await readCvFile(bytes, name, 20_000)
       const lines = minimalOverview(file.text)
       if (!lines) throw new Problem(422, 'In der Datei sind keine Module mit Noten oder Credits erkennbar. Verwende ein Text-PDF oder ein Foto der Übersicht.')
       const current = loadUni(store).data
       const hint = String(url.searchParams.get('program') ?? current.program).slice(0, 120)
       const controller = new AbortController()
-      const timer = setTimeout(() => controller.abort(), 150_000)
+      const timer = setTimeout(() => controller.abort(), 240_000)
       try {
-        const outcome = await runStructuredCodex(uniPrompt(lines, hint), uniContract, controller.signal, raw => raw)
+        const outcome = await runStructuredCodex(uniPrompt(lines, hint), uniContract, controller.signal, raw => raw, undefined, { web: true })
         if (!outcome.result) throw new Problem(502, outcome.error ?? 'Das Modell hat nicht geantwortet.')
         return reply(res, 200, { proposed: readExtraction(outcome.result, current), lines: lines.split('\n').length })
       } finally { clearTimeout(timer) }

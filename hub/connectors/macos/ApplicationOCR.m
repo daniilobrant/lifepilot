@@ -5,7 +5,9 @@
 
 int main(int argc, const char *argv[]) {
     @autoreleasepool {
-        if (argc != 2) return 2;
+        if (argc < 2 || argc > 3) return 2;
+        NSUInteger limit = 4500;
+        if (argc == 3) { NSInteger asked = [@(argv[2]) integerValue]; if (asked < 500 || asked > 40000) return 2; limit = (NSUInteger)asked; }
         NSURL *url = [NSURL fileURLWithPath:@(argv[1])];
         NSMutableArray<NSString *> *lines = [NSMutableArray array];
         if ([url.pathExtension isEqualToString:@"pdf"]) {
@@ -15,12 +17,12 @@ int main(int argc, const char *argv[]) {
             for (NSUInteger page = 0; page < MIN(document.pageCount, 12); page++) {
                 NSString *text = [document pageAtIndex:page].string;
                 if (!text.length) continue;
-                NSUInteger count = MIN(text.length, 4500 - totalLength);
+                NSUInteger count = MIN(text.length, limit - totalLength);
                 NSRange range = [text rangeOfComposedCharacterSequencesForRange:NSMakeRange(0, count)];
                 NSString *fragment = [text substringWithRange:range];
                 [lines addObject:fragment];
                 totalLength += fragment.length;
-                if (totalLength >= 4500) break;
+                if (totalLength >= limit) break;
             }
         } else {
             CGImageSourceRef source = CGImageSourceCreateWithURL((__bridge CFURLRef)url, NULL);

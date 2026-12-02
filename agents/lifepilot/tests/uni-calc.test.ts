@@ -64,6 +64,13 @@ test('Datenminimierung: nur Modulzeilen, keine Kennungen, Name oder Adresse', ()
   assert.doesNotMatch(lines, /Mustermann|Musterstraße|1234567|98765432|03\.04\.2001|example\.com/)
   assert.doesNotMatch(scrubSecrets(overview), /1234567|03\.04\.2001/)
 })
+test('Modulnamen bleiben, Nummern, Arbeitgeber und Verträge nicht', () => {
+  const raw = ['Name', 'Max Mustermann', 'Studiengang', 'Betriebswirtschaft', 'Prüfungsordnungsversion', 'spob_xy_2020 (4.x)', 'Grundlagenstudium', 'M101-010-000', 'Statistik', 'Statistics',
+    'Praktisches Studiensemester', 'Vertrag', 'Musterfirma GmbH & Co. KG, Stadt | 15.09.2025 - 14.03.2026 |', 'SoSe24 BE 5 1,3', 'SoSe26 BE 30 BE'].join('\n')
+  const lines = minimalOverview(raw)
+  assert.match(lines, /Modul: Statistik/); assert.match(lines, /Studiengang: Betriebswirtschaft/); assert.match(lines, /SoSe24 BE 5 1,3/)
+  assert.doesNotMatch(lines, /Mustermann|M101|Musterfirma|2025|Statistics/)
+})
 test('Auslese des Modells wird geprüft und begrenzt', () => {
   const next = readExtraction({ rounding: 'truncate', groups: [{ name: 'Grundlagenstudium', factor: null }, { name: 'Vertiefung', factor: 1 }],
     modules: [{ name: 'Statistik', ects: 6, grade: 1.7, graded: true, semester: 1, group: 'Grundlagenstudium' }, { name: 'Unbekannt', ects: 6, grade: 9, graded: true, semester: null, group: 'Gibtsnicht' }] }, fixture())

@@ -233,7 +233,7 @@ export function ProjectsPanel({overview,save,saveEditor,mail,approveMails,work,b
   selected?:ProjectFocus,tasks:TaskRow[],openTask:(id:string)=>void,addTask:(id:string)=>void
 }){
   const [focus,setFocus]=useState<ProjectFocus>()
-  const [area,setArea]=useState<ProjectArea>('uni')
+  const [area,setArea]=useState<ProjectArea|'archiv'>('uni')
   const [toast,setToast]=useState<Project>()
   const [deleteTarget,setDeleteTarget]=useState<Project>()
   useEffect(()=>{
@@ -267,9 +267,19 @@ export function ProjectsPanel({overview,save,saveEditor,mail,approveMails,work,b
         return <button key={key} type="button" role="tab" id={'project-tab-'+key} aria-selected={area===key} aria-controls="project-tabpanel"
           className={area===key?'active':''} onClick={()=>setArea(key)}>{projectAreas[key]}<span className="count-badge">{count}</span></button>
       })}
+      <button type="button" role="tab" id="project-tab-archiv" aria-selected={area==='archiv'} aria-controls="project-tabpanel"
+        className={area==='archiv'?'active':''} onClick={()=>setArea('archiv')}>Archiv<span className="count-badge">{archived.length}</span></button>
     </div>
     <section id="project-tabpanel" role="tabpanel" aria-labelledby={'project-tab-'+area} className="project-area">
-      {(()=>{
+      {area==='archiv'?<>
+        <div className="editor-title"><h2>Archiv</h2></div>
+        {archived.length?<ul className="project-archive-list">{archived.map(project=><li key={project.id}>
+          <div><strong>{project.title}</strong><p>{projectAreas[project.area]} · {project.steps.filter(step=>step.completed).length}/{project.steps.length}
+            {project.archived_at?' · Abgeschlossen am '+displayDate(project.archived_at.slice(0,10)):''}</p></div>
+          <button type="button" disabled={busy} onClick={()=>void restore(project)}>Wiederherstellen</button>
+          <button type="button" className="quiet" disabled={busy} onClick={()=>setDeleteTarget(project)}>Endgültig löschen</button>
+        </li>)}</ul>:<p className="empty">Noch nichts archiviert. Abgeschlossene Projekte erscheinen hier.</p>}
+      </>:(()=>{
         const rows=active.filter(project=>project.area===area)
         return <>
           <div className="editor-title"><h2>{projectAreas[area]}</h2><button type="button" onClick={()=>setFocus({area})}>+ Neues Projekt in {projectAreas[area]}</button></div>
@@ -280,15 +290,6 @@ export function ProjectsPanel({overview,save,saveEditor,mail,approveMails,work,b
       })()}
       {area==='uni'?<UniCalculator/>:null}
     </section>
-    {archived.length?<details className="card settings project-archive">
-      <summary>Archivierte Projekte ({archived.length})</summary>
-      <ul>{archived.map(project=><li key={project.id}>
-        <div><strong>{project.title}</strong><p>{projectAreas[project.area]} · {project.steps.filter(step=>step.completed).length}/{project.steps.length}
-          {project.archived_at?' · Abgeschlossen am '+displayDate(project.archived_at.slice(0,10)):''}</p></div>
-        <button type="button" disabled={busy} onClick={()=>void restore(project)}>Wiederherstellen</button>
-        <button type="button" className="quiet" disabled={busy} onClick={()=>setDeleteTarget(project)}>Endgültig löschen</button>
-      </li>)}</ul>
-    </details>:null}
     {toast?<div className="project-toast" role="status"><span>„{toast.title}“ abgeschlossen und ins Archiv verschoben.</span>
       <button type="button" disabled={busy} onClick={()=>void restore(archived.find(item=>item.id===toast.id)??toast)}>Rückgängig</button>
       <button type="button" className="quiet" aria-label="Hinweis schließen" onClick={()=>setToast(undefined)}>×</button>

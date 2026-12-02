@@ -11,8 +11,8 @@ const execute = promisify(execFile)
 const clean = (value: string) => value.replace(/\r/gu, '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/gu, '').replace(/\n{3,}/gu, '\n\n').trim()
 
 /** Liest einen Lebenslauf (PDF, DOCX oder Text) vollständig lokal: PDF über PDFKit/Vision, DOCX über das macOS-Werkzeug textutil. */
-export async function readCvFile(bytes: Buffer, name: string): Promise<{ type: 'pdf' | 'docx' | 'txt', text: string }> {
-  if (bytes.subarray(0, 5).toString('ascii') === '%PDF-') return { type: 'pdf', text: clean(await recognizeDocument(bytes, true)) }
+export async function readCvFile(bytes: Buffer, name: string, limit = 4500): Promise<{ type: 'pdf' | 'docx' | 'txt', text: string }> {
+  if (bytes.subarray(0, 5).toString('ascii') === '%PDF-') return { type: 'pdf', text: clean(await recognizeDocument(bytes, true, limit)) }
   if (bytes.subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 0x03, 0x04]))) {
     if (!/\.docx$/iu.test(name)) throw new Problem(415, 'Verwende PDF, DOCX oder eine Textdatei.')
     const directory = await mkdtemp(join(tmpdir(), 'lifepilot-cv-'))

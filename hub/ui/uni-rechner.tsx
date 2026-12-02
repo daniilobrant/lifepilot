@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { emptyUniCalc, formatGrade, goalStatus, gradeSteps, importModules, neededGrade, range, readUniCalc, roundingNames, semesters, summarize,
+import { emptyUniCalc, formatGrade, goalStatus, gradeSteps, neededGrade, range, readUniCalc, roundingNames, semesters, summarize,
   type Rounding, type UniCalc, type UniModule } from '../runtime/uni-calc.ts'
 
 type UniState = { data: UniCalc, revision: number, updated: string | null, model: boolean, study: string }
@@ -52,7 +52,6 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState(true)
-  const [paste, setPaste] = useState('')
   const [proposal, setProposal] = useState<{ data: UniCalc, lines: number }>()
   const [goal, setGoal] = useState(1.7)
   const [target, setTarget] = useState('')
@@ -113,10 +112,11 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Die Übersicht konnte nicht ausgelesen werden.') }
     finally { setBusy(false) }
   }
-  function adopt() {
+  function adopt(fresh = false) {
     if (!proposal) return
-    edit({ ...proposal.data, university: draft.university, program: draft.program, targetEcts: draft.targetEcts || proposal.data.targetEcts })
-    setProposal(undefined); setEditing(true); setNotice('Prüfe Gewichtung und Semester der erkannten Module, bevor du rechnest.')
+    const data = fresh ? { ...proposal.data, modules: proposal.data.modules.map(module => ({ ...module, grade: null })) } : proposal.data
+    edit({ ...data, university: draft.university, program: draft.program, targetEcts: draft.targetEcts || data.targetEcts })
+    setProposal(undefined); setEditing(true); setNotice(fresh ? 'Studienbeginn: Alle Noten sind offen. Trage sie unter „Module bearbeiten“ ein, sobald du sie hast.' : 'Prüfe Gewichtung und Semester der erkannten Module, bevor du rechnest.')
   }
   const profileStudy = state?.study?.trim()
 
@@ -138,16 +138,16 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
         <button type="button" onClick={() => { edit(demo()); setEditing(false) }}>Beispiel laden</button>
         <button type="button" className={editing ? 'primary' : ''} aria-pressed={editing} onClick={() => setEditing(!editing)}>{editing ? 'Bearbeiten beenden' : 'Module bearbeiten'}</button>
       </div>
-      <p className="uni-privacy">Beim Auslesen gehen nur Zeilen mit Modul, Credits, Note und Semester an das Modell. Name, Matrikelnummer, Geburtsdatum und Adresse bleiben auf deinem Mac. Gerechnet wird lokal.</p>
+      <p className="uni-privacy">Beim Auslesen gehen nur Modulnamen, Credits, Noten, Semester und Studiengang an das Modell. Name, Matrikelnummer, Geburtsdatum, Arbeitgeber und Adresse bleiben auf deinem Mac. Zum Nachschlagen der öffentlichen Prüfungsordnung sucht das Modell nur mit Hochschule und Studiengang. Gerechnet wird lokal.</p>
       {error ? <p role="alert" className="error">{error}</p> : null}
       {notice ? <p role="status">{notice}</p> : null}
     </div>
 
     {proposal ? <div className="card uni-proposal" role="region" aria-label="Erkannte Module bestätigen">
       <h3>Erkannte Module bestätigen</h3>
-      <p>{proposal.data.modules.length} Module aus {proposal.lines} Zeilen erkannt, {proposal.data.groups.length} Studienbereiche. Die Gewichtung der Bereiche kennt LifePilot aus dem Dokument nicht. Du trägst sie danach unter „Regeln“ ein.</p>
+      <p>{proposal.data.modules.length} Module aus {proposal.lines} Zeilen erkannt, {proposal.data.groups.length} Studienbereiche. Gewichtung und Rundung stammen aus der öffentlichen Prüfungsordnung, falls LifePilot sie gefunden hat. Prüfe sie danach unter „Regeln“.</p>
       <ul>{proposal.data.modules.slice(0, 8).map(module => <li key={module.id}>{module.name} · {module.ects} ECTS · {module.graded ? formatGrade(module.grade) : 'bestanden'}</li>)}{proposal.data.modules.length > 8 ? <li>… und {proposal.data.modules.length - 8} weitere</li> : null}</ul>
-      <div className="uni-actions"><button type="button" className="primary" onClick={adopt}>Übernehmen und prüfen</button><button type="button" className="quiet" onClick={() => setProposal(undefined)}>Verwerfen</button></div>
+      <div className="uni-actions"><button type="button" className="primary" onClick={() => adopt()}>Übernehmen und prüfen</button><button type="button" onClick={() => adopt(true)}>Als Studienbeginn übernehmen (Noten leeren)</button><button type="button" className="quiet" onClick={() => setProposal(undefined)}>Verwerfen</button></div>
     </div> : null}
 
     {draft.modules.length ? <>
@@ -237,11 +237,5 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
       </details>
     </> : null}
 
-    {editing || !draft.modules.length ? <details className="card uni-import">
-      <summary>Module aus einer Tabelle einfügen</summary>
-      <p>Eine Zeile je Modul: Name; ECTS; Note (oder „offen“, „bestanden“); Semester; Bereich. Trennzeichen ist Semikolon oder Tabulator.</p>
-      <textarea rows={5} value={paste} onChange={event => setPaste(event.target.value)} placeholder={'Statistik;6;1,7;2;Grundlagenstudium\nPraxissemester;30;bestanden;5;Praxissemester'} />
-      <div className="uni-actions"><button type="button" disabled={!paste.trim()} onClick={() => { const rows = importModules(paste, draft); if (rows.length) { edit({ ...draft, modules: [...draft.modules, ...rows] }); setPaste(''); setNotice(rows.length + ' Module hinzugefügt.') } else setError('Keine gültigen Zeilen gefunden.') }}>Hinzufügen</button></div>
-    </details> : null}
   </section>
 }

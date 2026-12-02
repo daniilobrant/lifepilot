@@ -2375,3 +2375,8 @@ button.primary[aria-pressed],button[aria-pressed="true"],button.active{border-ra
 .uni-modules.editing .uni-grade { margin-left:auto; }
 .uni-calc, .uni-calc > * { min-width:0; }
 .uni-group, .uni-head, .uni-semesters, .uni-needed, .uni-rules, .uni-import { overflow-wrap:anywhere; }
+
+.project-archive-list { display:grid; gap:.6rem; padding:0; margin:0; list-style:none; }
+.project-archive-list li { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; background:var(--card, #fff); border:1px solid var(--line); border-radius:12px; padding:.75rem 1rem; }
+.project-archive-list li > div { margin-right:auto; min-width:0; overflow-wrap:anywhere; }
+.project-archive-list li p { margin:.15rem 0 0; color:var(--muted); }

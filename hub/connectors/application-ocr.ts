@@ -40,7 +40,7 @@ export async function recognizeApplicationImage(image: Buffer) {
   return { fields:extractApplicationFields(text), text }
 }
 
-export async function recognizeDocument(image: Buffer, allowPDF = false) {
+export async function recognizeDocument(image: Buffer, allowPDF = false, limit = 4500) {
   const pdf = allowPDF && image.subarray(0,5).toString('ascii') === '%PDF-'
   const png = image.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'))
   const jpeg = image.subarray(0, 3).equals(Buffer.from('ffd8ff', 'hex'))
@@ -50,10 +50,11 @@ export async function recognizeDocument(image: Buffer, allowPDF = false) {
   try {
     const file = join(directory, pdf ? 'document.pdf' : png ? 'document.png' : 'document.jpg')
     await writeFile(file, image, { mode: 0o600, flag: 'wx' })
-    const { stdout } = await execute(join(root, 'dist/application-ocr'), [file], { maxBuffer: 64_000, timeout: 15_000 })
+    const { stdout } = await execute(join(root, 'dist/application-ocr'), limit === 4500 ? [file] : [file, String(limit)], { maxBuffer: 256_000, timeout: 20_000 })
     const lines: unknown = JSON.parse(stdout)
     if (!Array.isArray(lines) || lines.some(line => typeof line !== 'string')) throw Error()
-    const text = lines.join('\n').slice(0, 4500)
+    const text = lines.join('\n').slice(0, limit)
+    if (limit !== 4500) return text
     let size = 0
     let end = 0
     for (const character of text) {
