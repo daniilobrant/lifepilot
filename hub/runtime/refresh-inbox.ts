@@ -102,7 +102,7 @@ export async function readInboxFeed(google: GoogleConnector, synthetic: boolean,
         const person = !mail.mailingList && isPersonMail({ label, from: personAddress(mail), shipment: classified.shipment })
         const course = classified.university ? courseFromSubject(classified.subject) : undefined
         // Aus „WG: [Hochschulportal] [123: Kurs (4 SWS)] Feedback morgen“ wird „Feedback morgen“ mit dem Kurs als Marke.
-        const subject = course && classified.subject.replace(/^(?:(?:wg|fw|fwd)\s*:\s*)+/iu, '').replace(/\[[^\]]*\]/gu, '').trim() || classified.subject
+        const subject = course ? classified.subject.replace(/^(?:(?:wg|fw|fwd)\s*:\s*)+/iu, '').replace(/\[[^\]]*\]/gu, '').trim() || 'Nachricht zur Vorlesung' : classified.subject
         relevant.push({ ...classified, subject, ...(course && { course }), from: original ?? senderLabel(classified.university?.sender ?? mail.from), at:mail.at,label,person,preview:mailPreview(mail.text),
           ...(original && { forwardedBy: senderLabel(mail.from) }) })
       }
