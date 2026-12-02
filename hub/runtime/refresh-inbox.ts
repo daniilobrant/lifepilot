@@ -1,5 +1,5 @@
 import {scanProjectMails} from './project-mail.ts'
-import { scanReplyMails } from './reply-mail.ts'
+import { pruneAnsweredReplies, scanReplyMails } from './reply-mail.ts'
 import { scanClothingOrders } from './clothing-orders.ts'
 import { GmailRateLimit, type GmailPage, type GoogleConnector, type MailContent } from '../connectors/google.ts'
 import type { Store } from './store.ts'
@@ -177,6 +177,8 @@ export async function refreshInbox(store: Store, google: GoogleConnector, synthe
     result.limited = Boolean(batch.next) || Boolean(result.labelError)
     if (!result.limited || result.labelError) break
   }
+  // „Wartet auf Antwort“: schon beantwortete Mails ausblenden (nur Kennungen und Labels des Verlaufs).
+  await pruneAnsweredReplies(store, google).catch(() => 0)
   return result
 }
 

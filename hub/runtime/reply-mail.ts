@@ -102,3 +102,14 @@ Absender: ${item.sender.split(/[,\s]/u).filter(Boolean).slice(0, 3).join(' ')}
 Nachricht:
 ${message}`
 }
+
+/** Offene Einträge, auf die du inzwischen geantwortet hast, als beantwortet markieren (höchstens 15 je Durchlauf). */
+export async function pruneAnsweredReplies(store: Store, google: { answeredAfter(id: string): Promise<boolean> }) {
+  const rows = store.db.prepare(`SELECT id,mail_id FROM reply_waiting WHERE state='pending' ORDER BY received_at DESC LIMIT 15`).all() as { id: string, mail_id: string }[]
+  let closed = 0
+  for (const row of rows) {
+    const answered = await google.answeredAfter(row.mail_id).catch(() => false)
+    if (answered) closed += Number(store.db.prepare(`UPDATE reply_waiting SET state='done',decided_at=? WHERE id=? AND state='pending'`).run(new Date().toISOString(), row.id).changes)
+  }
+  return closed
+}

@@ -748,6 +748,24 @@ export class GoogleConnector {
     })
   }
 
+  /** Hast du in diesem Gesprächsverlauf nach der Mail schon geantwortet? Liest nur Kennungen, Labels und Zeitstempel. */
+  async answeredAfter(id: unknown): Promise<boolean> {
+    if (!validMessageId(id)) return false
+    const service = 'gmail-content'
+    const token = await this.access(service)
+    const message = await this.json(gmailEndpoint + '/' + encodeURIComponent(id) + '?' + new URLSearchParams({ format: 'minimal', fields: 'threadId,internalDate' }),
+      { headers: { Authorization: 'Bearer ' + token } })
+    const thread = typeof message.threadId === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(message.threadId) ? message.threadId : ''
+    const at = Number(message.internalDate)
+    if (!thread || !Number.isFinite(at)) return false
+    const data = await this.json(gmailEndpoint.replace(/\/messages$/u, '/threads/') + encodeURIComponent(thread) + '?' + new URLSearchParams({ format: 'minimal', fields: 'messages(labelIds,internalDate)' }),
+      { headers: { Authorization: 'Bearer ' + token } })
+    return (Array.isArray(data.messages) ? data.messages : []).some(raw => {
+      const entry = object(raw)
+      return Array.isArray(entry.labelIds) && entry.labelIds.includes('SENT') && Number(entry.internalDate) > at
+    })
+  }
+
   /** Eingebettete Kalendereinladung (text/calendar) einer Mail lesen. Anhänge werden nie abgerufen. */
   private calendarInvite(payload: Record<string, unknown>): CalendarInvite|undefined {
     const find = (part: Record<string, unknown>, depth: number): Record<string, unknown>|undefined => {
