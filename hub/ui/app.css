@@ -1082,7 +1082,9 @@ input::selection, textarea::selection { color:var(--ink); background:var(--accen
 .fragrance-collection summary { color:var(--ink); font-weight:650; }
 
 .mail-finance { padding-block:.45rem; }
-.mail-finance > summary { display:flex; flex-wrap:wrap; align-items:center; gap:.6rem; cursor:pointer; }
+.mail-finance > summary { display:flex; flex-wrap:nowrap; align-items:center; gap:.6rem; cursor:pointer; }
+.mail-finance > summary > strong { flex:1 1 auto; min-width:0; }
+.mail-finance > summary > .count-badge { flex:0 0 auto; margin-left:auto; white-space:nowrap; }
 .mail-finance > summary::before { content:"›"; color:var(--mint); margin-right:.2rem; }
 .mail-finance[open] > summary::before { transform:rotate(90deg); }
 .mail-finance summary::-webkit-details-marker { display:none; }
