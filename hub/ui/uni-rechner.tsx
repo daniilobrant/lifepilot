@@ -105,7 +105,7 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
     try {
       if (file.size > 5 * 1024 * 1024) throw Error('Wähle eine Datei bis 5 MB.')
       const response = await fetch('/api/uni/analyze?name=' + encodeURIComponent(file.name) + '&program=' + encodeURIComponent(draft.program), {
-        method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-LifePilot-Confirm': 'uni-model' }, body: file, signal: AbortSignal.timeout(170000) })
+        method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-LifePilot-Confirm': 'uni-model' }, body: file, signal: AbortSignal.timeout(260000) })
       const value = await response.json()
       if (!response.ok) throw Error(value.error)
       setProposal({ data: value.proposed, lines: value.lines })
