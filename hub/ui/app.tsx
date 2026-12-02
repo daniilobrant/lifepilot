@@ -106,6 +106,7 @@ const iconPaths = {
   plus: 'M12 5v14M5 12h14',
   search: 'm20 20-4-4m2-5a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z',
   pencil: 'M4 20h4L19 9l-4-4L4 16z M13 7l4 4',
+  moon: 'M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z',
 } as const
 
 /** Einkäufe, Versand und Retouren bilden in der Anzeige eine Kategorie. */
@@ -168,6 +169,42 @@ function PersonalAccountOverview({version,testMode}:{version:string,testMode:boo
     {labels ? <p>Automatische Gmail-Kategorien aktiv</p>:null}
   </section>
 }
+type Theme = 'light' | 'dark'
+/** Gespeicherte Wahl aus den Einstellungen; ohne Wahl bleibt der helle Modus. */
+function storedTheme(): Theme {
+  try { const value = localStorage.getItem('lifepilot-theme'); if (value === 'light' || value === 'dark') return value } catch { /* ohne Speicher Systemeinstellung */ }
+  return 'light'
+}
+function applyTheme(theme: Theme) {
+  document.documentElement.dataset.theme = theme
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#161719' : '#f5f3ee')
+  document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', theme)
+}
+
+/** Erscheinungsbild: Auswahl per Klick, erst „Anwenden“ übernimmt sie. */
+function AppearanceSettings() {
+  const [applied, setApplied] = useState<Theme>(() => (document.documentElement.dataset.theme as Theme) || storedTheme())
+  const [choice, setChoice] = useState<Theme>(applied)
+  const [saved, setSaved] = useState(false)
+  return <div className="card settings appearance-settings"><h2>Erscheinungsbild</h2>
+    <div className="actions appearance-choice" role="radiogroup" aria-label="Erscheinungsbild">
+      {([['light','Heller Modus','sun'],['dark','Dunkler Modus','moon']] as const).map(([value,label,icon])=>
+        <button type="button" key={value} role="radio" aria-checked={choice===value} aria-pressed={choice===value}
+          onClick={()=>{setChoice(value);setSaved(false)}}><Icon name={icon}/><span>{label}</span></button>)}
+    </div>
+    <div className="actions">
+      <button type="button" className="primary" disabled={choice===applied} onClick={()=>{
+        const root=document.documentElement
+        root.classList.add('theme-switching')
+        applyTheme(choice); setApplied(choice); setSaved(true)
+        try { localStorage.setItem('lifepilot-theme', choice) } catch { /* Wahl gilt bis zum Neuladen */ }
+        setTimeout(()=>root.classList.remove('theme-switching'),400)
+      }}>Anwenden</button>
+      {saved?<small role="status">{applied==='dark'?'Dunkler Modus':'Heller Modus'} ist aktiv.</small>:null}
+    </div>
+  </div>
+}
+
 /** Öffnet genau eine Google-Anmeldeseite für den angegebenen Dienst (nie mehrere). */
 let googleSignInOpening = false
 async function openGoogleSignIn(service: GoogleService) {
@@ -1892,7 +1929,7 @@ function App() {
             {settingsSection==='Verbindungen' && snapshot.acceptance ? <p>Google-Verbindungen sind im persönlichen Profil verfügbar.</p> : null}
             {settingsSection==='Übersicht' ? <>
             <PersonalAccountOverview version={snapshot.version} testMode={snapshot.acceptance}/>
-            <div className="card settings"><h2>Erscheinungsbild</h2><p>Heller Modus</p></div>
+            <AppearanceSettings/>
             <div className="card settings"><h2>Agenten-Chat</h2>
               <p>{snapshot.chatMode==='disabled' ? 'Wartet auf Freigabe' : snapshot.chatMode==='synthetic' ? 'Bereit für Testdaten' : 'Mit '+(snapshot.modelProvider==='claude'?'Claude':'Codex')+' verbunden'}</p>
               {snapshot.chatMode==='private' ? <label className="model-provider">Modell für Pilot, Reiseguide und Bildanalyse
@@ -2082,4 +2119,5 @@ function App() {
   </div>
 }
 
+applyTheme(storedTheme())
 createRoot(document.getElementById('app')!).render(<App />)
