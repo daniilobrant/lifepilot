@@ -173,8 +173,9 @@ test('Gmail content authorizes read-only and resumes a page only for the connect
         payload:{headers:[{name:'Subject',value:id==='promo'?'Newsletter · Wochenangebote':'Rücksendung'}]}})
     }
     assert.ok(!url.pathname.endsWith('/promo'))
+    // Anhänge werden nie geladen; einzige Ausnahme sind Kalendereinladungen (text/calendar), die diese Mail nicht hat.
+    assert.ok(!url.pathname.includes('/attachments/'))
     assert.equal(url.searchParams.get('format'), 'full')
-    assert.ok(!url.searchParams.get('fields')?.includes('attachmentId'))
     return json({ internalDate: '1900000000000', payload: {
       mimeType: 'text/plain', headers: [{ name: 'Subject', value: 'Rücksendung' }],
       body: { data: Buffer.from('Rücksendung bis 30.11.2026').toString('base64url') },

@@ -9,6 +9,8 @@ export function needsMailBody(mail:Parameters<typeof classifyMail>[0]&{originalR
   if(isHfuAddress(mail.from)||isHfuAddress(mail.originalRecipients??'')||isHfuAddress(mail.text))return true
   const item=classifyMail(mail)
   if(item.category==='spam'||item.category==='jobs'||excluded.test(mail.subject))return false
+  // Online-Einladungen (Teams, Zoom, Meet): Datum steht oft nur im Kalenderteil, deshalb ganze Mail lesen.
+  if(!mail.mailingList&&/microsoft teams (?:meeting|besprechung)|teams\.microsoft\.com\/(?:l\/meetup-join|meet)|zoom\.us\/j\/|meet\.google\.com\//iu.test(mail.text))return true
   if(records.test(mail.subject)&&(!mail.mailingList||trustedSender.test(mail.from)||paidPreview.test(mail.text)))return true
   if(item.category==='newsletter'||mail.mailingList)return false
   return item.important||Boolean(item.shipment)||paidPreview.test(mail.text)||trustedSender.test(mail.from)

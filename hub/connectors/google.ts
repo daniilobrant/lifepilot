@@ -766,18 +766,25 @@ export class GoogleConnector {
     })
   }
 
-  /** Eingebettete Kalendereinladung (text/calendar) einer Mail lesen. Anhänge werden nie abgerufen. */
-  private calendarInvite(payload: Record<string, unknown>): CalendarInvite|undefined {
+  /** Kalendereinladung (text/calendar) lesen: eingebettet oder als kleiner Anhang (invite.ics, höchstens 300 KB).
+   *  Andere Anhänge werden nie abgerufen (Freigabe des Nutzers vom 2.12.2026, siehe docs/SICHERHEIT.md). */
+  private async calendarInvite(id: string, payload: Record<string, unknown>, token: string): Promise<CalendarInvite|undefined> {
     const find = (part: Record<string, unknown>, depth: number): Record<string, unknown>|undefined => {
-      if (typeof part.mimeType === 'string' && /^(?:text\/calendar|application\/ics)$/iu.test(part.mimeType)) {
-        const data = object(part.body).data
-        if (typeof data === 'string' && data.length <= 400_000) return part
-      }
+      if (typeof part.mimeType === 'string' && /^(?:text\/calendar|application\/ics)$/iu.test(part.mimeType)) return part
       if (depth >= 3 || !Array.isArray(part.parts)) return
       for (const child of part.parts.slice(0, 30)) { const hit = find(object(child), depth + 1); if (hit) return hit }
     }
-    const data = object(find(payload, 0)?.body).data
-    return typeof data === 'string' && /^[A-Za-z0-9_-]+={0,2}$/.test(data) ? parseInvite(Buffer.from(data, 'base64url').toString('utf8')) : undefined
+    const part = find(payload, 0)
+    if (!part) return
+    const body = object(part.body)
+    const decode = (value: unknown) => typeof value === 'string' && value.length <= 420_000 && /^[A-Za-z0-9_-]+={0,2}$/.test(value) ? Buffer.from(value, 'base64url').toString('utf8') : ''
+    let raw = decode(body.data)
+    if (!raw && typeof body.attachmentId === 'string' && /^[A-Za-z0-9_-]{10,1024}$/.test(body.attachmentId) && Number(body.size ?? Infinity) <= 300_000) {
+      const attachment = await this.json(gmailEndpoint + '/' + encodeURIComponent(id) + '/attachments/' + encodeURIComponent(body.attachmentId),
+        { headers: { Authorization: 'Bearer ' + token } })
+      raw = decode(attachment.data)
+    }
+    return raw ? parseInvite(raw) : undefined
   }
 
   async mailContent(id: unknown): Promise<MailContent> {
@@ -786,7 +793,7 @@ export class GoogleConnector {
     const epoch = this.epochs[service]
     const token = await this.access(service)
     this.ensureEpoch(service, epoch)
-    const sections = 'mimeType,filename,body(data)'
+    const sections = 'mimeType,filename,body(data,attachmentId,size)'
     const fields = 'internalDate,snippet,payload(headers,' + sections + ',parts(' + sections + ',parts(' + sections + ')))'
     const params = new URLSearchParams({ format: 'full', fields })
     const data = await this.json(gmailEndpoint + '/' + encodeURIComponent(id) + '?' + params,
@@ -819,8 +826,7 @@ export class GoogleConnector {
     }
     const header=this.mailHeader(id,data)
     const clothing=parseClothingMail({...header,text:full},html)
-    let invite:CalendarInvite|undefined
-    try { invite=this.calendarInvite(object(data.payload)) } catch { invite=undefined }
+    const invite=await this.calendarInvite(id,object(data.payload),token).catch(()=>undefined)
     return { ...header, ...this.mailThreadHeaders(data), ...(invite&&{invite}), text, dates: [...dates], truncated: full.length > text.length, mailingList:this.isMailingList(data), ...(clothing && {clothing}) }
   }
 }
