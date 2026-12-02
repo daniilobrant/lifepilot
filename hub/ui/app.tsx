@@ -194,6 +194,19 @@ function PersonalAccountOverview({version,testMode}:{version:string,testMode:boo
     </details>
   </section>
 }
+/** Öffnet genau eine Google-Anmeldeseite für den angegebenen Dienst (nie mehrere). */
+let googleSignInOpening = false
+async function openGoogleSignIn(service: GoogleService) {
+  if (googleSignInOpening) return
+  googleSignInOpening = true
+  try {
+    const result = await api<{ url: string }>('/google/connect', { service, confirm: true })
+    const target = new URL(result.url)
+    if (target.origin !== 'https://accounts.google.com' || target.pathname !== '/o/oauth2/v2/auth') throw new Error('Die Google-Anmeldung konnte nicht geöffnet werden.')
+    window.location.assign(target.href)
+  } finally { setTimeout(() => { googleSignInOpening = false }, 4000) }
+}
+
 function GoogleSettings({onMailConnectionChange}: {onMailConnectionChange:()=>void}) {
   const [status, setStatus] = useState<GoogleStatus[]>()
   const [gmailAccount, setGmailAccount] = useState<string | null>()
@@ -238,14 +251,7 @@ function GoogleSettings({onMailConnectionChange}: {onMailConnectionChange:()=>vo
     })
   }
   function connect(service: GoogleService) {
-    return act(async () => {
-      const result = await api<{ url: string }>('/google/connect', { service, confirm: true })
-      const target = new URL(result.url)
-      if (target.origin !== 'https://accounts.google.com' || target.pathname !== '/o/oauth2/v2/auth') {
-        throw new Error('Die Google-Anmeldung konnte nicht geöffnet werden.')
-      }
-      window.location.assign(target.href)
-    })
+    return act(() => openGoogleSignIn(service))
   }
   return <section className="card settings google-connections" aria-label="Google-Verbindungen">
     <h2>Google-Verbindungen</h2>
@@ -1606,6 +1612,7 @@ function App() {
       {!compact && trashFeedback ? <p role={trashFeedback.error?'alert':'status'}>{trashFeedback.text}</p> : null}
       {loadingInboxFeed && !inboxFeed ? <Loading label="Gmail wird geladen …" /> : null}
       {inboxFeedError ? <p role="alert">Gmail konnte nicht aktualisiert werden. {inboxFeedError}
+        {' '}{/Anmeldung/u.test(inboxFeedError) ? <button className="quiet" onClick={() => void openGoogleSignIn('gmail-content').catch(() => navigate('Einstellungen'))}>Gmail neu anmelden</button> : null}
         {' '}<button className="quiet" onClick={() => navigate('Einstellungen')}>Verbindung prüfen</button></p> : null}
       {inboxFeed?.loadedAt ? <small>Zuletzt aktualisiert <time dateTime={inboxFeed.loadedAt}>{clockFormat.format(new Date(inboxFeed.loadedAt))} Uhr</time></small> : null}
       {!compact && inboxFeed?.incomplete ? <p role="status">{inboxFeed.rateLimited ? 'Gmail begrenzt gerade die Anfragen. LifePilot zeigt bereits geladene Mails und versucht es später erneut.' : 'Die letzten 7 Tage konnten noch nicht vollständig geprüft werden.'}</p> : null}
