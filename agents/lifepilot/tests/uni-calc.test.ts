@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readUniCalc, summarize, range, goalStatus, neededGrade, neededAverage, termLabel, semesters, official, importModules, formatGrade } from '../../../hub/runtime/uni-calc.ts'
+import { replaceSemester, restoreSemester, stepsFor, readUniCalc, summarize, range, goalStatus, neededGrade, neededAverage, termLabel, semesters, official, importModules, formatGrade } from '../../../hub/runtime/uni-calc.ts'
 import { minimalOverview, readExtraction, reportedTotal } from '../../../hub/runtime/uni.ts'
 import { scrubSecrets } from '../../../hub/runtime/model-redact.ts'
 
@@ -92,4 +92,19 @@ test('Semesterbezeichnung, Ziel-Schnitt und Verschieben', () => {
 test('Gesamtnote der Übersicht wird zum Abgleich erkannt', () => {
   assert.deepEqual(reportedTotal('Bachelorvorprüfung 2,1 (120.00 CP)\nVorläufiges Gesamtergebnis der\nBachelorprüfung\nProvisional total result\n1,9 (180.00 CP)'), { grade: 1.9, ects: 180 })
   assert.equal(reportedTotal('Statistik 6 ECTS 1,7'), null)
+})
+
+test('Semester durch Auslandssemester ersetzen und zurück', () => {
+  const state = fixture()
+  const before = summarize(state, 'actual')
+  const abroad = replaceSemester(state, 6, 'Auslandssemester')
+  const sub = abroad.modules.find(m => m.average)!
+  assert.equal(sub.ects, 30); assert.equal(sub.semester, 6)
+  assert.ok(abroad.modules.filter(m => m.semester === 6 && m.replaced).length === 5)
+  const graded = readUniCalc({ ...abroad, modules: abroad.modules.map(m => m.id === sub.id ? { ...m, grade: 1.85 } : m) })
+  assert.equal(summarize(graded, 'actual').exact !== before.exact, true)
+  const back = restoreSemester(graded, 6)
+  assert.equal(back.modules.some(m => m.average), false); assert.equal(back.modules.some(m => m.replaced), false)
+  assert.equal(summarize(back, 'actual').exact, before.exact)
+  assert.deepEqual(stepsFor('at'), [1, 2, 3, 4]); assert.equal(readUniCalc({ scale: 'at' }).scale, 'at'); assert.equal(readUniCalc({ scale: 'x' }).scale, 'de')
 })

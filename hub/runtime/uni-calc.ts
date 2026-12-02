@@ -1,16 +1,19 @@
 // Unirechner: reine, lokale Rechenlogik. Das Modell liest höchstens die Regeln aus einem Dokument aus, gerechnet wird hier.
 export const gradeSteps = [1.0, 1.3, 1.7, 2.0, 2.3, 2.7, 3.0, 3.3, 3.7, 4.0] as const
+/** Notenskala: de = 1,0 bis 4,0 in Drittelschritten, at = 1 bis 4 in ganzen Noten (Österreich). */
+export type Scale = 'de' | 'at'
+export const stepsFor = (scale: Scale): readonly number[] => scale === 'at' ? [1, 2, 3, 4] : gradeSteps
 export type Rounding = 'truncate' | 'round' | 'exact'
 export const roundingNames: Record<Rounding, string> = { truncate: 'Nach erster Stelle abschneiden', round: 'Auf eine Stelle runden', exact: 'Ohne Rundung' }
 export type Degree = '' | 'bachelor' | 'master'
 export const degreeNames: Record<Exclude<Degree, ''>, string> = { bachelor: 'Bachelor', master: 'Master' }
 export type UniGroup = { id: string, name: string, factor: number }
-export type UniModule = { id: string, name: string, ects: number, group: string, semester: number, grade: number | null, graded: boolean, elective: boolean, planned: number | null }
+export type UniModule = { id: string, name: string, ects: number, group: string, semester: number, grade: number | null, graded: boolean, elective: boolean, planned: number | null, replaced: boolean, average: boolean }
 export type UniCalc = {
-  university: string, program: string, degree: Degree, regulation: string, major: string, startTerm: string, notes: string[], goal: number | null, targetEcts: number, rounding: Rounding,
+  university: string, program: string, degree: Degree, regulation: string, major: string, startTerm: string, notes: string[], goal: number | null, targetEcts: number, rounding: Rounding, scale: Scale,
   groups: UniGroup[], modules: UniModule[], semesterNames: Record<string, string>, scenario: Record<string, number | null>,
 }
-export const emptyUniCalc = (): UniCalc => ({ university: '', program: '', degree: '', regulation: '', major: '', startTerm: '', notes: [], goal: null, targetEcts: 180, rounding: 'truncate',
+export const emptyUniCalc = (): UniCalc => ({ university: '', program: '', degree: '', regulation: '', major: '', startTerm: '', notes: [], goal: null, targetEcts: 180, rounding: 'truncate', scale: 'de',
   groups: [{ id: 'g1', name: 'Alle Module', factor: 1 }], modules: [], semesterNames: {}, scenario: {} })
 
 const text = (value: unknown, max: number) => typeof value === 'string' ? value.replace(/\p{Cc}/gu, ' ').replace(/\s+/gu, ' ').trim().slice(0, max) : ''
@@ -38,7 +41,7 @@ export function readUniCalc(raw: unknown): UniCalc {
   }
   if (!groups.length) groups.push(...emptyUniCalc().groups)
   const modules: UniModule[] = []
-  for (const item of Array.isArray(input.modules) ? input.modules.slice(0, 80) : []) {
+  for (const item of Array.isArray(input.modules) ? input.modules.slice(0, 100) : []) {
     const m = (item ?? {}) as Record<string, unknown>
     const id = idOf(m.id, 'm' + (modules.length + 1))
     if (modules.some(x => x.id === id)) continue
@@ -46,7 +49,7 @@ export function readUniCalc(raw: unknown): UniCalc {
     const graded = m.graded !== false
     modules.push({ id, name: text(m.name, 80) || 'Modul', ects: Math.round(num(m.ects, 0, 60, 6) * 2) / 2, group,
       semester: Math.round(num(m.semester, 1, 14, 1)), grade: graded ? grade(m.grade) : null, graded, elective: m.elective === true,
-      planned: m.planned === null || m.planned === undefined ? null : Math.round(num(m.planned, 1, 14, 1)) })
+      planned: m.planned === null || m.planned === undefined ? null : Math.round(num(m.planned, 1, 14, 1)), replaced: m.replaced === true, average: m.average === true })
   }
   const scenario: Record<string, number | null> = {}
   const rawScenario = (input.scenario && typeof input.scenario === 'object' ? input.scenario : {}) as Record<string, unknown>
@@ -58,12 +61,14 @@ export function readUniCalc(raw: unknown): UniCalc {
     degree: input.degree === 'bachelor' || input.degree === 'master' ? input.degree : '', regulation: text(input.regulation, 80), major: text(input.major, 80), startTerm: text(input.startTerm, 40),
     notes: (Array.isArray(input.notes) ? input.notes : []).map(n => text(n, 240)).filter(Boolean).slice(0, 8), goal: input.goal === null || input.goal === undefined ? null : Math.round(num(input.goal, 1, 4, 1.7) * 10) / 10,
     targetEcts: Math.round(num(input.targetEcts, 0, 400, 180)),
-    rounding, groups, modules, semesterNames, scenario }
+    rounding, scale: input.scale === 'at' ? 'at' : 'de', groups, modules, semesterNames, scenario }
 }
 
 export type Mode = 'actual' | 'scenario'
 const effective = (state: UniCalc, mod: UniModule, mode: Mode): number | null =>
   mode === 'scenario' && Object.prototype.hasOwnProperty.call(state.scenario, mod.id) ? state.scenario[mod.id] : mod.grade
+/** Kurse, die zählen (ersetzte Kurse, z. B. durch ein Auslandssemester, zählen nicht). */
+export const counted = (state: UniCalc) => state.modules.filter(m => !m.replaced)
 const factorOf = (state: UniCalc, mod: UniModule) => state.groups.find(g => g.id === mod.group)?.factor ?? 1
 
 export function official(exact: number | null, rounding: Rounding): number | null {
@@ -80,7 +85,7 @@ export function limitFor(target: number, rounding: Rounding): number {
 export type Summary = { exact: number | null, official: number | null, ectsEarned: number, ectsOpen: number, gradedEcts: number, weight: number }
 export function summarize(state: UniCalc, mode: Mode = 'actual', override?: Record<string, number | null>): Summary {
   let sum = 0, weight = 0, earned = 0, open = 0, gradedEcts = 0
-  for (const mod of state.modules) {
+  for (const mod of counted(state)) {
     const g = override && Object.prototype.hasOwnProperty.call(override, mod.id) ? override[mod.id] : effective(state, mod, mode)
     if (!mod.graded) { earned += mod.ects; continue }
     if (g === null) { open += mod.ects; continue }
@@ -95,7 +100,7 @@ export function summarize(state: UniCalc, mode: Mode = 'actual', override?: Reco
 /** Beste und schlechteste (noch bestandene) Endnote, wenn alle offenen Module 1,0 bzw. 4,0 erhalten. */
 export function range(state: UniCalc, mode: Mode = 'scenario') {
   const best: Record<string, number | null> = {}, worst: Record<string, number | null> = {}
-  for (const mod of state.modules) if (mod.graded && effective(state, mod, mode) === null) { best[mod.id] = 1; worst[mod.id] = 4 }
+  for (const mod of counted(state)) if (mod.graded && effective(state, mod, mode) === null) { best[mod.id] = 1; worst[mod.id] = 4 }
   return { best: summarize(state, mode, best), worst: summarize(state, mode, worst) }
 }
 
@@ -106,11 +111,28 @@ export function goalStatus(state: UniCalc, target: number, mode: Mode = 'scenari
   return best.exact !== null && best.exact <= limitFor(target, state.rounding) ? 'possible' : 'impossible'
 }
 
+/** Ersetzt die Kurse eines Semesters durch eine Leistung mit einem Schnitt (z. B. Auslandssemester); rückgängig mit restoreSemester. */
+export function replaceSemester(state: UniCalc, semester: number, name: string): UniCalc {
+  const mods = state.modules.filter(m => m.semester === semester && !m.replaced)
+  if (!mods.length) return state
+  const ects = mods.reduce((sum, m) => sum + m.ects, 0)
+  const groupCount = new Map<string, number>()
+  for (const m of mods) groupCount.set(m.group, (groupCount.get(m.group) ?? 0) + m.ects)
+  const group = [...groupCount.entries()].sort((a, b) => b[1] - a[1])[0][0]
+  const id = 'x' + semester + Math.random().toString(36).slice(2, 6)
+  return { ...state, modules: [...state.modules.map(m => m.semester === semester ? { ...m, replaced: true } : m),
+    { id, name, ects, group, semester, grade: null, graded: true, elective: false, planned: null, replaced: false, average: true }] }
+}
+export function restoreSemester(state: UniCalc, semester: number): UniCalc {
+  return { ...state, modules: state.modules.filter(m => !(m.semester === semester && m.average && !m.replaced))
+    .map(m => m.semester === semester && m.replaced ? { ...m, replaced: false } : m) }
+}
+
 /** Schlechtester gleicher Schnitt in allen offenen Modulen, mit dem das Ziel noch erreichbar ist (null: nichts offen oder unmöglich). */
 export function neededAverage(state: UniCalc, target: number, mode: Mode = 'scenario'): number | null {
   const now = summarize(state, mode)
   let openWeight = 0
-  for (const mod of state.modules) if (mod.graded && effective(state, mod, mode) === null) openWeight += mod.ects * factorOf(state, mod)
+  for (const mod of counted(state)) if (mod.graded && effective(state, mod, mode) === null) openWeight += mod.ects * factorOf(state, mod)
   if (openWeight <= 0) return null
   const value = (limitFor(target, state.rounding) * (now.weight + openWeight) - (now.exact ?? 0) * now.weight) / openWeight
   return value >= 1 ? Math.min(4, Math.floor(value * 100 + 1e-9) / 100) : null
@@ -130,7 +152,7 @@ export function neededGrade(state: UniCalc, target: number, moduleId: string, as
   const mod = state.modules.find(m => m.id === moduleId)
   if (!mod || !mod.graded) return { grade: null, possible: false }
   const override: Record<string, number | null> = {}
-  for (const other of state.modules) if (other.graded && other.id !== moduleId && effective(state, other, mode) === null) override[other.id] = assume
+  for (const other of counted(state)) if (other.graded && other.id !== moduleId && effective(state, other, mode) === null) override[other.id] = assume
   override[moduleId] = null
   const base = summarize(state, mode, override)
   const w = mod.ects * factorOf(state, mod)
@@ -138,7 +160,7 @@ export function neededGrade(state: UniCalc, target: number, moduleId: string, as
   const sumBase = (base.exact ?? 0) * base.weight
   const limit = limitFor(target, state.rounding)
   const maxGrade = (limit * (base.weight + w) - sumBase) / w
-  const allowed = [...gradeSteps].filter(g => g <= maxGrade + 1e-9).pop()
+  const allowed = [...stepsFor(state.scale)].filter(g => g <= maxGrade + 1e-9).pop()
   return allowed === undefined ? { grade: null, possible: false } : { grade: allowed, possible: true }
 }
 
@@ -146,7 +168,7 @@ export type SemesterRow = { semester: number, name: string, ects: number, averag
 export function semesters(state: UniCalc, mode: Mode = 'scenario'): SemesterRow[] {
   const numbers = [...new Set(state.modules.map(m => m.semester))].sort((a, b) => a - b)
   return numbers.map(semester => {
-    const mods = state.modules.filter(m => m.semester === semester)
+    const mods = counted(state).filter(m => m.semester === semester)
     let sum = 0, ects = 0, earned = 0, open = 0
     for (const m of mods) {
       const g = effective(state, m, mode)
@@ -171,7 +193,7 @@ export function importModules(textInput: string, state: UniCalc): UniModule[] {
     const g = graded ? grade(cells[2]) : null
     const group = state.groups.find(x => x.name.toLowerCase() === (cells[4] ?? '').toLowerCase())?.id ?? state.groups[0].id
     rows.push({ id: 'm' + Math.random().toString(36).slice(2, 9), name: text(cells[0], 80) || 'Modul', ects: Math.round(Math.min(60, Math.max(0, ects)) * 2) / 2,
-      group, semester: Math.round(num(cells[3], 1, 14, 1)), grade: g, graded, elective: false, planned: null })
+      group, semester: Math.round(num(cells[3], 1, 14, 1)), grade: g, graded, elective: false, planned: null, replaced: false, average: false })
   }
   return rows
 }

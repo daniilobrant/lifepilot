@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { emptyUniCalc, formatGrade, goalStatus, gradeSteps, neededAverage, neededGrade, range, readUniCalc, roundingNames, semesters, summarize, termLabel,
-  type Rounding, type UniCalc, type UniModule } from '../runtime/uni-calc.ts'
+import { emptyUniCalc, formatGrade, goalStatus, neededAverage, neededGrade, range, readUniCalc, replaceSemester, restoreSemester, roundingNames, semesters, stepsFor, summarize, termLabel,
+  type Rounding, type Scale, type UniCalc, type UniModule } from '../runtime/uni-calc.ts'
 
 type UniState = { data: UniCalc, revision: number, updated: string | null, model: boolean, study: string }
 
@@ -11,17 +11,17 @@ async function call<T>(path: string, payload?: object, timeout = 15000): Promise
   if (!response.ok) throw Error(value.error)
   return value
 }
-const goals = [1.0, 1.3, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0, 2.3, 2.5, 3.0]
+const goalsFor = (scale: Scale) => scale === 'at' ? [1.0, 1.5, 2.0, 2.5, 3.0] : [1.0, 1.3, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0, 2.3, 2.5, 3.0]
 const grades = (rounding: Rounding) => (value: number | null) => formatGrade(value, rounding === 'exact' ? 2 : 1)
 const isFree = (module: UniModule) => module.elective && /^freimodul/iu.test(module.name)
 
 // Erfundenes Beispiel (kein echter Studiengang).
 const demo = (): UniCalc => {
   const m = (id: string, name: string, ects: number, group: string, semester: number, grade: number | null, extra: Partial<UniModule> = {}) =>
-    ({ id, name, ects, group, semester, grade, graded: true, elective: false, planned: null, ...extra })
+    ({ id, name, ects, group, semester, grade, graded: true, elective: false, planned: null, replaced: false, average: false, ...extra })
   return readUniCalc({
     university: 'Musterhochschule', program: 'Betriebswirtschaft (Beispiel)', degree: 'bachelor', regulation: '', major: 'Handel', startTerm: 'WiSe 2024/25',
-    notes: ['Beispiel: Grundlagen zählen mit halbem Gewicht, Vertiefung und Abschlussarbeit voll, das Praxissemester zählt nicht.'], goal: 1.7, targetEcts: 210, rounding: 'truncate',
+    notes: ['Beispiel: Grundlagen zählen mit halbem Gewicht, Vertiefung und Abschlussarbeit voll, das Praxissemester zählt nicht.'], goal: 1.7, targetEcts: 210, rounding: 'truncate', scale: 'de',
     groups: [{ id: 'g', name: 'Grundlagenstudium', factor: 0.5 }, { id: 'v', name: 'Vertiefungsstudium', factor: 1 }, { id: 'p', name: 'Praxissemester', factor: 0 }, { id: 'b', name: 'Abschlussarbeit', factor: 1 }],
     semesterNames: {}, scenario: {},
     modules: [
@@ -38,13 +38,28 @@ const demo = (): UniCalc => {
   })
 }
 
-function GradeSelect({ value, onChange, label, digits }: { value: number | null, onChange: (value: number | null) => void, label: string, digits: (v: number | null) => string }) {
-  const custom = value !== null && !gradeSteps.some(step => Math.abs(step - value) < 1e-9)
+function GradeSelect({ value, onChange, label, digits, scale, average }: { value: number | null, onChange: (value: number | null) => void, label: string, digits: (v: number | null) => string, scale: Scale, average: boolean }) {
+  const steps = stepsFor(scale)
+  const custom = value !== null && !steps.some(step => Math.abs(step - value) < 1e-9)
+  const [typing, setTyping] = useState(average)
+  const [text, setText] = useState('')
+  const input = useRef<HTMLInputElement>(null)
+  useEffect(() => { setText(value === null ? '' : formatGrade(value, Math.round(value * 10) === value * 10 ? 1 : 2)) }, [value])
+  useEffect(() => { if (typing && !average) input.current?.focus() }, [typing])
+  const commit = () => {
+    const n = Number(text.replace(',', '.').trim())
+    if (text.trim() === '') onChange(null)
+    else if (Number.isFinite(n) && n >= 1 && n <= 5) onChange(Math.round(n * 100) / 100)
+    if (!average) setTyping(false)
+  }
+  if (typing) return <input ref={input} className="uni-grade uni-average" aria-label={label + (average ? ' (Schnitt)' : '')} inputMode="decimal" placeholder={average ? 'Schnitt, z. B. 1,9' : 'z. B. 1,9'}
+    value={text} onChange={event => setText(event.target.value)} onBlur={commit} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); if (event.key === 'Escape') { setText(value === null ? '' : formatGrade(value, 2)); if (!average) setTyping(false) } }} />
   return <select className={'uni-grade' + (value === null ? ' empty' : '')} aria-label={label} value={value === null ? '' : String(value)}
-    onChange={event => onChange(event.target.value === '' ? null : Number(event.target.value))}>
-    <option value="">Note eintragen</option>
-    {custom ? <option value={String(value)}>{digits(value)}</option> : null}
-    {gradeSteps.map(step => <option key={step} value={step}>{formatGrade(step)}</option>)}
+    onChange={event => { if (event.target.value === 'custom') { setText(''); setTyping(true) } else onChange(event.target.value === '' ? null : Number(event.target.value)) }}>
+    <option value="">Eintragen</option>
+    {custom && value !== null ? <option value={String(value)}>{formatGrade(value, 2)}</option> : null}
+    {steps.map(step => <option key={step} value={step}>{formatGrade(step, scale === 'at' ? 0 : 1)}</option>)}
+    <option value="custom">Genaue Note …</option>
   </select>
 }
 
@@ -59,8 +74,8 @@ function ModuleMenu({ module, last, move, rename, remove }: { module: UniModule,
         <select value={module.semester} onChange={event => { move(Number(event.target.value)); close() }}>
           {Array.from({ length: Math.min(14, last + 1) }, (_, i) => i + 1).map(n => <option key={n} value={n}>{n}. Semester</option>)}
         </select></label>
-      {module.elective ? <form onSubmit={event => { event.preventDefault(); if (name.trim()) { rename(name.trim()); close() } }}>
-        <label>Gewählter Kurs<input value={name} maxLength={80} placeholder="Name des Kurses" onChange={event => setName(event.target.value)} /></label>
+      {module.elective || module.average ? <form onSubmit={event => { event.preventDefault(); if (name.trim()) { rename(name.trim()); close() } }}>
+        <label>{module.average ? 'Bezeichnung' : 'Gewählter Kurs'}<input value={name} maxLength={80} placeholder="Name des Kurses" onChange={event => setName(event.target.value)} /></label>
         <button type="submit" disabled={!name.trim()}>Übernehmen</button>
       </form> : null}
       <button type="button" className="quiet danger" onClick={() => { if (window.confirm('„' + module.name + '“ aus dem Rechner entfernen?')) remove() }}>Kurs entfernen</button>
@@ -131,13 +146,13 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
   function togglePlanning() {
     if (planning) { edit({ ...draft, scenario: {} }); setPlanning(false) } else setPlanning(true)
   }
-  async function analyse(file: File) {
+  async function analyse(file: File | null) {
     setBusy(true); setError(''); setNotice(''); setProposal(undefined)
     try {
-      if (file.size > 5 * 1024 * 1024) throw Error('Wähle eine Datei bis 5 MB.')
-      const query = new URLSearchParams({ name: file.name, program: draft.program, university: draft.university, degree: draft.degree, regulation: draft.regulation, major: draft.major, start: draft.startTerm })
+      if (file && file.size > 5 * 1024 * 1024) throw Error('Wähle eine Datei bis 5 MB.')
+      const query = new URLSearchParams({ name: file?.name ?? '', plan: file ? '0' : '1', program: draft.program, university: draft.university, degree: draft.degree, regulation: draft.regulation, major: draft.major, start: draft.startTerm })
       const response = await fetch('/api/uni/analyze?' + query.toString(), {
-        method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-LifePilot-Confirm': 'uni-model' }, body: file, signal: AbortSignal.timeout(260000) })
+        method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-LifePilot-Confirm': 'uni-model' }, body: file ?? undefined, signal: AbortSignal.timeout(260000) })
       const value = await response.json()
       if (!response.ok) throw Error(value.error)
       setProposal({ data: readUniCalc(value.proposed), lines: value.lines, reported: value.reported ?? null })
@@ -157,6 +172,7 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
     {busy ? 'Wird ausgelesen …' : 'Leistungsübersicht hochladen'}
     <input type="file" accept=".pdf,.docx,.txt,.png,.jpg,.jpeg,application/pdf" disabled={!state?.model || busy} onChange={event => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''; if (file) void analyse(file) }} />
   </label>
+  const planButton = <button type="button" disabled={!state?.model || busy || !draft.university || !draft.program} title="Baut den Studienplan aus der öffentlichen Prüfungsordnung, ohne Noten" onClick={() => void analyse(null)}>{busy ? 'Wird geladen …' : 'Studienplan laden'}</button>
 
   if (!state && !error) return <section className="card uni-calc" aria-busy="true"><p>Unirechner wird geladen …</p></section>
   const goal = draft.goal
@@ -178,7 +194,7 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
         <label>Studienbeginn<input value={draft.startTerm} maxLength={40} placeholder="z. B. WiSe 2023/24" onChange={event => edit({ ...draft, startTerm: event.target.value })} /></label>
       </div>
       {profileStudy && !draft.program ? <p className="uni-hint">Aus deinem Profil: „{profileStudy}“ <button type="button" className="quiet" onClick={() => edit({ ...draft, program: profileStudy })}>Übernehmen</button></p> : null}
-      <div className="uni-actions">{upload}{!draft.modules.length ? <button type="button" className="quiet" onClick={() => { edit(demo()); setSetup(false) }}>Beispiel ansehen</button> : null}</div>
+      <div className="uni-actions">{upload}{planButton}{!draft.modules.length ? <button type="button" className="quiet" onClick={() => { edit(demo()); setSetup(false) }}>Beispiel ansehen</button> : null}</div>
       <p className="uni-privacy">An das Modell gehen nur Kursnamen, Credits, Noten und Studiengang. Name, Matrikelnummer und Arbeitgeber bleiben auf deinem Mac. Gerechnet wird lokal.</p>
     </div> : <div className="card uni-head">
       <div className="uni-head-text"><h2>Unirechner</h2>
@@ -189,8 +205,8 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
     {notice ? <p role="status" className="uni-message">{notice} <button type="button" className="quiet" aria-label="Hinweis schließen" onClick={() => setNotice('')}>×</button></p> : null}
 
     {proposal ? <div className="card uni-proposal" role="region" aria-label="Erkannte Kurse übernehmen">
-      <h3>{proposal.data.modules.length} Kurse erkannt</h3>
-      <p>{new Set(proposal.data.modules.map(module => module.semester)).size} Semester · {proposal.data.modules.filter(module => module.grade !== null).length} mit Note · {proposal.data.modules.filter(isFree).length} Freimodule
+      <h3>{proposal.data.modules.filter(module => !module.replaced).length} Kurse erkannt</h3>
+      <p>{new Set(proposal.data.modules.map(module => module.semester)).size} Semester · {proposal.data.targetEcts} ECTS · {proposal.data.modules.filter(module => module.grade !== null).length} mit Note · {proposal.data.modules.filter(isFree).length} Freimodule{proposal.data.modules.some(module => module.replaced) ? ' · ' + new Set(proposal.data.modules.filter(module => module.replaced).map(module => module.semester)).size + ' Semester ersetzt' : ''}
         {proposal.data.notes.length ? ' · ' + proposal.data.notes.length + ' Regeln aus der Prüfungsordnung' : ''}</p>
       {proposal.reported ? (() => { const mine = summarize(proposal.data, 'actual').official, same = mine !== null && Math.abs(mine - proposal.reported.grade) < 0.05
         return <p className={'uni-check ' + (same ? 'ok' : 'warn')}>{same ? '✓ Passt: Deine Übersicht nennt ' + formatGrade(proposal.reported.grade) + ', LifePilot rechnet ' + formatGrade(mine) + '.'
@@ -212,7 +228,7 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
         </div>
         <div className="uni-target">
           <label>Ziel<select value={goal === null ? '' : String(goal)} onChange={event => edit({ ...draft, goal: event.target.value === '' ? null : Number(event.target.value) })}>
-            <option value="">Kein Ziel</option>{goals.map(value => <option key={value} value={value}>{formatGrade(value)} oder besser</option>)}</select></label>
+            <option value="">Kein Ziel</option>{goalsFor(draft.scale).map(value => <option key={value} value={value}>{formatGrade(value)} oder besser</option>)}</select></label>
           {goalState ? <p className={'uni-goal-line ' + goalState}>{goalState === 'reached' ? 'Erreicht.' : goalState === 'impossible' ? 'Nicht mehr erreichbar.'
             : need === null ? 'Erreichbar.' : 'Erreichbar mit Ø ' + formatGrade(need, 1) + ' in den offenen Kursen.'}</p> : null}
         </div>
@@ -221,7 +237,9 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
 
       <div className="uni-semesters">
         {rows.map(row => {
-          const mods = draft.modules.filter(module => module.semester === row.semester)
+          const all = draft.modules.filter(module => module.semester === row.semester)
+          const mods = all.filter(module => !module.replaced), replaced = all.filter(module => module.replaced)
+          const substitute = mods.find(module => module.average)
           const term = draft.semesterNames[String(row.semester)] || termLabel(draft.startTerm, row.semester)
           const openCount = mods.filter(module => module.graded && valueOf(module) === null).length
           return <details className="card uni-sem" key={row.semester}>
@@ -235,11 +253,16 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
                 {isFree(module) ? <em className="uni-tag">Wahl offen</em> : module.elective ? <em className="uni-tag">Wahlmodul</em> : null}
                 {module.planned ? <small>verschoben aus dem {module.planned}. Semester</small> : null}</div>
               <span className="uni-ects">{module.ects} ECTS</span>
-              {module.graded ? <GradeSelect value={valueOf(module)} label={module.name + ' Note'} digits={show} onChange={value => setGrade(module, value)} />
+              {module.graded ? <GradeSelect value={valueOf(module)} label={module.name + ' Note'} digits={show} scale={draft.scale} average={module.average} onChange={value => setGrade(module, value)} />
                 : <span className="uni-pass">bestanden</span>}
               <ModuleMenu module={module} last={lastSemester} move={semester => move(module, semester)} rename={name => setModule(module.id, { name })}
                 remove={() => edit({ ...draft, modules: draft.modules.filter(item => item.id !== module.id) })} />
             </li>)}</ul>
+            <div className="uni-sem-foot">
+              {replaced.length ? <><p>Ersetzt{substitute ? ' durch „' + substitute.name + '“' : ''}: {replaced.map(module => module.name).join(', ')}</p>
+                <button type="button" className="quiet" onClick={() => { edit(restoreSemester(draft, row.semester)); setNotice('Die regulären Kurse des ' + row.semester + '. Semesters zählen wieder.') }}>Ersetzung aufheben</button></>
+                : <button type="button" className="quiet" onClick={() => { edit(replaceSemester(draft, row.semester, 'Auslandssemester')); setNotice('Trag den Schnitt deines Auslandssemesters ein. Umbenennen kannst du es über ···.') }}>Durch Auslandssemester ersetzen</button>}
+            </div>
           </details>
         })}
       </div>
@@ -269,7 +292,7 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
         </div>
       </details>
       <span className="uni-saved" role="status">{saved ? 'Gespeichert' : 'Speichert …'}</span>
-    </> : configured && !proposal ? <div className="card uni-empty"><p>Lade deine Leistungsübersicht hoch. LifePilot trägt die Kurse deines Studienplans mit Credits ein, die Noten, die schon feststehen, gleich mit.</p>
-      <div className="uni-actions">{upload}<button type="button" className="quiet" onClick={() => edit(demo())}>Beispiel ansehen</button></div></div> : null}
+    </> : configured && !proposal ? <div className="card uni-empty"><p>Lade deine Leistungsübersicht hoch, dann stehen Kurse und Noten gleich drin. Am Studienanfang reicht „Studienplan laden“: LifePilot holt die Kurse aus der Prüfungsordnung deiner Hochschule.</p>
+      <div className="uni-actions">{upload}{planButton}<button type="button" className="quiet" onClick={() => edit(demo())}>Beispiel ansehen</button></div></div> : null}
   </section>
 }

@@ -1216,21 +1216,22 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     if (analysingUni) throw new Problem(409, 'Eine Leistungsübersicht wird bereits ausgelesen.')
     analysingUni = true
     try {
+      const planOnly = url.searchParams.get('plan') === '1'   // Studienplan ohne Leistungsübersicht (Studienbeginn)
       const name = decodeURIComponent(String(url.searchParams.get('name') ?? 'Leistungsübersicht')).slice(0, 120)
-      const bytes = await readDocument(req).catch(error => { throw error instanceof Problem && error.status === 413 ? new Problem(413, 'Die Datei darf höchstens 5 MB groß sein.') : error })
-      const file = await readCvFile(bytes, name, 20_000)
-      const lines = minimalOverview(file.text)
-      if (!lines) throw new Problem(422, 'In der Datei sind keine Module mit Noten oder Credits erkennbar. Verwende ein Text-PDF oder ein Foto der Übersicht.')
+      const file = planOnly ? { text: '' } : await readCvFile(await readDocument(req).catch(error => { throw error instanceof Problem && error.status === 413 ? new Problem(413, 'Die Datei darf höchstens 5 MB groß sein.') : error }), name, 20_000)
+      const lines = planOnly ? '' : minimalOverview(file.text)
+      if (!planOnly && !lines) throw new Problem(422, 'In der Datei sind keine Module mit Noten oder Credits erkennbar. Verwende ein Text-PDF oder ein Foto der Übersicht.')
       const current = loadUni(store).data
       const field = (key: string, fallback: string, max: number) => String(url.searchParams.get(key) ?? fallback).replace(/\p{Cc}/gu, ' ').trim().slice(0, max)
       const hints = { university: field('university', current.university, 120), program: field('program', current.program, 120), degree: field('degree', current.degree, 10),
         regulation: field('regulation', current.regulation, 80), major: field('major', current.major, 80), start: field('start', current.startTerm, 40) }
+      if (planOnly && (!hints.university || !hints.program)) throw new Problem(400, 'Trag zuerst Hochschule und Studiengang ein.')
       const controller = new AbortController()
       const timer = setTimeout(() => controller.abort(), 240_000)
       try {
         const outcome = await runStructuredCodex(uniPrompt(lines, hints), uniContract, controller.signal, raw => raw, undefined, { web: true })
         if (!outcome.result) throw new Problem(502, outcome.error ?? 'Das Modell hat nicht geantwortet.')
-        return reply(res, 200, { proposed: readExtraction(outcome.result, current), lines: lines.split('\n').length, reported: reportedTotal(file.text) })
+        return reply(res, 200, { proposed: readExtraction(outcome.result, current), lines: lines ? lines.split('\n').length : 0, reported: planOnly ? null : reportedTotal(file.text) })
       } finally { clearTimeout(timer) }
     } finally { analysingUni = false }
   }
