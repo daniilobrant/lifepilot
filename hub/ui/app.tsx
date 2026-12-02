@@ -186,23 +186,29 @@ function AppearanceSettings() {
   const [applied, setApplied] = useState<Theme>(() => (document.documentElement.dataset.theme as Theme) || storedTheme())
   const [choice, setChoice] = useState<Theme>(applied)
   const [saved, setSaved] = useState(false)
-  return <div className="card settings appearance-settings"><h2>Erscheinungsbild</h2>
-    <div className="actions appearance-choice" role="radiogroup" aria-label="Erscheinungsbild">
+  const apply=()=>{
+    const root=document.documentElement
+    root.classList.add('theme-switching')
+    applyTheme(choice); setApplied(choice); setSaved(true)
+    try { localStorage.setItem('lifepilot-theme', choice) } catch { /* Wahl gilt bis zum Neuladen */ }
+    setTimeout(()=>root.classList.remove('theme-switching'),400)
+  }
+  return <section className="card settings appearance-settings" aria-labelledby="appearance-title">
+    <h2 id="appearance-title">Erscheinungsbild</h2>
+    <p>Wähle das Design und bestätige mit „Anwenden“.</p>
+    <div className="appearance-choice" role="radiogroup" aria-label="Erscheinungsbild">
       {([['light','Heller Modus','sun'],['dark','Dunkler Modus','moon']] as const).map(([value,label,icon])=>
-        <button type="button" key={value} role="radio" aria-checked={choice===value} aria-pressed={choice===value}
-          onClick={()=>{setChoice(value);setSaved(false)}}><Icon name={icon}/><span>{label}</span></button>)}
+        <button type="button" key={value} role="radio" aria-checked={choice===value}
+          onClick={()=>{setChoice(value);setSaved(false)}}>
+          <span className="appearance-preview" data-preview={value} aria-hidden><i/><b/></span>
+          <span className="appearance-label"><Icon name={icon}/>{label}{applied===value?<small>Aktiv</small>:null}</span>
+        </button>)}
     </div>
-    <div className="actions">
-      <button type="button" className="primary" disabled={choice===applied} onClick={()=>{
-        const root=document.documentElement
-        root.classList.add('theme-switching')
-        applyTheme(choice); setApplied(choice); setSaved(true)
-        try { localStorage.setItem('lifepilot-theme', choice) } catch { /* Wahl gilt bis zum Neuladen */ }
-        setTimeout(()=>root.classList.remove('theme-switching'),400)
-      }}>Anwenden</button>
-      {saved?<small role="status">{applied==='dark'?'Dunkler Modus':'Heller Modus'} ist aktiv.</small>:null}
-    </div>
-  </div>
+    {choice!==applied||saved?<div className="appearance-footer">
+      <small role="status">{choice!==applied?'Noch nicht angewendet.':(applied==='dark'?'Dunkler Modus':'Heller Modus')+' ist aktiv.'}</small>
+      {choice!==applied?<button type="button" className="primary" onClick={apply}>Anwenden</button>:null}
+    </div>:null}
+  </section>
 }
 
 /** Öffnet genau eine Google-Anmeldeseite für den angegebenen Dienst (nie mehrere). */
