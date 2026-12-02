@@ -166,32 +166,6 @@ function PersonalAccountOverview({version,testMode}:{version:string,testMode:boo
     <h2>LifePilot {version === '1.0.0' ? '1.0' : version}</h2>
     <p>{testMode?'Testprofil':gmail?'Persönliches Konto · '+gmail:'Persönliches Profil'}</p>
     {labels ? <p>Automatische Gmail-Kategorien aktiv</p>:null}
-    <details><summary>Versionsverlauf</summary>
-      <ul className="release-list">
-        <li><strong>1.0.1</strong> · Kleiderschrank nach Kategorien, vereinfachter Import und getrennte Klickflächen im Pilot-Chat.</li>
-        <li><strong>1.0</strong> · Google-Kontobindung, Codex CLI für die Bildanalyse und Prüfungen für Testprofile und private Releases.</li>
-        <li><strong>0.25.16</strong> · Bestellbilder, Vorrats-Texterkennung und einheitliche Formulare.</li>
-        <li><strong>0.25.15</strong> · Ortssuche, Kalender und Mehrfachauswahl im Reiseformular.</li>
-        <li><strong>0.25.14</strong> · Einkauf nach Kategorien, Vorratsaktionen rechts und eine kompakte Rezeptansicht.</li>
-        <li><strong>0.25.13</strong> · Monatsfilter, Outfit- und Vorratsabläufe sowie einheitliche Ansichten.</li>
-        <li><strong>0.25.12</strong> · Aufgabenboard, Projekt-Overlay und Archiv.</li>
-        <li><strong>0.25.11</strong> · Aktuelle Zeiträume und Korrekturen im Pilot-Chat.</li>
-        <li><strong>0.25.10</strong> · Projektphasen, verknüpfte Aufgaben und Tagesbriefing auf Start.</li>
-        <li><strong>0.25.9</strong> · Kalenderüberschneidungen, Tagesansicht und passende Schnellantworten.</li>
-        <li><strong>0.25.8</strong> · Projekte, Checklisten, Fristen und E-Mail-Updates.</li>
-        <li><strong>0.25.7</strong> · Kalenderserien, Feiertage und lokale Änderungen nach Freigabe.</li>
-        <li><strong>0.25.6</strong> · Weitergeleitete HFU-Mails und bestätigte Vorlesungsausfälle.</li>
-        <li><strong>0.25.5</strong> · Mail-Tiefenprüfung, Bestellbeträge und Abo-Vorschläge.</li>
-        <li><strong>0.25.4</strong> · Ticketbuchungen im Kalender und Finanzen, Gmail-Kategorien ohne Präfix.</li>
-        <li><strong>0.25.3</strong> · Einheitliche LifePilot-Oberfläche mit kompakten Karten und Auswahlzuständen.</li>
-        <li><strong>0.25.2</strong> · Längere Reiseanfragen mit konkreten Rückfragen und erhaltenen Reisewünschen.</li>
-        <li><strong>0.25.1</strong> · PayPal-Zahlungen mit Gegenpartei und Zahlungsnotiz.</li>
-        <li><strong>0.25.0</strong> · Bestellungstracker mit Lieferstatus, Retouren und Finanzbuchungen nach Bestätigung.</li>
-        <li><strong>0.24.0</strong> · Automatische Gmail-Kategorien, Finanzvorschläge und getrennte Profilfelder für Studium und Beruf.</li>
-        <li><strong>0.23.0</strong> · Produktlink-Import mit Varianten und Händlerbild.</li>
-        <li><strong>0.22.0</strong> · Reisevorschau mit Freigabe und feste Navigation.</li>
-      </ul>
-    </details>
   </section>
 }
 /** Öffnet genau eine Google-Anmeldeseite für den angegebenen Dienst (nie mehrere). */

@@ -2,7 +2,7 @@
 
 LifePilot ist eine lokale macOS-App für persönliche Organisation. Startseite, Kalender, Aufgaben und Projekte greifen auf denselben SQLite-Datenbestand zu. Pilot hilft bei Rückfragen und bereitet Änderungsvorschläge vor.
 
-[Installation](#installation) · [Screenshots](#lifepilot-im-einsatz) · [Funktionen](#funktionen) · [Skills](docs/SKILLS.md) · [Versionsübersicht](#versionsübersicht) · [Entwicklungsverlauf](docs/ENTWICKLUNG.md) · [Sicherheitsbericht](SECURITY_REPORT.md)
+[Installation](#installation) · [Screenshots](#lifepilot-im-einsatz) · [Funktionen](#funktionen) · [Skills](docs/SKILLS.md) · [Entwicklungsverlauf](docs/ENTWICKLUNG.md) · [Sicherheitsbericht](SECURITY_REPORT.md)
 
 ## LifePilot im Einsatz
 
@@ -254,43 +254,6 @@ Pilot kennt ein kompaktes Verzeichnis deiner Daten und ordnet jede Nachricht dem
 | „Was steht als Nächstes an?“ | Antwort aus deinem Verzeichnis (Termine, Projektschritte, Abos) | alle Bereiche |
 
 **Rückfragen mit Kurzantworten.** Fehlt eine Angabe, stellt Pilot genau eine gezielte Frage und zeigt dazu anklickbare Antworten, etwa „Bis 16 Uhr“, „Bis 17 Uhr“ oder „Ja“ und „Nein“. „Etwas anderes …“ ist immer dabei und führt in das Eingabefeld. Ein Klick sendet die Antwort wie eine getippte Nachricht. Beginnt die Antwort ein neues Anliegen, bearbeitet Pilot es neu und übernimmt nichts aus der offenen Frage. Die Kurzantworten sind reiner Text, werden lokal geprüft und lösen nichts aus, was du nicht auch tippen könntest.
-
-## Versionsübersicht
-
-LifePilot begann mit einem lokalen Kern und wurde anhand konkreter Abläufe gemeinsam mit KI-Assistenten weiterentwickelt. Für die frühen Etappen geben die Versionsbereiche die Reihenfolge an, ab dem öffentlichen Release sind die Tage datiert. Wie die Zusammenarbeit ablief, beschreibt der [Entwicklungsverlauf](docs/ENTWICKLUNG.md).
-
-| Version | Was dazukam und wie wir es aufgebaut haben |
-| --- | --- |
-| **0.1–0.3** | Der lokale Hub und SQLite bilden die gemeinsame Basis für Browser und CLI. Darauf entstanden Aufgaben, Fristen, Erinnerungen und bestätigungspflichtige Vorschläge. |
-| **0.4–0.8** | Aus den ersten Aufgaben und Terminen wurde eine Wochenplanung. Danach kamen bearbeitbare Einträge, getrennte Google-Anbindungen, Bewerbungen und der persönliche Pilot-Chat hinzu. |
-| **0.9–0.13** | Outfit und Reisen bekamen eigene Ansichten. Der Kleiderschrank erhielt Bild- und Linkimport, der Posteingang Gmail-Labels und eine Auswahl relevanter Nachrichten. Mikrofon und Anhänge erweiterten den Chat. |
-| **0.14–0.19** | Finanzen, Abos, Vorrat und Einkaufen wurden eigene Bereiche. Bestellungen und Retouren kamen dazu, gefolgt von Reisevorbereitung, lokaler Fotoverarbeitung und Diktat. |
-| **0.20–0.24** | Wir vereinfachten typische Eingaben mit Reisevorschau und Produktlink-Import. Navigation und Pilot-Chat bekamen feste Plätze. Gmail-Kategorien, Finanzvorschläge und getrennte Profilbereiche für Studium und Beruf ergänzten die App. |
-| **0.25.0–0.25.3** | Retouren wanderten aus dem Posteingang in den Bestellungstracker. PayPal-Vorschläge erhielten Gegenpartei und Verwendungszweck. Lange Reiseanfragen wie der Teneriffa-Test wurden zum Anlass, Details über mehrere Rückfragen hinweg zu erhalten. |
-| **0.25.4–0.25.6** | Eine gebuchte Veranstaltung kann einen Termin und einen Ausgabenvorschlag erzeugen. Passende Zahlungsbelege werden abgeglichen. Die Mailanalyse wurde für Bestellungen, wiederkehrende Abbuchungen und weitergeleitete Uni-Nachrichten erweitert. |
-| **0.25.7–0.25.12** | Werkstudenten-Pläne und Vorlesungen führten zu Kalenderserien mit Feiertagen und zweiter Bestätigung bei Überschneidungen. Neue Datumsangaben im Chat erhielten Vorrang vor früheren Vorschlägen. Projekte bekamen Phasen und Checkpoints. Verknüpfte Fristen erscheinen im eigenen Aufgabenboard. |
-| **0.25.13–0.25.16** | Wir überarbeiteten die Übersichten anhand der App-Ansichten. Einkauf wurde nach Kategorien gegliedert, Vorratsaktionen neu ausgerichtet und das Reiseformular um Ortssuche und auswählbare Interessen ergänzt. |
-| **1.0 · 24. November 2026** | Die öffentliche Ausgabe bündelt die Module mit einer Anleitung, der Screenshot-Galerie und detaillierten Skills. Die Sicherheitsprüfung führte zur Google-Kontobindung für Kalenderschreibzugriffe, zur Signaturprüfung privater Releases und zur Umstellung der modellgestützten Bildanalyse auf Codex CLI. |
-| **1.0.1–1.0.10 · 24./25. November 2026** | Kleiderschrank mit Kategorien, Verkaufskarten und Urlaubsgarderobe, lokale Freigabe des privaten Chats, Rezepte mit Portionen und Mengenabgleich, kompaktere Reiseformulare. |
-| **1.0.11–1.0.35 · 25. November 2026** | Zahlungs- und Erstattungserkennung aus Mails (Händler, Apple, Fahrdienste), Bestellungstracker für Amazon und weitere Shops, paralleler Reiseguide mit Währungsrechner, Vorrat mit Einheiten, Outfit mit Farbpalette, Projekte nach Frist, aufgeräumte Bearbeitung von Terminen. |
-| **1.0.36–1.0.42 · 25./26. November 2026** | Agent mit Verzeichnis aller Bereiche, Zerlegung langer und diktierter Nachrichten, Entscheidungstabelle der Skills, Bestellungen und Bewerbungen im Chat, umschaltbarer Modellanbieter (Codex oder Claude Code), Testsatz mit 48 Beispielsätzen. |
-| **1.0.43–1.0.52 · 26. November 2026** | Sicherheitsprüfung des Gesamtprojekts, Kalender ohne Doppeleinträge, Rezeptauswahl und Zutatenabgleich, Bestellmails mit Warenkorb-Blöcken, Outfits passend zum Anlass, Terminvorschläge aus Mails. |
-| **1.0.53–1.0.57 · 26. November 2026** | Tiefere Mailprüfung per Modell, Löschen von Mails mit Bestätigung, Wetterfragen am Standort, wichtige Mails der letzten sieben Tage, schonender Mailabruf. |
-| **1.0.58–1.0.88 · 26./27. November 2026** | Weitergeleitete Kurs-Mails als Terminvorschlag, Sicherheitsaudit mit lokalem Prüfbefehl und Bereinigung privater Daten. Pilot versteht Themenwechsel mitten in einer Rückfrage und bietet Kurzantworten zum Anklicken an. Die Finanzen bekamen ein festes Einkommen als Grundlage, eine Zahlungsliste und eine gekürzte, einheitliche Kategorienliste; behaltene Bestellartikel werden automatisch gebucht. |
-| **1.1.0–1.2.1 · 27. November 2026** | Urlaubsplaner: Export der Reiseorte für Google My Maps (CSV, ZIP, KML) mit sichtbarer Auswahl, Outfit-Vorschlag während der Reise mit eigenem Bereich „Urlaub“ bei den Looks. |
-| **1.3.0–1.3.6 · 27./28. November 2026** | Neuer Bereich „News“ mit sechs Kacheln, Hintergrund-Auftrag mit Websuche, Einstellungen für Themenwünsche und aktualisierter Screenshot-Galerie. Im Claude-Modus wird die Websuche nun korrekt freigegeben. |
-| **1.5.6 · 30. November – 2. Dezember 2026** | Projekte in Uni, Arbeit, Privat und Archiv. Neuer **Unirechner**: Studienplan aus der Prüfungsordnung (Websuche) oder aus der Leistungsübersicht, Schnitt oben, Semester zugeklappt, Noten eintippen, Kurse verschieben, Freimodule, Auslandssemester ersetzen, Notenskala Deutschland und Österreich, Abgleich mit der Gesamtnote der Übersicht. Mails: **Wartet auf Antwort** mit Antwortvorschlägen, nur neueste Nachricht einer Kette, Teams-/Zoom-Einladungen mit Datum und Link, keine PayPal-Mails unter Terminen, Dozenten-Feedback wichtig. Skills wie die Leiste geordnet, nur echte Skills. Sicherheit: Schutzschicht vor Codex/Claude (Matrikelnummer, Geburtsdatum, IBAN …), Privacy-Check für Git. |
-| **1.5.5 · 29. November 2026** | News: Zahnrad ganz rechts. Depot: Aktionen aufgeräumt, „Kurse aktualisieren“ im Depotwert, „+ Position“ und „Screenshot importieren“ im Kopf der Positionen |
-| **1.5.4 · 29. November 2026** | „Bewerbung vorbereiten“ öffnet im Einstellungsfenster, ein Hinweisfeld statt Lebenslauf-Chips, Wahl von Sprache (Deutsch/English) und Ausgabe (Text, Word, PDF). Neue Vorlagen für Lebenslauf und Anschreiben nach deinem Aufbau, Kontaktdaten im Profil und „Stellen aktualisieren“ |
-| **1.5.3 · 29. November 2026** | Finanz-Einstellungen ausgebaut: Zahltag, Sparquote-Ziel, Notgroschen, Sparziele und Monatslimits je Kategorie. Eine lokale Auswertung zeigt „Nächste Schritte“, Pilot nutzt dieselben Zahlen im Chat |
-| **1.5.2 · 29. November 2026** | Einstellungen überall gleich: nur Zahnrad, Fenster öffnet von rechts (Stellensuche, Finanzen, News, Outfit). Einheitliche runde Knöpfe. Stellensuche fragt fehlende Details nach und kürzt den Lebenslauf auf die wichtigsten Punkte je Stelle. Interessen aufklappbar, Reggaeton ergänzt. Eigene Einstellungen für Vorrat & Einkauf (Ernährung, Allergien, Abneigungen, Haushalt) statt im Profil |
-| **1.5.1 · 29. November 2026** | Werdegang im Bewerbungsprofil strukturiert: Stationen mit Auswahlformularen, automatisches Auslesen aus Lebenslauf (PDF, DOCX) oder LinkedIn-Link, Profil in den Einstellungen übersichtlicher. |
-| **1.5.0 · 29. November 2026** | Bewerbungen mit zweitem Tab „Stellensuche“: Einstellungen der Stellensuche mit Lebenslauf und Kriterien, passende Stellen per Klick, Analyse von Link oder Ausschreibung, Anschreiben und Lebenslauf aus belegten Fakten, Eintrag im Bewerbungstracker per Haken. |
-| **1.4.2 · 29. November 2026** | Skills-Übersicht vollständig: neun weitere Karten mit Icons (Depot & Sparplan, Pilot-Wissen, News-Briefing, Abo-Prüfung, PayPal-Zahlungen, Mail-Tiefenprüfung, Kleiderschrank & Verkauf, Reisekarten, Wetter & Feiertage). |
-| **1.4.1 · 28. November 2026** | Pilot-Chat kennt Finanzen, Depot und News: Fragen zu Gehalt, Sparplan, Depotwert, Verteilung, Trend und Meldungen beantwortet er aus deinen lokalen Daten und verknüpft sie (Depot im Verhältnis zum Gehalt, Spielraum zum Investieren). Schnellfragen im leeren Chat und nach Antworten, treffsichere Antwortvorschläge. |
-| **1.4 · 28. November 2026** | Depot und Sparplan. Finanzen & Abos hat einen Umschalter Finanzen/Depot: Positionen mit Kaufkurs und Kaufdatum, Suche nach Aktie, ETF oder Krypto, Screenshot-Erkennung, Kursaktualisierung (finanzen.net), Kreisdiagramm nach Branche, Verlaufs-Chart, Schlagzeilen und Ausblick zu den Positionen; die News-Kachel „Aktien“ richtet sich nach dem Depot. Der Sparplan zählt wie Fixkosten. Dazu: Rezepte mit Mengen-Editor (Zahl und Einheit) und Produkt-IDs, größere Schnellsuche, überarbeitetes Profil mit Interessen zum Anklicken, Bewerbung löschen, Kartenexport im Aktionen-Menü und eine Galerie mit der fiktiven Testperson Max Mustermann. |
-
-[Entwicklungsverlauf](docs/ENTWICKLUNG.md) · [als HTML-Zeitleiste](docs/entwicklungsverlauf.html)
 
 ## Technik
 

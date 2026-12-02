@@ -929,7 +929,6 @@ progress { display: block; width: 100%; height: 8px; accent-color: var(--mint); 
 
 .mail-finance-proposal + .mail-finance-proposal { margin-top:.85rem; padding-top:.85rem; border-top:1px solid var(--line); }
 .mail-finance-proposal fieldset { display:grid; gap:.65rem; }
-.release-list { padding-inline-start:1.2rem; line-height:1.55; }
 
 /* Shared LifePilot surfaces and controls */
 :root {
