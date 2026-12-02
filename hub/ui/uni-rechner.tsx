@@ -38,28 +38,16 @@ const demo = (): UniCalc => {
   })
 }
 
-function GradeSelect({ value, onChange, label, digits, scale, average }: { value: number | null, onChange: (value: number | null) => void, label: string, digits: (v: number | null) => string, scale: Scale, average: boolean }) {
-  const steps = stepsFor(scale)
-  const custom = value !== null && !steps.some(step => Math.abs(step - value) < 1e-9)
-  const [typing, setTyping] = useState(average)
-  const [text, setText] = useState('')
-  const input = useRef<HTMLInputElement>(null)
-  useEffect(() => { setText(value === null ? '' : formatGrade(value, Math.round(value * 10) === value * 10 ? 1 : 2)) }, [value])
-  useEffect(() => { if (typing && !average) input.current?.focus() }, [typing])
-  const commit = () => {
-    const n = Number(text.replace(',', '.').trim())
-    if (text.trim() === '') onChange(null)
-    else if (Number.isFinite(n) && n >= 1 && n <= 5) onChange(Math.round(n * 100) / 100)
-    if (!average) setTyping(false)
-  }
-  if (typing) return <input ref={input} className="uni-grade uni-average" aria-label={label + (average ? ' (Schnitt)' : '')} inputMode="decimal" placeholder={average ? 'Schnitt, z. B. 1,9' : 'z. B. 1,9'}
-    value={text} onChange={event => setText(event.target.value)} onBlur={commit} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); if (event.key === 'Escape') { setText(value === null ? '' : formatGrade(value, 2)); if (!average) setTyping(false) } }} />
+// Alle Noten mit einer Nachkommastelle (1,0 bis 4,0; 5,0 = nicht bestanden). Österreich: ganze Noten, Schnitte mit einer Stelle.
+const tenths = Array.from({ length: 31 }, (_, i) => Math.round((1 + i / 10) * 10) / 10)
+function GradeSelect({ value, onChange, label, scale, average }: { value: number | null, onChange: (value: number | null) => void, label: string, scale: Scale, average: boolean }) {
+  const steps = scale === 'at' && !average ? stepsFor('at') : tenths
+  const other = value !== null && !steps.some(step => Math.abs(step - value) < 1e-9)
   return <select className={'uni-grade' + (value === null ? ' empty' : '')} aria-label={label} value={value === null ? '' : String(value)}
-    onChange={event => { if (event.target.value === 'custom') { setText(''); setTyping(true) } else onChange(event.target.value === '' ? null : Number(event.target.value)) }}>
-    <option value="">Eintragen</option>
-    {custom && value !== null ? <option value={String(value)}>{formatGrade(value, 2)}</option> : null}
-    {steps.map(step => <option key={step} value={step}>{formatGrade(step, scale === 'at' ? 0 : 1)}</option>)}
-    <option value="custom">Genaue Note …</option>
+    onChange={event => onChange(event.target.value === '' ? null : Number(event.target.value))}>
+    <option value="">{average ? 'Schnitt' : 'Eintragen'}</option>
+    {other && value !== null ? <option value={String(value)}>{formatGrade(value, 1)}</option> : null}
+    {steps.map(step => <option key={step} value={step}>{formatGrade(step, scale === 'at' && !average ? 0 : 1)}</option>)}
   </select>
 }
 
@@ -253,7 +241,7 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
                 {isFree(module) ? <em className="uni-tag">Wahl offen</em> : module.elective ? <em className="uni-tag">Wahlmodul</em> : null}
                 {module.planned ? <small>verschoben aus dem {module.planned}. Semester</small> : null}</div>
               <span className="uni-ects">{module.ects} ECTS</span>
-              {module.graded ? <GradeSelect value={valueOf(module)} label={module.name + ' Note'} digits={show} scale={draft.scale} average={module.average} onChange={value => setGrade(module, value)} />
+              {module.graded ? <GradeSelect value={valueOf(module)} label={module.name + ' Note'} scale={draft.scale} average={module.average} onChange={value => setGrade(module, value)} />
                 : <span className="uni-pass">bestanden</span>}
               <ModuleMenu module={module} last={lastSemester} move={semester => move(module, semester)} rename={name => setModule(module.id, { name })}
                 remove={() => edit({ ...draft, modules: draft.modules.filter(item => item.id !== module.id) })} />
