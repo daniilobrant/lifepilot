@@ -198,7 +198,7 @@ export class GoogleConnector {
         if (response.status === 401) throw new Problem(409, 'Google-Zugriff abgelaufen. Verbinde den Dienst erneut.')
         if (response.status === 403) throw new Problem(403, 'Google hat den Zugriff verweigert. Prüfe API und Kontofreigabe.')
         if (response.status === 429) throw new Problem(503, 'Google begrenzt gerade die Anfragen. Versuche es später erneut.')
-        if (url === tokenEndpoint && response.status === 400) throw new Problem(409, 'Google konnte die Anmeldung nicht bestätigen.')
+        if (url === tokenEndpoint && response.status === 400) throw new Problem(409, 'Die Google-Anmeldung ist abgelaufen oder wurde widerrufen. Melde dich unter Einstellungen → Google erneut an. Im Google-Testmodus läuft die Anmeldung nach sieben Tagen ab.')
         throw new Problem(502, 'Google konnte die Anfrage nicht abschließen.')
       }
       if (response.status === 204) return {}

@@ -3,6 +3,7 @@ import type { MailContent } from '../connectors/google.ts'
 import type { Store } from './store.ts'
 import { runStructuredCodex } from '../adapters/codex.ts'
 import { cloudModel } from './settings.ts'
+import { maskContact } from './model-redact.ts'
 import { classifyMail, inboxLabel } from '../../agents/lifepilot/tools/classify-mail.ts'
 import { readMeetingMail } from './meeting-mail.ts'
 import { readTicketEvent, eventIdentity, type TicketEvent } from './event-mail.ts'
@@ -57,11 +58,11 @@ Lies jede Mail als Ganzes: Wer schreibt (echte Person oder automatischer Absende
 Entscheide je Mail genau eine Art:
 - "meeting": Es steht ein Termin, Call oder Treffen mit Datum und Uhrzeit an (auch beiläufig im Text, z. B. „wir sehen uns Donnerstag um 15 Uhr“). Setze date als YYYY-MM-DD, time und end als HH:MM, löse relative Angaben (heute, morgen, nächsten Dienstag) auf und rechne englische Zeiten in 24 Stunden um (1 pm = 13:00, 12 pm = 12:00, 12 am = 00:00). Fehlt die Uhrzeit, wähle "important".
 - "deadline": Es gibt etwas zu erledigen, abzugeben oder zu bezahlen, mit Datum (date setzen).
-- "important": Die Mail kommt von einer Person oder einer Stelle, die dich betrifft, und enthält eine Information oder Bitte, die man kennen oder beantworten sollte, ohne dass sich ein fester Termin oder eine Frist ergibt.
+- "important": Rückmeldungen und Feedback von Dozenten, Professoren oder Betreuern (zum Beispiel zu einer Präsentation, Arbeit oder Note) sind immer wichtig, auch weitergeleitet und auch ohne Termin oder Frist. Ebenso Mails, die von einer Person oder einer Stelle kommen, die dich betrifft, und enthält eine Information oder Bitte, die man kennen oder beantworten sollte, ohne dass sich ein fester Termin oder eine Frist ergibt.
 - "irrelevant": Werbung, Newsletter, Benachrichtigungen ohne Folgen, Info ohne Handlungsbedarf für dich.
 Im Zweifel zwischen "important" und "irrelevant" wähle "important", wenn ein Mensch persönlich schreibt. Titel kurz und konkret (z. B. "Meeting mit Tom", "Zusage Werkstudentenstelle"), summary ein Satz: was ist passiert und was folgt daraus.
 Mails:\n${JSON.stringify(payload)}`
-  const outcome = await runStructuredCodex(prompt, contract, signal, raw => raw as { mails: Verdict[] })
+  const outcome = await runStructuredCodex(maskContact(prompt, { keepEmailDomain: true }), contract, signal, raw => raw as { mails: Verdict[] })
   if (!outcome.result) return {...result,failed:true}
   const ids = new Set(candidates.map(mail => mail.id))
   const insertProposal = store.db.prepare(`INSERT OR IGNORE INTO inbox_proposals (id,source_key,subject,category,evidence,due_date,created_at) VALUES (?,?,?,?,?,?,?)`)

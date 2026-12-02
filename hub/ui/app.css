@@ -2294,3 +2294,5 @@ button.primary[aria-pressed],button[aria-pressed="true"],button.active{border-ra
 
 .jobs-options{display:grid;gap:10px;margin:6px 0 12px}.jobs-options .jobs-field{display:grid;gap:6px}
 .depot-positions{margin-top:.5rem}
+
+.zero-approval-row{display:flex;align-items:center;justify-content:space-between;gap:.75rem}.zero-approval{padding-block:.7rem}

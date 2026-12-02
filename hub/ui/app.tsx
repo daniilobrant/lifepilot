@@ -1,3 +1,4 @@
+import { ZeroApproval } from './zero-approval.tsx'
 import {BulkApproval,approveEach} from './bulk-approval.tsx'
 import { confirmImageTransfer } from './image-consent.ts'
 import {TasksBoard} from './tasks-board.tsx'
@@ -290,8 +291,8 @@ const inboxPollMs = 120_000
 type InboxFeed = { account?:string, incomplete?:boolean, rateLimited?:boolean, messages: AttentionMail[], loadedAt: string }
 const mailDate = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Berlin' })
 
-function LiveInbox({ onDecision, batch, lecturesOnly=false, mailRefresh, onLectures, sourceId, silent=false }: {
-  onDecision: () => void, batch?: InboxRefresh, lecturesOnly?:boolean, silent?:boolean, mailRefresh?:string, onLectures?:(rows:InboxProposal[])=>void,sourceId?:string,
+function LiveInbox({ onDecision, batch, lecturesOnly=false, mailRefresh, onLectures, sourceId, silent=false, showEmpty=false }: {
+  onDecision: () => void, batch?: InboxRefresh, lecturesOnly?:boolean, silent?:boolean, showEmpty?:boolean, mailRefresh?:string, onLectures?:(rows:InboxProposal[])=>void,sourceId?:string,
 }) {
   const [proposals, setProposals] = useState<InboxProposal[]>()
   const [busy, setBusy] = useState(false)
@@ -317,7 +318,8 @@ function LiveInbox({ onDecision, batch, lecturesOnly=false, mailRefresh, onLectu
   useEffect(()=>{if(proposals)onLectures?.(proposals.filter(item=>item.state==='pending'&&item.lectureCancellation))},[proposals,onLectures])
 
   const pending = proposals?.filter(item => item.id===sourceId||item.state === 'pending' && item.category !== 'orders' && item.category !== 'returns' && (!lecturesOnly||Boolean(item.lectureCancellation))) ?? []
-  if (silent || (!pending.length && !error && !submitted)) return null
+  if (silent) return null
+  if (!pending.length && !error && !submitted) return showEmpty ? <ZeroApproval title="Terminvorschläge" /> : null
   const heading=lecturesOnly?'Vorgeschlagene Vorlesungsausfälle':'Terminvorschläge'
   const visible=sourceId?[...pending].sort((a,b)=>Number(b.id===sourceId)-Number(a.id===sourceId)):pending
   const batchItems=visible.filter(item=>item.state==='pending'&&(!item.lectureCancellation||
@@ -1778,6 +1780,7 @@ function App() {
                   <p className="empty">Keine Aufgaben ohne Frist.</p>}
               </Section>
               <Section title="Wartet auf dein OK" icon="◇">
+                {!waiting.some(run=>run.approvals.some(item=>item.action==='adopt'&&item.state==='pending')&&run.state==='review')?<ZeroApproval title="Pilot-Vorschläge"/>:null}
                 {waiting.filter(run=>run.approvals.some(item=>item.action==='adopt'&&item.state==='pending')&&
                   (run.state==='review')).map(run=><details key={'run:'+run.id} className="briefing-approval">
                     <summary>{run.projectChange?.data.title??run.result?.summary??run.input}</summary>
@@ -1785,12 +1788,12 @@ function App() {
                       modelName={snapshot.modelName??'Codex'} busy={busy||!!offline} mutate={mutate}/>
                   </details>)}
 
-                <ProjectMailSuggestions suggestions={projects?.suggestions??[]} decide={decideProject} approveAll={approveProjectMails} busy={busy||!!offline} compact/>
-                <MailFinance api={api} refreshKey={inboxFeed?.loadedAt+':'+briefingVersion} onUpdate={financeMailUpdated}/>
-                <OrderApprovals api={api} refreshKey={inboxFeed?.loadedAt+':'+briefingVersion+':'+orderRefreshKey}
+                <ProjectMailSuggestions suggestions={projects?.suggestions??[]} decide={decideProject} approveAll={approveProjectMails} busy={busy||!!offline} compact showEmpty/>
+                <MailFinance api={api} refreshKey={inboxFeed?.loadedAt+':'+briefingVersion} onUpdate={financeMailUpdated} showEmpty/>
+                <OrderApprovals showEmpty api={api} refreshKey={inboxFeed?.loadedAt+':'+briefingVersion+':'+orderRefreshKey}
                   onOpen={id=>{navigate('Bestellungstracker');setBoardSource({source_type:'order',source_id:id} as never)}} onUpdate={()=>void refresh()}/>
-                <ApplicationApprovals api={api} refreshKey={inboxFeed?.loadedAt+':'+briefingVersion+':'+orderRefreshKey} onOpen={()=>navigate('Bewerbungen')} onUpdate={()=>void refresh()}/>
-                <LiveInbox onLectures={setLectureNotices} batch={inboxBatch} mailRefresh={inboxFeed?.loadedAt+':'+briefingVersion} onDecision={()=>{setLectureRefresh(value=>value+1);void refresh()}}/>
+                <ApplicationApprovals showEmpty api={api} refreshKey={inboxFeed?.loadedAt+':'+briefingVersion+':'+orderRefreshKey} onOpen={()=>navigate('Bewerbungen')} onUpdate={()=>void refresh()}/>
+                <LiveInbox showEmpty onLectures={setLectureNotices} batch={inboxBatch} mailRefresh={inboxFeed?.loadedAt+':'+briefingVersion} onDecision={()=>{setLectureRefresh(value=>value+1);void refresh()}}/>
                 <BulkApproval items={pendingAdoptions} disabled={busy||!!offline} approve={approvePilotProposals}
                   description="LifePilot übernimmt die angezeigten Pilot-Vorschläge. Kalenderänderungen werden lokal ausgeführt."/>
               </Section>

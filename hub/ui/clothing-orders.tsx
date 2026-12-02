@@ -1,3 +1,4 @@
+import {ZeroApproval} from './zero-approval.tsx'
 import {MonthStepper,displayDay,displayIdentity} from './presentation.tsx'
 import {DateInput} from './presentation.tsx'
 import {useEffect,useState,type FormEvent} from 'react'
@@ -200,7 +201,7 @@ export function OrderTracker({api,refreshKey,onTask,onUpdate,focusId}:{
   </section>
 }
 
-export function OrderApprovals({api,refreshKey,onOpen,onUpdate}:{api:Api,refreshKey:string,onOpen:(id:string)=>void,onUpdate:()=>void}){
+export function OrderApprovals({api,refreshKey,onOpen,onUpdate,showEmpty}:{api:Api,refreshKey:string,onOpen:(id:string)=>void,onUpdate:()=>void,showEmpty?:boolean}){
   const [orders,setOrders]=useState<ClothingOrderView[]>([])
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
@@ -211,7 +212,7 @@ export function OrderApprovals({api,refreshKey,onOpen,onUpdate}:{api:Api,refresh
     return ()=>{active=false}
   },[api,refreshKey])
   const open=orderDecisions(orders)
-  if(!open.length&&!error)return null
+  if(!open.length&&!error)return showEmpty?<ZeroApproval title="Bestellungen"/>:null
   const count=open.reduce((sum,entry)=>sum+entry.pending.length+entry.returns.length+(entry.due?1:0),0)
   async function change(order:string,action:string,item?:string){
     setBusy(true);setError('')

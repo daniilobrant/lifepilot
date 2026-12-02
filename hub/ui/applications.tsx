@@ -1,3 +1,4 @@
+import { ZeroApproval } from './zero-approval.tsx'
 import {BulkApproval,approveEach} from './bulk-approval.tsx'
 import {DateInput} from './presentation.tsx'
 import { useEffect, useState, type FormEvent } from 'react'
@@ -218,7 +219,7 @@ function ApplicationTracker({ api, onBack, initialId }: { api: Api, onBack: () =
 }
 
 /** Auf der Startseite unter „Wartet auf dein OK“: Bewerbungen, die LifePilot in Mails erkannt hat, zum Bestätigen. */
-export function ApplicationApprovals({api,refreshKey,onOpen,onUpdate}:{api:Api,refreshKey:string,onOpen:()=>void,onUpdate:()=>void}){
+export function ApplicationApprovals({api,refreshKey,onOpen,onUpdate,showEmpty}:{api:Api,refreshKey:string,onOpen:()=>void,onUpdate:()=>void,showEmpty?:boolean}){
   const [data,setData]=useState<ApplicationOverview>()
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
@@ -229,7 +230,7 @@ export function ApplicationApprovals({api,refreshKey,onOpen,onUpdate}:{api:Api,r
     return ()=>{active=false}
   },[api,refreshKey])
   const sources=data?.sources??[]
-  if(!sources.length&&!error)return null
+  if(!sources.length&&!error)return showEmpty?<ZeroApproval title="Bewerbungen"/>:null
   const eligible=eligibleSources(data)
   async function run(action:()=>Promise<unknown>){
     setBusy(true);setError('')

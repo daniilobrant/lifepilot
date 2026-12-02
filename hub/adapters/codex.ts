@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { outfitPlanFormatError, projectPlanFormatError, schemaFile, verifyOutput } from '../../agents/lifepilot/tools/validate.ts'
 import { cloudModel, MODEL_MS, WEB_MS, type ModelOptions } from '../runtime/settings.ts'
+import { scrubSecrets } from '../runtime/model-redact.ts'
 import { MAX_CHAT_INPUT, MAX_CHAT_APPROVAL_BYTES, MAX_MODEL_PAYLOAD_BYTES, splitLongInput, modelDialogue, dialogueOrderInstruction, type ModelPayload } from '../runtime/model-payload.ts'
 import type { ModelMetrics } from '../runtime/store.ts'
 import { modelProvider, runStructuredClaude } from './claude.ts'
@@ -289,7 +290,7 @@ export async function runStructuredCodex<T>(prompt: string, contract: object, si
         if (events > MAX_EVENTS) stop('Das Ausgabebudget für Codex wurde überschritten.')
       })
       command.stdin.on('error', () => {})
-      command.stdin.end(prompt)
+      command.stdin.end(scrubSecrets(prompt))
       code = await new Promise<number | null>((resolve, reject) => {
         command.once('error', reject)
         command.once('close', resolve)

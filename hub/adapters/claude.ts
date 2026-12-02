@@ -5,6 +5,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir, userInfo } from 'node:os'
 import { join } from 'node:path'
 import { data, MODEL_MS, WEB_MS, type ModelOptions } from '../runtime/settings.ts'
+import { scrubSecrets } from '../runtime/model-redact.ts'
 import { MAX_MODEL_PAYLOAD_BYTES } from '../runtime/model-payload.ts'
 import type { ModelMetrics } from '../runtime/store.ts'
 
@@ -128,7 +129,7 @@ export async function runStructuredClaude<T>(prompt: string, contract: object, s
       })
       command.stderr.on('data', (chunk: Buffer) => { bytes += chunk.length; if (bytes > MAX_OUTPUT) stop('Das Ausgabebudget für Claude wurde überschritten.') })
       command.stdin.on('error', () => {})
-      command.stdin.end(message)
+      command.stdin.end(scrubSecrets(message))
       code = await new Promise<number | null>((resolve, reject) => { command.once('error', reject); command.once('close', resolve) })
     } finally {
       clearTimeout(timer)

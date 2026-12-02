@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { Ajv } from 'ajv'
 import { runStructuredCodex } from '../adapters/codex.ts'
+import { maskContact } from './model-redact.ts'
 import type { Store } from './store.ts'
 import { Problem } from './settings.ts'
 import { dateInBerlin } from './values.ts'
@@ -350,7 +351,7 @@ export type JobModel = {
   generate(listing: JobListing, profile: JobProfile, facts: Record<string, string>, notes: string, mode: 'letter' | 'letter_cv', lang: DocLang, signal: AbortSignal): Promise<{ coverLetter: string, cv: string, facts: JobFact[], questions: string[] }>
 }
 async function ask<T>(prompt: string, contract: object, signal: AbortSignal, validate: (raw: unknown) => T, web: boolean): Promise<T> {
-  const outcome = await runStructuredCodex(prompt, contract, signal, validate, undefined, { web })
+  const outcome = await runStructuredCodex(maskContact(prompt), contract, signal, validate, undefined, { web })
   if (!outcome.result) throw new Problem(502, outcome.error ?? 'Das Modell hat nicht geantwortet.')
   return outcome.result
 }

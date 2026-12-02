@@ -8,6 +8,7 @@ const cancelled=/\bfällt\b[^.!?\n]{0,80}\baus\b|\bentfällt\b|\b(?:vorlesungs|v
 const social=/\b(?:dinner|stammtisch|afterwork|party|feier|sommerfest|weihnachtsfeier|infoveranstaltung|informationsveranstaltung|campusfest|networking|get-together|alumni|schnupperveranstaltung|karrieremesse|webinar)\b/iu
 const explicitReply=/\b(?:bitte (?:antworten|antworte|antwortet|bestätigen|bestätige|bestätigt|melde[n]? (?:dich|sich)|meldet euch)|(?:bitte um|brauch(?:e|en))\s+(?:eine |deine |ihre )?rückmeldung|(?:kannst du|können sie|könnt ihr|passt dir|passt euch)[^\n?]{2,100}\?|please (?:reply|confirm|respond)\b)/iu
 const academicAction=/termin[^\n.!?]{0,30}(?:später|früher|verlegt|geändert)|\b(?:raumänderung|raumwechsel|verschoben|abgabe|abgabefrist|anmeldefrist|prüfungsanmeldung|prüfungstermin|prüfungsergebnis|pflichttermin|lehrveranstaltung|vorlesung|klausur|seminar|tutorium|übung|modul)\b/iu
+const feedback=/\b(?:feedback|rückmeldung(?:en)? zu|bewertung|benotung|note(?:n)?\b|korrektur|anmerkungen|kommentare zu|präsentation|vortrag|referat|hausarbeit|abschlussarbeit|bachelorarbeit|exposé|prüfungsleistung|ergebnisse?)\b/iu
 const dateWords=['januar','februar','märz','april','mai','juni','juli','august','september','oktober','november','dezember']
 
 type Mail={from:string,subject:string,text:string,at?:string|null,mailingList?:boolean,replyToMessage?:boolean,originalRecipients?:string,previewOnly?:boolean}
@@ -63,7 +64,8 @@ export function hfuMail(mail:Mail):HfuMail|undefined{
   }
   if(event)return {sender,subject,reply,replyRequired,important:replyRequired,kind:reply?'reply':'event'}
   const course=academicAction.test(subject+'\n'+body.slice(0,1000))
-  const important=course||replyRequired
+  const personalFeedback=!mail.mailingList&&!mail.previewOnly&&feedback.test(subject+'\n'+body.slice(0,1500))
+  const important=course||replyRequired||personalFeedback
   return {sender,subject,reply,replyRequired,important,kind:course?'lecture':reply?'reply':'notice'}
 }
 

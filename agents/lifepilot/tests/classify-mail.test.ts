@@ -39,3 +39,11 @@ test('Promotional subjects override incidental shipping terms while a return rem
   assert.equal(classifyMail({ ...mail, subject: 'Letzter Tag: Black Friday Deals', text: 'Kostenlose Lieferung.' }).category, 'newsletter')
   assert.equal(classifyMail({ ...mail, subject: 'Deine Retoure ist angekommen', text: 'Die Gutschrift folgt.' }).category, 'orders')
 })
+
+test('Weitergeleitetes Dozenten-Feedback zur Präsentation gilt als wichtig', () => {
+  const mail = { id: 'f1', from: 'Max Mustermann <max@example.com>', subject: 'WG: Feedback zu Ihrer Präsentation', at: '2026-11-27T09:00:00Z',
+    text: 'Zur Info.\n\n---------- Weitergeleitete Nachricht ----------\nVon: Prof. Beispiel <beispiel@hfwu.de>\nBetreff: Feedback zu Ihrer Präsentation\n\nSehr geehrte Frau Muster, Ihre Präsentation war inhaltlich stark, die Gliederung kann klarer werden. Viele Grüße' }
+  const item = classifyMail(mail)
+  assert.equal(item.category, 'university')
+  assert.equal(item.important, true)
+})
