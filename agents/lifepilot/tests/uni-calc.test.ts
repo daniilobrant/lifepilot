@@ -108,3 +108,11 @@ test('Semester durch Auslandssemester ersetzen und zurück', () => {
   assert.equal(summarize(back, 'actual').exact, before.exact)
   assert.deepEqual(stepsFor('at'), [1, 2, 3, 4]); assert.equal(readUniCalc({ scale: 'at' }).scale, 'at'); assert.equal(readUniCalc({ scale: 'x' }).scale, 'de')
 })
+
+test('Noteneingabe: eine Nachkommastelle, Komma oder Punkt', async () => {
+  const { parseGrade } = await import('../../../hub/runtime/uni-calc.ts')
+  assert.equal(parseGrade('1', 'de', false), 1); assert.equal(parseGrade('1,7', 'de', false), 1.7); assert.equal(parseGrade('1.9', 'de', true), 1.9)
+  assert.equal(parseGrade('', 'de', false), null)
+  for (const bad of ['1,85', '17%', 'abc', '0,7', '4,5', '6', '1,', ',7', '1 7']) assert.equal(parseGrade(bad, 'de', false), undefined, bad)
+  assert.equal(parseGrade('5', 'de', false), 5); assert.equal(parseGrade('2', 'at', false), 2); assert.equal(parseGrade('2,5', 'at', false), undefined); assert.equal(parseGrade('2,5', 'at', true), 2.5)
+})

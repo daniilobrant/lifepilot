@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { emptyUniCalc, formatGrade, goalStatus, neededAverage, neededGrade, range, readUniCalc, replaceSemester, restoreSemester, roundingNames, semesters, stepsFor, summarize, termLabel,
+import { parseGrade, emptyUniCalc, formatGrade, goalStatus, neededAverage, neededGrade, range, readUniCalc, replaceSemester, restoreSemester, roundingNames, semesters, stepsFor, summarize, termLabel,
   type Rounding, type Scale, type UniCalc, type UniModule } from '../runtime/uni-calc.ts'
 
 type UniState = { data: UniCalc, revision: number, updated: string | null, model: boolean, study: string }
@@ -38,17 +38,24 @@ const demo = (): UniCalc => {
   })
 }
 
-// Alle Noten mit einer Nachkommastelle (1,0 bis 4,0; 5,0 = nicht bestanden). Österreich: ganze Noten, Schnitte mit einer Stelle.
-const tenths = Array.from({ length: 31 }, (_, i) => Math.round((1 + i / 10) * 10) / 10)
-function GradeSelect({ value, onChange, label, scale, average }: { value: number | null, onChange: (value: number | null) => void, label: string, scale: Scale, average: boolean }) {
-  const steps = scale === 'at' && !average ? stepsFor('at') : tenths
-  const other = value !== null && !steps.some(step => Math.abs(step - value) < 1e-9)
-  return <select className={'uni-grade' + (value === null ? ' empty' : '')} aria-label={label} value={value === null ? '' : String(value)}
-    onChange={event => onChange(event.target.value === '' ? null : Number(event.target.value))}>
-    <option value="">{average ? 'Schnitt' : 'Eintragen'}</option>
-    {other && value !== null ? <option value={String(value)}>{formatGrade(value, 1)}</option> : null}
-    {steps.map(step => <option key={step} value={step}>{formatGrade(step, scale === 'at' && !average ? 0 : 1)}</option>)}
-  </select>
+function GradeInput({ value, onChange, label, scale, average }: { value: number | null, onChange: (value: number | null) => void, label: string, scale: Scale, average: boolean }) {
+  const shown = value === null ? '' : formatGrade(value, scale === 'at' && !average && Number.isInteger(value) ? 0 : 1)
+  const [text, setText] = useState(shown)
+  const [wrong, setWrong] = useState(false)
+  useEffect(() => { setText(shown); setWrong(false) }, [shown])
+  const commit = () => {
+    const parsed = parseGrade(text, scale, average)
+    if (parsed === undefined) { setWrong(true); return }
+    setWrong(false)
+    if (parsed !== value) onChange(parsed)
+    setText(parsed === null ? '' : formatGrade(parsed, scale === 'at' && !average ? 0 : 1))
+  }
+  return <span className="uni-grade-wrap">
+    <input className={'uni-grade' + (text ? '' : ' empty') + (wrong ? ' wrong' : '')} aria-label={label} aria-invalid={wrong} inputMode="decimal" maxLength={4}
+      placeholder={average ? 'Schnitt' : 'Note'} value={text} onChange={event => { setText(event.target.value); if (wrong) setWrong(parseGrade(event.target.value, scale, average) === undefined) }}
+      onBlur={commit} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); if (event.key === 'Escape') { setText(shown); setWrong(false) } }} />
+    {wrong ? <small role="alert">{scale === 'at' && !average ? 'Note von 1 bis 5' : 'z. B. 1,7 (1 bis 5, eine Stelle)'}</small> : null}
+  </span>
 }
 
 function ModuleMenu({ module, last, move, rename, remove }: { module: UniModule, last: number, move: (semester: number) => void, rename: (name: string) => void, remove: () => void }) {
@@ -241,7 +248,7 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
                 {isFree(module) ? <em className="uni-tag">Wahl offen</em> : module.elective ? <em className="uni-tag">Wahlmodul</em> : null}
                 {module.planned ? <small>verschoben aus dem {module.planned}. Semester</small> : null}</div>
               <span className="uni-ects">{module.ects} ECTS</span>
-              {module.graded ? <GradeSelect value={valueOf(module)} label={module.name + ' Note'} scale={draft.scale} average={module.average} onChange={value => setGrade(module, value)} />
+              {module.graded ? <GradeInput value={valueOf(module)} label={module.name + ' Note'} scale={draft.scale} average={module.average} onChange={value => setGrade(module, value)} />
                 : <span className="uni-pass">bestanden</span>}
               <ModuleMenu module={module} last={lastSemester} move={semester => move(module, semester)} rename={name => setModule(module.id, { name })}
                 remove={() => edit({ ...draft, modules: draft.modules.filter(item => item.id !== module.id) })} />

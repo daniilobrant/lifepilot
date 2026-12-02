@@ -199,3 +199,15 @@ export function importModules(textInput: string, state: UniCalc): UniModule[] {
 }
 
 export const formatGrade = (value: number | null, digits = 1) => value === null ? '–' : value.toFixed(digits).replace('.', ',')
+
+/** Liest eine Note: „1“, „1,7“ oder „1.7“, höchstens eine Nachkommastelle, 1 bis 5 (Österreich: ganze Noten, Schnitte mit einer Stelle). */
+export function parseGrade(text: string, scale: Scale, average: boolean): number | null | undefined {
+  const clean = text.trim()
+  if (!clean) return null
+  const match = /^([1-5])(?:[.,](\d))?$/u.exec(clean)
+  if (!match) return undefined
+  const value = Number(match[1] + '.' + (match[2] ?? '0'))
+  if (value > 5 || (value > 4 && value < 5)) return undefined
+  if (scale === 'at' && !average && match[2] && match[2] !== '0') return undefined
+  return value
+}
