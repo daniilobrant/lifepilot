@@ -2421,3 +2421,11 @@ button.primary[aria-pressed],button[aria-pressed="true"],button.active{border-ra
 .uni-check { margin:0; padding:.55rem .8rem; border-radius:10px; font-size:.88rem; }
 .uni-check.ok { background:var(--accent-soft, #d7e9da); color:var(--mint); }
 .uni-check.warn { background:#f6ecdc; color:var(--warm); }
+
+.reply-text { white-space:pre-wrap; overflow-wrap:anywhere; margin:.3rem 0 0; }
+.reply-suggestions { display:grid; gap:6px; }
+.reply-suggestion { border:1px solid var(--line); border-radius:10px; padding:6px 10px; background:var(--card); }
+.reply-suggestion > summary { cursor:pointer; font-weight:600; }
+.reply-suggestion button { margin-top:6px; min-height:30px; padding:2px 10px; font-size:.82rem; }
+.reply-waiting .proposal-actions { grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); }
+.reply-waiting .proposal-actions .button-link { display:flex; align-items:center; justify-content:center; border-radius:8px; min-height:32px; padding:4px 8px; font-size:.82rem; border-color:var(--line); }

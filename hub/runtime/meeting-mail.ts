@@ -1,6 +1,8 @@
 import {mentionedDates} from './message-analysis.ts'
 import {dateInBerlin,shiftDay} from './values.ts'
 import type {TicketEvent} from './event-mail.ts'
+import type {CalendarInvite} from './ics.ts'
+import {latestMessage,meetingLink} from './mail-thread.ts'
 
 /*
  * Erkennt persönliche Terminmails („heute Meeting um 15 Uhr auf Teams“): ein Terminwort, eine Uhrzeit und ein Tag.
@@ -20,9 +22,19 @@ export function twentyFourHour(text:string){
 }
 const pad=(value:string|undefined)=>(value??'00').padStart(2,'0')
 
-export function readMeetingMail(mail:{subject:string,text:string,from:string,at?:string|null,mailingList?:boolean},today?:string):TicketEvent|undefined {
+export function readMeetingMail(mail:{subject:string,text:string,from:string,at?:string|null,mailingList?:boolean,invite?:CalendarInvite},today?:string):TicketEvent|undefined {
   if(mail.mailingList||/no[-.]?reply|newsletter|noreply|notification|info@|news@/iu.test(mail.from))return
-  const body=twentyFourHour(mail.text.split(/\r?\n/u).filter(line=>!line.trimStart().startsWith('>')).join('\n').slice(0,2500))
+  // Kalendereinladungen (Teams, Outlook, Zoom): Zeiten stehen verlässlich im Anhang, nicht im Mailtext.
+  const invite=mail.invite
+  if(invite){
+    if(invite.cancelled||!invite.time)return
+    const link=invite.link||meetingLink(mail.text)||''
+    const platform=/teams\.microsoft|teams/iu.test(link+' '+invite.location+' '+mail.text.slice(0,400))?'Teams':/zoom/iu.test(link+invite.location)?'Zoom':/meet\.google/iu.test(link)?'Google Meet':/webex/iu.test(link)?'Webex':''
+    const title=((invite.title||mail.subject.replace(/^\s*(?:aw|re|wg|fw|fwd)\s*:\s*/iu,''))+(platform?' · '+platform:'')).slice(0,100)
+    const end=invite.end&&invite.endDate===invite.date?invite.end:''
+    return {title,date:invite.date,time:invite.time,doors:'',end,venue:platform||invite.location.slice(0,80),reference:'',cents:0,merchants:[],...(link&&{link})}
+  }
+  const body=twentyFourHour(latestMessage(mail.text).slice(0,2500))
   const text=mail.subject+'\n'+body
   if(!meetingWord.test(text)||/abmelden|unsubscribe|angebot|gutschein|rabatt|webinar/iu.test(text))return
   const sent=mail.at&&Number.isFinite(Date.parse(mail.at))?dateInBerlin(new Date(mail.at)):today
@@ -52,5 +64,6 @@ export function readMeetingMail(mail:{subject:string,text:string,from:string,at?
   const withPlatform=platform||(/zoom/iu.test(text)?'Zoom':'')
   const title=(course?course+' · '+kind:kind+' mit '+(name.includes('@')?name.split('@')[0]:name))+(withPlatform?' · '+withPlatform:'')
   .slice(0,100)
-  return {title:title.slice(0,100),date:day,time:start,doors:'',end,venue:withPlatform,reference:'',cents:0,merchants:[]}
+  const link=meetingLink(mail.text)
+  return {title:title.slice(0,100),date:day,time:start,doors:'',end,venue:withPlatform,reference:'',cents:0,merchants:[],...(link&&{link})}
 }

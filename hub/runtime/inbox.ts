@@ -11,6 +11,7 @@ import { dateInBerlin, isDate, shiftDay } from './values.ts'
 import { berlinInstant } from '../../agents/lifepilot/tools/validate.ts'
 import { eventIdentity, readTicketEvent, type TicketEvent } from './event-mail.ts'
 import { readMeetingMail } from './meeting-mail.ts'
+import { latestMessage } from './mail-thread.ts'
 
 const topics = [
   ['returns', /retoure|rücksend|rückgabefrist|zurücksenden|return by/iu, 'Rücksendung prüfen'],
@@ -27,11 +28,16 @@ export type InboxProposal = {
 
 const explicitDate = /(?:bis|spätestens am|fällig am|deadline:)\s+(\d{4}-\d{2}-\d{2}|(\d{1,2})\.(\d{1,2})\.(\d{4}))(?!\d)/giu
 
-export function inboxSuggestion(mail: MailContent) {
+/** Zahlungsdienste (PayPal „Bezahlung nach 30 Tagen“, Klarna …) gehören zu Finanzen, nicht zu Terminen oder Fristen. */
+const paymentNotice = /paypal|klarna|riverty|afterpay|ratepay|billpay|sumup|stripe/iu
+export function inboxSuggestion(mail: Pick<MailContent, 'subject' | 'text' | 'from'>) {
   const subject = mail.subject.replace(/\s+/gu, ' ').trim().slice(0, 100)
-  const topic = topics.find(([, words]) => words.test(subject)) ?? topics.find(([, words]) => words.test(mail.text))
+  if (paymentNotice.test(mail.from) || /bezahlung nach 30 tagen|innerhalb von 30 tagen|zahlungsvereinbarung/iu.test(subject)) return
+  // Nur die neueste Nachricht zählt, nicht zitierte ältere (auch nicht deine eigene).
+  const text = latestMessage(mail.text) || mail.text
+  const topic = topics.find(([, words]) => words.test(subject)) ?? topics.find(([, words]) => words.test(text))
   if (!subject || !topic) return
-  const lines = mail.text.split(/\r?\n/u).map(line => line.trim()).filter(line => line && !line.startsWith('>'))
+  const lines = text.split(/\r?\n/u).map(line => line.trim()).filter(line => line && !line.startsWith('>'))
   const evidence = lines.find(line => topic[1].test(line) && [...line.matchAll(explicitDate)].length > 0) ??
     lines.find(line => topic[1].test(line)) ?? subject
   const dates = new Set([...evidence.matchAll(explicitDate)].map(match => match[4]
@@ -103,7 +109,7 @@ function decodeInboxEvent(row:InboxProposal):InboxProposal{
     const event=JSON.parse(row.evidence) as TicketEvent
     if(!isDate(event.date)||!/^\d{2}:\d{2}$/u.test(event.time)||typeof event.title!=='string')return row
     const evidence=['Beginn '+event.time+' Uhr',event.doors?'Einlass '+event.doors+' Uhr':'',event.venue,
-      event.end?'Ende '+event.end+' Uhr':'Kalenderdauer ohne Endzeit: 1 Stunde'].filter(Boolean).join(' · ')
+      event.end?'Ende '+event.end+' Uhr':'Kalenderdauer ohne Endzeit: 1 Stunde'].filter(Boolean).join(' · ')+(event.link?'\nBeitreten: '+event.link:'')
     return {...row,event,evidence}
   }catch{return row}
 }
@@ -171,7 +177,7 @@ export const mailDemoFixtures: MailContent[] = [
   ].map(mail => ({ ...mail, from: 'Fiktives Testkonto', at: null, truncated: false, dates: [] })),
 ]
 
-export function recordableMail(mail: Parameters<typeof inboxSuggestion>[0]) {
+export function recordableMail(mail: Parameters<typeof classifyMail>[0]) {
   const classified = classifyMail(mail)
   if (classified.category==='jobs'||classified.category==='newsletter'||classified.category==='spam') return false
   if (classified.shipment === 'return-closed' || classified.shipment === 'return-in-transit') return false

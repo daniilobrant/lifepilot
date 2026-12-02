@@ -1,4 +1,5 @@
 import {scanProjectMails} from './project-mail.ts'
+import { scanReplyMails } from './reply-mail.ts'
 import { scanClothingOrders } from './clothing-orders.ts'
 import { GmailRateLimit, type GmailPage, type GoogleConnector, type MailContent } from '../connectors/google.ts'
 import type { Store } from './store.ts'
@@ -115,6 +116,7 @@ export async function readInboxFeed(google: GoogleConnector, synthetic: boolean,
         scanTicketEvents(store,result.mails,result.account)
         scanHfuCancellations(store,result.mails,result.account)
         scanProjectMails(store,result.mails,result.account)
+        scanReplyMails(store,result.mails,result.account)
       }
       cursor = result.next ?? undefined
       if (cursor && (Date.now() >= deadline || pageTokens.has(cursor.pageToken))) {
@@ -147,7 +149,7 @@ export async function refreshInbox(store: Store, google: GoogleConnector, synthe
     const batch = await google.recentInbox(account => readGmailPage(store, account), restart && page === 0)
     scanClothingOrders(store,batch.mails,batch.account)
     scanMailFinances(store,batch.mails,batch.account)
-    result.added+=scanTicketEvents(store,batch.mails,batch.account)+scanHfuCancellations(store,batch.mails,batch.account)+scanProjectMails(store,batch.mails,batch.account)
+    result.added+=scanTicketEvents(store,batch.mails,batch.account)+scanHfuCancellations(store,batch.mails,batch.account)+scanProjectMails(store,batch.mails,batch.account)+scanReplyMails(store,batch.mails,batch.account)
     // Unklare Mails prüft das Modell einmalig; wichtige erscheinen unter „Wichtige Nachrichten“.
     try {
       const review = await triageMails(store,batch.mails,batch.account,modelBudget,undefined,deep?1800:700)

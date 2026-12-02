@@ -1,29 +1,41 @@
 # LifePilot-Skills
 
+Als Skill zählt, was der Pilot im Chat als Skill nutzt (Ordner `agents/lifepilot/skills`) oder was ein Modell einsetzt. Reine Funktionen (Aufgabenliste, Reisekarten-Export, Kleiderschrank und Verkaufspreise, allgemeine Fragen im Chat) stehen in ihrem Bereich und nicht hier. Reihenfolge wie die Leiste in der App.
+
+**Übersicht**
+
 | Skill | Zuständigkeit |
 | --- | --- |
-| [Alltag](../agents/lifepilot/skills/alltag/SKILL.md) | Pilot-Aufträge, Rückfragen, Aufgaben und Erinnerungen |
+| [Alltag](../agents/lifepilot/skills/alltag/SKILL.md) | Pilot-Aufträge, Rückfragen, Aufgaben, Erinnerungen, Smart Planning und Deadline Guardian |
 | [Kalenderplanung](../agents/lifepilot/skills/calendar-planning/SKILL.md) | Termine, Zeitfenster, Serien und Kalenderänderungen |
-| [Projektplaner](../agents/lifepilot/skills/projektplaner_skill/SKILL.md) | Projekte, Unterpunkte, Prioritäten und Fristen |
-| [Mail-Posteingang](../agents/lifepilot/skills/mail-inbox/SKILL.md) | Relevanz, Labels und nachvollziehbare Vorschläge |
+| [Mail-Posteingang](../agents/lifepilot/skills/mail-inbox/SKILL.md) | Relevanz, Labels und Vorschläge; nur die neueste Nachricht einer Kette zählt; Teams-, Zoom- und Outlook-Einladungen mit Datum aus dem Kalenderteil und Beitritts-Link |
+| Antwortvorschläge (Hub, ab 1.5.6) | „Wartet auf Antwort“: persönliche Mails, deren neueste Nachricht fragt; drei Entwürfe auf Knopfdruck, nur mit Betreff, Anrede und neuester Nachricht ohne Kontaktdaten |
 | [Mail-Tiefenprüfung](../agents/lifepilot/skills/mail-tiefenpruefung/SKILL.md) | Absender, Betreff, Vorschau und bei Bedarf Nachrichtentext einordnen |
-| [Bestellungstracker](../agents/lifepilot/skills/bestellungstracker/SKILL.md) | Versand, Lieferungen, Retouren und Entscheidungen pro Artikel |
-| [Finanzen](../agents/lifepilot/skills/finance/SKILL.md) | Buchungsvorschläge, Monatsbudget und wiederkehrende Ausgaben |
-| [PayPal-Zahlungen](../agents/lifepilot/skills/paypal-zahlungen/SKILL.md) | Absender oder Empfänger, Betrag, Datum und Verwendungszweck |
-| [Urlaubsplaner](../agents/lifepilot/skills/urlaubsplaner/SKILL.md) | Reiseentwurf, Vorbereitung, Packlisten und Reiseguide |
-| Unirechner (Hub, in Projekte › Uni) | Abschlussnote aus Modulen, Credits und Gewichtung lokal berechnen, Noten fiktiv ändern, Semesterschnitte, benötigte Note für ein Ziel; auf Wunsch Leistungsübersicht auslesen (nur Modul, Credits, Note, Semester) |
-| [Bewerbungsmanager](../agents/lifepilot/skills/bewerbungsmanager/SKILL.md) | Bestehende Bewerbungen und konkrete Rückmeldungen einordnen |
-| Stellensuche (Hub-Funktion) | Passende Stellen finden, Ausschreibungen lesen, fehlende Details nachfragen, Anschreiben und einen auf die Stelle gekürzten Lebenslauf aus belegten Fakten erstellen, Bewerbung im Tracker eintragen; Lebenslauf und Anschreiben auf Deutsch oder English als Text, Word oder PDF in fester Vorlage, „Stellen aktualisieren“ für neuere Anzeigen |
-| [Outfit-Designer](../agents/lifepilot/skills/outfit-designer/SKILL.md) | Kombinationen und Kleiderschrank |
-| [Vorrat und Einkauf](../agents/lifepilot/skills/vorrat_einkauf_manager/SKILL.md) | Mengen, Vorrat und Einkaufen; eigene Einstellungen für Ernährung, Allergien, Abneigungen und Haushalt filtern die Rezeptvorschläge |
-| [Kochassistent](../agents/lifepilot/skills/kochassistent/SKILL.md) | Rezepte aus Vorräten und fehlende Zutaten |
-| Depot und Sparplan (Hub) | Positionen, Gewinn, Verteilung, Verlauf und Kurse, Sparplan im Budget |
-| Pilot-Wissen (Hub, ab 1.4.1) | Fragen zu Gehalt, Sparplan, Sparzielen, Notgroschen, Limits, Depot, News und Ausblick, mit lokal berechneten Zahlen |
 | News-Briefing (Hub) | Sechs Kategorien mit Quellen, Themenwünsche, Aktien nach Depot |
-| Abo-Prüfung (Hub) | Alternativen und Kündigungsfristen für Abos |
-| Kleiderschrank und Verkauf (Hub) | Teile pflegen, Verkaufspreise schätzen, Verkäufe markieren |
-| Reisekarten (Hub) | Export für Google My Maps als CSV, ZIP oder KML |
 | Wetter und Feiertage (Hub) | Wetterfragen im Chat, Feiertage des Wohnorts |
+
+**Planen**
+
+| Skill | Zuständigkeit |
+| --- | --- |
+| [Projektplaner](../agents/lifepilot/skills/projektplaner_skill/SKILL.md) | Projekte in Uni, Arbeit und Privat, Unterpunkte, Prioritäten und Fristen |
+| Unirechner (Hub, in Projekte › Uni) | Studienplan aus der öffentlichen Prüfungsordnung (Websuche) oder aus der Leistungsübersicht (nur Kursnamen, Credits, Noten, Semester); Pflicht-, Wahl- und Freimodule, Gewichtung, Notenskala Deutschland und Österreich, Auslandssemester ersetzen, Ziel und benötigte Noten; gerechnet wird lokal |
+| [Bewerbungsmanager](../agents/lifepilot/skills/bewerbungsmanager/SKILL.md) | Bestehende Bewerbungen und konkrete Rückmeldungen einordnen |
+| Stellensuche (Hub) | Passende Stellen finden, Ausschreibungen lesen, Anschreiben und gekürzten Lebenslauf aus belegten Fakten erstellen (Deutsch oder English, Text, Word oder PDF) |
+| [Urlaubsplaner](../agents/lifepilot/skills/urlaubsplaner/SKILL.md) | Reiseentwurf, Vorbereitung, Packlisten und Reiseguide |
+
+**Persönlich**
+
+| Skill | Zuständigkeit |
+| --- | --- |
+| [Finanzen](../agents/lifepilot/skills/finance/SKILL.md) | Buchungsvorschläge, Monatsbudget und wiederkehrende Ausgaben |
+| Abo-Prüfung (Hub) | Alternativen und Kündigungsfristen für Abos |
+| [PayPal-Zahlungen](../agents/lifepilot/skills/paypal-zahlungen/SKILL.md) | Absender oder Empfänger, Betrag, Datum und Verwendungszweck |
+| Depot und Sparplan (Hub) | Fragen zu Depot, Sparplan und Meldungen zu deinen Positionen |
+| [Vorrat und Einkauf](../agents/lifepilot/skills/vorrat_einkauf_manager/SKILL.md) | Mengen, Vorrat und Einkaufen; Einstellungen für Ernährung, Allergien und Abneigungen |
+| [Kochassistent](../agents/lifepilot/skills/kochassistent/SKILL.md) | Rezepte aus Vorräten und fehlende Zutaten |
+| [Outfit-Designer](../agents/lifepilot/skills/outfit-designer/SKILL.md) | Kombinationen und Düfte passend zum Anlass |
+| [Bestellungstracker](../agents/lifepilot/skills/bestellungstracker/SKILL.md) | Versand, Lieferungen, Retouren und Entscheidungen pro Artikel |
 
 Eine Ticketmail kann einen Kalender- und einen Finanzvorschlag auslösen. Passt ein PayPal-Beleg zur Ticketausgabe, wird ein gemeinsamer Buchungsvorschlag vorbereitet. Behaltene Kleidung kann aus dem Bestellungstracker in den Kleiderschrank übernommen werden. Eine Vorlesungsabsage erzeugt bei eindeutiger Zuordnung einen Vorschlag für den betroffenen Termin.
 

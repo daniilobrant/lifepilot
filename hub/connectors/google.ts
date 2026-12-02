@@ -1,3 +1,4 @@
+import { parseInvite, type CalendarInvite } from '../runtime/ics.ts'
 import {needsMailBody} from '../../agents/lifepilot/tools/mail-depth.ts'
 import { htmlMailText, parseClothingMail, type ClothingMail } from '../runtime/clothing-mail.ts'
 import { createHash, randomBytes } from 'node:crypto'
@@ -22,7 +23,7 @@ export type GoogleMail = { id: string, subject: string, from: string, at: string
 export type MailCategory = 'deadlines' | 'orders' | 'returns'
 export type GmailPage = { pageToken: string, afterEpoch: number }
 export type GmailRange = { afterEpoch:number, beforeEpoch:number, account?:string }
-export type MailContent = GoogleMail & { text: string, truncated: boolean, dates: string[], previewOnly?: boolean, replyToMessage?: boolean, originalRecipients?: string, mailingList?: boolean, clothing?:ClothingMail }
+export type MailContent = GoogleMail & { invite?: CalendarInvite, text: string, truncated: boolean, dates: string[], previewOnly?: boolean, replyToMessage?: boolean, originalRecipients?: string, mailingList?: boolean, clothing?:ClothingMail }
 const mailQueries: Record<MailCategory, string> = {
   deadlines: '{Frist Abgabe Deadline fällig Zahlungsziel}',
   orders: '{Bestellung Bestellbestätigung Sendungsverfolgung Versand Lieferung}',
@@ -747,6 +748,20 @@ export class GoogleConnector {
     })
   }
 
+  /** Eingebettete Kalendereinladung (text/calendar) einer Mail lesen. Anhänge werden nie abgerufen. */
+  private calendarInvite(payload: Record<string, unknown>): CalendarInvite|undefined {
+    const find = (part: Record<string, unknown>, depth: number): Record<string, unknown>|undefined => {
+      if (typeof part.mimeType === 'string' && /^(?:text\/calendar|application\/ics)$/iu.test(part.mimeType)) {
+        const data = object(part.body).data
+        if (typeof data === 'string' && data.length <= 400_000) return part
+      }
+      if (depth >= 3 || !Array.isArray(part.parts)) return
+      for (const child of part.parts.slice(0, 30)) { const hit = find(object(child), depth + 1); if (hit) return hit }
+    }
+    const data = object(find(payload, 0)?.body).data
+    return typeof data === 'string' && /^[A-Za-z0-9_-]+={0,2}$/.test(data) ? parseInvite(Buffer.from(data, 'base64url').toString('utf8')) : undefined
+  }
+
   async mailContent(id: unknown): Promise<MailContent> {
     if (!validMessageId(id)) throw new Problem(400, 'Wähle eine gültige Gmail-Nachricht.')
     const service = 'gmail-content'
@@ -786,6 +801,8 @@ export class GoogleConnector {
     }
     const header=this.mailHeader(id,data)
     const clothing=parseClothingMail({...header,text:full},html)
-    return { ...header, ...this.mailThreadHeaders(data), text, dates: [...dates], truncated: full.length > text.length, mailingList:this.isMailingList(data), ...(clothing && {clothing}) }
+    let invite:CalendarInvite|undefined
+    try { invite=this.calendarInvite(object(data.payload)) } catch { invite=undefined }
+    return { ...header, ...this.mailThreadHeaders(data), ...(invite&&{invite}), text, dates: [...dates], truncated: full.length > text.length, mailingList:this.isMailingList(data), ...(clothing && {clothing}) }
   }
 }

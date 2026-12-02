@@ -260,7 +260,6 @@ export function ProjectsPanel({overview,save,saveEditor,mail,approveMails,work,b
       <p>{active.length} aktive Projekte · {overview.weekCheckpoints} {overview.weekCheckpoints===1?'Frist':'Fristen'} diese Woche</p>
       <button type="button" className="primary" onClick={()=>setFocus({area:'uni'})}>+ Neues Projekt</button>
     </div>
-    <ProjectMailSuggestions suggestions={overview.suggestions} decide={mail} approveAll={approveMails} busy={busy}/>
     <div className="project-tabs" role="tablist" aria-label="Bereich">
       {(['uni','arbeit','privat'] as ProjectArea[]).map(key=>{
         const count=active.filter(project=>project.area===key).length

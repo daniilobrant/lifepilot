@@ -3,7 +3,8 @@ import {BulkApproval,approveEach} from './bulk-approval.tsx'
 import { confirmImageTransfer } from './image-consent.ts'
 import {TasksBoard} from './tasks-board.tsx'
 import type {BoardItem,BoardSourcePatch} from '../runtime/tasks-board-types.ts'
-import {ProjectDeadlineRow,ProjectMailSuggestions,ProjectProposal,ProjectsPanel,priorityText} from './projects.tsx'
+import {ProjectDeadlineRow,ProjectProposal,ProjectsPanel,priorityText} from './projects.tsx'
+import {ReplyWaiting} from './reply-waiting.tsx'
 import {priorityRank,type ProjectArea,type Project,type ProjectChange,type ProjectPlan,type ProjectSuggestion,type ProjectsOverview,type ProjectWork} from '../runtime/project-types.ts'
 import {weekdayNames,type SeriesChange} from '../runtime/calendar-series-types.ts'
 import type {CalendarConfirmation} from '../runtime/calendar-conflicts.ts'
@@ -377,7 +378,8 @@ function LiveInbox({ onDecision, batch, lecturesOnly=false, mailRefresh, onLectu
       <div className="proposal-head"><strong>{item.subject}</strong>
         <small>{[inboxTopics[item.category],when,slot].filter(Boolean).join(' · ')}</small></div>
       <details className="proposal-details"><summary>Details</summary>
-        <p>{item.evidence}</p>
+        <p>{item.evidence.split('\nBeitreten: ')[0]}</p>
+        {item.event?.link?.startsWith('https://') ? <p><a href={item.event.link} target="_blank" rel="noopener noreferrer">{item.event.venue ? 'Online beitreten (' + item.event.venue + ')' : 'Online beitreten'}</a></p> : null}
         {!item.event && !item.due_date ? <p>Keine eindeutige Frist im Mailtext.</p> : null}
       </details>
       {item.state === 'pending' ? <>
@@ -1749,7 +1751,6 @@ function App() {
               work={goProjectWork} busy={busy||!!offline} selected={projectSelection} tasks={tasks} openTask={openTask} addTask={id=>{setTaskProject(id);requestAnimationFrame(()=>document.querySelector('.project-task-create')?.scrollIntoView({block:'center'}))}}/>:<Loading label="Projekte werden geladen …"/>}
           </>:null}
           {page === 'Posteingang' ? <>
-            <ProjectMailSuggestions suggestions={projects?.suggestions??[]} decide={decideProject} approveAll={approveProjectMails} busy={busy||!!offline}/>
             <section className="card settings" aria-label="Relevante Nachrichten">
               <div className="editor-title inbox-header"><h2>Wichtig für dich · letzte 7 Tage</h2>
                 <div className="actions">
@@ -1795,7 +1796,7 @@ function App() {
                       modelName={snapshot.modelName??'Codex'} busy={busy||!!offline} mutate={mutate}/>
                   </details>)}
 
-                <ProjectMailSuggestions suggestions={projects?.suggestions??[]} decide={decideProject} approveAll={approveProjectMails} busy={busy||!!offline} compact showEmpty/>
+                <ReplyWaiting showEmpty refreshKey={inboxFeed?.loadedAt+':'+briefingVersion}/>
                 <MailFinance api={api} refreshKey={inboxFeed?.loadedAt+':'+briefingVersion} onUpdate={financeMailUpdated} showEmpty/>
                 <OrderApprovals showEmpty api={api} refreshKey={inboxFeed?.loadedAt+':'+briefingVersion+':'+orderRefreshKey}
                   onOpen={id=>{navigate('Bestellungstracker');setBoardSource({source_type:'order',source_id:id} as never)}} onUpdate={()=>void refresh()}/>
@@ -1822,41 +1823,35 @@ function App() {
             {waiting.length ? <Section title="Freigaben" icon="◇">{waiting.map(run => <RunRow key={run.id} run={run} onClick={() => { show(run.id); document.getElementById('agent-chat')?.focus() }} />)}<BulkApproval items={pendingAdoptions} disabled={busy||!!offline} approve={approvePilotProposals}
               description="LifePilot übernimmt die offenen Pilot-Vorschläge. Kalenderänderungen werden lokal ausgeführt."/></Section> : null}
             {(()=>{
+              // Nur echte Skills: Pilot-Skills im Chat (agents/lifepilot/skills) oder Abläufe, die ein Modell nutzen. Reine Funktionen stehen in ihrem Bereich.
               const list = ([
-                ['E-Mail-Manager','envelope','Prüft relevante Mails und schlägt Ausgaben, Abos und Fristen vor.','Posteingang',()=>navigate('Posteingang')],
-                ['Projektplaner','folder','Verwaltet Projektaufgaben, Meilensteine und Fristen.','Projekte',()=>navigate('Projekte')],
-                ['Bestellungstracker','parcel','Verfolgt Lieferungen, Retouren und Erstattungen.','Bestellungen',()=>navigate('Bestellungstracker')],
-                ['Urlaubsplaner','plane','Bündelt Tagespläne, Buchungen und Reisevorbereitung.','Reisen',()=>navigate('Urlaubsplaner')],
-                ['Outfit-Assistent','shirt','Kombiniert Kleidungsstücke und Düfte passend zum Anlass.','Styling-Studio',()=>navigate('Outfit-Assistent')],
-                ['Unirechner','listtodo','Rechnet deine Abschlussnote aus Modulen, Credits und Gewichtung. Noten fiktiv ändern, Semesterschnitte sehen, benötigte Note für ein Ziel berechnen. Eine Leistungsübersicht liest LifePilot auf Wunsch aus, nur mit Modul, Credits und Note.','Projekte',()=>navigate('Projekte')],
-                ['Bewerbungsmanager','briefcase','Verwaltet Bewerbungen, Rückmeldungen und Gespräche.','Bewerbungen',()=>navigate('Bewerbungen')],
-                ['Stellensuche','search','Findet passende Stellen, liest Ausschreibungen, fragt fehlende Details nach und erstellt Anschreiben und einen kompakten, auf die Stelle gekürzten Lebenslauf aus belegten Fakten.','Bewerbungen',()=>navigate('Bewerbungen')],
-                ['Vorrat & Einkauf','basket','Pflegt Vorräte, Einkaufslisten und Artikel vom Kassenbon. Eigene Einstellungen für Ernährung, Allergien und Abneigungen.','Vorrat & Einkauf',()=>navigate('Vorrat & Einkauf')],
-                ['Kochassistent','chef','Schlägt Rezepte vor und zeigt fehlende Zutaten.','Rezeptidee anfragen',()=>openDraft('Was kann ich heute aus meinem Vorrat kochen?')],
-                ['Deadline Guardian','clock','Zeigt offene und überfällige Fristen im Chat.','Fristen prüfen',()=>openDraft('Welche Fristen sind offen oder überfällig?')],
+                ['Kalenderplanung','calendar','Plant Termine, Zeitfenster und wiederkehrende Serien aus deinen Aufträgen und bereitet Kalenderänderungen zur Freigabe vor.','Kalender',()=>navigate('Kalender')],
                 ['Smart Planning','wand','Findet freie Zeitfenster anhand deiner Aufgaben und Kalender.','Planung anfragen',()=>openDraft('Welche freien Zeitfenster habe ich diese Woche?')],
-                ['Aufgaben & Fristen','listtodo','Bündelt Aufgaben, Abgaben und verknüpfte Projekte.','Aufgaben & Fristen',()=>navigate('Aufgaben & Fristen')],
-                ['Kalender & Serien','calendar','Bereitet Termine und wiederkehrende Kalenderserien vor.','Kalender',()=>navigate('Kalender')],
-                ['Finanzen & Abos','wallet','Zeigt Einnahmen, Ausgaben und Abos im Monatsvergleich. Einstellungen für Sparquote, Notgroschen, Sparziele und Monatslimits mit nächsten Schritten.','Finanzen & Abos',()=>navigate('Finanzen & Abos')],
-                ['Depot & Sparplan','trend','Zeigt Positionen, Gewinn, Verteilung und Verlauf. Der Sparplan zählt im Budget wie Fixkosten.','Depot',()=>{setFinanceTab('Depot');navigate('Finanzen & Abos')}],
-                ['Pilot-Wissen','chat','Beantwortet Fragen zu Gehalt, Sparplan, Sparzielen, Limits, Depot und Meldungen und verknüpft sie.','Frage stellen',()=>openDraft('Wie steht mein Depot im Verhältnis zu meinem Gehalt?')],
+                ['Deadline Guardian','clock','Zeigt offene und überfällige Fristen und setzt neue Fristen auf Wunsch.','Fristen prüfen',()=>openDraft('Welche Fristen sind offen oder überfällig?')],
+                ['E-Mail-Manager','envelope','Ordnet Mails ein und schlägt Termine (auch Teams- und Zoom-Einladungen mit Link), Fristen und Ausgaben vor. Liest dabei nur die neueste Nachricht einer Mail-Kette.','Posteingang',()=>navigate('Posteingang')],
+                ['Antwortvorschläge','chat','Erkennt Mails, die auf deine Antwort warten, und schreibt auf Knopfdruck drei passende Antwortentwürfe zum Kopieren.','Start',()=>navigate('Start')],
+                ['Mail-Tiefenprüfung','scan','Liest bei Hinweisen auf Zahlung, Bestellung, Abo oder Frist die ganze Mail und ordnet sie ein.','Posteingang',()=>navigate('Posteingang')],
                 ['News-Briefing','news','Fasst Wirtschaft, Technik, Politik, Aktien, Regionales und Sport mit Quellen zusammen.','News',()=>navigate('News')],
+                ['Wetter & Feiertage','sun','Beantwortet Wetterfragen und kennt die Feiertage deines Wohnorts.','Wetter fragen',()=>openDraft('Wie wird das Wetter morgen?')],
+                ['Projektplaner','folder','Plant Projekte mit Unterpunkten, Prioritäten und Fristen, getrennt nach Uni, Arbeit und Privat.','Projekte',()=>navigate('Projekte')],
+                ['Unirechner','listtodo','Holt den Studienplan aus der Prüfungsordnung deiner Hochschule oder liest deine Leistungsübersicht aus. Gewichtung, Pflicht- und Wahlmodule, Auslandssemester, Ziel und benötigte Noten, gerechnet wird lokal.','Projekte',()=>navigate('Projekte')],
+                ['Bewerbungsmanager','briefcase','Ordnet Bewerbungen, Rückmeldungen und Gespräche ein.','Bewerbungen',()=>navigate('Bewerbungen')],
+                ['Stellensuche','search','Findet passende Stellen, liest Ausschreibungen und erstellt Anschreiben und Lebenslauf aus belegten Fakten.','Bewerbungen',()=>navigate('Bewerbungen')],
+                ['Urlaubsplaner','plane','Plant Reisen mit Tagesplan, Buchungen, Packliste und Reiseguide.','Reisen',()=>navigate('Urlaubsplaner')],
+                ['Finanzen & Abos','wallet','Schlägt Buchungen vor, führt dein Monatsbudget und erkennt wiederkehrende Ausgaben.','Finanzen & Abos',()=>navigate('Finanzen & Abos')],
                 ['Abo-Prüfung','refresh','Sucht für deine Abos günstigere Alternativen und prüft Kündigungsfristen.','Abos prüfen',()=>{setFinanceTab('Finanzen');navigate('Finanzen & Abos')}],
                 ['PayPal-Zahlungen','card','Ordnet erkannte PayPal-Belege Ausgaben zu. Nichts zählt, bevor du es bestätigst.','Finanzen & Abos',()=>{setFinanceTab('Finanzen');navigate('Finanzen & Abos')}],
-                ['Mail-Tiefenprüfung','scan','Liest bei Hinweisen auf Zahlung, Bestellung, Abo oder Frist die ganze Mail und ordnet sie ein.','Posteingang',()=>navigate('Posteingang')],
-                ['Kleiderschrank & Verkauf','hanger','Pflegt deine Teile, schätzt Verkaufspreise und markiert verkaufte Stücke.','Outfit-Assistent',()=>navigate('Outfit-Assistent')],
-                ['Reisekarten','map','Exportiert Reiseorte nach Kategorien für Google My Maps (CSV, ZIP oder KML).','Urlaubsplaner',()=>navigate('Urlaubsplaner')],
-                ['Wetter & Feiertage','sun','Beantwortet Wetterfragen und kennt die Feiertage deines Wohnorts.','Wetter fragen',()=>openDraft('Wie wird das Wetter morgen?')],
+                ['Depot & Sparplan','trend','Beantwortet Fragen zu Depot, Sparplan und Meldungen zu deinen Positionen.','Depot',()=>{setFinanceTab('Depot');navigate('Finanzen & Abos')}],
+                ['Vorrat & Einkauf','basket','Pflegt Vorräte, Einkaufslisten und Artikel vom Kassenbon, passend zu Ernährung und Allergien.','Vorrat & Einkauf',()=>navigate('Vorrat & Einkauf')],
+                ['Kochassistent','chef','Schlägt Rezepte aus deinem Vorrat vor und zeigt fehlende Zutaten.','Rezeptidee anfragen',()=>openDraft('Was kann ich heute aus meinem Vorrat kochen?')],
+                ['Outfit-Assistent','shirt','Kombiniert Kleidungsstücke und Düfte passend zum Anlass.','Styling-Studio',()=>navigate('Outfit-Assistent')],
+                ['Bestellungstracker','parcel','Verfolgt Lieferungen, Retouren und Erstattungen aus deinen Mails.','Bestellungen',()=>navigate('Bestellungstracker')],
               ] as const)
+              // Reihenfolge wie die linke Leiste.
               const groups: Array<[string, string[]]> = [
-                ['Alltag & Planung', ['Aufgaben & Fristen','Deadline Guardian','Smart Planning','Kalender & Serien','Projektplaner','Wetter & Feiertage']],
-                ['Mail & News', ['E-Mail-Manager','Mail-Tiefenprüfung','News-Briefing']],
-                ['Studium', ['Unirechner']],
-                ['Bewerbungen & Karriere', ['Bewerbungsmanager','Stellensuche']],
-                ['Finanzen', ['Finanzen & Abos','Depot & Sparplan','Abo-Prüfung','PayPal-Zahlungen','Pilot-Wissen']],
-                ['Haushalt & Einkauf', ['Vorrat & Einkauf','Kochassistent','Bestellungstracker']],
-                ['Outfit & Styling', ['Outfit-Assistent','Kleiderschrank & Verkauf']],
-                ['Reisen', ['Urlaubsplaner','Reisekarten']],
+                ['Übersicht', ['Kalenderplanung','Smart Planning','Deadline Guardian','E-Mail-Manager','Antwortvorschläge','Mail-Tiefenprüfung','News-Briefing','Wetter & Feiertage']],
+                ['Planen', ['Projektplaner','Unirechner','Bewerbungsmanager','Stellensuche','Urlaubsplaner']],
+                ['Persönlich', ['Finanzen & Abos','Abo-Prüfung','PayPal-Zahlungen','Depot & Sparplan','Vorrat & Einkauf','Kochassistent','Outfit-Assistent','Bestellungstracker']],
               ]
               const placed = new Set(groups.flatMap(([, titles]) => titles))
               const rest = list.filter(([title]) => !placed.has(title)).map(([title]) => title)
@@ -1952,7 +1947,6 @@ function App() {
         {earlier.length>0&&<details className="history-note"><summary>Vorherige Nachrichten in diesem Chat</summary>
           {earlier.map(run=><div key={run.id}><p>{run.input}</p>{run.result?.summary&&<p>{run.result.summary}</p>}</div>)}
         </details>}
-        <ProjectMailSuggestions suggestions={projects?.suggestions??[]} decide={decideProject} approveAll={approveProjectMails} busy={busy||!!offline} compact/>
         {projectReview?.step?<button type="button" onClick={()=>goProjectWork({title:projectReview.step!,date:projectReview.date??undefined})}>Freie Zeit finden</button>:null}
         {focus?.parent_run&&<button type="button" className="quiet" onClick={()=>show(focus.parent_run!)}>Alle Aufträge dieser Nachricht</button>}
         {focus ? <RunDetail key={focus.id+':'+focus.turn} compact auditDetails={false} onQuickReply={activeReply && canChat ? useQuickReply : undefined} onFollowUp={canChat&&mayReply&&focus.turn<24&&!activeReply?askPilot:undefined} onOtherReply={activeReply && canChat ? () => composer.current?.focus() : undefined} googleWrite={!!snapshot?.googleAppointmentWrite} modelName={snapshot?.modelName ?? 'Codex'} run={focus} busy={busy || !!offline} mutate={mutate}

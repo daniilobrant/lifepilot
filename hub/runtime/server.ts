@@ -74,6 +74,7 @@ import { exportName } from './job-export.ts'
 import { cvDocx, cvPdf, letterDocx, letterPdf } from './job-layout.ts'
 import { readCvFile, uploadCv } from '../connectors/cv-file.ts'
 import { readDocument } from '../connectors/application-ocr.ts'
+import { listReplies, replyById, decideReply, saveSuggestions, replyContract, replyPrompt } from './reply-mail.ts'
 import { loadUni, saveUni, minimalOverview, reportedTotal, uniContract, uniPrompt, readExtraction } from './uni.ts'
 import { runStructuredCodex } from '../adapters/codex.ts'
 import { applicationHistory, deleteApplication, applicationOverview, denyApplicationSource, saveApplication, scanApplicationMails } from './applications.ts'
@@ -221,6 +222,7 @@ async function runAutomaticMailSync() {
   } finally { scanningInbox=false }
 }
 let analysingUni = false
+let suggestingReply = false
 const mailSyncTimer=setInterval(()=>void runAutomaticMailSync(),120_000)
 mailSyncTimer.unref()
 function refreshAttentionFeed() {
@@ -1552,6 +1554,27 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     const {order,confirm}=await body(req,['order','confirm'])
     confirmLocalChange(confirm)
     return reply(res,200,await loadClothingPhotos(id(order)))
+  }
+  if (path === '/api/replies' && method === 'GET') return reply(res, 200, { items: listReplies(store), model: Boolean(cloudModel) && !acceptance })
+  if (path === '/api/replies/decision' && method === 'POST') {
+    const input = await body(req, ['id', 'decision', 'confirm'])
+    confirmLocalChange(input.confirm)
+    return reply(res, 200, decideReply(store, input.id, input.decision))
+  }
+  if (path === '/api/replies/suggest' && method === 'POST') {
+    if (req.headers['x-lifepilot-confirm'] !== 'reply-model') throw new Problem(403, 'Bestätige die Antwortvorschläge.')
+    if (!cloudModel || acceptance) throw new Problem(423, 'Dafür braucht LifePilot den freigegebenen privaten Chat.')
+    const input = await body(req, ['id'])
+    const item = replyById(store, input.id)
+    if (suggestingReply) throw new Problem(409, 'Antwortvorschläge werden bereits erstellt.')
+    suggestingReply = true
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 90_000)
+    try {
+      const outcome = await runStructuredCodex(replyPrompt(item), replyContract, controller.signal, raw => raw)
+      if (!outcome.result) throw new Problem(502, outcome.error ?? 'Das Modell hat nicht geantwortet.')
+      return reply(res, 200, { id: item.id, suggestions: saveSuggestions(store, item.id, outcome.result) })
+    } finally { clearTimeout(timer); suggestingReply = false }
   }
   if (path === '/api/inbox' && method === 'GET') return reply(res, 200, await inboxWithLectureTargets(store,acceptance?undefined:google))
   if (path === '/api/inbox/refresh' && method === 'POST') {
