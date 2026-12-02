@@ -57,11 +57,11 @@ Die Aufnahmen zeigen die fiktive Testperson Max Mustermann in einem getrennten T
 
 <table>
 <tr>
-<td width="50%" valign="top"><strong>Posteingang</strong><br>Wichtige Nachrichten priorisieren und begründen, warum sie wichtig sind.<br><a href="docs/screenshots/05-posteingang.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/05-posteingang.png"><img src="docs/screenshots/05-posteingang.png" alt="Posteingang mit ausgewählten fiktiven Nachrichten"></picture></a></td>
+<td width="50%" valign="top"><strong>Posteingang</strong><br>Wichtige Nachrichten priorisieren und begründen, warum sie wichtig sind.<br><a href="docs/screenshots/05-posteingang.png"><img src="docs/screenshots/05-posteingang.png" alt="Posteingang mit ausgewählten fiktiven Nachrichten"></a></td>
 <td width="50%" valign="top"><strong>Terminvorschläge</strong><br>Bei Überschneidungen nennt LifePilot den anderen Termin und fragt ein zweites Mal; aus Terminlisten wird nur die eigene Zeile übernommen. Aus Mails abgeleitete Termine, Fristen und Aufgaben lassen sich einzeln oder gesammelt übernehmen. Teams-, Zoom- und Outlook-Einladungen kommen mit Datum aus dem Kalenderteil und klickbarem Beitritts-Link; aus Mail-Ketten zählt nur die neueste Nachricht.<br><a href="docs/screenshots/05b-mailvorschlaege.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/05b-mailvorschlaege.png"><img src="docs/screenshots/05b-mailvorschlaege.png" alt="Terminvorschlag für eine Aufgabe mit Bestätigen und Ablehnen"></picture></a></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><strong>Bestellungstracker</strong><br>Lieferstatus verfolgen und je Artikel entscheiden, was behalten oder retourniert wird.<br><a href="docs/screenshots/06-bestellungen.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/06-bestellungen.png"><img src="docs/screenshots/06-bestellungen.png" alt="Musterbestellung mit Lieferstatus und Artikelentscheidungen"></picture></a></td>
+<td width="50%" valign="top"><strong>Bestellungstracker</strong><br>Lieferstatus verfolgen und je Artikel entscheiden, was behalten oder retourniert wird.<br><a href="docs/screenshots/06-bestellungen.png"><img src="docs/screenshots/06-bestellungen.png" alt="Musterbestellung mit Lieferstatus und Artikelentscheidungen"></a></td>
 <td width="50%"></td>
 </tr>
 </table>
@@ -78,7 +78,7 @@ Die Aufnahmen zeigen die fiktive Testperson Max Mustermann in einem getrennten T
 <td width="50%" valign="top"><strong>Depot: Schlagzeilen &amp; Ausblick</strong><br>Pilot sucht aktuelle Meldungen zu deinen Positionen (nur Namen werden gesendet, nie Beträge) und nennt Themen, die das Depot ergänzen könnten.<br><a href="docs/screenshots/23b-depot-news.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/23b-depot-news.png"><img src="docs/screenshots/23b-depot-news.png" alt="Schlagzeilen zu Depotpositionen mit Quelle und Ausblick"></picture></a></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><strong>Abo-Prüfung</strong><br>Pilot sucht im Web nach günstigeren Tarifen und sagt je Abo, ob es sich lohnt zu wechseln. Gekündigt oder gebucht wird nichts.<br><a href="docs/screenshots/07b-abo-pruefung.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dunkel/07b-abo-pruefung.png"><img src="docs/screenshots/07b-abo-pruefung.png" alt="Abo-Prüfung mit Empfehlung Behalten oder Wechseln und einer Tarifalternative"></picture></a></td>
+<td width="50%" valign="top"><strong>Abo-Prüfung</strong><br>Pilot sucht im Web nach günstigeren Tarifen und sagt je Abo, ob es sich lohnt zu wechseln. Gekündigt oder gebucht wird nichts.<br><a href="docs/screenshots/07b-abo-pruefung.png"><img src="docs/screenshots/07b-abo-pruefung.png" alt="Abo-Prüfung mit Empfehlung Behalten oder Wechseln und einer Tarifalternative"></a></td>
 <td width="50%"></td>
 </tr>
 </table>

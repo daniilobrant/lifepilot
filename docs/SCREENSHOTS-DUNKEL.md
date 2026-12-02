@@ -2,7 +2,7 @@
 
 [Heller Modus](SCREENSHOTS.md) · **Dunkler Modus**
 
-Alle Ansichten im dunklen Modus „Graphit“. Wo eine Ansicht nur im Testprofil mit früheren Reisedaten oder in einem anderen Testprofil entstand (Reisen, Styling-Ergebnis, Uni Konstanz, Bewerbungsvorlagen), zeigt die Seite die helle Aufnahme.
+Alle Ansichten im dunklen Modus „Graphit“. Wo eine Ansicht nur im Testprofil mit früheren Reisedaten oder in einem anderen Testprofil entstand (Reisen, Styling-Ergebnis, Posteingang, Bestellungen, Abo-Prüfung, Uni Konstanz, Bewerbungsvorlagen), zeigt die Seite die helle Aufnahme.
 
 Alle Aufnahmen zeigen die Version 1.6 (Unirechner, Projekte, Start, Skills und Erscheinungsbild aus 1.5.6 und 1.6.0) mit vollständig fiktiven Daten der Testperson Max Mustermann (Person, Termine, Mails, Bestellungen, Finanzen, Bewerbungen). Sie entstanden in einem getrennten Testprofil. Pilot-Chat, Styling-Studio, Rezeptideen, Reiseplan und Abo-Prüfung wurden mit dem echten Modell erzeugt; die Mails und Bestellungen sind Musterdaten, kein Google-Konto war verbunden. Die Kleidungs- und Flakonbilder sind generierte Beispielmotive. Wetterdaten stammen von Open-Meteo, Tarifangaben der Abo-Prüfung aus einer Websuche und können abweichen. Das News-Briefing entstand am 28. November 2026 mit dem echten Modell und Websuche für die fiktive Person (Wohnort Freiburg); die Meldungen sind echt und über die Quelle prüfbar.
 
@@ -102,7 +102,7 @@ Ein kleiner Fragebogen je Bereich: allgemeiner Überblick oder gezielte Schwerpu
 
 Wichtige Nachrichten priorisieren und begründen, warum sie wichtig sind.
 
-![Posteingang mit ausgewählten fiktiven Nachrichten](screenshots/dunkel/05-posteingang.png)
+![Posteingang mit ausgewählten fiktiven Nachrichten](screenshots/05-posteingang.png)
 
 ### Terminvorschläge
 
@@ -114,7 +114,7 @@ Aus Mails abgeleitete Termine, Fristen und Aufgaben stehen unter dem Kalender un
 
 Lieferstatus verfolgen und je Artikel entscheiden, was behalten oder retourniert wird.
 
-![Musterbestellung mit Lieferstatus und Artikelentscheidungen](screenshots/dunkel/06-bestellungen.png)
+![Musterbestellung mit Lieferstatus und Artikelentscheidungen](screenshots/06-bestellungen.png)
 
 ## Finanzen und Depot
 
@@ -146,7 +146,7 @@ Pilot sucht aktuelle Meldungen zu deinen Positionen (nur Namen werden gesendet, 
 
 Pilot sucht im Web nach günstigeren Tarifen und sagt je Abo, ob es sich lohnt zu wechseln. Gekündigt oder gebucht wird nichts.
 
-![Abo-Prüfung mit Empfehlung Behalten oder Wechseln und einer Tarifalternative](screenshots/dunkel/07b-abo-pruefung.png)
+![Abo-Prüfung mit Empfehlung Behalten oder Wechseln und einer Tarifalternative](screenshots/07b-abo-pruefung.png)
 
 ## Bewerbungen
 
