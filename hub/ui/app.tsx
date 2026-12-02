@@ -398,16 +398,17 @@ function LiveInbox({ onDecision, batch, lecturesOnly=false, mailRefresh, onLectu
       <details className="proposal-details"><summary>Details</summary>
         <p>{item.evidence.split('\nBeitreten: ')[0]}</p>
         {item.lecture ? <p>Regulär an diesem Tag: {item.lecture.title}{lectureTime(item.lecture)}</p> : null}
+        {item.lectureNote ? <p>{item.lectureNote}</p> : null}
         {item.event?.link?.startsWith('https://') ? <p><a href={item.event.link} target="_blank" rel="noopener noreferrer">{item.event.venue ? 'Online beitreten (' + item.event.venue + ')' : 'Online beitreten'}</a></p> : null}
         {!item.event && !item.due_date ? <p>Keine eindeutige Frist im Mailtext.</p> : null}
       </details>
       {item.state === 'pending' ? <>
         {plan ? <button type="button" className="proposal-wide" disabled={busy} onClick={() => void accept({ proposal: item.id, slot: plan.at })}>Aufgabe und Zeitblock bestätigen</button> : null}
-        {item.lecture ? <button type="button" className="proposal-wide primary" disabled={busy}
+        {item.lecture && !item.lectureNote ? <button type="button" className="proposal-wide primary" disabled={busy}
           onClick={() => void accept({ proposal: item.id, replaceLecture: item.lecture })}>Vorlesung durch diesen Termin ersetzen</button> : null}
         <div className="proposal-actions">
-          <button type="button" className={item.lecture ? undefined : 'primary'} disabled={busy} onClick={() => void accept({ proposal: item.id })}>
-            {item.lecture ? 'Zusätzlich eintragen' : item.event ? 'In Kalender übernehmen' : 'Als Aufgabe bestätigen'}</button>
+          <button type="button" className={item.lecture && !item.lectureNote ? undefined : 'primary'} disabled={busy} onClick={() => void accept({ proposal: item.id })}>
+            {item.lecture && !item.lectureNote ? 'Zusätzlich eintragen' : item.event ? 'In Kalender übernehmen' : 'Als Aufgabe bestätigen'}</button>
           <button type="button" disabled={busy} onClick={() => void act(async () => {
             await api('/inbox/decision', { proposal: item.id, decision: 'deny', confirm: true })
             onDecision()
@@ -1626,7 +1627,7 @@ function App() {
 
   function inboxFeedContents(compact: boolean) {
     const allMessages=inboxFeed?.messages
-    const messages=compact ? allMessages?.filter(item=>item.important&&item.person).slice(0,5) :
+    const messages=compact ? allMessages?.filter(item=>item.important&&item.person).filter((item,index,list)=>list.findIndex(other=>other.from===item.from)===index).slice(0,5) :
       mailFilter ? allMessages?.filter(item=>shownLabel(item.label)===mailFilter) : allMessages
     const filterLabels=!compact&&allMessages ? shownLabels
       .map(label=>({label,count:allMessages.filter(item=>shownLabel(item.label)===label).length})).filter(entry=>entry.count) : []

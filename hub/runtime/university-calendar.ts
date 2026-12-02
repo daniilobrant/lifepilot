@@ -80,7 +80,7 @@ export async function inboxWithLectureTargets(store:Store,google:CalendarReader|
     if(row.state!=='pending'||index>=20)return row
     if(row.event?.course){
       const {target,reason}=await resolveLecture(store,google,{course:cleanCourse(row.event.course),date:row.event.date,time:null,sender:''})
-      return target&&!reason?{...row,lecture:target}:row
+      return target?{...row,lecture:target,...(reason&&{lectureNote:reason})}:reason?{...row,lectureNote:reason}:row
     }
     if(!row.lectureCancellation)return row
     return {...row,lectureCancellation:{...row.lectureCancellation,...await resolveLecture(store,google,row.lectureCancellation)}}
