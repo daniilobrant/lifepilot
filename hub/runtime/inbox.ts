@@ -27,7 +27,7 @@ export type InboxProposal = {
   state: 'pending' | 'accepted' | 'denied', task_id: string | null, event?: TicketEvent,
   /** Regulärer Vorlesungstermin am Tag eines Terminvorschlags zu diesem Kurs. */
   lecture?: LectureTarget,
-  /** Warum die Vorlesung nicht ersetzt werden kann. */
+  /** Hinweis oder Hindernis beim Ersetzen der Vorlesung. */
   lectureNote?: string,
   lectureCancellation?: {course:string,date:string|null,time:string|null,sender:string,approvedTarget?:LectureTarget,target?:LectureTarget,reason?:string},
 }

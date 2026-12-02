@@ -56,7 +56,7 @@ export async function resolveLecture(store:Store,google:CalendarReader|undefined
       if(data.limited)return {reason:'Google hat weitere Termine auf dieser Tagesseite. Die Zuordnung ist offen.'}
       events=data.events
     }catch{
-      return {reason:'Google Kalender konnte gerade nicht geprüft werden.'}
+      return {reason:googleUnchecked}
     }
     for(const entry of events){
       const eventDay=entry.allDay?entry.start:dateInBerlin(new Date(entry.start))
@@ -74,13 +74,31 @@ export async function resolveLecture(store:Store,google:CalendarReader|undefined
   return {target}
 }
 
+const googleUnchecked='Google Kalender konnte gerade nicht geprüft werden.'
+
+/** Der Vorlesungstermin, den ein Vorschlag zum selben Kurs ersetzen kann; `note` erklärt Einschränkungen. */
+async function replaceableLecture(store:Store,google:CalendarReader|undefined,course:string,date:string):Promise<{target?:LectureTarget,note?:string}>{
+  const notice={course:cleanCourse(course),date,time:null,sender:''}
+  const found=await resolveLecture(store,google,notice)
+  if(!found.reason)return {target:found.target}
+  if(found.reason===googleUnchecked){
+    // Liegt die Vorlesung nur in LifePilot, lässt sie sich auch ohne Google ersetzen.
+    const local=await resolveLecture(store,undefined,notice)
+    if(local.target&&!local.reason&&!local.target.google)
+      return {target:local.target,note:'Google-Kalender gerade nicht geprüft (Anmeldung unter Einstellungen → Google). Ersetzt wird nur der Termin in LifePilot.'}
+    return {note:found.reason}
+  }
+  // Ohne passenden Termin gibt es nichts zu ersetzen und nichts zu melden.
+  return found.target?{note:found.reason}:{}
+}
+
 export async function inboxWithLectureTargets(store:Store,google:CalendarReader|undefined){
   const proposals=listInbox(store)
   return Promise.all(proposals.map(async(row,index)=>{
     if(row.state!=='pending'||index>=20)return row
     if(row.event?.course){
-      const {target,reason}=await resolveLecture(store,google,{course:cleanCourse(row.event.course),date:row.event.date,time:null,sender:''})
-      return target?{...row,lecture:target,...(reason&&{lectureNote:reason})}:reason?{...row,lectureNote:reason}:row
+      const {target,note}=await replaceableLecture(store,google,row.event.course,row.event.date)
+      return {...row,...(target&&{lecture:target}),...(note&&{lectureNote:note})}
     }
     if(!row.lectureCancellation)return row
     return {...row,lectureCancellation:{...row.lectureCancellation,...await resolveLecture(store,google,row.lectureCancellation)}}
@@ -124,9 +142,9 @@ function removeLocalLecture(store:Store,target:LectureTarget,date:string|null,ac
 /** Der reguläre Termin, den ein Terminvorschlag ersetzen soll; nur wenn er noch genau so besteht wie angezeigt. */
 export async function replacementTarget(store:Store,google:CalendarReader|undefined,proposal:InboxProposal,expected:unknown){
   if(!proposal.event?.course||proposal.state!=='pending')throw new Problem(409,'Zu diesem Vorschlag gibt es keinen Vorlesungstermin.')
-  const {target,reason}=await resolveLecture(store,google,{course:cleanCourse(proposal.event.course),date:proposal.event.date,time:null,sender:''})
-  if(!target||reason||JSON.stringify(target)!==JSON.stringify(expected))
-    throw new Problem(409,reason??'Der Kalendertermin wurde geändert. Lade die Vorschläge neu.')
+  const {target,note}=await replaceableLecture(store,google,proposal.event.course,proposal.event.date)
+  if(!target||JSON.stringify(target)!==JSON.stringify(expected))
+    throw new Problem(409,note??'Der Kalendertermin wurde geändert. Lade die Vorschläge neu.')
   validateLocal(store,target)
   return target
 }

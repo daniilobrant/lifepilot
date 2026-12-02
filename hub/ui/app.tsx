@@ -404,11 +404,11 @@ function LiveInbox({ onDecision, batch, lecturesOnly=false, mailRefresh, onLectu
       </details>
       {item.state === 'pending' ? <>
         {plan ? <button type="button" className="proposal-wide" disabled={busy} onClick={() => void accept({ proposal: item.id, slot: plan.at })}>Aufgabe und Zeitblock bestätigen</button> : null}
-        {item.lecture && !item.lectureNote ? <button type="button" className="proposal-wide primary" disabled={busy}
+        {item.lecture ? <button type="button" className="proposal-wide primary" disabled={busy}
           onClick={() => void accept({ proposal: item.id, replaceLecture: item.lecture })}>Vorlesung durch diesen Termin ersetzen</button> : null}
         <div className="proposal-actions">
-          <button type="button" className={item.lecture && !item.lectureNote ? undefined : 'primary'} disabled={busy} onClick={() => void accept({ proposal: item.id })}>
-            {item.lecture && !item.lectureNote ? 'Zusätzlich eintragen' : item.event ? 'In Kalender übernehmen' : 'Als Aufgabe bestätigen'}</button>
+          <button type="button" className={item.lecture ? undefined : 'primary'} disabled={busy} onClick={() => void accept({ proposal: item.id })}>
+            {item.lecture ? 'Zusätzlich eintragen' : item.event ? 'In Kalender übernehmen' : 'Als Aufgabe bestätigen'}</button>
           <button type="button" disabled={busy} onClick={() => void act(async () => {
             await api('/inbox/decision', { proposal: item.id, decision: 'deny', confirm: true })
             onDecision()
