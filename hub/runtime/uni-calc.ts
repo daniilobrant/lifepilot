@@ -5,12 +5,12 @@ export const roundingNames: Record<Rounding, string> = { truncate: 'Nachkommaste
 export type Degree = '' | 'bachelor' | 'master'
 export const degreeNames: Record<Exclude<Degree, ''>, string> = { bachelor: 'Bachelor', master: 'Master' }
 export type UniGroup = { id: string, name: string, factor: number }
-export type UniModule = { id: string, name: string, ects: number, group: string, semester: number, grade: number | null, graded: boolean }
+export type UniModule = { id: string, name: string, ects: number, group: string, semester: number, grade: number | null, graded: boolean, elective: boolean, planned: number | null }
 export type UniCalc = {
-  university: string, program: string, degree: Degree, regulation: string, major: string, startTerm: string, notes: string[], targetEcts: number, rounding: Rounding,
+  university: string, program: string, degree: Degree, regulation: string, major: string, startTerm: string, notes: string[], goal: number | null, targetEcts: number, rounding: Rounding,
   groups: UniGroup[], modules: UniModule[], semesterNames: Record<string, string>, scenario: Record<string, number | null>,
 }
-export const emptyUniCalc = (): UniCalc => ({ university: '', program: '', degree: '', regulation: '', major: '', startTerm: '', notes: [], targetEcts: 180, rounding: 'truncate',
+export const emptyUniCalc = (): UniCalc => ({ university: '', program: '', degree: '', regulation: '', major: '', startTerm: '', notes: [], goal: null, targetEcts: 180, rounding: 'truncate',
   groups: [{ id: 'g1', name: 'Alle Module', factor: 1 }], modules: [], semesterNames: {}, scenario: {} })
 
 const text = (value: unknown, max: number) => typeof value === 'string' ? value.replace(/\p{Cc}/gu, ' ').replace(/\s+/gu, ' ').trim().slice(0, max) : ''
@@ -45,7 +45,8 @@ export function readUniCalc(raw: unknown): UniCalc {
     const group = groups.some(g => g.id === m.group) ? String(m.group) : groups[0].id
     const graded = m.graded !== false
     modules.push({ id, name: text(m.name, 80) || 'Modul', ects: Math.round(num(m.ects, 0, 60, 6) * 2) / 2, group,
-      semester: Math.round(num(m.semester, 1, 14, 1)), grade: graded ? grade(m.grade) : null, graded })
+      semester: Math.round(num(m.semester, 1, 14, 1)), grade: graded ? grade(m.grade) : null, graded, elective: m.elective === true,
+      planned: m.planned === null || m.planned === undefined ? null : Math.round(num(m.planned, 1, 14, 1)) })
   }
   const scenario: Record<string, number | null> = {}
   const rawScenario = (input.scenario && typeof input.scenario === 'object' ? input.scenario : {}) as Record<string, unknown>
@@ -55,7 +56,8 @@ export function readUniCalc(raw: unknown): UniCalc {
   for (const [key, value] of Object.entries(rawNames).slice(0, 14)) if (/^\d{1,2}$/u.test(key) && text(value, 40)) semesterNames[key] = text(value, 40)
   return { university: text(input.university, 120), program: text(input.program, 120),
     degree: input.degree === 'bachelor' || input.degree === 'master' ? input.degree : '', regulation: text(input.regulation, 80), major: text(input.major, 80), startTerm: text(input.startTerm, 40),
-    notes: (Array.isArray(input.notes) ? input.notes : []).map(n => text(n, 240)).filter(Boolean).slice(0, 8), targetEcts: Math.round(num(input.targetEcts, 0, 400, 180)),
+    notes: (Array.isArray(input.notes) ? input.notes : []).map(n => text(n, 240)).filter(Boolean).slice(0, 8), goal: input.goal === null || input.goal === undefined ? null : Math.round(num(input.goal, 1, 4, 1.7) * 10) / 10,
+    targetEcts: Math.round(num(input.targetEcts, 0, 400, 180)),
     rounding, groups, modules, semesterNames, scenario }
 }
 
@@ -104,6 +106,25 @@ export function goalStatus(state: UniCalc, target: number, mode: Mode = 'scenari
   return best.exact !== null && best.exact <= limitFor(target, state.rounding) ? 'possible' : 'impossible'
 }
 
+/** Schlechtester gleicher Schnitt in allen offenen Modulen, mit dem das Ziel noch erreichbar ist (null: nichts offen oder unmöglich). */
+export function neededAverage(state: UniCalc, target: number, mode: Mode = 'scenario'): number | null {
+  const now = summarize(state, mode)
+  let openWeight = 0
+  for (const mod of state.modules) if (mod.graded && effective(state, mod, mode) === null) openWeight += mod.ects * factorOf(state, mod)
+  if (openWeight <= 0) return null
+  const value = (limitFor(target, state.rounding) * (now.weight + openWeight) - (now.exact ?? 0) * now.weight) / openWeight
+  return value >= 1 ? Math.min(4, Math.floor(value * 100 + 1e-9) / 100) : null
+}
+
+/** Semesterbezeichnung aus dem Studienbeginn, z. B. „WiSe 2023/24“ + 2 → „SoSe 24“. */
+export function termLabel(start: string, semester: number): string {
+  const match = /(wi|ws|winter|so|ss|sommer)\D*(\d{2,4})/iu.exec(start)
+  if (!match) return ''
+  let winter = /^(wi|ws|winter)/iu.test(match[1]), year = Number(match[2].length === 2 ? '20' + match[2] : match[2])
+  for (let i = 1; i < semester; i++) { if (winter) { year += 1; winter = false } else winter = true }
+  return winter ? 'WiSe ' + String(year).slice(2) + '/' + String(year + 1).slice(2) : 'SoSe ' + String(year).slice(2)
+}
+
 /** Schlechteste Note im offenen Modul, mit der das Ziel noch erreichbar ist. Übrige offene Module zählen mit `assume`. */
 export function neededGrade(state: UniCalc, target: number, moduleId: string, assume: number, mode: Mode = 'scenario'): { grade: number | null, possible: boolean } {
   const mod = state.modules.find(m => m.id === moduleId)
@@ -150,7 +171,7 @@ export function importModules(textInput: string, state: UniCalc): UniModule[] {
     const g = graded ? grade(cells[2]) : null
     const group = state.groups.find(x => x.name.toLowerCase() === (cells[4] ?? '').toLowerCase())?.id ?? state.groups[0].id
     rows.push({ id: 'm' + Math.random().toString(36).slice(2, 9), name: text(cells[0], 80) || 'Modul', ects: Math.round(Math.min(60, Math.max(0, ects)) * 2) / 2,
-      group, semester: Math.round(num(cells[3], 1, 14, 1)), grade: g, graded })
+      group, semester: Math.round(num(cells[3], 1, 14, 1)), grade: g, graded, elective: false, planned: null })
   }
   return rows
 }

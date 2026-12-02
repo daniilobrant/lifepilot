@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readUniCalc, summarize, range, goalStatus, neededGrade, semesters, official, importModules, formatGrade } from '../../../hub/runtime/uni-calc.ts'
+import { readUniCalc, summarize, range, goalStatus, neededGrade, neededAverage, termLabel, semesters, official, importModules, formatGrade } from '../../../hub/runtime/uni-calc.ts'
 import { minimalOverview, readExtraction } from '../../../hub/runtime/uni.ts'
 import { scrubSecrets } from '../../../hub/runtime/model-redact.ts'
 
@@ -75,4 +75,16 @@ test('Auslese des Modells wird geprüft und begrenzt', () => {
   const next = readExtraction({ rounding: 'truncate', groups: [{ name: 'Grundlagenstudium', factor: null }, { name: 'Vertiefung', factor: 1 }],
     modules: [{ name: 'Statistik', ects: 6, grade: 1.7, graded: true, semester: 1, group: 'Grundlagenstudium' }, { name: 'Unbekannt', ects: 6, grade: 9, graded: true, semester: null, group: 'Gibtsnicht' }] }, fixture())
   assert.equal(next.modules.length, 2); assert.equal(next.modules[1].grade, null); assert.equal(next.groups[0].factor, 1); assert.equal(next.modules[1].group, next.groups[0].id)
+})
+
+test('Semesterbezeichnung, Ziel-Schnitt und Verschieben', () => {
+  assert.equal(termLabel('WiSe 2023/24', 1), 'WiSe 23/24'); assert.equal(termLabel('WiSe 2023/24', 2), 'SoSe 24'); assert.equal(termLabel('SoSe 2024', 2), 'WiSe 24/25'); assert.equal(termLabel('', 2), '')
+  const state = fixture()
+  const avg = neededAverage(state, 1.8, 'actual')
+  assert.ok(avg !== null && avg >= 1 && avg <= 4)
+  const moved = readUniCalc({ ...state, modules: state.modules.map(m => m.id === 'v6' ? { ...m, semester: 8, planned: 7, elective: true } : m) })
+  const v6 = moved.modules.find(m => m.id === 'v6')!
+  assert.equal(v6.semester, 8); assert.equal(v6.planned, 7); assert.equal(v6.elective, true)
+  assert.ok(semesters(moved, 'actual').some(row => row.semester === 8))
+  assert.equal(readUniCalc({ ...state, goal: 1.7 }).goal, 1.7); assert.equal(readUniCalc({ ...state, goal: 9 }).goal, 4)
 })
