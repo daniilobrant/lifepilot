@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { blockCategories, blockCategoryNames, estimateTravel, placeNames, travelModes, type BlockCategory, type BlockSuggestion, type Destination,
-  type PlaceHit, type PlanningSettings, type PlanningValues, type Spot, type TravelMode, type WeekBlock } from '../runtime/planning-types.ts'
+  type PlaceHit, type PlanningSettings, type PlanningValues, type Spot, type Stop, type TravelMode, type WeekBlock } from '../runtime/planning-types.ts'
 
 type Api = <T>(path: string, value?: object, timeout?: number) => Promise<T>
 type Suggestions = { suggestions: BlockSuggestion[], google: boolean, incomplete: boolean }
@@ -46,6 +46,48 @@ function PlacePicker({ api, name, spot, onPick }: { api: Api, name: string, spot
   </div>
 }
 
+type StopHit = { label: string, detail: string, id: string, lat: number, lon: number }
+/** Feste Einstiegshaltestelle: Verbindungen starten immer dort. */
+function StopPicker({ api, home, stop, onPick }: { api: Api, home: Spot, stop?: Stop, onPick: (stop?: Stop) => void }) {
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const [hits, setHits] = useState<StopHit[]>()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  async function search() {
+    if (busy || query.trim().length < 3) return
+    setBusy(true); setError(''); setHits(undefined)
+    try { setHits((await api<{ hits: StopHit[] }>('/planning-settings/stops', { query: query.trim(), confirm: true }, 15_000)).hits) }
+    catch (reason) { setError(message(reason, 'Die Suche ist fehlgeschlagen.')) }
+    finally { setBusy(false) }
+  }
+  function pick(hit: StopHit) {
+    const walk = Math.min(60, estimateTravel(home, hit, 'foot')?.minutes ?? 10)
+    onPick({ label: hit.label, id: hit.id, lat: hit.lat, lon: hit.lon, walk }); setOpen(false); setQuery(''); setHits(undefined)
+  }
+  return <div className="planning-picker planning-stop">
+    <div className="planning-spot">
+      <div><strong>Einstieg</strong><small>{stop ? stop.label : 'Beliebige Haltestelle in der Nähe'}</small></div>
+      <button type="button" className="quiet" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Schließen' : stop ? 'Ändern' : 'Haltestelle festlegen'}</button>
+    </div>
+    {stop ? <label>Minuten zu Fuß bis {stop.label}<input type="number" min={0} max={60} value={stop.walk}
+      onChange={event => onPick({ ...stop, walk: Math.min(60, Math.max(0, Math.round(Number(event.target.value) || 0))) })} /></label> : null}
+    {open ? <div className="planning-search">
+      <div className="planning-query">
+        <input value={query} maxLength={80} autoComplete="off" aria-label="Haltestelle suchen" placeholder="Zum Beispiel Hauptbahnhof"
+          onChange={event => setQuery(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); void search() } }} />
+        <button type="button" onClick={() => void search()} disabled={busy || query.trim().length < 3}>{busy ? 'Sucht …' : 'Suchen'}</button>
+      </div>
+      {error ? <p role="alert">{error}</p> : null}
+      {hits ? hits.length ? <ul className="planning-hits">{hits.map(hit => <li key={hit.id}>
+        <button type="button" onClick={() => pick(hit)}><strong>{hit.label}</strong><small>{hit.detail}</small></button>
+      </li>)}</ul> : <p className="empty">Keine Haltestelle gefunden.</p> : null}
+      {stop ? <button type="button" className="quiet planning-clear" onClick={() => { onPick(undefined); setOpen(false) }}>Keine feste Haltestelle</button> : null}
+      <small>Bei der Suche geht nur der Suchtext an Transitous. Danach fragt LifePilot Verbindungen ab dieser Haltestelle ab, nicht ab deinem Zuhause.</small>
+    </div> : null}
+  </div>
+}
+
 function Route({ api, category, home, place, onChange }: { api: Api, category: BlockCategory, home: Spot, place: Destination, onChange: (place: Destination) => void }) {
   const estimate = estimateTravel(home, place, place.mode)
   const withEstimate = (next: Destination) => onChange({ ...next, travel: estimateTravel(home, next, next.mode)?.minutes ?? (next.label ? next.travel : 0) })
@@ -60,7 +102,8 @@ function Route({ api, category, home, place, onChange }: { api: Api, category: B
         onChange={event => onChange({ ...place, travel: Math.min(180, Math.max(0, Math.round(Number(event.target.value) || 0))) })} /></label>
     </div>
     <small>{estimate ? <>{estimate.minutes === place.travel ? 'Geschätzt' : 'Von dir angepasst'} · rund {String(estimate.km).replace('.', ',')} km. <a href={maps} target="_blank" rel="noreferrer noopener">In Google Maps prüfen</a></>
-      : 'Wähle auch dein Zuhause, dann schätzt LifePilot die Fahrzeit.'}</small></> : null}
+      : 'Wähle auch dein Zuhause, dann schätzt LifePilot die Fahrzeit.'}</small>
+    {place.mode === 'transit' ? <StopPicker api={api} home={home} stop={place.stop} onPick={stop => { const { stop: _, ...rest } = place; onChange(stop ? { ...rest, stop } : rest) }} /> : null}</> : null}
   </li>
 }
 
@@ -176,7 +219,19 @@ export function PlanningPanel({ api }: { api: Api }) {
         })) as PlanningValues['places'] })} />
         <ul className="planning-routes">{blockCategories.map(category => <Route key={category} api={api} category={category} home={form.home} place={form.places[category]}
           onChange={place => change({ places: { ...form.places, [category]: place } })} />)}</ul>
-        <small>Bei der Suche geht nur dein Suchtext an den Kartendienst Photon, bei einem Maps-Kurzlink nur der Link an Google. Die Fahrzeit schätzt LifePilot selbst.</small>
+        <small>Bei der Suche geht nur dein Suchtext an den Kartendienst Photon, bei einem Maps-Kurzlink nur der Link an Google. Die Fahrzeit schätzt LifePilot selbst. Bei „Bus und Bahn“ fragt LifePilot die Verbindung bei Transitous ab; dafür gehen nur auf rund 200 m gerundete Koordinaten von Zuhause und Ziel und die Ankunftszeit hinaus.</small>
+      </details>
+      <details className="profile-group profile-fold">
+        <summary>Morgen und Briefing</summary>
+        <p className="planning-hint">Aus Terminen, Orten und Fahrzeiten berechnet LifePilot, wann du los musst und wann du aufstehen solltest.</p>
+        <label>Vom Aufstehen bis zum Losgehen (Minuten)<input type="number" min={0} max={240} step={5} value={form.routine.ready}
+          onChange={event => change({ routine: { ...form.routine, ready: Math.min(240, Math.max(0, Math.round(Number(event.target.value) || 0))) } })} /></label>
+        <div className="planning-times">
+          <label>Morgenbriefing<input type="time" value={form.routine.morning} onChange={event => change({ routine: { ...form.routine, morning: event.target.value } })} /></label>
+          <label>Vorabend<input type="time" value={form.routine.evening} onChange={event => change({ routine: { ...form.routine, evening: event.target.value } })} /></label>
+        </div>
+        <label className="planning-check"><input type="checkbox" checked={form.routine.notify} onChange={event => change({ routine: { ...form.routine, notify: event.target.checked } })} />Als Mitteilung auf dem Mac</label>
+        <small>Morgens: Termine, Fristen, Wetter und wann du los musst. Am Vorabend: Aufstehzeit und erster Weg, sonntags mit Wochenausblick. Für das Wetter geht nur dein Wohnort an Open-Meteo. Leeres Uhrzeitfeld schaltet das Briefing aus.</small>
       </details>
       <div className="planning-footer">
         <button className="primary" type="submit" disabled={!dirty}>{busy ? 'Wird gespeichert …' : 'Planung speichern'}</button>

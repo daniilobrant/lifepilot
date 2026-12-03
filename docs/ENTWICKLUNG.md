@@ -289,6 +289,15 @@ Schwerpunkte: Dunkler Modus, Farbtoken, Überschneidungen, Terminlisten, wichtig
 - **Nachgebessert:** Die erste Planungsseite fragte zu viel Privates ab. Schlaf und Puffer sind wieder entfernt; dafür kommen Vorschläge aus dem Kalender, Orte per Suche oder Maps-Link mit geschätzter Fahrzeit. Leere Freigabebereiche auf der Startseite sind in einer Zeile „Alles erledigt“ zusammengefasst. Ein Abschnitt mit bereichsübergreifenden Hinweisen wurde gebaut, überzeugte noch nicht und ist wieder herausgenommen.
 - **Ergebnis:** Version 1.6.1 mit 352 Tests.
 
+#### iPhone-App, Tagesplan und Briefing (Version 1.7.0)
+
+*Claude Code* · LifePilot aufs iPhone, ohne den Mac zu öffnen, und ein Tagesplan, der sagt, wann es losgeht.
+
+- **Mein Auftrag:** Keine Export-Datei, sondern Aktualisieren auf Knopfdruck, nur im eigenen Netz und zuerst ungepusht testen. Danach Einkauf und Häkchen vom iPhone zurück an den Mac, ein Morgen- und Abendbriefing mit Aufstehzeit, „Wann muss ich los?“ mit echter Bus- und Bahnverbindung ab einer festen Haltestelle und sonntags ein Wochenrückblick. Die App wie ein Webdesigner durchgehen: Wischen, Größen, Zurück, Übersicht, Einstellungen. Einzelne Bereiche am iPhone per Code sperrbar. Zum Release eine README, die wahlweise ganz dunkel oder ganz hell ist, in der Reihenfolge der linken Leiste, mit eigener iPhone-Anleitung.
+- **Vorgehen:** Der Mac erzeugt eine mit AES-256-GCM verschlüsselte Kopie, ein eigener Server auf 127.0.0.1 liefert nur App und Chiffrat, Tailscale reicht ihn ins Tailnet weiter. Zurück nimmt er nur eine feste Liste von Änderungen an. Los- und Aufstehzeit entstehen lokal aus Terminen, Wochenrhythmus, Orten und Fahrzeiten; aufs iPhone gehen nur Uhrzeit und Ziel, nie ein Ort.
+- **Nachgebessert:** Ein Tab-Wechsel löschte den Verlauf, Tippflächen waren teils unter 44 Punkt, und im Wochenrückblick wären Aufgabentitel auch ohne Freigabe der Aufgaben aufs iPhone gegangen. Safari stapelte lange Titel im Aufgaben-Board übereinander; ein Grid-Fehler in WebKit, behoben mit Flexbox. Im echten Alltag fiel auf: Ein Teams-Termin galt als Weg zum Sport, nach einer ausgelassenen ersten Vorlesung stand keine Losgehzeit mehr da, und die Bahnauskunft schickte über einen ungewollten Umweg. Online-Termine zählen jetzt ohne Weg, der nächste Termin am selben Ort bekommt eine eigene Zeit, und Verbindungen starten an der gewählten Haltestelle. Der zuerst geplante Bahndienst existierte nicht mehr; ersetzt durch Transitous. Screenshots entstehen jetzt im selben Zustand hell und dunkel, damit keine Anleitung Farben mischt.
+- **Ergebnis:** Version 1.7.0 mit 370 Tests.
+
 ## Wie ich die Assistenten gebrieft habe
 
 | Muster | Beschreibung |

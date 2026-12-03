@@ -2,6 +2,20 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.7.0 · 3. Dezember 2026
+
+- **iPhone-App (neu):** Eine verschlüsselte Kopie deiner Daten fürs iPhone, erzeugt am Mac mit „Fürs iPhone aktualisieren“ und nur über das eigene Tailscale-Netz erreichbar. Offline lesbar, hell und dunkel, mit Startbild. Start mit „Unterwegs“ und heutigen Fristen, Kalender, Aufgaben nach Uni, Privat und Arbeit, News sowie unter „Mehr“ Reisen, Projekte, Bewerbungen nach Status, Posteingang, Einkauf, Bestellungen mit Produktbildern und Finanzen mit Ausgaben und Depot. Einrichtung unter Einstellungen → iPhone.
+- **Vom iPhone zurück an den Mac:** Einkaufsliste, Vorrat und Rezepte bearbeiten, „Einkauf beenden“, dazu Häkchen bei Aufgaben, Fristen, Pack- und Vorbereitungslisten. Alles wartet offline und wird beim nächsten Aktualisieren am Mac übernommen.
+- **Code-Sperre fürs iPhone:** Unter Einstellungen → iPhone → Code-Sperre wählst du, welche Bereiche am iPhone erst nach Eingabe eines Codes lesbar sind. Sie sind zusätzlich mit dem Code verschlüsselt, der nirgends gespeichert wird, und sperren sich beim Verlassen der App wieder.
+- **Bedienung am iPhone:** Zurück führt zur vorherigen Seite, jeder Tab behält seinen Verlauf, erneutes Antippen führt an den Anfang. Seitlich wischen wechselt Reiter (im Kalender Tag oder Woche), nach unten ziehen aktualisiert, Blätter lassen sich nach unten wegwischen. Größere Tippflächen und gegliederte Einstellungen mit Gestenhilfe.
+- **Wann muss ich los?** LifePilot erkennt am Ort, am Bereich oder am Titel, ob ein Termin an der Uni, bei der Arbeit oder beim Sport stattfindet, und rechnet mit deinen Fahrzeiten aus, wann du los musst. Steht auf der Startseite, im Kalender und in der iPhone-App. Online-Termine (Teams, Zoom, Anruf) brauchen keinen Weg; Freizeit zählt nur bei Sport wie „Training“ als Weg zum Sportort. Ist der erste Weg des Tages vorbei, zählt der nächste Termin am selben Ort als eigener Weg.
+- **Bus und Bahn:** Bei „Bus und Bahn“ holt LifePilot die echte Verbindung mit Fußwegen, Linie und Umstiegen (Transitous, kostenlos, nur gerundete Koordinaten) und rechnet damit Losgehen und Aufstehen. Gewählt wird die späteste Verbindung, die spätestens 5 Minuten vor Beginn ankommt. Unter Planung → Orte lässt sich eine feste Einstiegshaltestelle wählen; Verbindungen starten dann immer dort, mit dem Fußweg davor.
+- **Aufstehzeit:** Unter Einstellungen → Planung → Morgen und Briefing trägst du ein, wie lange du morgens bis zum Losgehen brauchst. Daraus folgt die Aufstehzeit für den nächsten Tag.
+- **Morgen- und Abendbriefing:** Um 7:30 Uhr eine Mac-Mitteilung mit Termin, Losgehzeit, Fristen und Wetter, am Vorabend um 20 Uhr Aufstehzeit und erster Weg. Uhrzeiten änderbar, abschaltbar.
+- **Wochenrückblick und Ausblick:** Sonntags auf der Startseite am Mac und am iPhone: erledigte Aufgaben und Termine der Woche, dazu Termine, Fristen, vollster Tag und Aufstehzeit am Montag für die nächste Woche.
+- **Mac:** Lange Titel unter „Fristen & Abgaben“ und im Aufgaben-Board überlappen in Safari nicht mehr das Datum, der Bearbeiten-Dialog ist sauber ausgerichtet.
+- **README:** wahlweise ganz im dunklen oder ganz im hellen Design, Funktionen in der Reihenfolge der linken Leiste, Pilot-Chat direkt nach Start, dazu ein eigener Teil zur iPhone-App mit Hochformat-Bildern und Schritt-für-Schritt-Einrichtung. Alle Aufnahmen neu, mit Max Mustermann.
+
 ## v1.6.1 · 2. Dezember 2026
 
 - **Planung (neu unter Einstellungen):** Wochenrhythmus mit festen Zeiten für Uni, Arbeit und Freizeit. Vorschläge leitet LifePilot lokal aus regelmäßigen Kalenderterminen ab. Orte werden per Suche oder Google-Maps-Link gewählt, die Fahrzeit von zu Hause wird geschätzt und rund um feste Zeiten freigehalten. Die Suche nach freier Zeit spart all das aus.

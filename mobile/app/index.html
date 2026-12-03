@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LifePilot">
+<meta name="theme-color" content="#f5f3ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161719" media="(prefers-color-scheme: dark)">
+<title>LifePilot</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body class="handy">
+<div class="phone">
+  <div id="splash" aria-label="LifePilot wird geladen"><div class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6c-3 2-7 0-10 3a5.5 5.5 0 0 0 8 8c3-3 1-7 2-11ZM6 19l5-5"/></svg></div><b>LifePilot</b><i class="spin"></i></div>
+  <header><button class="round" id="back" aria-label="Zurück" hidden></button><h1><span id="title"></span><small id="sub"></small></h1><button class="round" id="gear" aria-label="Einstellungen" title="Einstellungen"></button></header>
+  <p id="status" role="status" hidden></p>
+  <main id="view"></main>
+  <nav id="nav"></nav>
+  <div id="sheet" hidden></div>
+</div>
+<script src="/app.js"></script>
+</body>
+</html>

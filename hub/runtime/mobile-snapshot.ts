@@ -1,0 +1,185 @@
+// Handy-Stand: eine schmale Kopie der lokalen Daten. Nur die hier aufgezählten Felder verlassen die Datenbank.
+import { scrubSecrets, maskContact } from './model-redact.ts'
+import type { Store } from './store.ts'
+import { taskBoard } from './tasks-board.ts'
+import { sourceLabels } from './tasks-board-types.ts'
+import { groceryOverview, listRecipes } from './grocery.ts'
+import { clothingOrders } from './clothing-orders.ts'
+import { listProjects } from './projects.ts'
+import { applicationOverview } from './applications.ts'
+import { financeOverview } from './finance.ts'
+import { budgetCategory, monthlyCents } from './finance-types.ts'
+import { depotState } from './depot.ts'
+import { bookingKinds, type TripPlan } from './trip-types.ts'
+import { routeSteps, type DayPlan, type WeekReview } from './day-plan.ts'
+
+import { areas, type Area } from './mobile-areas.ts'
+export { areas, areaNames, type Area } from './mobile-areas.ts'
+export type ExternalEvent = { title: string, start: string, end: string, allDay: boolean, location?: string }
+export type PhoneMail = { from: string, subject: string, preview?: string, at?: string | null }
+export type Extras = { events?: ExternalEvent[], mails?: PhoneMail[], incomplete?: string[], pictures?: Record<string, string>, write?: string,
+  plans?: { today: DayPlan, tomorrow: DayPlan, week: WeekReview } }
+type Row = Record<string, string | number | null>
+type Json = Record<string, any>
+const text = (value: unknown, limit = 300) => maskContact(scrubSecrets(typeof value === 'string' ? value : '')).slice(0, limit)
+// Bestell- und Sendungsnummern sind für die eigene Ansicht gedacht und dürfen nur aus unverdächtigen Zeichen bestehen.
+const code = (value: unknown) => typeof value === 'string' && /^[A-Za-z0-9 ._#/-]{1,60}$/u.test(value) ? value : ''
+const link = (value: unknown) => typeof value === 'string' && /^https:\/\/[^\s"'<>]+$/u.test(value) ? value.slice(0, 500) : ''
+const json = (value: unknown): Json => { try { return JSON.parse(String(value)) as Json } catch { return {} } }
+const berlinDay = (at: Date) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(at)
+const berlinTime = (iso: string) => new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
+const shift = (day: string, by: number) => new Date(Date.parse(day + 'T12:00:00Z') + by * 86_400_000).toISOString().slice(0, 10)
+const shiftMonth = (month: string, by: number) => { const [y, m] = month.split('-').map(Number); return new Date(Date.UTC(y, m - 1 + by, 1)).toISOString().slice(0, 7) }
+
+/** Vorrat, Einkaufsliste und Rezepte. */
+function shopSection(store: Store) {
+  const { shopping, stock } = groceryOverview(store)
+  return {
+    list: shopping.map(i => ({ id: i.id, name: text(i.name, 90), quantity: text(i.quantity, 50), category: String(i.category ?? 'other'), note: text(i.note, 120), checked: i.checked })),
+    stock: stock.map(i => ({ id: i.id, name: text(i.name, 90), quantity: text(i.quantity, 50), category: String(i.category ?? 'other'), location: String(i.location), status: String(i.status), expiry: String(i.expiry ?? '') })),
+    recipes: listRecipes(store).slice(0, 60).map(r => ({ id: r.id, title: text(r.title, 160), servings: r.servings ?? 0, url: link(r.sourceUrl),
+      ingredients: r.ingredients.map((i, n) => ({ name: text(i.name, 90), quantity: text(i.quantity, 50), have: Boolean(r.ingredientChecks[n]) })),
+      steps: r.steps.map((s, n) => ({ text: text(s, 600), done: Boolean(r.stepChecks[n]) })) })),
+  }
+}
+
+export function buildSnapshot(store: Store, selected: readonly Area[], now = new Date(), extras: Extras = {}) {
+  const rows = (sql: string, ...args: string[]) => store.db.prepare(sql).all(...args) as Row[]
+  const today = berlinDay(now), from = shift(today, -14), until = shift(today, 90)
+  const want = (area: Area) => selected.includes(area)
+  const data: Json = { format: 3, created: now.toISOString(), today, areas: areas.filter(want), incomplete: extras.incomplete ?? [] }
+  // Nur wenn ein veränderbarer Bereich mitkommt, erhält das Handy den Schreibnachweis.
+  if ((want('shop') || want('tasks') || want('travel')) && extras.write) data.write = extras.write
+
+  if (want('calendar')) {
+    const slots = rows(`select t.title,t.category,s.at,s.ends_at from schedule s join tasks t on t.id=s.task_id
+      where s.kind='slot' and t.kind='appointment' and t.status='open'`)
+      .map(r => ({ title: text(r.title, 120), category: String(r.category ?? ''), day: berlinDay(new Date(String(r.at))), start: berlinTime(String(r.at)), end: r.ends_at ? berlinTime(String(r.ends_at)) : '' }))
+    const whole = rows(`select title,category,due_date from tasks t where kind='appointment' and status='open' and due_date is not null
+      and not exists (select 1 from schedule s where s.task_id=t.id and s.kind='slot')`)
+      .map(r => ({ title: text(r.title, 120), category: String(r.category ?? ''), day: String(r.due_date), start: '', end: '' }))
+    // Google-Termine: nur Titel und Zeit. Ganztägige Termine enden bei Google am Folgetag.
+    const external = (extras.events ?? []).flatMap(e => {
+      const title = text(e.title, 120)
+      if (!e.allDay) return [{ title, category: '', day: berlinDay(new Date(e.start)), start: berlinTime(e.start), end: berlinTime(e.end) }]
+      const first = e.start.slice(0, 10), days = Math.min(31, Math.max(1, Math.round((Date.parse(e.end.slice(0, 10)) - Date.parse(first)) / 86_400_000)))
+      return Array.from({ length: days }, (_, i) => ({ title, category: '', day: shift(first, i), start: '', end: '' }))
+    })
+    data.calendar = [...slots, ...whole, ...external].filter(e => e.day >= from && e.day <= until).sort((a, b) => (a.day + a.start).localeCompare(b.day + b.start))
+    // Wann muss ich los? Nur Uhrzeiten und Ziel (Uni, Arbeit, Sport); Adressen und Orte bleiben auf dem Mac.
+    if (extras.plans) {
+      const day = (plan: DayPlan) => ({ day: plan.day, wake: plan.wake ? berlinTime(plan.wake) : '', first: plan.first ? { title: text(plan.first.title, 120), start: berlinTime(plan.first.start) } : null,
+        departures: plan.departures.map(d => ({ title: text(d.title, 120), start: berlinTime(d.start), leave: berlinTime(d.leave), to: text(d.to, 20), minutes: d.minutes, later: Boolean(d.later), steps: d.route ? routeSteps(d.route).map(step => text(step, 160)) : [] })) })
+      // Aufgabentitel nur, wenn Aufgaben & Fristen ebenfalls freigegeben sind; sonst bleiben es Zahlen.
+      const { week } = extras.plans, titles = want('tasks')
+      data.day = { today: day(extras.plans.today), tomorrow: day(extras.plans.tomorrow) }
+      data.week = { monday: week.monday, sunday: week.sunday, done: { count: week.done.count, titles: titles ? week.done.titles.map(t => text(t, 120)) : [] }, events: week.events,
+        next: { events: week.next.events, busiest: week.next.busiest, highlights: week.next.highlights.map(h => ({ ...h, title: text(h.title, 120) })),
+          deadlines: week.next.deadlines.map(d => ({ day: d.day, title: titles ? text(d.title, 120) : 'Frist' })), wake: week.next.wake ? berlinTime(week.next.wake) : '' } }
+    }
+  }
+  // Aufgaben & Fristen: dieselbe Zusammenstellung wie auf dem Mac, ohne Notizen und Bestellnummern.
+  if (want('tasks')) data.tasks = taskBoard(store, today).filter(t => !t.completed)
+    .sort((a, b) => (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999')).slice(0, 300)
+    .map(t => ({ id: t.source_ref, title: text(t.title, 160), area: t.area, deadline: t.kind === 'deadline', priority: t.priority, due: t.due_date ?? '',
+      source: [sourceLabels[t.source_type], t.source_type === 'project' ? text(t.source_label, 80) : ''].filter(Boolean).join(' · ') }))
+  if (want('news')) {
+    const briefing = json(rows('select data from news_briefing limit 1')[0]?.data)
+    data.news = { created: text(briefing.created, 40), items: Object.entries((briefing.categories ?? {}) as Record<string, Json[]>)
+      .flatMap(([category, list]) => list.map(n => ({ category, headline: text(n.headline, 200), summary: text(n.summary, 500), details: text(n.details, 1500), source: text(n.source, 80), url: link(n.url) }))) }
+  }
+  if (want('shop')) data.shop = shopSection(store)
+  if (want('travel')) data.travel = rows('select id,plan from trips').map(r => { const p = json(r.plan) as Partial<TripPlan>, d = (p.draft ?? {}) as Json
+    return { id: String(r.id), destination: text(d.destination, 100), departure: text(d.departure, 100), start: text(d.start, 10), end: text(d.end, 10), people: Number(d.people) || 0,
+      overview: text(p.overview, 600),
+      days: (p.days ?? []).map(x => ({ date: text(x.date, 10), title: text(x.title, 120), activities: (x.activities ?? []).map(a => ({ period: text(a.period, 40), text: text(a.text, 600), place: text(a.place, 120) })) })),
+      // Buchungsnummern bleiben auf dem Mac.
+      bookings: (p.bookings ?? []).map(b => ({ kind: bookingKinds[b.kind] ?? '', name: text(b.name, 120), date: text(b.date, 10), until: text(b.until, 10), time: text(b.time, 20),
+        origin: text(b.origin, 120), location: text(b.location, 120), status: String(b.status ?? '') })),
+      checklist: [...(p.checklist ?? []).filter(x => !x.notNeeded), ...(p.extra ?? []).map(x => ({ ...x, topic: 'Eigene Aufgabe' }))].map(x => ({ id: String(x.id), text: text(x.text, 120), detail: text(x.detail, 300), topic: text(x.topic, 40), done: Boolean(x.done) })),
+      packing: (p.packing ?? []).map(x => ({ id: String(x.id), text: text(x.text, 100), category: text(x.category, 40), quantity: Number(x.quantity) || 1, done: Boolean(x.done) })),
+      tips: (p.tips ?? []).map(t => ({ topic: text(t.topic, 60), text: text(t.text, 400), entries: (t.content?.sections ?? []).flatMap(s => (s.items ?? []).map(i => ({ title: text(i.title, 120), detail: text(i.detail ?? i.translation, 600) }))) })),
+    } }).sort((a, b) => a.start.localeCompare(b.start))
+  if (want('projects')) data.projects = listProjects(store, today).filter(p => p.status === 'active').map(p => ({
+    id: p.id, title: text(p.title, 160), area: p.area, priority: p.priority, date: p.date ?? '', approx: text(p.approxLabel, 60), timeframe: p.timeframe, description: text(p.description, 600),
+    steps: p.steps.map(s => ({ title: text(s.title, 160), phase: text(s.phase, 60), done: Boolean(s.completed), date: s.date ?? '', approx: text(s.approxLabel, 60) })) }))
+  if (want('orders')) data.orders = clothingOrders(store).map(o => ({ id: o.id, merchant: text(o.merchant, 80), reference: code(o.reference), status: o.status,
+    ordered: o.orderedOn ?? '', shipped: o.shippedOn ?? '', delivered: o.deliveredOn ?? '', estimated: o.estimatedOn ?? '', deadline: o.deadline ?? '', cancelled: o.cancelledOn ?? '',
+    total: o.totals.purchase, refund: o.totals.refund, refundOn: o.totals.refundOn ?? '', tracking: o.tracking.map(code).filter(Boolean).slice(0, 5),
+    items: o.items.map(i => ({ name: text(i.draft.name, 120), brand: text(i.draft.brand, 60), color: text(i.draft.color, 60), size: text(i.draft.size, 30),
+      cents: i.draft.cents ?? null, arrived: i.arrived, decision: i.decision, picture: extras.pictures?.[i.id] ?? '' })) }))
+  // Posteingang: Absender, Betreff und ein kurzer Anfang. Ganze Mails, Anhänge und Adressen bleiben auf dem Mac.
+  if (want('inbox')) data.inbox = extras.mails
+    ? extras.mails.slice(0, 40).map(m => ({ from: text(m.from, 80), subject: text(m.subject, 200), preview: text(m.preview, 160), day: m.at ? berlinDay(new Date(m.at)) : '' }))
+    : rows(`select subject,created_at from inbox_proposals where state='pending' order by created_at desc limit 40`)
+      .map(r => ({ from: '', subject: text(r.subject, 200), preview: '', day: String(r.created_at).slice(0, 10) }))
+  // Bewerbungen: Gehalt, Stellentext und Notizen bleiben auf dem Mac.
+  if (want('jobs')) data.jobs = applicationOverview(store).items.slice(0, 120).map(j => ({ company: text(j.company, 100), role: text(j.role, 120), location: text(j.location, 80),
+    status: j.status, followUp: j.follow_up ?? '', applied: j.applied_on ?? '', url: link(j.link) }))
+  if (want('money')) {
+    const month = today.slice(0, 7), current = financeOverview(store, month, today)
+    const monthly = (key: string) => {
+      const view = key === month ? current : financeOverview(store, key, today)
+      const { income, fixed, subscriptions, variable, savings, spending, balance } = view.totals
+      return { month: key, income, fixed, subscriptions, variable, savings, spending, balance,
+        entries: view.entries.slice(0, 300).map(e => ({ title: text(e.title, 90), kind: e.kind, category: budgetCategory(e), cents: monthlyCents(e),
+          date: e.date ?? '', day: e.dueDay ?? 0, yearly: e.cycle === 'yearly', renewal: e.renewal ?? '' })) }
+    }
+    const depot = depotState(store, false)
+    data.money = {
+      months: [0, -1, -2].map(by => monthly(shiftMonth(month, by))),
+      history: current.history.map(h => ({ month: h.month, income: h.income, spending: h.spending, balance: h.balance })),
+      perDay: current.perDay, investable: current.investable, limits: current.settings.limits ?? {},
+      goals: (current.settings.goals ?? []).map(g => ({ name: text(g.name, 80), target: g.target, saved: g.saved, due: g.due ?? '' })),
+      depot: {
+        holdings: depot.holdings.slice(0, 100).map(h => ({ name: text(h.name, 100), category: h.category, sector: h.sector, quantity: h.quantity, buyPrice: h.buyPrice, price: h.price, value: h.valueCents })),
+        history: depot.history.slice(-120).map(h => ({ date: h.date, total: h.totalCents, invested: h.investedCents })),
+        news: (depot.news?.headlines ?? []).slice(0, 12).map(n => ({ position: text(n.position, 80), headline: text(n.headline, 200), summary: text(n.summary, 500), source: text(n.source, 80), url: link(n.url) })),
+      },
+    }
+  }
+  return data
+}
+
+/** AES-256-GCM. Ergebnis: 12 Byte Zufallswert, danach Chiffrat mit Prüfsumme. */
+export async function seal(data: unknown, key: Uint8Array<ArrayBuffer>) {
+  const secret = await crypto.subtle.importKey('raw', key, 'AES-GCM', false, ['encrypt'])
+  const iv = crypto.getRandomValues(new Uint8Array(12))
+  const body = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, secret, new TextEncoder().encode(JSON.stringify(data))))
+  const out = new Uint8Array(12 + body.length); out.set(iv); out.set(body, 12)
+  return out
+}
+
+export async function unseal(sealed: Uint8Array, key: Uint8Array<ArrayBuffer>) {
+  const secret = await crypto.subtle.importKey('raw', key, 'AES-GCM', false, ['decrypt'])
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(sealed.subarray(0, 12)) }, secret, new Uint8Array(sealed.subarray(12)))
+  return JSON.parse(new TextDecoder().decode(plain)) as Json
+}
+
+export const lockRounds = 600_000
+/** Leitet aus dem Code den Schlüssel für gesperrte Bereiche ab (PBKDF2, 600 000 Runden). Der Code selbst wird nirgends gespeichert. */
+export async function lockKey(code: string, salt: Uint8Array<ArrayBuffer>) {
+  const material = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveBits'])
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: lockRounds }, material, 256))
+}
+/** Was zu einem gesperrten Bereich gehört: beim Kalender auch Tagesplan und Wochenrückblick. */
+export const lockedParts = (area: Area): string[] => area === 'calendar' ? ['calendar', 'day', 'week'] : [area]
+export type Lock = { areas: Area[], salt: Uint8Array<ArrayBuffer>, key: Uint8Array<ArrayBuffer> }
+
+/** Gesperrte Bereiche zuerst mit dem Code-Schlüssel verschlüsseln, dann alles mit dem Geräteschlüssel. Ohne Code bleiben sie unlesbar. */
+export async function sealSnapshot(snapshot: Json, key: Uint8Array<ArrayBuffer>, lock?: Lock) {
+  const open: Json = { ...snapshot }
+  delete open.lock
+  const hidden: Json = {}
+  const names = (lock?.areas ?? []).filter(area => (snapshot.areas as Area[] ?? []).includes(area))
+  for (const area of names) for (const part of lockedParts(area)) if (part in open) { hidden[part] = open[part]; delete open[part] }
+  if (lock && names.length) open.lock = { areas: names, salt: Buffer.from(lock.salt).toString('base64'), rounds: lockRounds, sealed: Buffer.from(await seal(hidden, lock.key)).toString('base64') }
+  return seal(open, key)
+}
+/** Öffnet den gespeicherten Stand vollständig (nur auf dem Mac, der den Code-Schlüssel kennt). */
+export async function openSnapshot(sealed: Uint8Array, key: Uint8Array<ArrayBuffer>, lock?: Lock) {
+  const open = await unseal(sealed, key)
+  if (open.lock && lock) Object.assign(open, await unseal(new Uint8Array(Buffer.from(String(open.lock.sealed), 'base64')), lock.key))
+  delete open.lock
+  return open
+}

@@ -1,0 +1,381 @@
+# LifePilot 1.7.0
+
+<p align="center"><strong>Ansicht wählen:</strong>&nbsp; <a href="../README.md">🌙 Dunkler Modus</a> &nbsp;·&nbsp; ☀️ <strong>Heller Modus</strong> (diese Seite)</p>
+
+LifePilot ist eine lokale macOS-App für persönliche Organisation, dazu eine iPhone-App für unterwegs. Startseite, Kalender, Aufgaben und Projekte greifen auf denselben SQLite-Datenbestand zu. Pilot hilft bei Rückfragen und bereitet Änderungsvorschläge vor, die du einzeln bestätigst.
+
+[Installation](#installation) · [Funktionen am Mac](#funktionen-am-mac) · [iPhone-App](#iphone-app) · [Skills](../docs/SKILLS.md) · [Entwicklungsverlauf](../docs/ENTWICKLUNG.md) · [Sicherheit](../docs/SICHERHEIT.md) · [Sicherheitsbericht](../SECURITY_REPORT.md)
+
+Alle Aufnahmen zeigen die fiktive Testperson Max Mustermann in einem getrennten Demo-Profil, im hellen Design. Namen, Mails, Beträge, Orte und Depotwerte sind erfunden. Die Produktbilder für Kleidung und Düfte wurden für diese Demo erstellt. Klicke auf ein Bild, um es in voller Größe zu sehen.
+
+## Funktionen am Mac
+
+Die Reihenfolge folgt der linken Leiste der App.
+
+### 1. Start
+
+<a href="../docs/screenshots/01-start.png"><img src="../docs/screenshots/01-start.png" alt="Startseite mit Begrüßung, Losgehzeit, Wochenübersicht, Fristen, Aufgaben und Freigaben"></a>
+
+- **Begrüßung und Tagesbriefing:** Wochenübersicht mit den heutigen Terminen, Fristen und Abgaben der nächsten sieben Tage sowie Aufgaben ohne Datum, alle direkt abhakbar.
+- **Wann muss ich los?** Direkt unter dem Datum: „Los um 14:30 zur Uni“ mit Weg und Verbindung. Abends steht dort die Aufstehzeit für morgen.
+- **Wartet auf dein OK:** Pilot-Vorschläge, Mails mit Antwortbedarf (drei Antwortentwürfe auf Knopfdruck), Finanzvorschläge, Bestellungen und Bewerbungen aus Mails. Leere Bereiche sind in einer Zeile „Alles erledigt“ zusammengefasst.
+- **Wichtige Nachrichten:** bis zu fünf Mails von echten Personen, je Absender die neueste.
+- **Morgen- und Abendbriefing:** um 7:30 Uhr und am Vorabend um 20 Uhr als Mac-Mitteilung, mit Losgehzeit, Fristen, Wetter und Aufstehzeit. Uhrzeiten änderbar, abschaltbar.
+- **Sonntags Wochenrückblick und Ausblick:** erledigte Aufgaben und Termine der Woche, dazu Termine, Fristen, vollster Tag und Aufstehzeit am Montag.
+
+### 2. Pilot-Chat
+
+Pilot steht rechts neben jeder Seite. Aus einer einzigen Nachricht entstehen Termine, Aufgaben, Buchungen oder Listeneinträge; jeder Vorschlag wird einzeln bestätigt. Ein neuer Chat beginnt mit Startfragen zu jedem Bereich.
+
+<table>
+<tr>
+<td width="50%" valign="top"><strong>Auftrag im Chat</strong><br>Brunchtermin und Erinnerung aus einer Nachricht, links schon im Kalender.<br><a href="../docs/screenshots/15-pilot.png"><img src="../docs/screenshots/15-pilot.png" alt="Pilot-Chat mit übernommenem Termin und Aufgabe"></a></td>
+<td width="50%" valign="top"><strong>Startfragen</strong><br>Eine alltagstaugliche Frage je Bereich, gruppiert nach Heute, Planen und Persönlich.<br><a href="../docs/screenshots/15b-pilot-startfragen.png"><img src="../docs/screenshots/15b-pilot-startfragen.png" alt="Neuer Chat mit Startfragen"></a></td>
+</tr>
+</table>
+
+#### Was Pilot im Chat verknüpft
+
+Pilot kennt ein kompaktes Verzeichnis deiner Daten und ordnet jede Nachricht dem passenden Bereich zu. Mehrere Anliegen in einer Nachricht werden getrennt vorgeschlagen und einzeln von dir bestätigt. Jeder Bereich ist mit den anderen verknüpft:
+
+| Du schreibst … | Pilot bereitet vor … | Verknüpft mit |
+| --- | --- | --- |
+| „Zahnarzt am 3.12. um 10 Uhr“ | Kalendertermin mit Dauer, Kollisionsprüfung | Aufgaben, Freie Zeit, Projekte |
+| „Jeden Dienstag 18 Uhr Volleyball“ | Terminserie mit Feiertagsausnahmen | Kalender, Freie Zeit |
+| „Morgen präsentieren“, „Abgabe am 15.“ | Aufgabe mit Frist, optional mit Termin oder Projekt verlinkt | Kalender, Projekte, Frist-Wächter |
+| „Wann habe ich diese Woche 2 Stunden?“ | Freie Zeitfenster aus Kalender und Fristen | Kalender, Aufgaben |
+| „Füg der Bachelorarbeit den Schritt Literatur hinzu“ | Projektschritt mit Phase, Frist und Zeitblöcken | Aufgaben, Kalender |
+| „12 € fürs Kino“, „Netflix kostet 13 €“ | Buchung oder Abo, Monatsübersicht, Abgleich doppelter Buchungen | Finanzen, PayPal, Posteingang |
+| „Setz Milch auf die Liste“, „Eier sind leer“ | Einkaufsliste und Vorrat | Rezepte, Belegscan |
+| „Was koche ich mit meinem Vorrat?“ | Rezeptideen mit Fleisch, vegetarisch oder Zutatenwunsch; fehlende Zutaten auf die Liste | Vorrat, Einkauf |
+| „Was ziehe ich zum Vorstellungsgespräch an?“ | Outfit aus dem Kleiderschrank mit Basisschicht, Farbpalette und Duft | Bewerbungen, Kalender, Urlaubsgarderobe |
+| „Plan 4 Tage Lissabon im März“ | Reisevorschau, Zeitraum, Packliste, Garderobe | Kalender, Outfit, Finanzen |
+| „Ich habe mich bei Bosch beworben“ | Bewerbungsstatus, Gespräch als Termin | Posteingang, Outfit, Aufgaben |
+| „Die Jeans schicke ich zurück“ | Entscheidung je Artikel (behalten, Retoure), Kleiderschrank | Bestellungen, Posteingang, Finanzen |
+| „Schau in meine Mails“ | Relevante Nachrichten mit Vorschlägen für Termine, Fristen, Bestellungen | Posteingang, Kalender, Aufgaben |
+| „Was steht als Nächstes an?“ | Antwort aus deinem Verzeichnis (Termine, Projektschritte, Abos) | alle Bereiche |
+
+**Rückfragen mit Kurzantworten.** Fehlt eine Angabe, stellt Pilot genau eine gezielte Frage und zeigt dazu anklickbare Antworten, etwa „Bis 16 Uhr“, „Bis 17 Uhr“ oder „Ja“ und „Nein“. „Etwas anderes …“ ist immer dabei und führt in das Eingabefeld. Ein Klick sendet die Antwort wie eine getippte Nachricht. Beginnt die Antwort ein neues Anliegen, bearbeitet Pilot es neu und übernimmt nichts aus der offenen Frage. Die Kurzantworten sind reiner Text, werden lokal geprüft und lösen nichts aus, was du nicht auch tippen könntest.
+
+### 3. Kalender
+
+<a href="../docs/screenshots/02-kalender.png"><img src="../docs/screenshots/02-kalender.png" alt="Monatskalender mit Terminen nach Bereichen"></a>
+
+- Woche und Monat, Serientermine mit Feiertagsausnahmen, Feiertage des Wohnorts, freie Zeit finden.
+- **Wann muss ich los?** für heute und morgen. Online-Termine (Teams, Zoom, Anruf) brauchen keinen Weg; bei Bus und Bahn kommt die echte Verbindung samt Fußweg, Linie und Umstieg. Ist die erste Losgehzeit vorbei, zählt der nächste Termin am selben Ort.
+- **Terminvorschläge aus Mails:** Überschneidungen werden genannt und erst nach zweiter Bestätigung eingetragen; Teams-, Zoom- und Outlook-Einladungen kommen mit Beitritts-Link.
+
+<table>
+<tr>
+<td width="50%" valign="top"><strong>Wann muss ich los?</strong><br>Losgehzeit mit Verbindung, Aufstehzeit für morgen.<br><a href="../docs/screenshots/28-wann-muss-ich-los.png"><img src="../docs/screenshots/28-wann-muss-ich-los.png" alt="Karte Wann muss ich los über dem Kalender"></a></td>
+<td width="50%" valign="top"><strong>Terminvorschläge</strong><br>Aus Mails abgeleitete Termine, Fristen und Aufgaben, einzeln oder gesammelt übernehmen.<br><a href="../docs/screenshots/05b-mailvorschlaege.png"><img src="../docs/screenshots/05b-mailvorschlaege.png" alt="Aufgeklappte Terminvorschläge unter dem Kalender"></a></td>
+</tr>
+</table>
+
+### 4. Aufgaben & Fristen
+
+<a href="../docs/screenshots/03-aufgaben.png"><img src="../docs/screenshots/03-aufgaben.png" alt="Aufgaben und Fristen in Uni, Privat und Arbeit"></a>
+
+Aufgaben und Abgaben aus Projekten, Bewerbungen, Bestellungen und eigenen Einträgen in drei Spalten Uni, Privat und Arbeit, mit Priorität, Datum und Quelle. Lange Titel brechen sauber um; Abhaken geht direkt im Board.
+
+### 5. Posteingang
+
+<a href="../docs/screenshots/05-posteingang.png"><img src="../docs/screenshots/05-posteingang.png" alt="Posteingang mit wichtigen Nachrichten und Kategorien"></a>
+
+Relevante Nachrichten der letzten sieben Tage, per Klick nach Kategorie gefiltert, mit Begründung, warum sie wichtig sind, und Vorschlägen für Folgeaktionen. Falsche Zuordnungen lassen sich per Stift korrigieren.
+
+### 6. News
+
+<table>
+<tr>
+<td width="50%" valign="top"><strong>News-Briefing</strong><br>Je Bereich drei bis fünf Meldungen, zugeklappt nur die Schlagzeile, aufgeklappt die Einordnung mit Quelle.<br><a href="../docs/screenshots/22-news.png"><img src="../docs/screenshots/22-news.png" alt="News-Briefing mit Kacheln"></a></td>
+<td width="50%" valign="top"><strong>News-Einstellungen</strong><br>Ein kleiner Fragebogen je Bereich mit Schwerpunkten und Freitext.<br><a href="../docs/screenshots/22b-news-einstellungen.png"><img src="../docs/screenshots/22b-news-einstellungen.png" alt="Einstellungen für das News-Briefing"></a></td>
+</tr>
+</table>
+
+### 7. Projekte und Unirechner
+
+<a href="../docs/screenshots/04-projekte.png"><img src="../docs/screenshots/04-projekte.png" alt="Projekte im Reiter Uni mit Phasen und Fortschritt"></a>
+
+Projekte in den Reitern Uni, Arbeit und Privat plus Archiv, mit Phasen, Checkpoints, Fristen und Fortschritt. Im Reiter Uni steht der Unirechner.
+
+<table>
+<tr>
+<td width="50%" valign="top"><strong>Unirechner</strong><br>Aktueller Schnitt mit Ziel, Semester zugeklappt, „Noten durchspielen“ ohne die echten Noten zu ändern.<br><a href="../docs/screenshots/25-unirechner.png"><img src="../docs/screenshots/25-unirechner.png" alt="Unirechner mit Schnitt und Semestern"></a></td>
+<td width="50%" valign="top"><strong>Kurse verschieben und wählen</strong><br>Kurse in ein anderes Semester verschieben, Freimodule selbst belegen.<br><a href="../docs/screenshots/25b-unirechner-kurse.png"><img src="../docs/screenshots/25b-unirechner-kurse.png" alt="Unirechner mit verschobenem Kurs"></a></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%" valign="top"><strong>Studienplan aus der Prüfungsordnung</strong><br>Kurse, Credits und Regeln aus der öffentlichen Prüfungsordnung, Auslandssemester mit eigenem Schnitt.<br><a href="../docs/screenshots/25c-unirechner-studienplan.png"><img src="../docs/screenshots/25c-unirechner-studienplan.png" alt="Studienplan im Unirechner"></a></td>
+<td width="50%"></td>
+</tr>
+</table>
+
+### 8. Bewerbungen
+
+<a href="../docs/screenshots/11-bewerbungen.png"><img src="../docs/screenshots/11-bewerbungen.png" alt="Bewerbungstracker nach Status"></a>
+
+Bewerbungen nach Status, Gespräche als Termine, Vorschläge aus Mails, dazu Stellensuche und ein Generator für Anschreiben und Lebenslauf (Deutsch oder Englisch, als Text, Word oder PDF).
+
+<table>
+<tr>
+<td width="50%" valign="top"><strong>Stellensuche</strong><br>Passende Stellen per Klick oder per Stellen-Link.<br><a href="../docs/screenshots/14-stellen.png"><img src="../docs/screenshots/14-stellen.png" alt="Stellensuche mit Treffern"></a></td>
+<td width="50%" valign="top"><strong>Anschreiben und Lebenslauf</strong><br>Sprache und Ausgabe vorab wählen, fehlende Details werden nachgefragt.<br><a href="../docs/screenshots/13-stellen-generator.png"><img src="../docs/screenshots/13-stellen-generator.png" alt="Bewerbung vorbereiten"></a></td>
+</tr>
+</table>
+
+### 9. Urlaubsplaner
+
+<a href="../docs/screenshots/08-reise.png"><img src="../docs/screenshots/08-reise.png" alt="Reiseplan Lissabon mit Tagesplan"></a>
+
+Reisevorschau für Städte, Regionen und Inseln, freie Reisezeiträume, Anreise, Unterkunft, Tagesplan, Tipps und Buchungen. Termine lassen sich in den Google-Kalender übernehmen.
+
+<table>
+<tr>
+<td width="50%" valign="top"><strong>Vorbereitung und Packliste</strong><br>Checkliste und Packliste zum Abhaken, auch am iPhone.<br><a href="../docs/screenshots/08b-reise-vorbereitung.png"><img src="../docs/screenshots/08b-reise-vorbereitung.png" alt="Reisevorbereitung mit Checkliste"></a></td>
+<td width="50%" valign="top"><strong>Karten für Google My Maps</strong><br>Orte nach Kategorien als CSV, ZIP oder KML.<br><a href="../docs/screenshots/08c-reise-karten.png"><img src="../docs/screenshots/08c-reise-karten.png" alt="Kartenexport einer Reise"></a></td>
+</tr>
+</table>
+
+### 10. Finanzen & Abos
+
+<a href="../docs/screenshots/07-finanzen.png"><img src="../docs/screenshots/07-finanzen.png" alt="Monatsübersicht mit Einnahmen, Ausgaben und Abos"></a>
+
+Monatsübersicht mit festem Einkommen als Grundlage, Fixkosten, Abos, Sparplan und Ausgaben nach Kategorien, PayPal-Abgleich und Vorschläge aus Mails. Daneben das Depot mit Positionen, Verlauf, Aufteilung nach Branche und Schlagzeilen.
+
+<table>
+<tr>
+<td width="50%" valign="top"><strong>Abo-Prüfung</strong><br>Pilot sucht günstigere Tarife; gekündigt oder gebucht wird nichts.<br><a href="../docs/screenshots/07b-abo-pruefung.png"><img src="../docs/screenshots/07b-abo-pruefung.png" alt="Abo-Prüfung mit Tarifalternative"></a></td>
+<td width="50%" valign="top"><strong>Finanz-Einstellungen</strong><br>Sparplan, Sparquote, Notgroschen, Zahltag, Sparziele und Monatslimits.<br><a href="../docs/screenshots/07c-sparplan.png"><img src="../docs/screenshots/07c-sparplan.png" alt="Finanz-Einstellungen"></a></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%" valign="top"><strong>Depot</strong><br>Depotwert, Gewinn und Verlust, Verlauf und Positionen (Beispielwerte).<br><a href="../docs/screenshots/23-depot.png"><img src="../docs/screenshots/23-depot.png" alt="Depot mit Diagrammen"></a></td>
+<td width="50%" valign="top"><strong>Schlagzeilen und Ausblick</strong><br>Meldungen zu den Positionen; gesendet werden nur Namen, nie Beträge.<br><a href="../docs/screenshots/23b-depot-news.png"><img src="../docs/screenshots/23b-depot-news.png" alt="Depot-Schlagzeilen"></a></td>
+</tr>
+</table>
+
+### 11. Vorrat & Einkauf
+
+<a href="../docs/screenshots/10-einkauf.png"><img src="../docs/screenshots/10-einkauf.png" alt="Einkaufsliste nach Warengruppen"></a>
+
+Einkaufsliste nach Warengruppen mit Schnellsuche über 400 Artikel, Vorrat mit Lagerort und Bestand, eigene Rezepte mit Portionsrechner, Belegscan und Rezeptideen. Fehlende Zutaten wandern mit einem Klick auf die Liste.
+
+<table>
+<tr>
+<td width="50%" valign="top"><strong>Mein Vorrat</strong><br>Bestand nach Kategorien und Lagerort pflegen.<br><a href="../docs/screenshots/18-vorrat.png"><img src="../docs/screenshots/18-vorrat.png" alt="Vorrat nach Kategorien"></a></td>
+<td width="50%" valign="top"><strong>Meine Rezepte</strong><br>Portionen umstellen, Zutatenstatus folgt dem Vorrat.<br><a href="../docs/screenshots/19-rezepte.png"><img src="../docs/screenshots/19-rezepte.png" alt="Rezeptliste"></a></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%" valign="top"><strong>Einstellungen</strong><br>Ernährung, Haushalt, Allergien und Abneigungen für Rezeptvorschläge.<br><a href="../docs/screenshots/24-vorrat-einstellungen.png"><img src="../docs/screenshots/24-vorrat-einstellungen.png" alt="Einstellungen Vorrat und Einkauf"></a></td>
+<td width="50%"></td>
+</tr>
+</table>
+
+### 12. Outfit-Assistent
+
+<a href="../docs/screenshots/16-styling.png"><img src="../docs/screenshots/16-styling.png" alt="Styling-Studio mit Outfit-Vorschlag"></a>
+
+Outfits nach Anlass, Tageszeit und Wetter aus dem eigenen Kleiderschrank, mit Basisschicht, Farbpalette und passendem Duft. Dazu Kleiderschrank, Looks, Urlaubsgarderobe, Düfte und Verkaufsentwürfe.
+
+<table>
+<tr>
+<td width="50%" valign="top"><strong>Kleiderschrank</strong><br>Kleidung mit Bildern, Kategorien, Farben und Passform.<br><a href="../docs/screenshots/09-kleiderschrank.png"><img src="../docs/screenshots/09-kleiderschrank.png" alt="Kleiderschrank"></a></td>
+<td width="50%" valign="top"><strong>Meine Looks</strong><br>Kombinationen und eigene Outfit-Fotos.<br><a href="../docs/screenshots/17-looks.png"><img src="../docs/screenshots/17-looks.png" alt="Gespeicherte Looks"></a></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%" valign="top"><strong>Urlaubsgarderobe</strong><br>Packauswahl aus dem Schrank für eine Reise.<br><a href="../docs/screenshots/20-urlaubsgarderobe.png"><img src="../docs/screenshots/20-urlaubsgarderobe.png" alt="Urlaubsgarderobe"></a></td>
+<td width="50%" valign="top"><strong>Parfüm und Düfte</strong><br>Düfte mit Duftnoten und Anlässen.<br><a href="../docs/screenshots/14-duefte.png"><img src="../docs/screenshots/14-duefte.png" alt="Duftsammlung"></a></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%" valign="top"><strong>Verkaufen</strong><br>Verkaufsentwurf mit Zustand, Preisrahmen und Inseratstext.<br><a href="../docs/screenshots/21-verkaufen.png"><img src="../docs/screenshots/21-verkaufen.png" alt="Verkaufsentwurf"></a></td>
+<td width="50%"></td>
+</tr>
+</table>
+
+### 13. Bestellungstracker
+
+<a href="../docs/screenshots/06-bestellungen.png"><img src="../docs/screenshots/06-bestellungen.png" alt="Bestellungen mit Lieferstatus und Artikeln"></a>
+
+Lieferstatus, Rückgabefristen und Entscheidungen je Artikel (behalten oder zurückschicken), Erstattungen und Übernahme in den Kleiderschrank.
+
+### 14. Skills
+
+<a href="../docs/screenshots/12-skills.png"><img src="../docs/screenshots/12-skills.png" alt="Übersicht der Skills"></a>
+
+Alle Pilot-Skills und Abläufe mit Modell, sortiert wie die linke Leiste. [Liste der Skills](../docs/SKILLS.md)
+
+### 15. Einstellungen
+
+<a href="../docs/screenshots/13-einstellungen.png"><img src="../docs/screenshots/13-einstellungen.png" alt="Profil der fiktiven Testperson"></a>
+
+Profil (alle Angaben freiwillig und lokal), Planung, Erscheinungsbild, Verbindungen zu Google und KI-Anbieter sowie der iPhone-Zugriff.
+
+<table>
+<tr>
+<td width="50%" valign="top"><strong>Planung</strong><br>Wochenrhythmus, Orte mit Fahrzeit, bei Bus und Bahn eine feste Einstiegshaltestelle, Morgenroutine und Uhrzeiten der Briefings.<br><a href="../docs/screenshots/27-planung.png"><img src="../docs/screenshots/27-planung.png" alt="Planung mit Orten, Haltestelle und Briefing"></a></td>
+<td width="50%" valign="top"><strong>Erscheinungsbild</strong><br>Hell oder dunkel „Graphit“, mit „Anwenden“ bestätigen.<br><a href="../docs/screenshots/26c-erscheinungsbild.png"><img src="../docs/screenshots/26c-erscheinungsbild.png" alt="Auswahl des Erscheinungsbilds"></a></td>
+</tr>
+</table>
+
+## iPhone-App
+
+LifePilot fürs iPhone: eine verschlüsselte Kopie deiner Daten, die der Mac auf Knopfdruck erzeugt. Sie kommt nur über dein eigenes Tailscale-Netz aufs Handy, bleibt offline lesbar und sieht aus wie die Mac-App, hell und dunkel. Kein Export, keine Cloud, kein Konto bei einem weiteren Dienst.
+
+### Was die App kann
+
+- **Start:** „Unterwegs“ mit Losgehzeit und Bus- und Bahnverbindung, nächster Termin, heute fällige Fristen, überfällige und kommende Aufgaben; sonntags Wochenrückblick und Ausblick.
+- **Kalender:** Tag, Woche und Monat; an Terminen steht „los 14:30“.
+- **Aufgaben:** Uni, Privat und Arbeit zum Umschalten; Häkchen gehen an den Mac zurück.
+- **News:** das zuletzt erstellte Briefing mit Quellen.
+- **Mehr:** Urlaubsplaner (Plan, Buchungen, Packliste und Vorbereitung zum Abhaken), Projekte, Bewerbungen nach Status, Posteingang, Einkauf, Bestellungen mit Produktbildern und Finanzen mit Ausgaben und Depot.
+- **Einkauf vom Handy:** Artikel hinzufügen, abhaken, „Einkauf beenden“ (wandert in den Vorrat), Vorrat bearbeiten, Rezepte anlegen und Portionen ändern. Alles wartet offline und geht beim nächsten Aktualisieren an den Mac.
+- **Code-Sperre:** einzelne Bereiche nur mit Code lesbar, am Mac wählbar.
+- **Bedienung:** vom linken Rand zurück, seitlich wischen für Reiter, nach unten ziehen zum Aktualisieren; jeder Tab behält seinen Verlauf.
+
+<table>
+<tr><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p02-start.png"><img src="../docs/screenshots/p02-start.png" alt="iPhone Startseite" width="260"></a><br><sub><strong>Start</strong><br>Unterwegs, nächster Termin, Fristen</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p03-kalender.png"><img src="../docs/screenshots/p03-kalender.png" alt="iPhone Kalender" width="260"></a><br><sub><strong>Kalender</strong><br>mit Losgehzeit am Termin</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p04-aufgaben.png"><img src="../docs/screenshots/p04-aufgaben.png" alt="iPhone Aufgaben" width="260"></a><br><sub><strong>Aufgaben</strong><br>Uni, Privat, Arbeit</sub></td></tr>
+</table>
+
+<table>
+<tr><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p05-news.png"><img src="../docs/screenshots/p05-news.png" alt="iPhone News" width="260"></a><br><sub><strong>News</strong><br>Briefing mit Quellen</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p06-mehr.png"><img src="../docs/screenshots/p06-mehr.png" alt="iPhone Mehr" width="260"></a><br><sub><strong>Mehr</strong><br>alle weiteren Bereiche</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p07-einkauf.png"><img src="../docs/screenshots/p07-einkauf.png" alt="iPhone Einkaufsliste" width="260"></a><br><sub><strong>Einkauf</strong><br>abhaken und Einkauf beenden</sub></td></tr>
+</table>
+
+<table>
+<tr><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p08-vorrat.png"><img src="../docs/screenshots/p08-vorrat.png" alt="iPhone Vorrat bearbeiten" width="260"></a><br><sub><strong>Vorrat bearbeiten</strong><br>Menge, Bestand, Lagerort</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p09-reise.png"><img src="../docs/screenshots/p09-reise.png" alt="iPhone Packliste" width="260"></a><br><sub><strong>Reise</strong><br>Packliste zum Abhaken</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p10-bestellung.png"><img src="../docs/screenshots/p10-bestellung.png" alt="iPhone Bestellung" width="260"></a><br><sub><strong>Bestellung</strong><br>mit Produktbildern</sub></td></tr>
+</table>
+
+<table>
+<tr><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p11-finanzen.png"><img src="../docs/screenshots/p11-finanzen.png" alt="iPhone Finanzen" width="260"></a><br><sub><strong>Finanzen</strong><br>Übersicht, Ausgaben, Depot</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p13-sperre.png"><img src="../docs/screenshots/p13-sperre.png" alt="iPhone gesperrter Bereich" width="260"></a><br><sub><strong>Code-Sperre</strong><br>gesperrter Bereich</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p12-einstellungen.png"><img src="../docs/screenshots/p12-einstellungen.png" alt="iPhone Einstellungen" width="260"></a><br><sub><strong>Einstellungen</strong><br>Aktualisieren, Darstellung, Gesten</sub></td></tr>
+</table>
+
+### Einrichtung Schritt für Schritt
+
+**Voraussetzungen:** LifePilot läuft auf dem Mac (Hauptprofil), und auf Mac und iPhone ist [Tailscale](https://tailscale.com/download) mit demselben Konto angemeldet. Tailscale ist für den privaten Gebrauch kostenlos.
+
+1. **Tailscale vorbereiten.** In der Tailscale-Verwaltung unter **DNS** „MagicDNS“ und „HTTPS Certificates“ einschalten. Die Adresse deines Macs steht im Tailscale-Menü, zum Beispiel `mac.beispiel.ts.net`. Wähle einen neutralen Gerätenamen, denn er erscheint in öffentlichen Zertifikatslisten.
+2. **In LifePilot einrichten.** Am Mac **Einstellungen → iPhone** öffnen, die Tailscale-Adresse eintragen und **Einrichten** wählen.
+3. **Weiterleitung einschalten.** Einmal im Terminal ausführen (bleibt dauerhaft aktiv):
+
+       /Applications/Tailscale.app/Contents/MacOS/Tailscale serve --bg http://127.0.0.1:45188
+
+   Verwende nie `tailscale funnel`, das würde die App öffentlich machen.
+4. **Bereiche wählen.** Unter **Bereiche auf dem iPhone** festlegen, was aufs Handy darf, und auf Wunsch unter **Code-Sperre** Bereiche mit einem Code schützen (siehe unten).
+5. **Fürs iPhone aktualisieren** klicken. Der Mac erzeugt die verschlüsselte Kopie.
+6. **App aufs iPhone holen.** In Safari `https://mac.beispiel.ts.net` (deine Adresse) öffnen, auf **Teilen → Zum Home-Bildschirm** tippen und LifePilot über das neue Symbol starten.
+7. **Koppeln.** Am Mac unter **iPhone koppeln** auf **Schlüssel kopieren** klicken, am iPhone einfügen (zum Beispiel über die gemeinsame Zwischenablage) und **Koppeln** tippen.
+
+<a href="../docs/screenshots/30-iphone-mac.png"><img src="../docs/screenshots/30-iphone-mac.png" alt="Einstellungen iPhone am Mac mit Bereichen, Code-Sperre und Kopplung"></a>
+
+<table>
+<tr><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p01-koppeln.png"><img src="../docs/screenshots/p01-koppeln.png" alt="iPhone Kopplung" width="260"></a><br><sub><strong>Koppeln</strong><br>Schlüssel vom Mac einfügen</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p02-start.png"><img src="../docs/screenshots/p02-start.png" alt="iPhone nach dem Koppeln" width="260"></a><br><sub><strong>Fertig</strong><br>der Stand vom Mac ist da</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p12-einstellungen.png"><img src="../docs/screenshots/p12-einstellungen.png" alt="iPhone Einstellungen" width="260"></a><br><sub><strong>Aktualisieren</strong><br>oder oben nach unten ziehen</sub></td></tr>
+</table>
+
+**Im Alltag:** Am Mac **Fürs iPhone aktualisieren** klicken; das iPhone holt den neuen Stand beim Öffnen oder beim Ziehen nach unten und schickt dabei wartende Änderungen und Häkchen an den Mac.
+
+### Code-Sperre für einzelne Bereiche
+
+Am Mac unter **Einstellungen → iPhone → Code-Sperre** wählst du, welche Bereiche am iPhone erst nach Eingabe eines Codes lesbar sind, zum Beispiel Finanzen, Posteingang oder Bewerbungen. Anfangs ist kein Bereich gesperrt.
+
+- Gesperrte Bereiche werden zusätzlich mit einem Schlüssel verschlüsselt, der aus deinem Code entsteht (PBKDF2, 600 000 Runden). Der Code selbst wird nirgends gespeichert.
+- Am iPhone fehlen sie ohne Code ganz, auch in der gespeicherten Kopie. Nach dem Entsperren bleiben sie offen, bis du die App verlässt oder in den Einstellungen **Wieder sperren** tippst.
+- Bereiche ändern geht ohne neuen Code; ein neuer Code ersetzt den alten. Ohne Bereiche ist die Sperre aufgehoben.
+
+### Sicherheit der iPhone-App
+
+- Der iPhone-Server hört nur auf dem eigenen Mac (127.0.0.1), kennt keine LifePilot-Schnittstellen und liefert nur App und verschlüsselte Datei (AES-256-GCM mit zufälligem Geräteschlüssel).
+- Zurück an den Mac geht nur eine feste Liste: Einkauf, Vorrat, Rezepte und Häkchen bei Aufgaben und Reiselisten, jeweils nur für freigegebene Bereiche.
+- Nie auf dem Handy: Passwörter, Tokens, Profil, Lebenslauf, ganze Mails, Gehalt und Notizen bei Bewerbungen, Buchungsnummern, Adressen der Termine.
+- Am iPhone **Einstellungen → Daten vom Handy löschen** entfernt alles; am Mac schaltet **iPhone-Zugriff ausschalten** den Zugang ab und löscht die Kopie. [Alle Einzelheiten](../docs/SICHERHEIT.md)
+
+
+## Installation
+
+Vorausgesetzt sind macOS, Node.js 24 ab 24.13, npm, Git und die Xcode Command Line Tools. Dieser Stand wurde auf einem Mac mit Apple Silicon geprüft. Der Download enthält Quellcode, aus dem auch die nativen Helfer gebaut werden.
+
+    git clone https://github.com/daniilobrant/lifepilot.git
+    cd lifepilot
+    xcode-select -p
+    node --version
+    npm ci
+    npm run build
+    npm test
+
+Fehlen die Xcode Command Line Tools, installiere sie mit **xcode-select --install**. Node muss im PATH liegen.
+
+### Einstieg im Testprofil
+
+    ./bin/lifepilot --acceptance start
+    ./bin/lifepilot --acceptance open
+
+Öffne **Projekte**, lege ein fiktives Projekt mit Unterpunkten an und setze für einen Punkt eine Frist. Die Frist erscheint in **Aufgaben & Fristen**. Probiere danach eine erfundene Frage als Pilot-Entwurf aus. Das Testprofil speichert seine Daten getrennt und sperrt externe Modellaufrufe und den Cloud-Reiseguide. Lokale Planung und Reisevorschauen stehen im Testprofil zur Verfügung. Verwende dort ausschließlich fiktive Daten.
+
+    ./bin/lifepilot --acceptance stop
+
+Für das Hauptprofil verwende dieselben Befehle ohne **--acceptance**. Die App öffnet sich lokal auf Port 45137, das Testprofil auf Port 45138. Der Checkout enthält keine Berechtigung für den persönlichen Chat und keine Kontodaten. Google, Codex und Claude Code sind optionale Integrationen. [Einrichtung, Datenspeicher und Grenzen](../docs/SICHERHEIT.md)
+
+## KI-Anbindung: Codex oder Claude Code
+
+Pilot, der Reiseguide und die Bildanalyse nutzen ein Sprachmodell über eine lokal installierte Kommandozeile. LifePilot unterstützt zwei Anbieter, umschaltbar unter **Einstellungen › Übersicht › Agenten-Chat**:
+
+| | Codex (Standard) | Claude Code |
+|---|---|---|
+| Anbieter | OpenAI | Anthropic |
+| Programm | Codex CLI aus der ChatGPT-App für macOS | Claude Code CLI |
+| Abrechnung | ChatGPT-Konto bzw. Codex-Kontingent | Claude-Abo (Pro/Max) |
+
+**So funktioniert die Anbindung:** Jede Pilot-Nachricht wird lokal vorbereitet – ein kompaktes Verzeichnis deiner Termine, Aufgaben, Projekte, Abos, Bestellungen, Bewerbungen und Reisen ([agent-directory.ts](../hub/runtime/agent-directory.ts)) und eine Vorzerlegung langer, diktierter Nachrichten ([message-analysis.ts](../hub/runtime/message-analysis.ts)). Zusammen mit den [Skills](../agents/lifepilot/skills) und einer Entscheidungstabelle ([routing](../agents/lifepilot/skills/routing/SKILL.md)) geht das an das Modell. Das Modell muss in einem festen JSON-Format antworten ([output.schema.json](../agents/lifepilot/output.schema.json)); LifePilot prüft die Antwort ([validate.ts](../agents/lifepilot/tools/validate.ts)) und speichert erst nach deiner Freigabe. Das Modell läuft ohne Werkzeuge, ohne Shell, Dateien, Web oder MCP-Server ([codex.ts](../hub/adapters/codex.ts), [claude.ts](../hub/adapters/claude.ts)).
+
+### Schritt 1: Privaten Chat freigeben
+
+Der Chat im Hauptprofil arbeitet nur mit einer lokalen Freigabe für genau den installierten Build: `user-data/local/private-chat-release.json` mit `version`, `approved: true`, `manifest` (SHA-256 der Datei `SHA256SUMS`) und `ui` (SHA-256 von `dist/app.js`). Ohne gültige Freigabe bleibt der Chat aus. [Details](../docs/SICHERHEIT.md)
+
+### Schritt 2a: Codex anbinden
+
+1. ChatGPT-App für macOS installieren und anmelden. Die App bringt die Codex CLI mit (`/Applications/ChatGPT.app/Contents/Resources/codex-cli`).
+2. In LifePilot unter **Einstellungen › Übersicht** „Codex (ChatGPT)“ wählen. LifePilot prüft vor jedem Aufruf die Signatur der Codex CLI.
+
+### Schritt 2b: Claude Code anbinden
+
+1. Claude Code CLI installieren (offizieller Installer von Anthropic):
+
+       curl -fsSL https://claude.ai/install.sh | bash
+
+2. Den Installationsordner in den Suchpfad aufnehmen, falls `claude` danach „command not found“ meldet:
+
+       echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc && source ~/.zshrc
+
+3. `claude` starten, das Farbschema bestätigen und **„Claude account with subscription“** wählen; die Anmeldung im Browser bestätigen. Mit `/exit` beenden.
+4. In LifePilot unter **Einstellungen › Übersicht** „Claude (Claude Code CLI)“ wählen. LifePilot findet die CLI unter `~/.local/bin/claude` und nutzt deren Anmeldung aus dem macOS-Schlüsselbund.
+
+### Schritt 3: Anbindung prüfen
+
+    npm test                 # 370 Tests ohne Modell, u. a. Verzeichnis, Vorzerlegung, Bewertung
+    npm run eval:chat        # 48 Beispielsätze live gegen das eingestellte Modell
+
+`npm run eval:chat` läuft im installierten Hauptprofil mit Freigabe und verbraucht Modellkontingent. Es prüft einzelne Skills, Kombinationen aus zwei und drei Skills, Diktatfehler („Kai und Data Science“, „B2Bar.“), Fragen zu eigenen Daten und Rückfragen bei unklaren Aufträgen ([Testfälle](../agents/lifepilot/evals/chat-cases.json)). Das Ergebnis steht in `agents/lifepilot/evals/LAST_RUN.md`.
+
+### Die Einrichtung einer KI überlassen
+
+Codex oder Claude Code können die Anbindung selbst übernehmen. Öffne das geklonte Repository in Codex bzw. Claude Code und gib diesen Auftrag:
+
+> Richte LifePilot auf diesem Mac mit **[Codex | Claude Code]** als Modell ein. Lies zuerst README.md und docs/SICHERHEIT.md. Führe `npm ci`, `npm run build` und `npm test` aus. Prüfe, ob die gewählte CLI installiert und angemeldet ist; falls nicht, nenne mir die Befehle, die ich selbst ausführe – Anmeldungen und Passwörter gebe ich selbst ein. Erstelle die private Chat-Freigabe für den gebauten Stand nur nach meiner Bestätigung, starte die App mit `./bin/lifepilot start`, stelle in den Einstellungen den Anbieter ein und führe danach `npm run eval:chat` aus. Fasse zusammen, welche Fälle bestanden haben und welche nicht.
+
+## Technik
+
+Das React-Frontend und der CLI-Adapter greifen auf denselben Node.js-Hub zu. SQLite speichert Daten je Profil. Die Laufzeit prüft Agentenantworten gegen ein Schema und übernimmt bestätigte Änderungen. Mit **./bin/lifepilot help** findest du die Terminalaktionen. [Hub](../hub) · [Agenten und Tests](../agents)
+
+Der öffentliche Git-Verlauf beginnt mit einem bereinigten Import. Dieser Release erteilt keine zusätzliche Open-Source-Lizenz.

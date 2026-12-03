@@ -9,10 +9,10 @@ type Mutate=(path:string,payload:object)=>Promise<unknown>
 
 function ChoiceFields({area,priority,mode}:{area:ProjectArea,priority:ProjectPriority,mode:'all'|'area'|'priority'}){
   return <>
-    {mode!=='priority'?<label>Bereich<select name="area" defaultValue={area}>
+    {mode!=='priority'?<label className={mode==='all'?'half':undefined}>Bereich<select name="area" defaultValue={area}>
       {Object.entries(projectAreas).map(([key,label])=><option key={key} value={key}>{label}</option>)}
     </select></label>:null}
-    {mode!=='area'?<label>Priorität<select name="priority" defaultValue={priority}>
+    {mode!=='area'?<label className={mode==='all'?'half':undefined}>Priorität<select name="priority" defaultValue={priority}>
       {Object.entries(projectPriorities).map(([key,label])=><option key={key} value={key}>{label}</option>)}
     </select></label>:null}
   </>
@@ -91,7 +91,7 @@ function BoardEdit({item,mode,close,save,busy}:{item:BoardItem,mode:'all'|'area'
     if(data.has('priority'))result.priority=data.get('priority') as ProjectPriority
     if(await save(result))close()
   }
-  return <dialog ref={dialog} className="task-dialog card" aria-label="Board-Eintrag bearbeiten" onCancel={event=>{event.preventDefault();close()}}>
+  return <dialog ref={dialog} className="task-dialog board-edit card" aria-label="Board-Eintrag bearbeiten" onCancel={event=>{event.preventDefault();close()}}>
     <h2>{item.title}</h2>
     <form onSubmit={submit}>
       {mode==='all'?<>

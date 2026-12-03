@@ -1,4 +1,5 @@
 import { PlanningPanel } from './planning-settings.tsx'
+import { PhonePanel } from './phone-settings.tsx'
 import {BulkApproval,approveEach} from './bulk-approval.tsx'
 import { confirmImageTransfer } from './image-consent.ts'
 import {TasksBoard} from './tasks-board.tsx'
@@ -9,6 +10,7 @@ import {priorityRank,type ProjectArea,type Project,type ProjectChange,type Proje
 import {weekdayNames,type SeriesChange} from '../runtime/calendar-series-types.ts'
 import type {CalendarConfirmation} from '../runtime/calendar-conflicts.ts'
 import {briefingClock,calendarWeek,visibleOnStart} from './home-briefing.ts'
+import {DepartureNote,WeekCard} from './day-plan.tsx'
 import {calendarLanes} from './calendar-lanes.ts'
 import {quickReplyFor} from './chat-quick-replies.ts'
 import {followUpSuggestions,starterGroups} from './chat-suggestions.ts'
@@ -1070,7 +1072,7 @@ function App() {
     },()=>{})
     return ()=>{current=false}
   },[page,briefingVersion])
-  const [settingsSection, setSettingsSection] = useState<'Übersicht' | 'Profil' | 'Planung' | 'Verbindungen'>(opensGoogle ? 'Verbindungen' : 'Profil')
+  const [settingsSection, setSettingsSection] = useState<'Übersicht' | 'Profil' | 'Planung' | 'iPhone' | 'Verbindungen'>(opensGoogle ? 'Verbindungen' : 'Profil')
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null)
   const [newConversation, setNewConversation] = useState(()=>!viewQuery.get('run')&&sessionStorage.getItem('lifepilot-chat')==='closed')
   const [replyTo, setReplyTo] = useState<{ id: string, turn: number } | null>(null)
@@ -1761,6 +1763,7 @@ function App() {
     if (name === 'Urlaubsplaner') setTravelRequest(undefined)
     setPage(name)
   }
+  function openPlanning(){setSettingsSection('Planung');navigate('Einstellungen')}
 
   return <div className="shell">
     {calendarApproval?<CalendarConflictDialog confirmation={calendarApproval.confirmation} busy={busy}
@@ -1801,7 +1804,10 @@ function App() {
               <button type="button" disabled={!!offline} onClick={()=>{setBriefingVersion(value=>value+1);void refresh()}}>Briefing aktualisieren</button>
             </div>
             <time dateTime={today}>{fullDayFormat.format(new Date(today))}</time>
+            <DepartureNote api={api} refreshKey={String(briefingVersion)} onSettings={openPlanning}/>
           </div> : <div className="heading"><h1>{page}</h1></div>}
+          {page === 'Kalender' ? <section className="card departure-card" aria-labelledby="departure-title"><h2 id="departure-title">Wann muss ich los?</h2>
+            <DepartureNote both api={api} refreshKey={calendarUpdateKey} onSettings={openPlanning}/></section> : null}
           {page === 'Kalender' ? <CalendarOverview key={page} mode="month" today={today} openTask={openTask}
             updateKey={calendarUpdateKey} lectureNotices={lectureNotices} /> : null}
           {page === 'Kalender' ? <LiveInbox onLectures={setLectureNotices} onDecision={()=>{setLectureRefresh(value=>value+1);void refresh()}} batch={inboxBatch} mailRefresh={inboxFeed?.loadedAt} /> : null}
@@ -1832,6 +1838,7 @@ function App() {
             <LiveInbox silent={boardSource?.source_type!=='email'} sourceId={boardSource?.source_type==='email'?boardSource.source_id:undefined} onLectures={setLectureNotices} onDecision={()=>{setLectureRefresh(value=>value+1);void refresh()}} batch={inboxBatch} mailRefresh={inboxFeed?.loadedAt} />
           </> : null}
           {page === 'Start' ? <>
+            <WeekCard api={api} refreshKey={String(briefingVersion)}/>
             <div className="start-grid briefing-grid">
               <CalendarOverview key="start-week" mode="week" today={today} openTask={openTask} updateKey={calendarUpdateKey}
                 briefing={briefing} lectureNotices={lectureNotices} onCalendar={()=>navigate('Kalender')}/>
@@ -1950,12 +1957,13 @@ function App() {
           {page === 'Bewerbungen' ? <Applications initialId={boardSource?.source_type==='application'?boardSource.source_id:undefined} api={api} onBack={() => setPage('Skills')} /> : null}
           {page === 'Einstellungen' ? <>
             <nav className="actions settings-tabs" aria-label="Einstellungsbereiche">
-              {(['Profil','Planung','Übersicht','Verbindungen'] as const).map(item=><button type="button" key={item}
+              {(['Profil','Planung','Übersicht','Verbindungen','iPhone'] as const).map(item=><button type="button" key={item}
                 className={settingsSection===item?'primary':undefined} aria-pressed={settingsSection===item}
                 onClick={()=>setSettingsSection(item)}>{item}</button>)}
             </nav>
             {settingsSection==='Profil' ? <><ProfilePanel api={api} /></> : null}
             {settingsSection==='Planung' ? <PlanningPanel api={api} /> : null}
+            {settingsSection==='iPhone' ? <PhonePanel api={api} /> : null}
             {settingsSection==='Verbindungen' && !snapshot.acceptance ? <GoogleSettings onMailConnectionChange={clearInboxFeed} /> : null}
             {settingsSection==='Verbindungen' && snapshot.acceptance ? <p>Google-Verbindungen sind im persönlichen Profil verfügbar.</p> : null}
             {settingsSection==='Übersicht' ? <>

@@ -7,8 +7,13 @@ export type TravelMode = keyof typeof travelModes
 
 export type WeekBlock = { title: string, days: number[], start: string, end: string, category: BlockCategory, travel: boolean }
 export type Spot = { label: string, lat: number | null, lon: number | null }
-export type Destination = Spot & { mode: TravelMode, travel: number }
-export type PlanningValues = { blocks: WeekBlock[], home: Spot, places: Record<BlockCategory, Destination> }
+/** Feste Einstiegshaltestelle für Bus und Bahn: Verbindungen starten immer dort, der Fußweg dorthin ist geschätzt oder eingestellt. */
+export type Stop = { label: string, id: string, lat: number, lon: number, walk: number }
+export type Destination = Spot & { mode: TravelMode, travel: number, stop?: Stop }
+/** Morgens: Minuten vom Aufstehen bis zum Losgehen; Uhrzeiten der Briefings, leer heißt aus. */
+export type Routine = { ready: number, morning: string, evening: string, notify: boolean }
+export const defaultRoutine = (): Routine => ({ ready: 45, morning: '07:30', evening: '20:00', notify: true })
+export type PlanningValues = { blocks: WeekBlock[], home: Spot, places: Record<BlockCategory, Destination>, routine: Routine }
 export type PlanningSettings = PlanningValues & { revision: number }
 export type PlaceHit = { label: string, detail: string, lat: number, lon: number }
 export type BlockSuggestion = WeekBlock & { reason: string }

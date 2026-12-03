@@ -1,0 +1,492 @@
+// Handy-App: zeigt den zuletzt geladenen Stand. Kein Modell, kein Chat, keine Verbindung außer zum eigenen Ursprung.
+// Zurück an den Mac gehen ausschließlich Änderungen an Einkauf, Vorrat und Rezepten sowie Häkchen bei Aufgaben und Reiselisten.
+const P={home:'m3 10 9-7 9 7v10H3z M9 20v-7h6v7',calendar:'M4 5h16v16H4z M8 3v4m8-4v4M4 10h16m-12 5h2m4 0h2',listtodo:'m3 6 2 2 3-4m3 3h10M4 13h3v3H4zm7 1h10M4 20h3m4 0h10',news:'M4 4h13v16H6a2 2 0 0 1-2-2zM17 8h3v10a2 2 0 0 1-2 2M8 8h5M8 12h5M8 16h5',more:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',basket:'M3 9h18l-2 11H5z M8 9l4-6 4 6M9 13v3m6-3v3',plane:'M17 3c2-1 4 1 3 3l-5 6 3 7-2 2-5-6-4 3v3l-2 1-2-5-2-2 1-2 5 1 3-3-7-5 2-2 8 3z',inbox:'M3 13 6 5h12l3 8v6H3z M3 13h5l2 3h4l2-3h5',folder:'M3 6h7l2 2h9v12H3z M7 12h10m-10 4h7',briefcase:'M8 7V5h8v2M3 7h18v13H3z M3 12h18m-11 0v2h4v-2',parcel:'M3 6l9-3 9 3v12l-9 3-9-3z M3 6l9 3 9-3M12 9v12m-5-16 9 3v6',wallet:'M3 6h16v13H3z M3 6l12-3v3m4 5h2v5h-5a2.5 2.5 0 0 1 0-5z',gear:'M19.0 10.3 L21.5 10.5 L21.5 13.5 L19.0 13.7 L18.2 15.7 L19.8 17.6 L17.6 19.8 L15.7 18.2 L13.7 19.0 L13.5 21.5 L10.5 21.5 L10.3 19.0 L8.3 18.2 L6.4 19.8 L4.2 17.6 L5.8 15.7 L5.0 13.7 L2.5 13.5 L2.5 10.5 L5.0 10.3 L5.8 8.3 L4.2 6.4 L6.4 4.2 L8.3 5.8 L10.3 5.0 L10.5 2.5 L13.5 2.5 L13.7 5.0 L15.7 5.8 L17.6 4.2 L19.8 6.4 L18.2 8.3Z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',back:'M15 5l-7 7 7 7',chevron:'M9 5l7 7-7 7',plus:'M12 5v14M5 12h14',edit:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4'}
+const $=id=>document.getElementById(id)
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const icon=(n,s=20)=>`<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${P[n]}"/></svg>`
+
+const groups=[['produce','Obst & Gemüse','🥦'],['herbs','Frische Kräuter','🌿'],['bakery','Brot & Gebäck','🥖'],['dairy','Milch & Käse','🧀'],['meat','Fleisch & Fisch','🥩'],['breakfast','Frühstück & Aufstriche','🍯'],['oil','Öle & Essig','🫒'],['sauce','Soßen & Würzmittel','🧂'],['pantry','Zutaten & Gewürze','🍝'],['canned','Konserven & Hülsenfrüchte','🥫'],['baking','Backen & Süßen','🧁'],['plant','Pflanzliche Alternativen','🌱'],['snacks','Snacks & Süßwaren','🍫'],['drinks','Getränke','🥤'],['home','Haushalt & Reinigung','🧼'],['paper','Papier, Folien & Beutel','🧻'],['dental','Zahnpflege','🪥'],['care','Körperpflege & Gesundheit','🧴'],['pets','Tierbedarf','🐾'],['other','Sonstiges','📦']]
+const places={fridge:'Kühlschrank',freezer:'Gefrierfach',pantry:'Speisekammer',home:'Haushalt & Bad'}
+const stockStates={stocked:'Vorrätig',low:'Wird knapp',empty:'Leer'}
+const areaNames={uni:'Uni',privat:'Privat',arbeit:'Arbeit'}
+const areaColor={uni:'university',privat:'leisure',arbeit:'work'}
+const priorities={high:'Hoch',medium:'Mittel',low:'Niedrig'}
+const stages={ordered:'Bestellt',shipping:'Unterwegs',review:'Zugestellt',return:'Retoure offen',closed:'Abgeschlossen',cancelled:'Storniert'}
+const decisions={pending:'Entscheidung offen',kept:'Behalten',return:'Retoure offen',returned:'Zurückgegeben'}
+const jobStates={applied:'Beworben',reply:'Rückmeldung erhalten',interview:'Vorstellungsgespräch',offer:'Zusage',rejected:'Absage',withdrawn:'Zurückgezogen'}
+const jobGroups=[['Beworben',['applied']],['Im Austausch',['interview','reply']],['Beendet',['offer','rejected','withdrawn']]]
+const kinds={income:'Einnahme',fixed:'Fixkosten',subscription:'Abo',expense:'Ausgabe'}
+const bookingState={confirmed:'bestätigt',pending:'offen',cancelled:'storniert'}
+const areaLabels={calendar:'Kalender',tasks:'Aufgaben & Fristen',news:'News',shop:'Einkauf',travel:'Urlaubsplaner',projects:'Projekte',orders:'Bestellungen',inbox:'Posteingang',jobs:'Bewerbungen',money:'Finanzen'}
+
+// Ablage: Schlüssel (nicht auslesbar), verschlüsselter Stand und noch nicht gesendete Änderungen.
+const open=()=>new Promise((ok,no)=>{const r=indexedDB.open('lifepilot-mobile',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})
+const kv=async(mode,fn)=>{const db=await open();return new Promise((ok,no)=>{const t=db.transaction('kv',mode),r=fn(t.objectStore('kv'));t.oncomplete=()=>{db.close();ok(r.result)};t.onerror=()=>{db.close();no(t.error)}})}
+const get=k=>kv('readonly',s=>s.get(k)),put=(k,v)=>kv('readwrite',s=>s.put(v,k)),clear=()=>kv('readwrite',s=>s.clear())
+
+let data=null,key=null,ops=[],loading=false,again=false,codeKey=null,codeSalt=''
+const state={page:'start',id:'',seg:{},day:'',stack:[],open:new Set(),sheet:null,tabs:{}}
+const unseal=async bytes=>JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12))))
+// Code-Sperre: gesperrte Bereiche liegen doppelt verschlüsselt im Stand. Erst der Code öffnet sie; sein Schlüssel bleibt nur im Arbeitsspeicher.
+const b64=text=>Uint8Array.from(atob(text),c=>c.charCodeAt(0))
+const parts=area=>area==='calendar'?['calendar','day','week']:[area]
+const pageArea={cal:'calendar',tasks:'tasks',news:'news',shop:'shop',recipe:'shop',travel:'travel',trip:'travel',projects:'projects',project:'projects',orders:'orders',order:'orders',inbox:'inbox',jobs:'jobs',money:'money'}
+const isLocked=area=>Boolean(data?.lock?.areas.includes(area))&&!(area in data)
+async function openLocked(){
+  if(!data?.lock||!codeKey||codeSalt!==data.lock.salt)return false
+  const bytes=b64(data.lock.sealed)
+  const hidden=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},codeKey,bytes.slice(12))))
+  // Nur die gesperrten Bereiche übernehmen, nichts anderes.
+  for(const area of data.lock.areas)for(const part of parts(area))if(Object.hasOwn(hidden,part))data[part]=hidden[part]
+  return true
+}
+async function unlock(code){
+  const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveKey'])
+  codeKey=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b64(data.lock.salt),iterations:data.lock.rounds},material,{name:'AES-GCM',length:256},false,['decrypt'])
+  codeSalt=data.lock.salt
+  try{return await openLocked()}catch{codeKey=null;return false}
+}
+function lockAgain(){codeKey=null;for(const area of data?.lock?.areas||[])for(const part of parts(area))delete data[part]}
+function locked(area){
+  return[areaLabels[area]||'Gesperrt','Mit Code geschützt','<div class="hero"><b>Mit Code geschützt</b><span>Gib den Code ein, den du am Mac unter Einstellungen → iPhone festgelegt hast.</span></div><input class="key" id="pin" type="password" autocomplete="off" autocapitalize="off" placeholder="Code" aria-label="Code"><button class="primary" data-act="unlock">Entsperren</button>']
+}
+let fading
+const say=(text,short)=>{clearTimeout(fading);$('status').textContent=text;$('status').hidden=!text;if(text&&short)fading=setTimeout(()=>say(''),4000)}
+const stamp=()=>data?new Date(data.created).toLocaleString('de-DE',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):''
+const usable=next=>next&&next.format===3
+
+async function adopt(text){
+  const m=String(text).trim().match(/(?:^|#k=)([A-Za-z0-9_-]{43})$/)
+  if(!m)return false
+  const raw=Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0))
+  await clear();data=null;ops=[]
+  key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt'])
+  await put('key',key)
+  return true
+}
+async function pair(){
+  if(!location.hash.startsWith('#k='))return
+  const text=location.hash
+  history.replaceState(null,'',location.pathname)
+  await adopt(text)
+}
+/** Sendet wartende Änderungen. Gibt einen Hinweis zurück, falls etwas nicht übernommen wurde. */
+async function send(){
+  if(!ops.length)return''
+  if(!data?.write)return'Der Mac nimmt noch keine Änderungen an. Aktualisiere dort einmal den iPhone-Stand.'
+  const batch=ops.slice(0,100)
+  const res=await fetch('/sync',{method:'POST',headers:{'content-type':'application/json','x-lifepilot-write':data.write},body:JSON.stringify({ops:batch})})
+  if(!res.ok)return res.status===409?'Der Mac aktualisiert gerade. Die Änderungen werden gleich erneut gesendet.':'Der Mac hat die Änderungen nicht angenommen. Sie bleiben auf dem Handy.'
+  const result=await res.json(),sent=new Set(batch.map(o=>o.op))
+  ops=ops.filter(o=>!sent.has(o.op));await put('ops',ops)
+  if(result.skipped?.length)return`Nicht übernommen: ${[...new Set(result.skipped)].join(' ')}`
+  return ops.length?send():''
+}
+async function update(quiet){
+  if(!key)return
+  if(loading){again=true;return}
+  loading=true;if(state.page==='settings')render()
+  try{
+    let res,note=''
+    try{note=await send();res=await fetch('/data.bin',{cache:'no-store'})}catch{say(data?`Mac nicht erreichbar. Du siehst den Stand von ${stamp()}.${ops.length?' Änderungen werden später gesendet.':''}`:'Mac nicht erreichbar.');return}
+    if(!res.ok){say('Am Mac liegt noch kein Stand.');return}
+    const bytes=new Uint8Array(await res.arrayBuffer())
+    let next
+    try{next=await unseal(bytes)}catch{say('Der Stand passt nicht zum Schlüssel. Lösche in den Einstellungen die Daten und kopple neu.');return}
+    if(!usable(next)){say('Aktualisiere den iPhone-Stand einmal am Mac (Einstellungen → iPhone).');return}
+    data=next;await put('bundle',bytes);await openLocked().catch(()=>{codeKey=null})
+    if(note)say(note)
+    else say(quiet?'':`Aktualisiert, Stand ${stamp()}.`,true)
+  }finally{loading=false;if(!state.sheet&&(!quiet||!document.activeElement?.matches('input,textarea,select')))render();if(again){again=false;void update(true)}}
+}
+
+// Einkauf: Anzeige ist der Stand vom Mac plus die noch wartenden Änderungen.
+const lower=v=>String(v).trim().toLocaleLowerCase('de-DE')
+function shop(){
+  const view=structuredClone(data.shop||{list:[],stock:[],recipes:[]})
+  const toStock=item=>{const found=view.stock.find(s=>lower(s.name)===lower(item.name));if(found){found.status='stocked';if(item.quantity)found.quantity=item.quantity}else view.stock.push({id:item.id,name:item.name,quantity:item.quantity,category:item.category,location:'pantry',status:'stocked'})}
+  for(const o of ops){
+    const inList=view.list.find(i=>i.id===o.id),inStock=view.stock.find(i=>i.id===o.id),recipe=view.recipes.find(i=>i.id===o.id)
+    if(o.type==='shop.add'){const found=view.list.find(i=>lower(i.name)===lower(o.name));if(found){if(o.quantity)found.quantity=o.quantity}else view.list.push({id:o.id,name:o.name,quantity:o.quantity||'',category:'other',note:'',checked:false})}
+    if(o.type==='shop.edit'&&inList)inList.quantity=o.quantity
+    if(o.type==='shop.check'&&inList)inList.checked=o.checked
+    if(o.type==='shop.remove')view.list=view.list.filter(i=>i.id!==o.id)
+    if(o.type==='shop.checkout'){view.list.filter(i=>o.ids.includes(i.id)).forEach(toStock);view.list=view.list.filter(i=>!o.ids.includes(i.id))}
+    if(o.type==='stock.add'){const found=view.stock.find(i=>lower(i.name)===lower(o.name));if(found){found.status='stocked';if(o.quantity)found.quantity=o.quantity}else view.stock.push({id:o.id,name:o.name,quantity:o.quantity||'',category:'other',location:o.location,status:'stocked'})}
+    if(o.type==='stock.edit'&&inStock)Object.assign(inStock,{quantity:o.quantity,status:o.status,location:o.location})
+    if(o.type==='stock.remove')view.stock=view.stock.filter(i=>i.id!==o.id)
+    if(o.type==='recipe.add')view.recipes.unshift({id:o.id,title:o.title,servings:o.servings,url:'',ingredients:o.ingredients.map(i=>({...i,have:false})),steps:o.steps.map(text=>({text,done:false}))})
+    if(o.type==='recipe.check'&&recipe){const entry=recipe[o.part][o.index];if(entry)entry[o.part==='steps'?'done':'have']=o.checked}
+    if(o.type==='recipe.servings'&&recipe)recipe.servings=o.servings
+    if(o.type==='recipe.remove')view.recipes=view.recipes.filter(i=>i.id!==o.id)
+  }
+  return view
+}
+const uid=()=>crypto.randomUUID()
+const fresh=()=>'new-'+uid()
+async function queue(...changes){
+  ops.push(...changes.map(change=>({op:uid(),...change})));await put('ops',ops)
+}
+
+// Häkchen: Stand vom Mac, überschrieben von einer noch wartenden Änderung.
+const sameTick=(type,a,b)=>o=>o.type===type&&(type==='task.check'?o.ref===a:o.trip===a&&o.item===b)
+const flag=(match,base)=>{const last=ops.findLast(match);return last?last.done:base}
+const taskDone=id=>flag(sameTick('task.check',id),false)
+const tripDone=(trip,item)=>flag(sameTick('trip.check',trip,item.id),item.done)
+async function toggleTick(value){
+  const [kind,a,b]=value.split('|'),type=kind+'.check'
+  const item=kind==='trip'?(()=>{const t=data.travel.find(x=>x.id===a);return[...t.packing,...t.checklist].find(x=>x.id===b)})():null
+  const match=sameTick(type,a,b),base=item?item.done:false,done=!flag(match,base)
+  // Solange gerade gesendet wird, bleibt die frühere Änderung stehen; sonst hebt ein zweites Antippen sie einfach auf.
+  if(!loading)ops=ops.filter(o=>!match(o))
+  if(loading||done!==base)await queue(kind==='task'?{type,ref:a,done}:{type,trip:a,item:b,done})
+  else await put('ops',ops)
+}
+const waiting=()=>ops.length?`<div class="waiting"><span>${plural(ops.length,'Änderung wartet','Änderungen warten')} auf den Mac</span><button data-act="update">Jetzt senden</button></div>`:''
+const fmt=(day,o={weekday:'short',day:'numeric',month:'short'})=>day?new Date(day+'T12:00:00').toLocaleDateString('de-DE',o):''
+const short=day=>fmt(day,{day:'numeric',month:'numeric'})
+const monthName=m=>fmt(m+'-01',{month:'long'})
+const shift=(day,n)=>new Date(Date.parse(day+'T12:00:00Z')+n*864e5).toISOString().slice(0,10)
+const today=()=>new Date().toLocaleDateString('sv-SE')
+const days=day=>Math.round((Date.parse(day)-Date.parse(today()))/864e5)
+const until=day=>{if(!day)return'';const n=days(day);return n<-1?`${-n} Tage überfällig`:n===-1?'seit gestern':n===0?'heute':n===1?'morgen':`in ${n} Tagen`}
+const euro=c=>((c||0)/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'})
+const plural=(n,one,many)=>`${n} ${n===1?one:many}`
+
+const empty=text=>`<div class="card"><p class="empty">${esc(text)}</p></div>`
+const card=(rows,none='Nichts vorhanden.')=>rows.length?`<div class="card">${rows.join('')}</div>`:empty(none)
+const bar=c=>c?`<span class="bar" data-c="${esc(c)}"></span>`:''
+const pill=(text,tone='')=>text?`<span class="pill" data-tone="${tone}">${esc(text)}</span>`:''
+const inner=(title,small,end,color)=>`${bar(color)}<span class="t"><b>${esc(title)}</b>${small?`<small>${esc(small)}</small>`:''}</span>${end?`<span class="end">${end}</span>`:''}`
+const row=(title,small='',end='',color,go)=>go?`<button class="row" data-go="${go}">${inner(title,small,end,color)}<span class="next">${icon('chevron',16)}</span></button>`:`<div class="row">${inner(title,small,end,color)}</div>`
+const fold=(id,title,small,body,end='')=>`<details data-k="${esc(id)}"${state.open.has(id)?' open':''}><summary class="row">${inner(title,small,end)}<span class="next">${icon('chevron',16)}</span></summary><div class="body">${body}</div></details>`
+const check=(on,attrs,label)=>`<button class="check${on?' on':''}" ${attrs} aria-pressed="${on}" aria-label="${esc(label)}">${on?'✓':''}</button>`
+const tick=(value,title,small,on,color)=>`<button class="row${on?' done':''}" data-flag="${esc(value)}" aria-pressed="${on}">${bar(color)}<span class="check${on?' on':''}">${on?'✓':''}</span>${inner(title,small,'')}</button>`
+const segKey=name=>name||`${state.page}:${state.id}`
+const at=name=>state.seg[segKey(name)]||0
+const seg=(names,name)=>`<div class="seg">${names.map((n,i)=>`<button data-seg="${i}" data-seg-name="${esc(segKey(name))}" aria-pressed="${at(name)===i}">${n}</button>`).join('')}</div>`
+const count=n=>`<em>${n}</em>`
+const bars=(value,max,label)=>`<progress max="${Math.max(1,max)}" value="${Math.max(0,Math.min(value,Math.max(1,max)))}"${label?` aria-label="${esc(label)}"`:''}></progress>`
+const stats=list=>`<div class="card sum">${list.map(([label,value])=>`<div><small>${esc(label)}</small><b>${esc(value)}</b></div>`).join('')}</div>`
+const section=(title,html)=>`<h2>${esc(title)}</h2>${html}`
+// Wann muss ich los? Der Mac rechnet aus Orten und Fahrzeiten; hier stehen nur Uhrzeit und Ziel.
+const clockNow=()=>new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})
+const planOf=day=>[data.day?.today,data.day?.tomorrow].find(p=>p&&p.day===day)
+const leaveFor=e=>e.start?planOf(e.day)?.departures.find(d=>!d.later&&d.start===e.start&&d.title===e.title):null
+const event=e=>{const leave=leaveFor(e);return row(e.title,e.start?`${e.start}${e.end?'–'+e.end:''}${leave?' · '+leave.minutes+' Min. Weg':''}`:'ganztägig',leave?pill('los '+leave.leave,'good'):'',e.category)}
+const steps=(d,k)=>d.steps?.length?fold('route:'+k+d.start,'Verbindung mit Bus und Bahn','',`<ol class="steps">${d.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`):''
+function going(){
+  const day=today(),now=clockNow(),evening=now>='17:00',plan=planOf(day),next=planOf(shift(day,1)),rows=[]
+  const soon=t=>{const [h,m]=t.split(':').map(Number),[H,M]=now.split(':').map(Number);return h*60+m>=H*60+M-15}
+  const list=plan?.departures||[]
+  // Wie am Mac: ist der frühere Weg vorbei, zählt der nächste Termin am selben Ort als eigener Weg.
+  list.forEach((d,i)=>{if(soon(d.leave)&&(!d.later||!list.slice(0,i).some(p=>soon(p.leave))))rows.push(row(`Los um ${d.leave} ${d.to}`,`${d.later?'Falls du noch zu Hause bist · ':''}${d.title} um ${d.start} · ${d.minutes} Min. Weg`,'',undefined)+steps(d,'r'+i))})
+  if(evening&&next?.wake){const d=next.departures.find(x=>!x.later);rows.push(row(`Morgen aufstehen um ${next.wake}`,d?`Los um ${d.leave} ${d.to} · ${d.title} um ${d.start}`:next.first?`${next.first.title} um ${next.first.start}`:'')+(d?steps(d,'t'):''))}
+  return rows.length?section('Unterwegs',card(rows)):''
+}
+// Sonntags: Rückblick auf die Woche und Ausblick auf die nächste.
+function weekCards(){
+  const w=data.week;if(!w||new Date().getDay()!==0||w.sunday!==today())return''
+  const n=w.next,line=(a,b)=>row(a,b)
+  return section('Deine Woche',`<div class="card">${line(w.done.count?`${plural(w.done.count,'Aufgabe','Aufgaben')} erledigt`:plural(w.events,'Termin','Termine')+' diese Woche',w.done.count?plural(w.events,'Termin','Termine')+' diese Woche':'Keine Aufgabe abgehakt')}${w.done.titles.length?fold('week:done','Erledigt','',w.done.titles.map(t=>`<p>${esc(t)}</p>`).join('')):''}</div>`)+
+    section('Nächste Woche',`<div class="card">${line(`${plural(n.events,'Termin','Termine')} · ${plural(n.deadlines.length,'Frist','Fristen')}`,[n.wake?'Montag aufstehen um '+n.wake:'',n.busiest?`am vollsten ${fmt(n.busiest.day,{weekday:'long'})}`:''].filter(Boolean).join(' · '))}${n.highlights.length||n.deadlines.length?fold('week:next','Einzelheiten','',[...n.deadlines.map(d=>`<p><strong>Frist ${esc(fmt(d.day))}</strong><br>${esc(d.title)}</p>`),...n.highlights.map(h=>`<p><strong>${esc(fmt(h.day))} · ${esc(h.time)}</strong><br>${esc(h.title)}</p>`)].join('')):''}</div>`)
+}
+
+const dueRow=t=>tick('task|'+t.id,t.title,[t.due?(days(t.due)<0?until(t.due):short(t.due)):'',t.source].filter(Boolean).join(' · '),taskDone(t.id),areaColor[t.area])
+const openTasks=()=>(data.tasks||[]).filter(t=>!taskDone(t.id))
+
+const pages={
+start:()=>{const now=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}),day=today(),events=data.calendar||[]
+  const next=events.find(e=>e.day>day||(e.day===day&&(!e.start||(e.end||e.start)>=now)))
+  const mine=events.filter(e=>e.day===day&&e!==next&&(!e.start||(e.end||e.start)>=now))
+  let html=next?`<button class="hero" data-go="cal"><span>Nächster Termin</span><b>${esc(next.title)}</b><span>${esc(next.day===day?'Heute':fmt(next.day))}${next.start?' · '+esc(next.start):''}</span></button>`:''
+  html=waiting()+going()+html+weekCards()
+  if(mine.length)html+=section('Außerdem heute',card(mine.map(event)))
+  if(data.tasks){
+    const due=data.tasks.filter(t=>t.due&&t.due<=day),late=due.filter(t=>t.due<day),now_=due.filter(t=>t.due===day),soon=data.tasks.filter(t=>t.due>day&&days(t.due)<=14).slice(0,4)
+    html+=section('Heute fällig',card(now_.map(dueRow),'Heute ist nichts fällig.'))
+    if(late.length)html+=`<div class="card">${fold('start:late',plural(late.length,'überfällige Frist','überfällige Fristen'),'Antippen zum Anzeigen',late.map(dueRow).join(''),pill(String(late.length),'warn'))}</div>`
+    if(soon.length)html+=section('Demnächst',card(soon.map(t=>row(t.title,`${fmt(t.due)} · ${areaNames[t.area]}`,esc(until(t.due)),areaColor[t.area],'tasks:'+t.area))))
+  }
+  const quick=[]
+  if(data.orders){const n=data.orders.filter(o=>['ordered','shipping','review','return'].includes(o.status)).length;quick.push(row(plural(n,'Bestellung offen','Bestellungen offen'),'','',undefined,'orders'))}
+  if(data.shop){const n=shop().list.filter(i=>!i.checked).length;quick.push(row(`Einkauf: ${n} offen`,'','',undefined,'shop'))}
+  if(data.inbox)quick.push(row(`Posteingang: ${data.inbox.length} wichtig`,'','',undefined,'inbox'))
+  if(quick.length)html+=section('Kurz notiert',card(quick))
+  return['Heute',fmt(day,{weekday:'long',day:'numeric',month:'long'}),html]},
+cal:()=>{if(!data.calendar)return['Kalender','',empty('Der Kalender ist am Mac nicht für das iPhone ausgewählt.')]
+  const events=data.calendar,day=state.day||data.today,monday=shift(day,-((new Date(day+'T12:00:00Z').getUTCDay()+6)%7)),week=[0,1,2,3,4,5,6].map(i=>shift(monday,i))
+  const grouped=list=>[...new Set(list.map(e=>e.day))].map(d=>section(fmt(d),card(list.filter(e=>e.day===d).map(event)))).join('')||empty('Keine Termine.')
+  const strip=`<div class="seg"><button data-move="-7">‹ Woche</button><button data-move="0">Heute</button><button data-move="7">Woche ›</button></div><div class="week">${week.map(d=>`<button data-day="${d}" aria-pressed="${d===day}">${esc(fmt(d,{weekday:'short'}))}<b>${Number(d.slice(8))}</b></button>`).join('')}</div>`
+  return['Kalender',fmt(day,{month:'long',year:'numeric'}),seg(['Tag','Woche','Monat'])+(at()===2?grouped(events.filter(e=>e.day.startsWith(day.slice(0,7)))):strip+(at()===1?grouped(events.filter(e=>week.includes(e.day))):card(events.filter(e=>e.day===day).map(event),'Keine Termine.')))]},
+tasks:()=>{if(!data.tasks)return['Aufgaben','',empty('Aufgaben & Fristen sind am Mac nicht für das iPhone ausgewählt.')]
+  const ids=Object.keys(areaNames),pick=ids[at('tasks')],list=data.tasks.filter(t=>t.area===pick),day=today()
+  const parts=[['Überfällig',t=>t.due&&t.due<day],['Heute',t=>t.due===day],['Nächste 7 Tage',t=>t.due>day&&days(t.due)<=7],['Später',t=>t.due&&days(t.due)>7],['Ohne Datum',t=>!t.due]]
+  return['Aufgaben',`${openTasks().length} offen`,seg(ids.map(id=>areaNames[id]+count(openTasks().filter(t=>t.area===id).length)),'tasks')+waiting()+(list.length?parts.map(([name,fits])=>{const hit=list.filter(fits);return hit.length?section(name,card(hit.map(dueRow))):''}).join(''):empty(`In ${areaNames[pick]} ist nichts offen.`))]},
+news:()=>{const n=data.news?.items||[],names=[...new Set(n.map(x=>x.category))],pick=names[at()-1]
+  return['News',data.news?.created?'Briefing vom '+new Date(data.news.created).toLocaleDateString('de-DE'):'Kein Briefing',seg(['Alle',...names.map(x=>esc(x[0].toUpperCase()+x.slice(1)))])+card(n.filter(x=>!pick||x.category===pick).map(x=>fold('news:'+x.headline,x.headline,x.source,`<p>${esc(x.summary)}</p><p>${esc(x.details)}</p>${x.url?`<p><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Quelle öffnen</a></p>`:''}`)))]},
+more:()=>{const tile=(p,i,n,s)=>`<button class="tile" data-go="${p}"><i>${icon(i)}</i><b>${n}</b><small>${esc(isLocked(pageArea[p])?'mit Code':s)}</small></button>`,have=(k,x)=>data[k]||isLocked(k)?x:''
+  return['Mehr','Alle weiteren Bereiche',`<h2>Planen</h2><div class="tiles">${have('travel',tile('travel','plane','Urlaubsplaner',plural(data.travel?.length,'Reise','Reisen')))}${have('projects',tile('projects','folder','Projekte',`${data.projects?.length} aktiv`))}${have('jobs',tile('jobs','briefcase','Bewerbungen',`${data.jobs?.length} gesamt`))}${have('inbox',tile('inbox','inbox','Posteingang',`${data.inbox?.length} wichtig`))}</div><h2>Persönlich</h2><div class="tiles">${have('shop',tile('shop','basket','Einkauf',`${data.shop?shop().list.length:0} auf der Liste`))}${have('orders',tile('orders','parcel','Bestellungen',`${data.orders?.length} gesamt`))}${have('money',tile('money','wallet','Finanzen','mit Depot'))}${tile('settings','gear','Einstellungen','Aktualisieren, Darstellung')}</div>`]},
+
+shop:()=>{const s=shop(),tab=at('shop')
+  const adder=(kind,name)=>`<form class="adder" data-form="${kind}"><input name="name" placeholder="${name}" aria-label="${name}" maxlength="90" autocomplete="off"><input name="quantity" placeholder="Menge" aria-label="Menge" maxlength="50" autocomplete="off"><button aria-label="Hinzufügen">${icon('plus')}</button></form>`
+  let html=''
+  if(tab===0){
+    const bought=s.list.filter(i=>i.checked)
+    html=adder('shop','Neuer Artikel')+(groups.map(([id,name,emoji])=>{const hit=s.list.filter(i=>(i.category||'other')===id);return hit.length?section(`${emoji} ${name}`,card(hit.map(i=>`<div class="row${i.checked?' done':''}">${check(i.checked,`data-check="${esc(i.id)}"`,i.name)}<button class="open" data-sheet="list:${esc(i.id)}">${inner(i.name,i.note,esc(i.quantity))}</button></div>`))):''}).join('')||empty('Die Einkaufsliste ist leer.'))+
+      `<div class="dock"><button class="primary" data-act="checkout"${bought.length?'':' disabled'}>Einkauf beenden${bought.length?` · ${bought.length}`:''}</button></div>`
+  }else if(tab===1){
+    html=adder('stock','Neuer Vorrat')+(Object.entries(places).map(([id,name])=>{const hit=s.stock.filter(i=>i.location===id).sort((a,b)=>a.name.localeCompare(b.name,'de'));return hit.length?section(name,card(hit.map(i=>`<button class="row" data-sheet="stock:${esc(i.id)}">${inner(i.name,i.expiry?'haltbar bis '+short(i.expiry):'',`${esc(i.quantity)}${i.status!=='stocked'?pill(stockStates[i.status],'warn'):''}`)}<span class="next">${icon('edit',15)}</span></button>`))):''}).join('')||empty('Noch kein Vorrat.'))
+  }else html=`<button class="secondary" data-sheet="newrecipe:">${icon('plus',17)} Neues Rezept</button>`+card(s.recipes.map(r=>row(r.title,[r.servings?plural(r.servings,'Portion','Portionen'):'',plural(r.ingredients.length,'Zutat','Zutaten')].filter(Boolean).join(' · '),'',undefined,'recipe:'+r.id)),'Noch keine Rezepte.')
+  return['Einkauf',tab===1?plural(s.stock.length,'Artikel im Vorrat','Artikel im Vorrat'):tab===2?plural(s.recipes.length,'Rezept','Rezepte'):`${s.list.filter(i=>!i.checked).length} offen`,seg(['Liste','Vorrat','Rezepte'],'shop')+waiting()+html]},
+recipe:()=>{const r=shop().recipes.find(i=>i.id===state.id);if(!r)return['Rezept','',empty('Dieses Rezept gibt es nicht mehr.')]
+  const missing=r.ingredients.filter(i=>!i.have)
+  return[r.title,'Rezept',`<div class="card"><div class="row"><span class="t"><b>Portionen</b></span><span class="stepper"><button data-servings="${r.servings-1}" aria-label="Weniger Portionen"${r.servings<=1?' disabled':''}>−</button><b>${r.servings||'–'}</b><button data-servings="${(r.servings||0)+1}" aria-label="Mehr Portionen"${r.servings>=24?' disabled':''}>+</button></span></div></div>`+
+    section('Zutaten',card(r.ingredients.map((i,n)=>`<div class="row">${check(i.have,`data-recipe="ingredients:${n}"`,i.name)}<span class="t"><b>${esc(i.name)}</b></span><span class="end">${esc(i.quantity)}</span></div>`)))+
+    `<button class="secondary" data-act="missing"${missing.length?'':' disabled'}>${missing.length?`${plural(missing.length,'fehlende Zutat','fehlende Zutaten')} auf die Einkaufsliste`:'Alles vorhanden'}</button>`+
+    section('Zubereitung',card(r.steps.map((s,n)=>`<div class="row top${s.done?' done':''}">${check(s.done,`data-recipe="steps:${n}"`,`Schritt ${n+1}`)}<span class="t"><p>${esc(s.text)}</p></span></div>`)))+
+    (r.url?`<p class="note"><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Quelle öffnen</a></p>`:'')+`<button class="danger" data-act="drop-recipe">Rezept löschen</button>`]},
+
+travel:()=>{const trips=data.travel||[],day=today(),coming=trips.filter(t=>t.end>=day),past=trips.filter(t=>t.end<day).reverse()
+  const trip=t=>`<button class="cardlink" data-go="trip:${esc(t.id)}"><span class="head"><b>${esc(t.destination)}</b>${t.end<day?pill('vorbei'):t.start<=day?pill('läuft','good'):pill(until(t.start),'good')}</span><small>${esc(fmt(t.start,{day:'numeric',month:'short'}))} – ${esc(fmt(t.end,{day:'numeric',month:'short',year:'numeric'}))}${t.people?' · '+plural(t.people,'Person','Personen'):''}</small>${t.packing.length?bars(t.packing.filter(p=>tripDone(t.id,p)).length,t.packing.length,'Gepackt'):''}</button>`
+  return['Urlaubsplaner',plural(trips.length,'Reise','Reisen'),(coming.length?section('Anstehend',coming.map(trip).join('')):'')+(past.length?section('Vergangen',past.map(trip).join('')):'')||empty('Keine Reise geplant.')]},
+trip:()=>{const t=(data.travel||[]).find(x=>x.id===state.id);if(!t)return['Reise','',empty('Diese Reise gibt es nicht mehr.')]
+  const packed=t.packing.filter(p=>tripDone(t.id,p)).length,tab=at()
+  let html=''
+  if(tab===0)html=(t.overview?`<p class="lead">${esc(t.overview)}</p>`:'')+card(t.days.map((d,n)=>fold('day:'+t.id+n,d.title||`Tag ${n+1}`,fmt(d.date),d.activities.map(a=>`<p><strong>${esc(a.period)}</strong><br>${esc(a.text)}${a.place?`<br><span class="place">${esc(a.place)}</span>`:''}</p>`).join('')||'<p>Noch offen.</p>')),'Noch kein Tagesplan.')
+  if(tab===1)html=card(t.bookings.map(b=>row(b.name||b.kind,[b.kind,b.date&&short(b.date)+(b.until?'–'+short(b.until):''),b.time,[b.origin,b.location].filter(Boolean).join(' → ')].filter(Boolean).join(' · '),pill(bookingState[b.status],b.status==='confirmed'?'good':'warn'))),'Noch keine Buchungen.')
+  if(tab===2){const names=[...new Set(t.packing.map(p=>p.category))];html=(t.packing.length?`<div class="card pad"><b>${packed} von ${t.packing.length} gepackt</b>${bars(packed,t.packing.length)}</div>`:'')+(names.map(n=>section(n||'Sonstiges',card(t.packing.filter(p=>p.category===n).map(p=>tick(`trip|${t.id}|${p.id}`,p.text,p.quantity>1?p.quantity+' Stück':'',tripDone(t.id,p)))))).join('')||empty('Keine Packliste.'))}
+  if(tab===3)html=card(t.checklist.map(c=>tick(`trip|${t.id}|${c.id}`,c.text,c.detail||c.topic,tripDone(t.id,c))),'Nichts vorzubereiten.')
+  if(tab===4)html=card(t.tips.map(x=>fold('tip:'+t.id+x.topic,x.topic,'',x.entries.length?x.entries.map(e=>`<p><strong>${esc(e.title)}</strong>${e.detail?'<br>'+esc(e.detail):''}</p>`).join(''):`<p>${esc(x.text)}</p>`)),'Keine Tipps.')
+  return[t.destination,`${fmt(t.start,{day:'numeric',month:'short'})} – ${fmt(t.end,{day:'numeric',month:'short'})}`,seg(['Plan','Buchungen','Packen','Vorher','Tipps'])+waiting()+html]},
+
+projects:()=>{const all=data.projects||[],ids=['uni','arbeit','privat'],pick=ids[at('projects')],list=all.filter(p=>p.area===pick)
+  return['Projekte',`${all.length} aktiv`,seg(ids.map(id=>areaNames[id]+count(all.filter(p=>p.area===id).length)),'projects')+(list.map(p=>{const done=p.steps.filter(s=>s.done).length,next=p.steps.find(s=>!s.done)
+    return`<button class="cardlink" data-go="project:${esc(p.id)}"><span class="head"><b>${esc(p.title)}</b>${p.date?pill(until(p.date),days(p.date)<8?'warn':''):''}</span>${bars(done,p.steps.length)}<small>${done} von ${p.steps.length} Schritten${p.date?' · bis '+esc(short(p.date)):p.approx?' · '+esc(p.approx):''}</small>${next?`<span class="nextstep"><small>Als Nächstes</small>${esc(next.title)}</span>`:''}</button>`}).join('')||empty(`Kein Projekt in ${areaNames[pick]}.`))]},
+project:()=>{const p=(data.projects||[]).find(x=>x.id===state.id);if(!p)return['Projekt','',empty('Dieses Projekt gibt es nicht mehr.')]
+  const done=p.steps.filter(s=>s.done),todo=p.steps.filter(s=>!s.done)
+  const step=s=>row(s.title,[s.phase,s.date?fmt(s.date):s.approx].filter(Boolean).join(' · '),s.done?pill('erledigt','good'):s.date?esc(until(s.date)):'')
+  return[p.title,`${areaNames[p.area]} · Priorität ${priorities[p.priority]||''}`,stats([['Erledigt',`${done.length}/${p.steps.length}`],['Offen',String(todo.length)],['Ziel',p.date?short(p.date):p.approx||'offen']])+(p.description?`<p class="lead">${esc(p.description)}</p>`:'')+section('Offene Schritte',card(todo.map(step),'Alles erledigt.'))+(done.length?`<div class="card">${fold('done:'+p.id,`Erledigt (${done.length})`,'',done.map(step).join(''))}</div>`:'')]},
+
+jobs:()=>{const all=data.jobs||[],tab=at('jobs'),[,states]=jobGroups[tab]
+  const job=j=>fold('job:'+j.company+j.role,j.company,j.role,`<dl>${[['Ort',j.location],['Beworben am',j.applied&&fmt(j.applied,{day:'numeric',month:'long',year:'numeric'})],['Nachfassen',j.followUp&&`${fmt(j.followUp)} (${until(j.followUp)})`]].filter(x=>x[1]).map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${j.url?`<p><a href="${esc(j.url)}" target="_blank" rel="noopener noreferrer">Stelle öffnen</a></p>`:''}`,j.followUp&&days(j.followUp)<=0&&tab<2?pill('nachfassen','warn'):'')
+  return['Bewerbungen',`${all.length} gesamt`,`<div class="counts">${Object.entries(jobStates).slice(0,5).map(([id,name])=>`<div data-s="${id}"><b>${all.filter(j=>j.status===id).length}</b><small>${id==='reply'?'Antwort':id==='interview'?'Gespräch':name}</small></div>`).join('')}</div>`+seg(jobGroups.map(([name,s])=>name+count(all.filter(j=>s.includes(j.status)).length)),'jobs')+(states.map(s=>{const hit=all.filter(j=>j.status===s);return hit.length?`<h2><i class="dot" data-s="${s}"></i>${jobStates[s]}</h2>${card(hit.map(job))}`:''}).join('')||empty('Hier ist gerade nichts.'))]},
+
+orders:()=>{const all=data.orders||[],active=all.filter(o=>!['closed','cancelled'].includes(o.status)),list=at('orders')?all.filter(o=>!active.includes(o)):active
+  const order=o=>`<button class="cardlink" data-go="order:${esc(o.id)}"><span class="head"><b>${esc(o.merchant)}</b>${pill(stages[o.status],o.status==='return'||o.status==='review'?'warn':o.status==='shipping'?'good':'')}</span><small>${[plural(o.items.length,'Artikel','Artikel'),o.total!=null?euro(o.total):'',o.ordered?'bestellt '+short(o.ordered):''].filter(Boolean).map(esc).join(' · ')}</small>${o.items.some(i=>i.picture)?`<span class="thumbs">${o.items.filter(i=>i.picture).slice(0,4).map(i=>`<img src="${esc(i.picture)}" alt="">`).join('')}</span>`:''}${o.deadline&&o.status!=='closed'&&o.status!=='cancelled'?`<small class="hint">Rückgabe bis ${esc(fmt(o.deadline))} · ${esc(until(o.deadline))}</small>`:o.estimated&&!o.delivered?`<small class="hint">Erwartet ${esc(fmt(o.estimated))}</small>`:''}</button>`
+  return['Bestellungen',`${active.length} aktiv`,seg(['Aktiv'+count(active.length),'Abgeschlossen'+count(all.length-active.length)],'orders')+(list.map(order).join('')||empty('Keine Bestellungen.'))]},
+order:()=>{const o=(data.orders||[]).find(x=>x.id===state.id);if(!o)return['Bestellung','',empty('Diese Bestellung gibt es nicht mehr.')]
+  const way=[['Bestellt',o.ordered],['Versendet',o.shipped],[o.delivered||!o.estimated?'Zugestellt':'Erwartet',o.delivered||o.estimated],['Rückgabe bis',o.deadline],['Storniert',o.cancelled]].filter(x=>x[1])
+  const facts=[['Summe',o.total!=null?euro(o.total):''],['Erstattung',o.refund?euro(o.refund)+(o.refundOn?' am '+short(o.refundOn):''):''],['Bestellnummer',o.reference],...o.tracking.map(t=>['Sendungsnummer',t])].filter(x=>x[1])
+  return[o.merchant,stages[o.status]||'',`<div class="card pad"><ol class="way">${way.map(([n,d],i)=>`<li${(n==='Erwartet'||n==='Rückgabe bis')?' class="open"':''}><b>${n}</b><span>${esc(fmt(d,{weekday:'short',day:'numeric',month:'short'}))}</span></li>`).join('')}</ol></div>`+
+    section(plural(o.items.length,'Artikel','Artikel'),card(o.items.map(i=>`<div class="item">${i.picture?`<img src="${esc(i.picture)}" alt="${esc(i.name)}">`:`<span class="nopic">${icon('parcel',26)}</span>`}<span class="t"><b>${esc(i.name)}</b><small>${esc([i.brand,i.color,i.size&&'Größe '+i.size].filter(Boolean).join(' · '))}</small><span class="line">${i.cents!=null?`<strong>${euro(i.cents)}</strong>`:''}${pill(!i.arrived&&i.decision==='pending'?(o.status==='cancelled'?'Storniert':'Noch nicht da'):decisions[i.decision],i.decision==='kept'?'good':i.decision==='return'?'warn':'')}</span></span></div>`),'Keine Artikel erkannt.'))+
+    (facts.length?section('Details',`<div class="card"><dl>${facts.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div>`):'')]},
+
+inbox:()=>['Posteingang','Wichtige Nachrichten',card((data.inbox||[]).map((m,n)=>m.preview?fold('mail:'+n,m.subject,m.from,`<p>${esc(m.preview)}</p>`,esc(short(m.day))):row(m.subject,m.from,esc(short(m.day)))),'Nichts Wichtiges.')],
+
+money:()=>{const m=data.money;if(!m)return['Finanzen','',empty('Finanzen sind am Mac nicht für das iPhone ausgewählt.')]
+  const tab=at('money'),tabs_=seg(['Übersicht','Ausgaben','Depot'],'money')
+  if(tab===2)return['Finanzen','Depot',tabs_+depot(m.depot)]
+  const pick=at('month'),month=m.months[pick]||m.months[0]
+  const chooser=seg(m.months.map(x=>esc(monthName(x.month))),'month')
+  const of=kind=>month.entries.filter(e=>e.kind===kind)
+  const entry=e=>row(e.title,[e.category,e.date?short(e.date):e.day?`am ${e.day}.`:'',e.yearly?'anteilig, jährlich':''].filter(Boolean).join(' · '),`<b class="amount">${euro(e.cents)}</b>`)
+  const block=(id,name,list,total)=>list.length?fold(id,name,plural(list.length,'Posten','Posten'),list.map(entry).join(''),`<b class="amount">${euro(total)}</b>`):''
+  if(tab===0){
+    const parts=[['Fixkosten',month.fixed],['Abos',month.subscriptions],['Ausgaben',month.variable],['Sparplan',month.savings]].filter(x=>x[1])
+    return['Finanzen',monthName(month.month),tabs_+chooser+stats([['Einnahmen',euro(month.income)],['Verplant',euro(month.spending)],['Übrig',euro(month.balance)]])+
+      (pick===0&&m.perDay!=null?`<div class="hero"><span>Bis Monatsende</span><b>${euro(m.perDay)} pro Tag</b>${m.investable?`<span>${euro(m.investable)} frei zum Anlegen</span>`:''}</div>`:'')+
+      section('Verteilung',card(parts.map(([n,v])=>`<div class="row meter"><span class="t"><span class="head"><b>${n}</b><span>${euro(v)}</span></span>${bars(v,Math.max(month.income,month.spending))}</span></div>`),'Noch keine Einträge.'))+
+      section('Letzte Monate',`<div class="card pad">${columns(m.history)}</div>`)+
+      (m.goals.length?section('Sparziele',card(m.goals.map(g=>`<div class="row meter"><span class="t"><span class="head"><b>${esc(g.name)}</b><span>${Math.round(100*g.saved/Math.max(1,g.target))} %</span></span>${bars(g.saved,g.target)}<small>${euro(g.saved)} von ${euro(g.target)}${g.due?' · bis '+esc(fmt(g.due+'-01',{month:'short',year:'numeric'})):''}</small></span></div>`))):'')+
+      section('Regelmäßig',card([block('m:income','Einnahmen',of('income'),month.income),block('m:fixed','Fixkosten',of('fixed'),month.fixed),block('m:subs','Abos',of('subscription'),month.subscriptions)].filter(Boolean),'Noch keine Einträge.'))]
+  }
+  const spent=month.entries.filter(e=>e.kind!=='income'),sums={};for(const e of spent)sums[e.category]=(sums[e.category]||0)+e.cents
+  const ranked=Object.entries(sums).sort((a,b)=>b[1]-a[1]),top=ranked[0]?.[1]||1
+  const single=of('expense').slice().sort((a,b)=>b.date.localeCompare(a.date))
+  return['Finanzen','Ausgaben im '+monthName(month.month),tabs_+chooser+stats([['Gesamt',euro(spent.reduce((n,e)=>n+e.cents,0))],['Einzeln',euro(month.variable)],['Fest & Abos',euro(month.fixed+month.subscriptions)]])+
+    section('Nach Kategorie',card(ranked.map(([name,v])=>{const limit=m.limits[name];return fold('cat:'+name,name,limit?`Limit ${euro(limit)}${v>limit?' überschritten':''}`:'',bars(v,limit||top)+spent.filter(e=>e.category===name).map(entry).join(''),`<b class="amount">${euro(v)}</b>`)}),'Keine Ausgaben.'))+
+    section('Einzelne Ausgaben',card(single.map(e=>row(e.title,[e.date?fmt(e.date):'',e.category,kinds[e.kind]!=='Ausgabe'?kinds[e.kind]:''].filter(Boolean).join(' · '),`<b class="amount">${euro(e.cents)}</b>`)),'Keine einzelnen Ausgaben.'))]}
+}
+function columns(history){
+  const max=Math.max(1,...history.flatMap(h=>[h.income,h.spending])),h_=v=>Math.round(Math.max(0,v)/max*80)
+  return`<svg class="chart" viewBox="0 0 ${history.length*52} 100" role="img" aria-label="Einnahmen und Ausgaben je Monat">${history.map((h,i)=>`<rect class="in" x="${i*52+10}" y="${82-h_(h.income)}" width="14" height="${h_(h.income)}" rx="3"/><rect class="out" x="${i*52+28}" y="${82-h_(h.spending)}" width="14" height="${h_(h.spending)}" rx="3"/><text x="${i*52+26}" y="97" text-anchor="middle">${esc(fmt(h.month+'-01',{month:'short'}))}</text>`).join('')}</svg><p class="legend"><i class="in"></i>Einnahmen <i class="out"></i>Verplant</p>`
+}
+function depot(d){
+  if(!d.holdings.length)return empty('Noch keine Positionen im Depot.')
+  const total=d.holdings.reduce((n,h)=>n+h.value,0)
+  const cost=h=>h.quantity!=null&&h.buyPrice!=null?Math.round(h.quantity*h.buyPrice*100):null
+  const known=d.holdings.filter(h=>cost(h)!=null),invested=known.reduce((n,h)=>n+cost(h),0),gain=known.reduce((n,h)=>n+h.value,0)-invested
+  const percent=(g,base)=>base?`${g>=0?'+':''}${(g/base*100).toLocaleString('de-DE',{maximumFractionDigits:1})} %`:''
+  const line=()=>{const v=d.history.map(h=>h.total);if(v.length<2)return'';const lo=Math.min(...v),hi=Math.max(...v),pts=v.map((x,i)=>`${(i/(v.length-1)*300).toFixed(1)},${(76-(x-lo)/Math.max(1,hi-lo)*68).toFixed(1)}`).join(' ')
+    return section('Verlauf',`<div class="card pad"><svg class="chart line" viewBox="-2 0 304 82" preserveAspectRatio="none" role="img" aria-label="Wertverlauf"><polyline points="${pts}"/></svg><p class="legend">${esc(short(d.history[0].date))} – ${esc(short(d.history.at(-1).date))}</p></div>`)}
+  const split={};for(const h of d.holdings)split[h.category]=(split[h.category]||0)+h.value
+  return`<div class="hero"><span>Depotwert</span><b class="big">${euro(total)}</b>${known.length?`<span>${gain>=0?'+':''}${euro(gain)} · ${percent(gain,invested)} seit Kauf</span>`:''}</div>`+line()+
+    section('Aufteilung',card(Object.entries(split).sort((a,b)=>b[1]-a[1]).map(([n,v])=>`<div class="row meter"><span class="t"><span class="head"><b>${esc(n)}</b><span>${Math.round(100*v/Math.max(1,total))} %</span></span>${bars(v,total)}</span></div>`)))+
+    section('Positionen',card(d.holdings.slice().sort((a,b)=>b.value-a.value).map(h=>{const base=cost(h);return fold('pos:'+h.name,h.name,`${h.category}${base!=null?' · '+percent(h.value-base,base):''}`,`<dl>${[['Stück',h.quantity?.toLocaleString('de-DE')],['Kurs',h.price!=null?euro(Math.round(h.price*100)):''],['Kaufkurs',h.buyPrice!=null?euro(Math.round(h.buyPrice*100)):''],['Gewinn/Verlust',base!=null?euro(h.value-base):''],['Branche',h.sector]].filter(x=>x[1]).map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>`,`<b class="amount">${euro(h.value)}</b>`)})))+
+    (d.news.length?section('Nachrichten zum Depot',card(d.news.map((n,i)=>fold('dn:'+i,n.headline,[n.position,n.source].filter(Boolean).join(' · '),`<p>${esc(n.summary)}</p>${n.url?`<p><a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">Quelle öffnen</a></p>`:''}`))))  :'')
+}
+
+// Eingabeblatt von unten: Artikel ändern oder ein Rezept anlegen.
+function sheet(){
+  const [kind,id]=state.sheet?state.sheet.split(/:(.*)/):[]
+  const view=kind&&data?shop():null
+  const item=kind==='list'?view?.list.find(i=>i.id===id):kind==='stock'?view?.stock.find(i=>i.id===id):null
+  let html=''
+  const head=title=>`<div class="head"><b>${esc(title)}</b><button type="button" data-act="close">Abbrechen</button></div>`
+  const quantity=value=>`<label>Menge<input name="quantity" value="${esc(value)}" maxlength="50" autocomplete="off"></label>`
+  if(kind==='list'&&item)html=`<form data-form="list-edit" data-id="${esc(id)}">${head(item.name)}${quantity(item.quantity)}<button class="primary">Speichern</button><button type="button" class="danger" data-act="drop">Von der Liste entfernen</button></form>`
+  if(kind==='stock'&&item)html=`<form data-form="stock-edit" data-id="${esc(id)}">${head(item.name)}${quantity(item.quantity)}<fieldset><legend>Bestand</legend><div class="choice">${Object.entries(stockStates).map(([v,n])=>`<label><input type="radio" name="status" value="${v}"${item.status===v?' checked':''}><span>${n}</span></label>`).join('')}</div></fieldset><label>Lagerort<select name="location">${Object.entries(places).map(([v,n])=>`<option value="${v}"${item.location===v?' selected':''}>${n}</option>`).join('')}</select></label><button class="primary">Speichern</button><button type="button" class="secondary" data-act="restock">Auf die Einkaufsliste</button><button type="button" class="danger" data-act="drop">Aus dem Vorrat entfernen</button></form>`
+  if(kind==='newrecipe')html=`<form data-form="recipe">${head('Neues Rezept')}<label>Name<input name="title" maxlength="120" required></label><label>Portionen<input name="servings" type="number" min="1" max="24" value="2" inputmode="numeric" required></label><label>Zutaten, eine je Zeile<textarea name="ingredients" rows="5" placeholder="200 g Nudeln&#10;2 Eier" required></textarea></label><label>Zubereitung, ein Schritt je Zeile<textarea name="steps" rows="4" required></textarea></label><p class="error" id="sheet-error" hidden></p><button class="primary">Rezept speichern</button></form>`
+  if(!html)state.sheet=null
+  $('sheet').hidden=!html;$('sheet').innerHTML=html?`<div class="panel">${html}</div>`:''
+}
+function settings(){
+  const theme=localStorage.getItem('theme')||'auto',choice=(v,n)=>`<button data-theme-set="${v}" aria-pressed="${theme===v}">${n}</button>`
+  const action=(act,title,small)=>`<button class="row" data-act="${act}"><span class="t"><b>${title}</b><small>${small}</small></span></button>`
+  const sync=key?`<h2>Daten vom Mac</h2><button class="primary" data-act="update"${loading?' disabled':''}>${loading?'Wird aktualisiert …':'Aktualisieren'}</button><p class="note">${data?'Stand '+esc(stamp())+'. Alles Gezeigte funktioniert auch ohne Verbindung.':'Noch kein Stand geladen.'}${ops.length?`<br>${plural(ops.length,'Änderung wartet','Änderungen warten')} auf den Mac.`:''}</p>${data?.incomplete?.length?`<p class="note">Unvollständig: ${esc(data.incomplete.join(', '))}</p>`:''}`:''
+  const rows=[...(codeKey?[action('lock','Wieder sperren',data.lock.areas.map(a=>areaLabels[a]).join(', '))]:[]),...(key?[action('wipe','Daten vom Handy löschen','Entfernt Stand, Schlüssel und wartende Änderungen')]:[])]
+  const shared=data?.areas?.length?section('Vom Mac freigegeben',`<div class="card pad"><p class="chips">${data.areas.map(a=>`<span class="pill">${esc(areaLabels[a]||a)}</span>`).join('')}</p><p class="small">Welche Bereiche aufs iPhone kommen, wählst du am Mac unter Einstellungen → iPhone.</p></div>`):''
+  const gestures=section('Bedienung',card([['Vom linken Rand wischen','Zurück zur vorigen Seite'],['Seitlich wischen','Reiter wechseln, im Kalender Tag oder Woche'],['Oben nach unten ziehen','Aktualisieren'],['Aktiven Tab erneut antippen','Zurück an den Anfang']].map(([a,b])=>row(a,b))))
+  return['Einstellungen','',`${sync}${shared}<h2>Darstellung</h2><div class="seg">${choice('auto','Automatisch')}${choice('light','Hell')}${choice('dark','Dunkel')}</div>${data?gestures:''}${rows.length?`<h2>Sicherheit</h2>${card(rows)}`:''}`]
+}
+const dark=matchMedia('(prefers-color-scheme: dark)')
+function applyTheme(){const set=localStorage.getItem('theme');document.documentElement.dataset.theme=set==='light'||set==='dark'?set:dark.matches?'dark':'light'}
+const tabs=[['start','home','Start'],['cal','calendar','Kalender'],['tasks','listtodo','Aufgaben'],['news','news','News'],['more','more','Mehr']]
+const isTab=page=>tabs.some(t=>t[0]===page)
+function welcome(){
+  return['LifePilot','',key?'<div class="hero"><b>Gekoppelt</b><span>Hole jetzt den Stand vom Mac.</span></div><button class="primary" data-act="update">Aktualisieren</button>':'<div class="hero"><b>Noch nicht gekoppelt</b><span>Kopiere in LifePilot unter Einstellungen → iPhone den Schlüssel und füge ihn hier ein.</span></div><input class="key" id="code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Schlüssel vom Mac" aria-label="Schlüssel vom Mac"><button class="primary" data-act="pair">Koppeln</button>']
+}
+let shown=''
+function render(top){
+  const own=state.page==='settings'
+  const [title,sub,html]=own?settings():!data?welcome():isLocked(pageArea[state.page])?locked(pageArea[state.page]):pages[state.page]()
+  const scroll=$('view').scrollTop,here=`${state.page}:${state.id}`
+  $('title').textContent=title;$('sub').textContent=sub;$('view').innerHTML=html
+  $('view').dataset.page=state.page
+  document.querySelector('header').classList.toggle('long',title.length>16)
+  $('back').hidden=!state.stack.length&&(isTab(state.page)||(!data&&!own));$('back').innerHTML=icon('back')
+  $('gear').innerHTML=icon('gear',21);$('gear').hidden=own
+  $('nav').hidden=!data
+  const root=state.stack[0]?.page??state.page,marked=isTab(root)?root:'more'
+  $('nav').innerHTML=tabs.map(t=>`<button data-tab="${t[0]}" aria-label="${t[2]}" title="${t[2]}"${marked===t[0]?' aria-current="page"':''}><i>${icon(t[1],24)}</i></button>`).join('')
+  $('view').scrollTop=top?(typeof top==='number'?top:0):shown===here?scroll:0
+  shown=here
+  sheet()
+}
+/** Öffnet eine Seite und merkt sich, woher man kam. */
+function go(target){
+  const [page,id='']=target.split(/:(.*)/)
+  state.stack.push({page:state.page,id:state.id,scroll:$('view').scrollTop})
+  state.page=page;state.id=''
+  if(page==='tasks'&&id)state.seg.tasks=Object.keys(areaNames).indexOf(id)
+  else state.id=id
+  say('');render(true)
+}
+function back(){
+  if(state.sheet){state.sheet=null;return sheet()}
+  const last=state.stack.pop()
+  if(last){state.page=last.page;state.id=last.id;say('');return render(last.scroll||true)}
+  if(!isTab(state.page)){state.page=state.page==='settings'?'start':'more';state.id='';say('');render(true)}
+}
+
+document.addEventListener('click',async e=>{
+  if(e.target.id==='sheet'){state.sheet=null;return sheet()}
+  const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset
+  if(b.closest('form')&&b.type!=='button')return
+  if(d.act==='update')return update(false)
+  if(d.act==='unlock'){const pin=$('pin').value;if(!pin)return;say('Wird geprüft …');if(await unlock(pin)){say('');return render(true)}say('Der Code stimmt nicht.');return}
+  if(d.act==='lock'){lockAgain();say('Wieder gesperrt.',true);return render()}
+  if(d.act==='pair'){if(!await adopt($('code').value)){say('Das ist kein gültiger Schlüssel.');return}say('');render(true);return update(false)}
+  if(b.id==='gear'){if(state.page!=='settings')go('settings');return}
+  if(b.id==='back')return back()
+  if(d.tab){
+    const root=state.stack[0]?.page??state.page,current=isTab(root)?root:'more'
+    state.sheet=null;say('')
+    // Erneut auf den aktiven Tab: zurück an seinen Anfang, dann nach oben.
+    if(d.tab===current){if(state.stack.length){state.stack=[];state.page=d.tab;state.id='';return render(true)}return $('view').scrollTo({top:0,behavior:'smooth'})}
+    // Jeder Tab behält seinen Verlauf, wie in iOS-Apps.
+    state.tabs[current]={page:state.page,id:state.id,stack:state.stack,scroll:$('view').scrollTop}
+    const saved=state.tabs[d.tab]
+    Object.assign(state,saved?{page:saved.page,id:saved.id,stack:saved.stack}:{page:d.tab,id:'',stack:[]})
+    return render(saved?.scroll||true)
+  }
+  if(d.go)return go(d.go)
+  if(d.sheet!==undefined){state.sheet=d.sheet;return sheet()}
+  if(d.act==='close'){state.sheet=null;return sheet()}
+  if(d.themeSet){if(d.themeSet==='auto')localStorage.removeItem('theme');else localStorage.setItem('theme',d.themeSet);applyTheme()}
+  else if(d.seg!==undefined){state.seg[d.segName]=Number(d.seg);if(d.segName==='tasks')localStorage.setItem('area',d.seg);state.seg[d.segName]=Number(d.seg)}
+  else if(d.day){state.day=d.day;state.seg[segKey()]=0}
+  else if(d.move!==undefined)state.day=Number(d.move)?shift(state.day||data.today,Number(d.move)):data.today
+  else if(d.flag)await toggleTick(d.flag)
+  else if(d.check!==undefined){const item=shop().list.find(i=>i.id===d.check);if(item)await queue({type:'shop.check',id:item.id,checked:!item.checked})}
+  else if(d.recipe){const [part,index]=d.recipe.split(':'),r=shop().recipes.find(i=>i.id===state.id),entry=r?.[part][Number(index)];if(entry)await queue({type:'recipe.check',id:r.id,part,index:Number(index),checked:!(part==='steps'?entry.done:entry.have)})}
+  else if(d.servings){await queue({type:'recipe.servings',id:state.id,servings:Number(d.servings)});render();return update(true)}
+  else if(d.act==='missing'){const r=shop().recipes.find(i=>i.id===state.id);await queue(...r.ingredients.filter(i=>!i.have).map(i=>({type:'shop.add',id:fresh(),name:i.name,quantity:i.quantity})));say('Auf die Einkaufsliste gesetzt.',true)}
+  else if(d.act==='drop-recipe'){if(!confirm('Dieses Rezept löschen?'))return;await queue({type:'recipe.remove',id:state.id});back();return}
+  else if(d.act==='checkout'){const ids=shop().list.filter(i=>i.checked).map(i=>i.id);if(!ids.length||!confirm(`Einkauf beenden? ${plural(ids.length,'Artikel wandert','Artikel wandern')} in den Vorrat.`))return;await queue({type:'shop.checkout',ids});render();return update(false)}
+  else if(d.act==='drop'){const [kind,id]=state.sheet.split(/:(.*)/);if(!confirm('Wirklich entfernen?'))return;await queue({type:kind==='stock'?'stock.remove':'shop.remove',id});state.sheet=null}
+  else if(d.act==='restock'){const item=shop().stock.find(i=>i.id===state.sheet.split(/:(.*)/)[1]);await queue({type:'shop.add',id:fresh(),name:item.name,quantity:''});state.sheet=null;say('Auf die Einkaufsliste gesetzt.',true)}
+  else if(d.act==='wipe'){if(!confirm('Alle Daten auf diesem Gerät löschen?'))return;await clear();data=key=null;ops=[];state.page='start';state.stack=[];say('Gelöscht.')}
+  render()})
+document.addEventListener('submit',async e=>{
+  e.preventDefault()
+  const form=e.target,f=Object.fromEntries(new FormData(form)),kind=form.dataset.form,id=form.dataset.id,text=v=>String(v??'').trim()
+  if(kind==='shop'||kind==='stock'){if(!text(f.name))return;await queue({type:kind+'.add',id:fresh(),name:text(f.name),quantity:text(f.quantity),...(kind==='stock'&&{location:'pantry'})});document.activeElement?.blur()}
+  if(kind==='list-edit')await queue({type:'shop.edit',id,quantity:text(f.quantity)})
+  if(kind==='stock-edit')await queue({type:'stock.edit',id,quantity:text(f.quantity),status:f.status,location:f.location})
+  if(kind==='recipe'){
+    const lines=v=>text(v).split('\n').map(text).filter(Boolean)
+    const ingredients=lines(f.ingredients).map(line=>{const m=line.match(/^((?:\d+(?:[.,/]\d+)?|½|¼|¾)\s*(?:(?:g|kg|ml|l|EL|TL|Stk\.?|Stück|Prisen?|Dosen?|Bund|Zehen?|Packung(?:en)?|x)(?=\s))?)\s+(.+)$/i);return m?{name:m[2],quantity:m[1].trim()}:{name:line,quantity:''}})
+    const steps=lines(f.steps)
+    const problem=ingredients.length>30||steps.length>12?'Höchstens 30 Zutaten und 12 Schritte.':steps.some(s=>s.length>280)?'Ein Schritt darf höchstens 280 Zeichen lang sein.':ingredients.some(i=>i.name.length>90)?'Eine Zutat ist zu lang.':!ingredients.length||!steps.length||!text(f.title)?'Name, Zutaten und Schritte fehlen noch.':''
+    if(problem){$('sheet-error').textContent=problem;$('sheet-error').hidden=false;return}
+    await queue({type:'recipe.add',id:fresh(),title:text(f.title),servings:Number(f.servings)||2,ingredients,steps})
+  }
+  state.sheet=null;render()})
+document.addEventListener('toggle',e=>{const k=e.target.dataset?.k;if(k)e.target.open?state.open.add(k):state.open.delete(k)},true)
+// Gesten: vom linken Rand zurück, seitlich Reiter wechseln, oben nach unten ziehen zum Aktualisieren, Blatt nach unten schließen.
+let swipe
+document.addEventListener('touchstart',e=>{
+  const t=e.touches[0],inView=e.target.closest('#view'),inSheet=e.target.closest('.panel .head')
+  swipe={x:t.clientX,y:t.clientY,edge:t.clientX<28,view:!!inView&&!e.target.closest('input,textarea,select,.seg,.chart'),top:$('view').scrollTop<=0,sheet:!!inSheet,pulled:false}
+},{passive:true})
+document.addEventListener('touchmove',e=>{
+  if(!swipe||!swipe.view||!swipe.top||state.sheet||!data)return
+  const t=e.touches[0],dy=t.clientY-swipe.y
+  if(dy>80&&Math.abs(t.clientX-swipe.x)<50&&!swipe.pulled){swipe.pulled=true;say('Loslassen zum Aktualisieren')}
+},{passive:true})
+document.addEventListener('touchend',e=>{
+  if(!swipe)return
+  const t=e.changedTouches[0],dx=t.clientX-swipe.x,dy=t.clientY-swipe.y,s=swipe;swipe=null
+  if(s.sheet){if(dy>70&&Math.abs(dx)<60){state.sheet=null;sheet()}return}
+  if(state.sheet)return
+  if(s.edge){if(dx>70&&Math.abs(dy)<60)back();return}
+  if(s.pulled){if(dy>80)void update(false);else say('');return}
+  if(!s.view||Math.abs(dx)<70||Math.abs(dy)>45)return
+  const step=dx<0?1:-1
+  // Im Kalender blättert Wischen Tage oder Wochen, sonst die Reiter oben.
+  if(state.page==='cal'&&at()<2){state.day=shift(state.day||data.today,step*(at()===1?7:1));return render()}
+  const tabs_=document.querySelector('#view .seg');if(!tabs_)return
+  const all=[...tabs_.querySelectorAll('button[data-seg]')],now=all.findIndex(b=>b.getAttribute('aria-pressed')==='true'),next=all[now+step]
+  if(next)next.click()
+},{passive:true})
+
+const started=Date.now()
+function reveal(){setTimeout(()=>{$('splash').classList.add('gone');setTimeout(()=>$('splash').hidden=true,350)},Math.max(0,900-(Date.now()-started)))}
+async function boot(){
+  applyTheme();dark.addEventListener('change',applyTheme)
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})
+  await pair()
+  key=await get('key')||null;ops=await get('ops')||[]
+  state.seg.tasks=Number(localStorage.getItem('area'))||0
+  const bytes=await get('bundle')
+  if(key&&bytes)try{const stored=await unseal(bytes);if(usable(stored))data=stored}catch{say('Der gespeicherte Stand ist nicht lesbar.')}
+  render()
+  if(data){reveal();await update(true)}else{await update(true);reveal()}
+}
+addEventListener('hashchange',()=>location.reload())
+// Beim Zurückkommen sendet die App wartende Änderungen und holt still den neuesten Stand.
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(codeKey){lockAgain();render()}}else void update(true)})
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='code'||e.target.id==='pin'))e.target.nextElementSibling?.click()})
+boot().catch(()=>{reveal();say('Die App konnte nicht starten.')})

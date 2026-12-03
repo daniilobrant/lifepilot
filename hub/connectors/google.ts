@@ -18,7 +18,7 @@ export const googleScopes = {
 } as const
 export type GoogleService = keyof typeof googleScopes
 export type GoogleStatus = { service: GoogleService, configured: boolean, connected: boolean, since?: string, expired?: boolean }
-export type GoogleEvent = { id: string, title: string, start: string, end: string, allDay: boolean }
+export type GoogleEvent = { id: string, title: string, start: string, end: string, allDay: boolean, location?: string }
 export type GoogleMail = { id: string, subject: string, from: string, at: string | null }
 export type MailCategory = 'deadlines' | 'orders' | 'returns'
 export type GmailPage = { pageToken: string, afterEpoch: number }
@@ -356,7 +356,7 @@ export class GoogleConnector {
     const endpoint = calendar ? 'https://www.googleapis.com/calendar/v3/calendars/' + encodeURIComponent(calendar) + '/events' : calendarEndpoint
     const params = new URLSearchParams({
       timeMin: start, timeMax: end, singleEvents: 'true', orderBy: 'startTime', showDeleted: 'false', maxResults: '50',
-      fields: 'items(id,summary,start,end,status),nextPageToken',
+      fields: 'items(id,summary,location,start,end,status),nextPageToken',
     })
     const data = await this.json(endpoint + '?' + params, { headers: { Authorization: 'Bearer ' + token } })
     this.ensureEpoch(service, epoch)
@@ -368,7 +368,8 @@ export class GoogleConnector {
       const start = display(allDay ? from.date : from.dateTime, 40)
       const end = display(allDay ? to.date : to.dateTime, 40)
       if (!id || event.status === 'cancelled' || !Number.isFinite(Date.parse(start)) || !Number.isFinite(Date.parse(end))) continue
-      events.push({ id, title: display(event.summary, 180) || 'Termin ohne Titel', start, end, allDay })
+      const location = display(event.location, 200)
+      events.push({ id, title: display(event.summary, 180) || 'Termin ohne Titel', start, end, allDay, ...(location && { location }) })
     }
     return { events, limited: Boolean(data.nextPageToken) }
   }

@@ -3,15 +3,15 @@ import { Problem } from './settings.ts'
 import { berlinInstant } from '../../agents/lifepilot/tools/validate.ts'
 import { shiftDay } from './values.ts'
 import type { BusySpan } from './availability.ts'
-import { blockCategories, travelModes, type Destination, type PlanningSettings, type PlanningValues, type Spot, type WeekBlock } from './planning-types.ts'
+import { blockCategories, defaultRoutine, travelModes, type Destination, type PlanningSettings, type PlanningValues, type Routine, type Spot, type Stop, type WeekBlock } from './planning-types.ts'
 
 /*
- * Wochenrhythmus, Orte und Fahrzeiten. Alles liegt in der lokalen Datenbank und geht nie an ein Modell.
+ * Wochenrhythmus, Orte, Fahrzeiten und die Morgenroutine. Alles liegt in der lokalen Datenbank und geht nie an ein Modell.
  * Es wirkt auf die Suche nach freier Zeit.
  */
 const nowhere = (): Destination => ({ label: '', lat: null, lon: null, mode: 'car', travel: 0 })
 const empty = (): PlanningValues => ({ blocks: [], home: { label: '', lat: null, lon: null },
-  places: { university: nowhere(), work: nowhere(), leisure: nowhere() } })
+  places: { university: nowhere(), work: nowhere(), leisure: nowhere() }, routine: defaultRoutine() })
 const clock = /^(?:[01]\d|2[0-3]):[0-5]\d$/u
 const bad = (message = 'Prüfe deine Angaben zur Planung.') => new Problem(400, message)
 const record = (value: unknown, keys: string[]) => {
@@ -45,17 +45,34 @@ function block(value: unknown): WeekBlock {
   return { title, days: days as number[], start, end, category, travel: raw.travel }
 }
 
+function stop(value: unknown): Stop {
+  const raw = record(value, ['label', 'id', 'lat', 'lon', 'walk'])
+  const label = text(raw.label, 80), id = text(raw.id, 100), lat = coordinate(raw.lat, 90), lon = coordinate(raw.lon, 180)
+  if (!label || !/^[A-Za-z0-9_:.\-]{1,100}$/u.test(id) || lat === null || lon === null) throw bad('Die Haltestelle ist ungültig.')
+  if (!Number.isInteger(raw.walk) || Number(raw.walk) < 0 || Number(raw.walk) > 60) throw bad('Wähle für den Fußweg zur Haltestelle 0 bis 60 Minuten.')
+  return { label, id, lat, lon, walk: Number(raw.walk) }
+}
+
+function routine(value: unknown): Routine {
+  if (value === undefined) return defaultRoutine()
+  const raw = record(value, ['ready', 'morning', 'evening', 'notify'])
+  if (!Number.isInteger(raw.ready) || Number(raw.ready) < 0 || Number(raw.ready) > 240) throw bad('Wähle für die Morgenroutine 0 bis 240 Minuten.')
+  const time = (entry: unknown) => { const value = text(entry, 5); if (value && !clock.test(value)) throw bad('Wähle eine gültige Uhrzeit für das Briefing.'); return value }
+  if (typeof raw.notify !== 'boolean') throw bad()
+  return { ready: Number(raw.ready), morning: time(raw.morning), evening: time(raw.evening), notify: raw.notify }
+}
+
 function clean(value: unknown): PlanningValues {
-  const raw = record(value, ['blocks', 'home', 'places'])
+  const raw = record(value, ['blocks', 'home', 'places', 'routine'])
   if (!Array.isArray(raw.blocks) || raw.blocks.length > 40) throw bad('Es sind höchstens 40 feste Zeiten möglich.')
   const source = record(raw.places, [...blockCategories])
   const places = Object.fromEntries(blockCategories.map(category => {
-    const place = record(source[category], ['label', 'lat', 'lon', 'mode', 'travel'])
+    const place = record(source[category], ['label', 'lat', 'lon', 'mode', 'travel', 'stop'])
     if (typeof place.mode !== 'string' || !Object.hasOwn(travelModes, place.mode)) throw bad()
     if (!Number.isInteger(place.travel) || Number(place.travel) < 0 || Number(place.travel) > 180) throw bad('Wähle für die Fahrzeit 0 bis 180 Minuten.')
-    return [category, { ...spot(place), mode: place.mode as Destination['mode'], travel: Number(place.travel) }]
+    return [category, { ...spot(place), mode: place.mode as Destination['mode'], travel: Number(place.travel), ...(place.stop !== undefined && place.stop !== null && { stop: stop(place.stop) }) }]
   })) as PlanningValues['places']
-  return { blocks: raw.blocks.map(block), home: spot(record(raw.home, ['label', 'lat', 'lon'])), places }
+  return { blocks: raw.blocks.map(block), home: spot(record(raw.home, ['label', 'lat', 'lon'])), places, routine: routine(raw.routine) }
 }
 
 /** Bereits eingetragene (auch ungespeicherte) Zeiten, damit sie nicht erneut vorgeschlagen werden. */

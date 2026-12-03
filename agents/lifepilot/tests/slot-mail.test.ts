@@ -7,7 +7,7 @@ import { readInboxFeed } from '../../../hub/runtime/refresh-inbox.ts'
 import { Store } from '../../../hub/runtime/store.ts'
 
 const mail = {
-  id: 'liste', from: 'st00000000@stud.hfwu.de', at: '2030-12-02T12:19:00Z', truncated: false, dates: [],
+  id: 'liste', from: 'student@stud.hfwu.de', at: '2030-12-02T12:19:00Z', truncated: false, dates: [],
   subject: 'WG: [HfWU neo] [100-100: Data Science und KI (4 SWS) ] Feedback morgen',
   text: `________________________________
 Von: "Prof. Dr. Beispiel"

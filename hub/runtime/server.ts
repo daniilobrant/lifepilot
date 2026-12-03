@@ -54,7 +54,10 @@ import { createServer as createSocketServer } from 'node:net'
 import { adapterToken, prepareAdapterSocket } from './local-adapter.ts'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { createHash, randomBytes, timingSafeEqual, randomUUID } from 'node:crypto'
-import { chmodSync, readFileSync, mkdirSync } from 'node:fs'
+import { chmodSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs'
+import { notifyMac } from '../connectors/mac-notify.ts'
+import { briefingMessage, clockOf, dayPlan, localAppointments, weekReview, withTransit, type PlanEntry } from './day-plan.ts'
+import { fetchTransit, searchStops } from '../connectors/transit.ts'
 import { join } from 'node:path'
 import { acceptance, audit, chatMode, cloudModel, data, fixtures, host, MAX_INPUT, MODEL_MS, nightbot, origin, port, Problem, root, secretPath, probeSecretPath, version } from './settings.ts'
 import { Store, type Channel } from './store.ts'
@@ -85,6 +88,8 @@ import { applicationHistory, deleteApplication, applicationOverview, denyApplica
 import { uploadApplicationImage, uploadChatDocument } from '../connectors/application-ocr.ts'
 import { finishAppointmentChange, googleLifePilotCalendar, queueAppointmentChange, syncApprovedAppointment } from './google-appointment.ts'
 import { refreshInbox, planRefreshedInbox, readInboxFeed } from './refresh-inbox.ts'
+import { Mobile } from './mobile.ts'
+import type { Area, Extras } from './mobile-snapshot.ts'
 import { scanInbox, decideInbox, inboxProposal, inboxWindows, clothingDemoMail,mailDemoFixtures, readGmailPage } from './inbox.ts'
 import { classifyMail, inboxLabelNames, mailCategoryNames, type MailClassificationCategory } from '../../agents/lifepilot/tools/classify-mail.ts'
 import { explicitCategory, isCategory, suggestCategory } from './categories.ts'
@@ -98,6 +103,8 @@ const assets = new Map([
 ])
 const manifest = JSON.parse(readFileSync(join(root, 'agents/lifepilot/manifest.json'), 'utf8'))
 const google = new GoogleConnector(data, origin)
+// Eigener Port je Profil; im persönlichen Profil 45188. Startet nur, wenn der iPhone-Zugriff eingerichtet ist.
+const mobile = new Mobile(data, root, port + 51, () => store)
 const outfits = new OutfitStudio()
 const tripCalendarJobs = new Set<string>()
 let subscriptionReviewRunning = false
@@ -275,6 +282,117 @@ function identity(req: IncomingMessage): { channel: Channel, principal: Session[
   const session = id ? sessions.get(id) : undefined
   if (session && session.expires > Date.now()) return { channel: 'ui', principal: session.principal }
   throw new Problem(401, 'Öffne LifePilot mit dem lokalen Adapter, um dich anzumelden.')
+}
+
+/** Verbundene Google-Kalender: der Hauptkalender und, falls eingerichtet, der eigene LifePilot-Kalender. */
+function calendarSources() {
+  if (acceptance) return []
+  const statuses = google.status(), target = googleLifePilotCalendar(store)
+  return [
+    ...(statuses.some(item => item.service === 'calendar' && item.connected) ? [undefined] : []),
+    ...(target && target !== 'pending' && statuses.some(item => item.service === 'calendar-test' && item.connected) ? [target] : []),
+  ]
+}
+
+/** Termine mit Uhrzeit für den Tagesplan: eigene Termine und Google-Termine samt Ort (bleibt auf dem Mac). */
+async function planEntries(first: string, days: number): Promise<{ entries: PlanEntry[], incomplete: boolean }> {
+  const from = berlinInstant(first + 'T00:00'), through = berlinInstant(shiftDay(first, days) + 'T00:00')
+  const found = new Map<string, PlanEntry>()
+  let incomplete = false
+  // Wochenweise, weil Google je Abruf höchstens 50 Termine liefert.
+  const ranges = Array.from({ length: Math.ceil(days / 7) }, (_, n) => [berlinInstant(shiftDay(first, n * 7) + 'T00:00'), berlinInstant(shiftDay(first, Math.min(days, n * 7 + 7)) + 'T00:00')])
+  const calls = ranges.flatMap(([start, end]) => calendarSources().map(calendar => google.calendarRange(start, end, calendar)))
+  for (const item of await Promise.allSettled(calls)) {
+    if (item.status === 'rejected') { incomplete = true; continue }
+    if (item.value.limited) incomplete = true
+    for (const event of item.value.events) if (!event.allDay) found.set(event.id, { title: event.title, start: event.start, end: event.end, location: event.location })
+  }
+  return { entries: [...localAppointments(store, from, through), ...found.values()], incomplete }
+}
+
+/** Heute, morgen und am Sonntag die Woche: dieselbe Rechnung für Mac, Mitteilung und iPhone. */
+async function dayOverview(now = new Date()) {
+  const today = dateInBerlin(now), settings = planningSettings(store), monday = mondayOf(today)
+  const { entries, incomplete } = await planEntries(monday, 14)
+  const ahead = await planEntries(shiftDay(monday, 14), 1).catch(() => ({ entries: [], incomplete: true }))
+  const all = [...entries, ...ahead.entries]
+  const tomorrow = shiftDay(today, 1)
+  // Bus und Bahn: echte Verbindung von Transitous (gerundete Koordinaten), nicht im Testprofil.
+  const plan = (day: string) => { const base = dayPlan(settings, settings.routine, all, day); return acceptance ? base : withTransit(base, settings, settings.routine, fetchTransit, now) }
+  return {
+    today: await plan(today), tomorrow: await plan(tomorrow),
+    week: weekReview(store, settings, settings.routine, all, today, now), sunday: new Date(today + 'T12:00:00Z').getUTCDay() === 0,
+    places: Object.values(settings.places).some(place => place.label && place.travel > 0), routine: settings.routine,
+    incomplete: incomplete || ahead.incomplete, entries: all,
+  }
+}
+
+/** Morgen- und Abendbriefing als Mac-Mitteilung, einmal am Tag zur eingestellten Zeit (bis drei Stunden später nachgeholt). */
+const briefingState = () => join(data, 'briefing.json')
+let briefingBusy = false
+async function sendBriefings(now = new Date()) {
+  if (acceptance || nightbot || audit || stopping || briefingBusy) return
+  const settings = planningSettings(store), routine = settings.routine
+  if (!routine.notify) return
+  const today = dateInBerlin(now), clock = clockOf(now.toISOString())
+  let sent: Record<string, string> = {}
+  try { sent = JSON.parse(readFileSync(briefingState(), 'utf8')) } catch { /* noch nie gesendet */ }
+  const minutes = (value: string) => Number(value.slice(0, 2)) * 60 + Number(value.slice(3))
+  const due = (['morning', 'evening'] as const).find(kind => routine[kind] && sent[kind] !== today && clock >= routine[kind] && minutes(clock) - minutes(routine[kind]) <= 180)
+  if (!due) return
+  briefingBusy = true
+  try {
+    writeFileSync(briefingState(), JSON.stringify({ ...sent, [due]: today }), { mode: 0o600 })
+    const overview = await dayOverview(now), day = due === 'morning' ? today : shiftDay(today, 1)
+    const plan = due === 'morning' ? overview.today : overview.tomorrow
+    const events = overview.entries.filter(entry => dateInBerlin(new Date(entry.start)) === day).length
+    const deadlines = taskBoard(store, today).filter(item => !item.completed && item.due_date === day).map(item => item.title)
+    const place = personalProfile(store).fields.location
+    const weather = due === 'morning' && outfitLocation(place) ? await fetchOutfitWeather(place, today).catch(() => null) : null
+    const text = briefingMessage(due, { plan, events, deadlines, weather, week: due === 'evening' && overview.sunday ? overview.week : null }, now)
+    await notifyMac(text.title, text.subtitle, text.message)
+  } catch { console.warn('Das Briefing konnte nicht erstellt werden.') }
+  finally { briefingBusy = false }
+}
+
+/** Was nicht in der Datenbank liegt: Google-Termine und wichtige Mails. Fehlt etwas, wird es benannt statt verschwiegen. */
+async function phoneExtras(areas: Area[]): Promise<Extras> {
+  const extras: Extras = { incomplete: [] }
+  if (areas.includes('calendar')) {
+    try {
+      const overview = await dayOverview()
+      extras.plans = { today: overview.today, tomorrow: overview.tomorrow, week: overview.week }
+    } catch (error) { if (!(error instanceof Problem)) throw error }
+  }
+  if (areas.includes('calendar') && !acceptance) {
+    const sources = calendarSources()
+    const sent = new Set(store.db.prepare(`SELECT event_id FROM google_appointment_sync WHERE event_id IS NOT NULL
+      UNION SELECT event_id FROM trip_google_events WHERE event_id IS NOT NULL`).all().map(row => String(row.event_id)))
+    const found = new Map<string, NonNullable<Extras['events']>[number]>()
+    let partial = false
+    const first = shiftDay(dateInBerlin(), -14)
+    for (let offset = 0; offset < 104; offset += 14) {
+      const from = berlinInstant(shiftDay(first, offset) + 'T00:00'), through = berlinInstant(shiftDay(first, offset + 14) + 'T00:00')
+      for (const item of await Promise.allSettled(sources.map(calendar => google.calendarRange(from, through, calendar)))) {
+        if (item.status === 'rejected') { partial = true; continue }
+        if (item.value.limited) partial = true
+        for (const event of item.value.events) if (!sent.has(event.id)) found.set(event.id, event)
+      }
+    }
+    extras.events = [...found.values()]
+    if (partial) extras.incomplete!.push('Google-Kalender')
+  }
+  if (areas.includes('inbox')) {
+    try {
+      const feed = await readInboxFeed(google, acceptance, store, false)
+      extras.mails = feed.messages.filter(mail => mail.important || mail.person)
+      if (feed.incomplete) extras.incomplete!.push('Posteingang')
+    } catch (error) {
+      if (!(error instanceof Problem)) throw error
+      extras.incomplete!.push('Posteingang (Gmail nicht erreichbar)')
+    }
+  }
+  return extras
 }
 
 async function body(req: IncomingMessage, expected: string[], maxBytes = 32_768): Promise<Record<string, unknown>> {
@@ -793,7 +911,25 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     startNews(store,outfitLocation(place)?String(place).trim():'')
     return reply(res, 202, newsState(store))
   }
+  if (path === '/api/mobile') {
+    // Schlüssel und Einrichtung gibt es nur in der angemeldeten Oberfläche, nicht über Adapter oder Chat.
+    if (client !== 'ui') throw new Problem(403, 'Nur in der LifePilot-Oberfläche.')
+    if (method === 'GET') return reply(res, 200, mobile.status())
+    const input = await body(req, ['action','host','areas','code','confirm'])
+    confirmLocalChange(input.confirm)
+    if (input.action === 'key') return reply(res, 200, { key: mobile.pairing() })
+    if (input.action === 'setup') mobile.setup(input.host)
+    else if (input.action === 'update') await mobile.update(input.areas, phoneExtras)
+    else if (input.action === 'lock') await mobile.setLock(input.areas, input.code)
+    else if (input.action === 'disable') mobile.disable()
+    else throw new Problem(400, 'Ungültige iPhone-Aktion.')
+    return reply(res, 200, mobile.status())
+  }
   if (path === '/api/planning-settings' && method === 'GET') return reply(res, 200, planningSettings(store))
+  if (path === '/api/day-plan' && method === 'GET') {
+    const { entries: _, ...overview } = await dayOverview()
+    return reply(res, 200, overview)
+  }
   if (path === '/api/planning-settings' && method === 'POST') {
     const { settings, revision, confirm } = await body(req, ['settings','revision','confirm'])
     confirmLocalChange(confirm)
@@ -803,6 +939,12 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     const { query, confirm } = await body(req, ['query','confirm'])
     confirmLocalChange(confirm)
     return reply(res, 200, { hits: await searchPlanningPlaces(query) })
+  }
+  if (path === '/api/planning-settings/stops' && method === 'POST') {
+    const { query, confirm } = await body(req, ['query','confirm'])
+    confirmLocalChange(confirm)
+    if (acceptance) return reply(res, 200, { hits: [] })
+    return reply(res, 200, { hits: await searchStops(query) })
   }
   if (path === '/api/planning-settings/suggestions' && method === 'POST') {
     const { blocks, confirm } = await body(req, ['blocks','confirm'])
@@ -2015,6 +2157,7 @@ function stop() {
   if (stopping) return
   stopping = true
   clearInterval(interval)
+  mobile.stop()
   active?.controller.abort()
   if (adapter.listening) adapter.close()
   server.close(() => {
@@ -2058,6 +2201,8 @@ server.listen(port, '127.0.0.1', () => {
       }
       void work().catch(() => console.error('Auftragsverarbeitung unterbrochen.'))
     }, 350)
+    try { mobile.start() } catch { console.error('Der iPhone-Zugriff konnte nicht starten.') }
+    setInterval(() => void sendBriefings(), 30_000).unref()
     console.log(`LifePilot ${version} wartet lokal auf ${origin}`)
   } catch {
     console.error('LifePilot konnte seinen lokalen Datenspeicher nicht öffnen.')
