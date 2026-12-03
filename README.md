@@ -1,4 +1,4 @@
-# LifePilot 1.7.0
+# LifePilot 1.7.1
 
 <p align="center"><strong>Ansicht wählen:</strong>&nbsp; 🌙 <strong>Dunkler Modus</strong> (diese Seite) &nbsp;·&nbsp; <a href="docs/README-HELL.md">☀️ Heller Modus</a></p>
 
@@ -130,7 +130,7 @@ Bewerbungen nach Status, Gespräche als Termine, Vorschläge aus Mails, dazu Ste
 
 <a href="docs/screenshots/dunkel/08-reise.png"><img src="docs/screenshots/dunkel/08-reise.png" alt="Reiseplan Lissabon mit Tagesplan"></a>
 
-Reisevorschau für Städte, Regionen und Inseln, freie Reisezeiträume, Anreise, Unterkunft, Tagesplan, Tipps und Buchungen. Termine lassen sich in den Google-Kalender übernehmen.
+Reisevorschau für Städte, Regionen und Inseln, freie Reisezeiträume, Anreise, Unterkunft, Tagesplan, Tipps und Buchungen. Termine lassen sich in den Google-Kalender übernehmen. Im Pilot-Chat planst du eine gespeicherte Reise um: Tagespunkte per Stichwort verschieben („Altstadt lieber am 14. nachmittags“), ändern, löschen oder Tage umbenennen. Tagestitel und Texte passen sich an, gespeichert wird erst nach deinem „Ja“.
 
 <table>
 <tr>
@@ -363,7 +363,7 @@ Der Chat im Hauptprofil arbeitet nur mit einer lokalen Freigabe für genau den i
 
 ### Schritt 3: Anbindung prüfen
 
-    npm test                 # 370 Tests ohne Modell, u. a. Verzeichnis, Vorzerlegung, Bewertung
+    npm test                 # 376 Tests ohne Modell, u. a. Verzeichnis, Vorzerlegung, Bewertung
     npm run eval:chat        # 48 Beispielsätze live gegen das eingestellte Modell
 
 `npm run eval:chat` läuft im installierten Hauptprofil mit Freigabe und verbraucht Modellkontingent. Es prüft einzelne Skills, Kombinationen aus zwei und drei Skills, Diktatfehler („Kai und Data Science“, „B2Bar.“), Fragen zu eigenen Daten und Rückfragen bei unklaren Aufträgen ([Testfälle](agents/lifepilot/evals/chat-cases.json)). Das Ergebnis steht in `agents/lifepilot/evals/LAST_RUN.md`.

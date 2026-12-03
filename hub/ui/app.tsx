@@ -1460,13 +1460,13 @@ function App() {
   }
   const calendarUpdateKey = JSON.stringify([lectureRefresh,briefingVersion,tasks.map(task => [task.id, task.revision]), schedule.map(item => [item.id, item.state])])
   async function askTripChange(run:Run,tripId?:string) {
-    const result=await api<TripChangeResult>('/trips/chat-change',{run:run.id,turn:run.turn,tripId,confirm:true})
+    const result=await api<TripChangeResult>('/trips/chat-change',{run:run.id,turn:run.turn,tripId,confirm:true},90000)
     setTripChange({run:run.id,turn:run.turn,result})
   }
   async function answerTripChange(run:Run,offer:string,approved:boolean) {
     setSkillBusy(true)
     try {
-      const result=await api<{message:string,tripId?:string}>('/trips/chat-decision',{offer,approved,confirm:true})
+      const result=await api<{message:string,tripId?:string}>('/trips/chat-decision',{offer,approved,confirm:true},90000)
       setTripChange({run:run.id,turn:run.turn,result:{message:result.message}})
       if (result.tripId) {
         setTravelSelection(result.tripId)
@@ -2056,7 +2056,18 @@ function App() {
           disabled={skillBusy} onClick={() => void executeChatSkill(focus)}>Freie Zeitfenster berechnen</button> : null}
         {focus && currentTripChange ? <div className="approval" aria-live="polite">
           {'offer' in currentTripChange ? <>
-            <p>„{currentTripChange.offer.activity}“ in {currentTripChange.offer.destination} vom {formatDate(currentTripChange.offer.from)} auf {formatDate(currentTripChange.offer.to)} verschieben?</p>
+            {currentTripChange.offer.note ? <p className="hint">{currentTripChange.offer.note}</p> : null}
+            {currentTripChange.offer.action==='remove' ? <>
+              <p>{currentTripChange.offer.activities.length>1 ? 'Diese Tagespunkte' : 'Diesen Tagespunkt'} vom {formatDate(currentTripChange.offer.from)} löschen?</p>
+              <ul className="trip-change-list">{currentTripChange.offer.activities.map(text=><li key={text}>{text}</li>)}</ul>
+            </> : currentTripChange.offer.action==='edit' ? <>
+              <p>Tagespunkt am {formatDate(currentTripChange.offer.from)} so ändern?</p>
+              <ul className="trip-change-list trip-change-edit">{(currentTripChange.offer.changes ?? []).map(change=><li key={change.before}>
+                <del>{change.before}</del><ins>{change.after}</ins></li>)}</ul>
+            </> : currentTripChange.offer.title ? <p>Den Titel vom {formatDate(currentTripChange.offer.to)} in „{currentTripChange.offer.title}“ ändern? Bisher: „{currentTripChange.offer.activity}“</p> : <>
+            <p>{(currentTripChange.offer.activities ?? [currentTripChange.offer.activity]).length>1 ? 'Diese Tagespunkte' : 'Diesen Tagespunkt'} in {currentTripChange.offer.destination} vom {formatDate(currentTripChange.offer.from)} auf {formatDate(currentTripChange.offer.to)}{currentTripChange.offer.period ? ' ('+currentTripChange.offer.period+')' : ''} legen?</p>
+            <ul className="trip-change-list">{(currentTripChange.offer.activities ?? [currentTripChange.offer.activity]).map(text=><li key={text}>{text}</li>)}</ul>
+            <p className="hint">Die Titel der betroffenen Tage passt Pilot danach an.</p></>}
             <div className="actions">
               <button type="button" className="primary" disabled={skillBusy} onClick={()=>void answerTripChange(focus,currentTripChange.offer.id,true)}>Ja</button>
               <button type="button" disabled={skillBusy} onClick={()=>void answerTripChange(focus,currentTripChange.offer.id,false)}>Nein</button>

@@ -33,7 +33,8 @@ import { suggestBlocks, type CalendarSample } from './planning-suggestions.ts'
 import type { WeekBlock } from './planning-types.ts'
 import { searchPlanningPlaces } from '../connectors/place-search.ts'
 import { grocerySettings, saveGrocerySettings, groceryDiets, groceryAllergies, groceryDislikes } from './grocery-settings.ts'
-import { createTripGuide } from './trip-guide.ts'
+import { createTripGuide, GUIDE_MS } from './trip-guide.ts'
+import { fallbackTitles, refreshDays, rewriteActivities } from './trip-titles.ts'
 import { reviewSubscriptions } from './subscription-review.ts'
 import { startDepotNews } from './depot-news.ts'
 import { depotState, imageFormat, importHoldings, recognizeDepot, removeHolding, removeSnapshot, saveHolding, searchInstruments, searchQuery, startRefresh } from './depot.ts'
@@ -255,6 +256,8 @@ let store: Store
 let secret: Buffer
 let probeSecret: Buffer | undefined
 let active: { id: string, controller: AbortController } | undefined
+/** Fortschritt laufender Reiseguides (nur Zähler, keine Inhalte). */
+const guideProgress=new Map<string,{done:number,total:number,started:number}>()
 let stopping = false
 let readingChatDocument = false
 let scanningInbox = false
@@ -972,6 +975,10 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     if (acceptance) return reply(res,200,{from:'EUR',to:'USD',rate:1.08,date:'2026-01-01',source:'Testprofil',fetched:new Date().toISOString()})
     return reply(res,200,await exchangeRate(url.searchParams.get('from'),url.searchParams.get('to'),url.searchParams.get('refresh')==='1'))
   }
+  if (path === '/api/trips/guide-progress' && method === 'GET') {
+    const entry=guideProgress.get(id(url.searchParams.get('preview')))
+    return reply(res,200,entry ? {done:entry.done,total:entry.total,seconds:Math.round((Date.now()-entry.started)/1000)} : {done:0,total:0,seconds:0})
+  }
   if (path === '/api/trips/map' && method === 'GET') return reply(res,200,loadMapState(store,id(url.searchParams.get('trip'))))
   if (path === '/api/trips' && method === 'GET') return reply(res,200,trips(store))
   const tripDetail = /^\/api\/trips\/([a-f0-9-]{36})$/iu.exec(path)
@@ -993,13 +1000,29 @@ async function route(req: IncomingMessage, res: ServerResponse) {
       const { run, turn, tripId, confirm } = await body(req,['run','turn','tripId','confirm'])
       confirmLocalChange(confirm)
       if (typeof turn!=='number' || !Number.isSafeInteger(turn) || turn<0) throw new Problem(400,'Ungültiger Dialogstand.')
-      return reply(res,200,previewTripChange(store,id(run),turn,tripId===undefined ? undefined : id(tripId)))
+      return reply(res,200,await previewTripChange(store,id(run),turn,tripId===undefined ? undefined : id(tripId),cloudModel ? rewriteActivities : undefined))
     }
     if (path === '/api/trips/chat-decision') {
       const { offer, approved, confirm } = await body(req,['offer','approved','confirm'])
       confirmLocalChange(confirm)
       if (typeof approved!=='boolean') throw new Problem(400,'Wähle Ja oder Nein.')
-      return reply(res,200,decideTripChange(store,id(offer),approved))
+      const decided=decideTripChange(store,id(offer),approved)
+      if (!('retitle' in decided) || !decided.retitle || !decided.tripId) return reply(res,200,decided)
+      const {retitle,...answer}=decided
+      // Betroffene Tage bekommen passende Titel; schlägt das fehl, bleibt die Verschiebung trotzdem bestehen.
+      try {
+        const saved=trip(store,decided.tripId)
+        const days=saved.days.filter(day=>retitle.dates.includes(day.date))
+        const {titles,texts}=cloudModel ? await refreshDays(saved.draft.destination,saved.draft.stay,days,retitle.target,retitle.keyword,retitle.moved) :
+          {titles:fallbackTitles(days,retitle.target,retitle.keyword),texts:[]}
+        const fresh=trip(store,decided.tripId)
+        const renamed=titles.filter(entry=>days.find(day=>day.date===entry.date)?.title!==entry.title)
+        if (fresh.revision===saved.revision && (renamed.length || texts.length)) {
+          changeTrip(store,saved.id,saved.revision,{kind:'texts',titles:renamed,items:texts})
+          return reply(res,200,{...answer,message:answer.message.replace(/\.$/u,'')+(texts.length ? ', Texte und Tagestitel aktualisiert.' : ', Tagestitel aktualisiert.')})
+        }
+      } catch { /* Titel bleiben unverändert */ }
+      return reply(res,200,answer)
     }
     if (path === '/api/trips/chat-preview') {
       const { run, turn, confirm } = await body(req,['run','turn','confirm'])
@@ -1018,7 +1041,10 @@ async function route(req: IncomingMessage, res: ServerResponse) {
       if (!cloudModel) throw new Problem(423,'Der externe Reiseguide ist in diesem Profil gesperrt. Speichere bei Bedarf die lokale Reisevorschau.')
       return reply(res,200,await generateTripPreview(store,id(preview),async plan=>{
         const forecast=fetchOutfitWeather(plan.draft.destination.split(',')[0].trim(),plan.draft.start).catch(()=>undefined)
-        const guide=await createTripGuide(plan,AbortSignal.timeout(140_000))
+        const key=id(preview)
+        guideProgress.set(key,{done:0,total:0,started:Date.now()})
+        const guide=await createTripGuide(plan,AbortSignal.timeout(GUIDE_MS),undefined,(done,total)=>guideProgress.set(key,{done,total,started:guideProgress.get(key)?.started ?? Date.now()}))
+          .finally(()=>setTimeout(()=>guideProgress.delete(key),60_000))
         const weather=await forecast
         return weather ? {...guide,packingTemperature:weather.max} : guide
       }))
@@ -2145,8 +2171,13 @@ async function route(req: IncomingMessage, res: ServerResponse) {
 const server = createServer({ requestTimeout: 10_000, headersTimeout: 5000, keepAliveTimeout: 1500 }, (req, res) => {
   void route(req, res).catch((error: unknown) => {
     if (res.headersSent) return res.destroy()
-    if (error instanceof Problem) return reply(res, error.status, { error: error.message })
-    console.error('Interner Dienstfehler.', error instanceof Error ? error.name : '')
+    const where=(req.method ?? '')+' '+(req.url ?? '').split('?')[0].replace(/[0-9a-f]{8}-[0-9a-f-]{27,}/giu,':id').slice(0,80)
+    // Fehlerprotokoll für die Fehlersuche: nur Zeit, Aktion, Status und die feste Hub-Meldung, keine Inhalte oder Kennungen.
+    if (error instanceof Problem) {
+      if (error.status>=500) console.warn(new Date().toISOString(),'Fehler',where,error.status,error.message.replace(/[\u0000-\u001f]/gu,' ').slice(0,160))
+      return reply(res, error.status, { error: error.message })
+    }
+    console.error(new Date().toISOString(),'Interner Dienstfehler.', where, error instanceof Error ? error.name : '')
     reply(res, 500, { error: 'Der Hub konnte diese Aktion nicht abschließen.' })
   })
 })

@@ -562,6 +562,16 @@ export function TravelPlanner({ api, plan, handoff, initialId, cloudGuide, onSel
   const [busy,setBusy]=useState(false)
   const [feedback,setFeedback]=useState('')
   const [error,setError]=useState('')
+  const [progress,setProgress]=useState<{done:number,total:number,seconds:number}>()
+  const guideRunning=view==='preview' && !!preview && !preview.plan.guide && (busy || !!preview.generating)
+  useEffect(()=>{
+    // Fortschritt des Reiseguides: nur Zähler der fertigen Abschnitte und die Laufzeit.
+    if (!guideRunning || !preview) { setProgress(undefined); return }
+    const poll=()=>void api<{done:number,total:number,seconds:number}>('/trips/guide-progress?preview='+encodeURIComponent(preview.id)).then(setProgress).catch(()=>{})
+    poll()
+    const timer=globalThis.setInterval(poll,2000)
+    return ()=>globalThis.clearInterval(timer)
+  },[api,guideRunning,preview?.id])
   useEffect(()=>{
     if (busy || !preview?.generating) return
     const timer=globalThis.setInterval(()=>{
@@ -609,7 +619,7 @@ export function TravelPlanner({ api, plan, handoff, initialId, cloudGuide, onSel
   const fire=(action:()=>Promise<void>)=>void perform(action).catch(()=>{})
   function startGuide(draft:TripPreview) {
     if (busy || draft.generating) return
-    fire(async()=>setPreview(await api<TripPreview>('/trips/guide',{preview:draft.id,confirm:true},150000)))
+    fire(async()=>setPreview(await api<TripPreview>('/trips/guide',{preview:draft.id,confirm:true},335000)))
   }
   function open(id:string) {
     fire(async()=>{setCurrent(await api('/trips/'+id));onSelect(id);setRemoving(false);setCalendarOffer(false);setView('trip')})
@@ -651,7 +661,11 @@ export function TravelPlanner({ api, plan, handoff, initialId, cloudGuide, onSel
       })} />:null}
     {view==='preview' && preview ? <>
       {cloudGuide && !preview.plan.guide ? <section className="card travel-guide-status" aria-live="polite">
-        {busy || preview.generating ? <div className="loading" role="status"><span>Reiseguide wird erstellt …</span><progress aria-label="Reiseguide wird erstellt" /></div> : <>
+        {busy || preview.generating ? <div className="loading guide-progress" role="status">
+          <span>{progress?.total ? 'Reiseguide wird erstellt: '+progress.done+' von '+progress.total+' Abschnitten fertig' : 'Reiseguide wird erstellt …'}</span>
+          {progress?.total ? <progress aria-label="Reiseguide wird erstellt" max={progress.total} value={progress.done} /> : <progress aria-label="Reiseguide wird erstellt" />}
+          <small>{progress?.seconds ? 'Läuft seit '+progress.seconds+' s · meist 1–3 Minuten. Du kannst solange woanders weiterarbeiten.' : 'Das dauert meist 1–3 Minuten.'}</small>
+        </div> : <>
           <h2>Reisevorschau für {preview.plan.draft.destination}</h2>
           <p>{showDay(preview.plan.draft.start)} – {showDay(preview.plan.draft.end)} · ab {preview.plan.draft.departure} · {preview.plan.draft.people} {preview.plan.draft.people===1?'Person':'Personen'}</p>
           {preview.plan.draft.transport!=='open'&&<p>Anreise: {modes[preview.plan.draft.transport]}{preview.plan.draft.luggage!=='open' ? ' · '+luggage[preview.plan.draft.luggage] : ''}</p>}

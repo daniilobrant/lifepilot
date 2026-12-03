@@ -278,7 +278,12 @@ var D=[
  hl:['iPhone-App','Wann muss ich los?','Bus und Bahn','Code-Sperre','Briefing'],
  a:'Aktualisieren auf Knopfdruck statt Export, nur im eigenen Netz. Einkauf und Häkchen vom iPhone zurück an den Mac, Morgen- und Abendbriefing mit Aufstehzeit, „Wann muss ich los?“ auf Mac und iPhone, sonntags Rückblick und Ausblick, dazu ein Design-Durchgang durch die App.',
  g:'Ein eigener Server liefert nur App und Chiffrat und nimmt eine feste Liste von Änderungen an. Los- und Aufstehzeit entstehen lokal; aufs iPhone gehen nur Uhrzeit und Ziel. Tabs behalten ihren Verlauf, Wischgesten und größere Tippflächen kamen dazu. Bus und Bahn kommen von Transitous ab einer festen Haltestelle, einzelne Bereiche lassen sich per Code sperren, und die README gibt es ganz dunkel oder ganz hell.',
- r:'Version 1.7.0 mit 370 Tests, Screenshots hell und dunkel.'}
+ r:'Version 1.7.0 mit 370 Tests, Screenshots hell und dunkel.'},
+{day:'3. Dezember 2026',date:'03.12.',w:'claude',v:'1.7.1',t:'Reise im Chat umplanen',s:'Reiseguide ohne Abbruch, Tagespunkte im Chat verschieben, ändern und löschen.',
+ hl:['Reiseguide','Pilot-Chat','Tagestitel','Tippfehler'],
+ a:'Herausfinden, warum der Reiseguide abbrach, und im Chat bestimmen können, wann ich was mache, mit passenden Titeln.',
+ g:'Kleinere Planungsabschnitte mit eigenem Zeitbudget und Fortschrittsbalken. Das Modell liefert nur Stichwort, Tag und Anweisung; welche Punkte gemeint sind, entscheidet LifePilot lokal und fragt vor jeder Änderung nach. Titel und Texte passen sich nach dem Verschieben an.',
+ r:'Version 1.7.1 mit 376 Tests.'}
 ];
 var tl=document.getElementById('tl'),filter='all',all=false;
 function el(tag,cls,html){var e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}

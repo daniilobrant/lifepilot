@@ -38,7 +38,9 @@ export type TravelWindow = { start:string,end:string,days:number,leave:string[],
 export type TravelWindows = { state:TripState|null, status:'known'|'unknown', options:TravelWindow[], reason?:string, stayName?:string }
 export type TripPreview = {generating?:boolean, id:string, plan:TripPlan, expires:string }
 
-export type TripChangeOffer = { id:string, destination:string, activity:string, from:string, to:string }
+export type TripChangeOffer = { id:string, destination:string, activity:string, activities:string[], from:string, to:string, period?:TripActivity['period'], title?:string,
+  /** move (Standard), rename, edit oder remove */
+  action?:'move'|'rename'|'edit'|'remove', changes?:{before:string,after:string}[], note?:string }
 export type TripChangeResult = { offer:TripChangeOffer } | { choices:TripSummary[] } | { message:string }
 
 export function tripCalendarTitle(destination:string) {

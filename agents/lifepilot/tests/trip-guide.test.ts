@@ -41,8 +41,9 @@ test('Travel guide refuses wrong dates, reordered blocks and incomplete tips',()
 test('Long trips are split into balanced parallel day blocks and overlong texts are clipped, not rejected',async()=>{
   const {dayChunks,clipGuide}=await import('../../../hub/runtime/trip-guide.ts')
   const dates=Array.from({length:17},(_,i)=>'2027-03-'+String(15+i).padStart(2,'0'))
-  assert.deepEqual(dayChunks(dates).map(part=>part.length),[6,6,5])
-  assert.deepEqual(dayChunks(dates.slice(0,4)).map(part=>part.length),[4])
+  assert.deepEqual(dayChunks(dates).map(part=>part.length),[3,3,3,3,3,2])
+  assert.deepEqual(dayChunks(dates.slice(0,8)).map(part=>part.length),[3,3,2])
+  assert.deepEqual(dayChunks(dates.slice(0,3)).map(part=>part.length),[3])
   assert.equal(dayChunks(dates).flat().join(),dates.join())
   const clipped=clipGuide({overview:'x'.repeat(400),days:[{title:'Titel '.repeat(30),activities:[]}],tips:[]}) as {overview:string,days:{title:string}[]}
   assert.ok(clipped.overview.length<=350)

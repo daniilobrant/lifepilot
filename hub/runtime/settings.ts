@@ -15,7 +15,7 @@ export const database = join(data, 'memory.sqlite3')
 export const secretPath = join(data, 'adapter-token')
 export const probeSecretPath = join(data, 'probe-token')
 export const fixtures = JSON.parse(readFileSync(new URL('../templates/acceptance.json', import.meta.url), 'utf8')) as { ui: string, cli: string, memory: string }
-export const version = '1.7.0'
+export const version = '1.7.1'
 export const chatMode: ChatMode = acceptance ? 'synthetic' :
   hasPrivateChatRelease(root, join(data, 'private-chat-release.json'), version) ? 'private' : 'disabled'
 export const cloudModel = chatMode === 'private'
@@ -25,7 +25,9 @@ export const APPROVAL_MS = 30 * 60 * 1000
 export const MODEL_MS = 90_000
 /** Zeitbudget der einen Aufgabe mit Websuche (Abo-Prüfung). */
 export const WEB_MS = 170_000
-export type ModelOptions = { web?: boolean }
+/** timeoutMs: eigenes Zeitbudget je Lauf (höchstens 240 s); quick: knappes Nachdenken für lange, gut vorgegebene Ausgaben. */
+export type ModelOptions = { web?: boolean, timeoutMs?: number, quick?: boolean }
+export const modelBudget = (options: ModelOptions) => Math.min(options.timeoutMs ?? (options.web ? WEB_MS : MODEL_MS), 240_000)
 
 export class Problem extends Error {
   readonly status: number

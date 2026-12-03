@@ -2,6 +2,15 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.7.1 · 3. Dezember 2026
+
+- **Reiseguide bricht nicht mehr ab:** Bei längeren Reisen lief ein einzelner Planungsschritt über sein Zeitlimit, und die Erstellung endete mit „Vorgang abgebrochen“. Tage werden jetzt in kleineren Abschnitten parallel geplant, jeder mit eigenem Zeitbudget; eine Wiederholung startet nur, wenn noch genug Zeit bleibt. Während der Erstellung zeigt ein Balken, wie viele Abschnitte fertig sind.
+- **Reise im Pilot-Chat umplanen:** Ein Stichwort wie der Ort reicht („Altstadt lieber am 14. nachmittags“), alle passenden Punkte eines Tages ziehen gemeinsam um, auf Wunsch zu einer Tageszeit. Ein Tag mit nur einem Thema im Titel zieht als ganzer Ausflug um.
+- **Ändern, löschen, umbenennen:** „Ändere am 13. die Fahrt: über die Küstenstraße“ zeigt alten und neuen Text nebeneinander, „Lösch …“ entfernt Tagespunkte, „Nenn den 15. …“ ändert den Tagestitel. Nichts wird ohne „Ja“ gespeichert; feste Buchungen bleiben unberührt.
+- **Titel und Texte passen sich an:** Nach dem Verschieben bekommen die betroffenen Tage neue Titel, und die verschobenen Punkte werden an den neuen Tag angepasst (Startort, Fahrzeiten). Zu lange Texte werden am Satzende gekürzt.
+- **Tippfehler:** Ein vertippter Ortsname wird mit den Orten der Reise abgeglichen; die Bestätigung nennt, wie er verstanden wurde.
+- **Fehlerprotokoll:** Fehlgeschlagene Aktionen stehen mit Zeit, Aktion und Meldung im lokalen Dienstprotokoll, ohne Inhalte oder Kennungen.
+
 ## v1.7.0 · 3. Dezember 2026
 
 - **iPhone-App (neu):** Eine verschlüsselte Kopie deiner Daten fürs iPhone, erzeugt am Mac mit „Fürs iPhone aktualisieren“ und nur über das eigene Tailscale-Netz erreichbar. Offline lesbar, hell und dunkel, mit Startbild. Start mit „Unterwegs“ und heutigen Fristen, Kalender, Aufgaben nach Uni, Privat und Arbeit, News sowie unter „Mehr“ Reisen, Projekte, Bewerbungen nach Status, Posteingang, Einkauf, Bestellungen mit Produktbildern und Finanzen mit Ausgaben und Depot. Einrichtung unter Einstellungen → iPhone.

@@ -298,6 +298,15 @@ Schwerpunkte: Dunkler Modus, Farbtoken, Überschneidungen, Terminlisten, wichtig
 - **Nachgebessert:** Ein Tab-Wechsel löschte den Verlauf, Tippflächen waren teils unter 44 Punkt, und im Wochenrückblick wären Aufgabentitel auch ohne Freigabe der Aufgaben aufs iPhone gegangen. Safari stapelte lange Titel im Aufgaben-Board übereinander; ein Grid-Fehler in WebKit, behoben mit Flexbox. Im echten Alltag fiel auf: Ein Teams-Termin galt als Weg zum Sport, nach einer ausgelassenen ersten Vorlesung stand keine Losgehzeit mehr da, und die Bahnauskunft schickte über einen ungewollten Umweg. Online-Termine zählen jetzt ohne Weg, der nächste Termin am selben Ort bekommt eine eigene Zeit, und Verbindungen starten an der gewählten Haltestelle. Der zuerst geplante Bahndienst existierte nicht mehr; ersetzt durch Transitous. Screenshots entstehen jetzt im selben Zustand hell und dunkel, damit keine Anleitung Farben mischt.
 - **Ergebnis:** Version 1.7.0 mit 370 Tests.
 
+#### Reise im Chat umplanen (Version 1.7.1)
+
+*Claude Code* · Eine fertige Reise im Gespräch anpassen, statt sie neu zu erstellen.
+
+- **Mein Auftrag:** Herausfinden, warum der Reiseguide mit „Vorgang abgebrochen“ endete, und es dauerhaft beheben. Danach im Pilot-Chat bestimmen können, wann ich was mache, mit passenden Tagestiteln, und Tagespunkte ändern oder löschen.
+- **Vorgehen:** Der Fehler ließ sich nachstellen: Ein Planungsschritt für vier Tage brauchte länger als sein Zeitlimit, die Wiederholung wurde vom Gesamtlimit abgebrochen. Jetzt plant LifePilot drei Tage pro Schritt mit eigenem Zeitbudget und zeigt den Fortschritt. Im Chat liefert das Modell nur Stichwort, Tag und Anweisung; welche Punkte gemeint sind, entscheidet LifePilot lokal und fragt vor jeder Änderung nach.
+- **Nachgebessert:** Die erste Suche verglich Wortteile; „alle“ steckt in „Markthalle“, und so wanderte ein ganzer Tag mit. Gesucht wird jetzt nur über ganze Wörter. Ein Ortsname im Tagestitel nahm den ganzen Tag mit, auch wenn der Titel mehrere Orte nannte; das gilt jetzt nur bei Titeln mit einem Thema. Ein umformulierter Text wurde mitten im Wort abgeschnitten und wird nun am Satzende gekürzt.
+- **Ergebnis:** Version 1.7.1 mit 376 Tests.
+
 ## Wie ich die Assistenten gebrieft habe
 
 | Muster | Beschreibung |

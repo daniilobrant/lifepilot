@@ -72,7 +72,10 @@ const [dayRules,tipRules]=(()=>{
   const [head,rest]=instructions.split('Liefere alle acht Tipp-Themen')
   return [head,'Liefere alle acht Tipp-Themen'+rest]
 })()
-const chunkSize=6
+const chunkSize=3
+/** Ein Lauf darf bis zu 150 s dauern; der ganze Guide höchstens GUIDE_MS. Wiederholt wird nur, wenn dafür noch genug Zeit bleibt. */
+const run={timeoutMs:150_000,quick:true}
+export const GUIDE_MS=320_000
 
 // Lange Reisen werden in parallele Abschnitte geteilt, damit jede Anfrage im Zeitlimit bleibt.
 // Überlange Texte werden gekürzt statt den ganzen Guide zu verwerfen.
@@ -92,9 +95,9 @@ export function dayChunks(dates:string[]) {
 }
 const focus=['Hauptsehenswürdigkeiten und Zentrum','weniger bekannte Viertel, Märkte und lokale Küche','Tagesausflüge in die Umgebung, Natur und Entspannung']
 
-async function attempt<T>(signal:AbortSignal,run:()=>Promise<{result:T|null,error:string|null}>) {
+async function attempt<T>(signal:AbortSignal,run:()=>Promise<{result:T|null,error:string|null}>,deadline=Date.now()+GUIDE_MS) {
   let last='Der Reiseguide war unvollständig. Bitte starte die Generierung erneut.'
-  for (let round=0; round<2 && !signal.aborted; round++) {
+  for (let round=0; round<2 && !signal.aborted && (round===0 || deadline-Date.now()>100_000); round++) {
     try {
       const outcome=await run()
       if (outcome.result) return outcome.result
@@ -104,7 +107,7 @@ async function attempt<T>(signal:AbortSignal,run:()=>Promise<{result:T|null,erro
   throw new Problem(502,last)
 }
 
-export async function createTripGuide(plan:TripPlan,signal:AbortSignal) {
+export async function createTripGuide(plan:TripPlan,signal:AbortSignal,deadline=Date.now()+GUIDE_MS,progress?:(done:number,total:number)=>void) {
   const {destination,departure,interests,exclusions,tempo,transport,brief,stay,stayAddress,people}=plan.draft
   const dates=plan.days.map(day=>day.date)
   const data={destination,departure,interests,exclusions,tempo,transport,brief,stay,stayAddress,people,dates}
@@ -114,7 +117,7 @@ export async function createTripGuide(plan:TripPlan,signal:AbortSignal) {
     // Zusätzliche Einträge werden gekürzt, fehlende lösen eine Wiederholung aus.
     const tips=Array.isArray(value.tips) ? value.tips.map((tip,index)=>({...tip,items:Array.isArray(tip.items)?tip.items.slice(0,counts[index]):tip.items})) : value.tips
     return {overview:value.overview,tips}
-  }))
+  },undefined,run),deadline)
   const dayJobs=chunks.map((part,index)=>attempt(signal,()=>runStructuredCodex(dayRules+anywhere+
     `\nPlane nur die Tage ${part[0]} bis ${part.at(-1)} (Abschnitt ${index+1} von ${chunks.length}, gesamte Reise ${dates[0]} bis ${dates.at(-1)}).`+
     (chunks.length>1 ? ` Schwerpunkt dieses Abschnitts: ${focus[index%focus.length]}. Andere Abschnitte decken die übrigen Schwerpunkte ab, wiederhole deren Hauptorte nicht.` : '')+
@@ -125,7 +128,11 @@ export async function createTripGuide(plan:TripPlan,signal:AbortSignal) {
         throw new Problem(422,'Der Reiseguide war unvollständig. Bitte starte die Generierung erneut.')
       }
       return days as unknown[]
-    })))
-  const [tips,...dayParts]=await Promise.all([tipsJob,...dayJobs])
+    },undefined,run),deadline))
+  const total=dayJobs.length+1
+  let done=0
+  progress?.(0,total)
+  const counted=<T>(job:Promise<T>)=>job.then(value=>{progress?.(++done,total);return value})
+  const [tips,...dayParts]=await Promise.all([counted(tipsJob),...dayJobs.map(counted)])
   return applyTripGuide(plan,clipGuide({...tips,days:dayParts.flat()}))
 }

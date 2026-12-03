@@ -402,6 +402,49 @@ export function changeTrip(store:Store,id:string,revision:number,raw:unknown,rec
       if (activity.booking) throw new Problem(409,'Eine feste Buchung braucht eine eigene Änderung.')
       from.activities=from.activities.filter(entry=>entry.id!==activity.id)
       target.activities.push({...activity,period:choice(patch.period,tripPeriods,'Zeitblock')})
+    } else if (patch.kind==='titles' || patch.kind==='texts') {
+      // Tagestitel und/oder Texte einzelner Tagespunkte gemeinsam als eine Änderung.
+      const titles=Array.isArray(patch.titles) ? patch.titles : []
+      const items=patch.kind==='texts' && Array.isArray(patch.items) ? patch.items : []
+      if ((!titles.length && !items.length) || titles.length>20 || items.length>20) throw new Problem(400,'Ungültige Änderung.')
+      for (const raw of titles) {
+        const entry=tripRecord(raw), target=plan.days.find(day=>day.date===entry.date)
+        if (!target) throw new Problem(404,'Reisetag nicht gefunden.')
+        target.title=field(entry.title,95,true)
+      }
+      for (const raw of items) {
+        const entry=tripRecord(raw), activity=plan.days.flatMap(day=>day.activities).find(item=>item.id===entry.id)
+        if (!activity) throw new Problem(404,'Aktivität nicht gefunden.')
+        if (activity.booking) throw new Problem(409,'Eine feste Buchung braucht eine eigene Änderung.')
+        activity.text=field(entry.text,240,true)
+      }
+    } else if (patch.kind==='remove') {
+      const items=Array.isArray(patch.items) ? patch.items : []
+      if (!items.length || items.length>20 || items.some(item=>typeof item!=='string')) throw new Problem(400,'Ungültige Tagespunkte.')
+      for (const item of items as string[]) {
+        const day=plan.days.find(entry=>entry.activities.some(activity=>activity.id===item))
+        if (!day) throw new Problem(404,'Aktivität nicht gefunden.')
+        if (day.activities.find(activity=>activity.id===item)!.booking) throw new Problem(409,'Eine feste Buchung braucht eine eigene Änderung.')
+        day.activities=day.activities.filter(activity=>activity.id!==item)
+      }
+    } else if (patch.kind==='moves') {
+      // Mehrere Tagespunkte gemeinsam auf einen Tag (und optional eine Tageszeit) verschieben, als eine Änderung.
+      const items=Array.isArray(patch.items) ? patch.items : []
+      if (!items.length || items.length>20 || items.some(item=>typeof item!=='string')) throw new Problem(400,'Ungültige Tagespunkte.')
+      const target=plan.days.find(entry=>entry.date===patch.date)
+      if (!target) throw new Problem(404,'Reisetag nicht gefunden.')
+      for (const item of items as string[]) {
+        const from=plan.days.find(entry=>entry.activities.some(activity=>activity.id===item))
+        if (!from) throw new Problem(404,'Aktivität nicht gefunden.')
+        const activity=from.activities.find(entry=>entry.id===item)!
+        if (activity.booking) throw new Problem(409,'Eine feste Buchung braucht eine eigene Änderung.')
+        if (target!==from && target.activities.length>=20) throw new Problem(409,'Der Zieltag ist bereits voll.')
+        from.activities=from.activities.filter(entry=>entry.id!==item)
+        target.activities.push({...activity,period:patch.period==null ? activity.period : choice(patch.period,tripPeriods,'Zeitblock')})
+      }
+      const order=new Map(tripPeriods.map((period,index)=>[period,index]))
+      target.activities=target.activities.map((activity,index)=>({activity,index}))
+        .sort((a,b)=>order.get(a.activity.period)!-order.get(b.activity.period)! || a.index-b.index).map(entry=>entry.activity)
     } else if (patch.kind==='task' || patch.kind==='pack') {
       if (plan.extra.length+plan.packing.length>=150) throw new Problem(409,'Die Liste ist bereits voll.')
       const entry=item(field(patch.text,120,true),field(patch.detail,200),'manual')
