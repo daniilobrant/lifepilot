@@ -1,7 +1,7 @@
 // Handy-App: zeigt den zuletzt geladenen Stand. Kein Modell, kein Chat, keine Verbindung außer zum eigenen Ursprung.
 // Zurück an den Mac gehen ausschließlich die dort erlaubten Änderungen: Einkauf, Vorrat, Rezepte, Aufgaben, Reisen, Ausgaben,
 // Terminwünsche und Aufträge an Pilot. Termine und Aufträge bestätigst du am Mac.
-const P={home:'m3 10 9-7 9 7v10H3z M9 20v-7h6v7',calendar:'M4 5h16v16H4z M8 3v4m8-4v4M4 10h16m-12 5h2m4 0h2',listtodo:'m3 6 2 2 3-4m3 3h10M4 13h3v3H4zm7 1h10M4 20h3m4 0h10',news:'M4 4h13v16H6a2 2 0 0 1-2-2zM17 8h3v10a2 2 0 0 1-2 2M8 8h5M8 12h5M8 16h5',more:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',basket:'M3 9h18l-2 11H5z M8 9l4-6 4 6M9 13v3m6-3v3',plane:'M17 3c2-1 4 1 3 3l-5 6 3 7-2 2-5-6-4 3v3l-2 1-2-5-2-2 1-2 5 1 3-3-7-5 2-2 8 3z',inbox:'M3 13 6 5h12l3 8v6H3z M3 13h5l2 3h4l2-3h5',folder:'M3 6h7l2 2h9v12H3z M7 12h10m-10 4h7',briefcase:'M8 7V5h8v2M3 7h18v13H3z M3 12h18m-11 0v2h4v-2',parcel:'M3 6l9-3 9 3v12l-9 3-9-3z M3 6l9 3 9-3M12 9v12m-5-16 9 3v6',wallet:'M3 6h16v13H3z M3 6l12-3v3m4 5h2v5h-5a2.5 2.5 0 0 1 0-5z',gear:'M19.0 10.3 L21.5 10.5 L21.5 13.5 L19.0 13.7 L18.2 15.7 L19.8 17.6 L17.6 19.8 L15.7 18.2 L13.7 19.0 L13.5 21.5 L10.5 21.5 L10.3 19.0 L8.3 18.2 L6.4 19.8 L4.2 17.6 L5.8 15.7 L5.0 13.7 L2.5 13.5 L2.5 10.5 L5.0 10.3 L5.8 8.3 L4.2 6.4 L6.4 4.2 L8.3 5.8 L10.3 5.0 L10.5 2.5 L13.5 2.5 L13.7 5.0 L15.7 5.8 L17.6 4.2 L19.8 6.4 L18.2 8.3Z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',back:'M15 5l-7 7 7 7',chevron:'M9 5l7 7-7 7',plus:'M12 5v14M5 12h14',edit:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',spark:'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z'}
+const P={home:'m3 10 9-7 9 7v10H3z M9 20v-7h6v7',calendar:'M4 5h16v16H4z M8 3v4m8-4v4M4 10h16m-12 5h2m4 0h2',listtodo:'m3 6 2 2 3-4m3 3h10M4 13h3v3H4zm7 1h10M4 20h3m4 0h10',news:'M4 4h13v16H6a2 2 0 0 1-2-2zM17 8h3v10a2 2 0 0 1-2 2M8 8h5M8 12h5M8 16h5',more:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',basket:'M3 9h18l-2 11H5z M8 9l4-6 4 6M9 13v3m6-3v3',plane:'M17 3c2-1 4 1 3 3l-5 6 3 7-2 2-5-6-4 3v3l-2 1-2-5-2-2 1-2 5 1 3-3-7-5 2-2 8 3z',inbox:'M3 13 6 5h12l3 8v6H3z M3 13h5l2 3h4l2-3h5',folder:'M3 6h7l2 2h9v12H3z M7 12h10m-10 4h7',briefcase:'M8 7V5h8v2M3 7h18v13H3z M3 12h18m-11 0v2h4v-2',parcel:'M3 6l9-3 9 3v12l-9 3-9-3z M3 6l9 3 9-3M12 9v12m-5-16 9 3v6',wallet:'M3 6h16v13H3z M3 6l12-3v3m4 5h2v5h-5a2.5 2.5 0 0 1 0-5z',gear:'M19.0 10.3 L21.5 10.5 L21.5 13.5 L19.0 13.7 L18.2 15.7 L19.8 17.6 L17.6 19.8 L15.7 18.2 L13.7 19.0 L13.5 21.5 L10.5 21.5 L10.3 19.0 L8.3 18.2 L6.4 19.8 L4.2 17.6 L5.8 15.7 L5.0 13.7 L2.5 13.5 L2.5 10.5 L5.0 10.3 L5.8 8.3 L4.2 6.4 L6.4 4.2 L8.3 5.8 L10.3 5.0 L10.5 2.5 L13.5 2.5 L13.7 5.0 L15.7 5.8 L17.6 4.2 L19.8 6.4 L18.2 8.3Z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',back:'M15 5l-7 7 7 7',chevron:'M9 5l7 7-7 7',plus:'M12 5v14M5 12h14',edit:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',spark:'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z',leaf:'M18 6c-3 2-7 0-10 3a5.5 5.5 0 0 0 8 8c3-3 1-7 2-11ZM6 19l5-5',mic:'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3',send:'M5 12h13M13 6l6 6-6 6',close:'M6 6l12 12M18 6 6 18',stop:'M7 7h10v10H7z'}
 const $=id=>document.getElementById(id)
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const icon=(n,s=20)=>`<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${P[n]}"/></svg>`
@@ -18,7 +18,7 @@ const jobStates={applied:'Beworben',reply:'Rückmeldung erhalten',interview:'Vor
 const jobGroups=[['Beworben',['applied']],['Im Austausch',['interview','reply']],['Beendet',['offer','rejected','withdrawn']]]
 const kinds={income:'Einnahme',fixed:'Fixkosten',subscription:'Abo',expense:'Ausgabe'}
 const bookingState={confirmed:'bestätigt',pending:'offen',cancelled:'storniert'}
-const areaLabels={calendar:'Kalender',tasks:'Aufgaben & Fristen',news:'News',shop:'Einkauf',travel:'Urlaubsplaner',projects:'Projekte',orders:'Bestellungen',inbox:'Posteingang',jobs:'Bewerbungen',money:'Finanzen',pilot:'Aufträge an Pilot'}
+const areaLabels={calendar:'Kalender',tasks:'Aufgaben & Fristen',news:'News',shop:'Einkauf',travel:'Urlaubsplaner',projects:'Projekte',orders:'Bestellungen',inbox:'Posteingang',jobs:'Bewerbungen',money:'Finanzen',pilot:'Pilot-Chat'}
 const periods=['Vormittag','Nachmittag','Abend']
 const spendKinds=['Lebensmittel & Einkauf','Essen & Trinken','Transport & Mobilität','Shopping','Wohnen & Haushalt','Gesundheit & Pflege','Bildung & Arbeit','Freunde & Familie','Sonstiges']
 
@@ -88,7 +88,8 @@ async function send(){
 }
 // Verbindung zum Mac: offline heißt, der letzte Versuch kam nicht durch (etwa VPN aus). Dann wird öfter neu versucht.
 let offline=false,lastTry=0
-const reached=quiet=>{if(offline){offline=false;say(`Wieder mit dem Mac verbunden, Stand ${stamp()}.`,true);return true}return false}
+// Automatischer Abgleich bleibt unsichtbar; nur ausdrückliches Aktualisieren und Probleme mit Änderungen werden gemeldet.
+const reached=()=>{offline=false;return false}
 async function update(quiet){
   if(!key)return
   if(loading){again=true;return}
@@ -96,7 +97,7 @@ async function update(quiet){
   try{
     let res,note=''
     // Nur neu laden, was sich am Mac geändert hat (ETag); Bilder liegen in einer eigenen Datei.
-    try{note=await send();res=await fetch('/data.bin',{cache:'no-store',signal:AbortSignal.timeout(10_000),headers:data&&etag?{'if-none-match':etag}:{}})}catch{offline=true;say(data?`Mac nicht erreichbar. Du siehst den Stand von ${stamp()}. Sobald die Verbindung da ist, gleicht LifePilot von selbst ab.${ops.length?' Änderungen werden dann gesendet.':''}`:'Mac nicht erreichbar.');return}
+    try{note=await send();res=await fetch('/data.bin',{cache:'no-store',signal:AbortSignal.timeout(10_000),headers:data&&etag?{'if-none-match':etag}:{}})}catch{offline=true;if(!quiet||!data)say(data?`Mac nicht erreichbar. Du siehst den Stand von ${stamp()}.${ops.length?' Änderungen werden gesendet, sobald er erreichbar ist.':''}`:'Mac nicht erreichbar.');return}
     if(res.status===304){if(note)say(note);else if(!reached(quiet))say(quiet?'':`Aktuell, Stand ${stamp()}.`,true);await pictures();return}
     if(!res.ok){say('Am Mac liegt noch kein Stand.');return}
     const bytes=new Uint8Array(await res.arrayBuffer())
@@ -408,6 +409,7 @@ function sheet(){
     if(t&&!t.editable)html=`<div class="form">${head(t.title)}<p class="note">Projektschritte änderst du im Projekt am Mac.</p></div>`
     else if(t)html=`<form data-form="task-edit" data-id="${esc(id)}">${head('Aufgabe ändern')}<label>Titel<input name="title" value="${esc(t.title)}" maxlength="120" required></label><label>Fällig am<input name="due" type="date" value="${esc(t.due)}"></label><label>Bereich${sel('area',Object.entries(areaNames),t.area)}</label><button class="primary">Speichern</button><button type="button" class="danger" data-act="task-drop">Aufgabe entfernen</button></form>`
   }
+  if(kind==='pair')html=`<form data-form="pair">${head('Neu koppeln')}<p class="note">Kopiere am Mac unter Einstellungen → iPhone → „iPhone koppeln“ den Schlüssel und füge ihn hier ein. Die bisherigen Daten auf diesem iPhone werden ersetzt.</p><input class="key" name="code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Schlüssel vom Mac" required><button class="primary">Koppeln</button></form>`
   if(kind==='event')html=`<form data-form="event">${head('Termin vorschlagen')}<label>Was<input name="title" maxlength="120" required></label><label>Tag<input name="day" type="date" value="${esc(id||today())}" required></label><div class="pair"><label>Von<input name="start" type="time"></label><label>Bis<input name="end" type="time"></label></div><p class="note">Pilot schlägt den Termin am Mac vor; eingetragen wird er erst nach deinem OK dort. Ohne Uhrzeit ganztägig.</p><button class="primary">Vorschlagen</button></form>`
   if(kind==='spend')html=`<form data-form="spend">${head('Ausgabe erfassen')}<label>Betrag in €<input name="amount" inputmode="decimal" placeholder="12,50" required></label><label>Wofür<input name="title" maxlength="120" placeholder="Mittagessen"></label><label>Kategorie${sel('category',spendKinds.map(k=>[k,k]),'Sonstiges')}</label><label>Datum<input name="date" type="date" value="${today()}" required></label><p class="error" id="sheet-error" hidden></p><button class="primary">Speichern</button></form>`
   if((kind==='act'||kind==='dtitle')&&data){
@@ -424,18 +426,41 @@ function sheet(){
   if(!html)state.sheet=null
   $('sheet').hidden=!html;$('sheet').innerHTML=html?`<div class="panel">${html}</div>`:''
 }
+const APP_VERSION='1.7 · App 14'
 function settings(){
-  const theme=localStorage.getItem('theme')||'auto',choice=(v,n)=>`<button data-theme-set="${v}" aria-pressed="${theme===v}">${n}</button>`
-  const action=(act,title,small)=>`<button class="row" data-act="${act}"><span class="t"><b>${title}</b><small>${small}</small></span></button>`
-  const sync=key?`<h2>Daten vom Mac</h2><button class="primary" data-act="update"${loading?' disabled':''}>${loading?'Wird aktualisiert …':'Aktualisieren'}</button><p class="note">${data?'Stand '+esc(stamp())+'. Gleicht automatisch ab, sobald das iPhone den Mac erreicht (Tailscale an); der Knopf ist nur für sofort. Alles Gezeigte funktioniert auch ohne Verbindung.':'Noch kein Stand geladen.'}${ops.length?`<br>${plural(ops.length,'Änderung wartet','Änderungen warten')} auf den Mac.`:''}</p>${data?.incomplete?.length?`<p class="note">Unvollständig: ${esc(data.incomplete.join(', '))}</p>`:''}`:''
-  const rows=[...(codeKey?[action('lock','Wieder sperren',data.lock.areas.map(a=>areaLabels[a]).join(', '))]:[]),...(key?[action('wipe','Daten vom Handy löschen','Entfernt Stand, Schlüssel und wartende Änderungen')]:[])]
-  const shared=data?.areas?.length?section('Vom Mac freigegeben',`<div class="card pad"><p class="chips">${data.areas.map(a=>`<span class="pill">${esc(areaLabels[a]||a)}</span>`).join('')}</p><p class="small">Welche Bereiche aufs iPhone kommen, wählst du am Mac unter Einstellungen → iPhone.</p></div>`):''
-  const gestures=section('Bedienung',card([['Vom linken Rand wischen','Zurück zur vorigen Seite'],['Seitlich wischen','Reiter wechseln, im Kalender Tag oder Woche'],['Oben nach unten ziehen','Aktualisieren'],['Aktiven Tab erneut antippen','Zurück an den Anfang']].map(([a,b])=>row(a,b))))
-  const notes=data?.push?.key?section('Mitteilungen',`<div class="card pad"><p class="small">Briefing am Morgen und Abend mit Fristen, Aufstehzeit und Losgehzeit. Der Text ist Ende-zu-Ende verschlüsselt.</p>${data.push.connected&&localStorage.getItem('push')==='on'?'<p><b>Eingeschaltet.</b></p>':''}<button class="${data.push.connected&&localStorage.getItem('push')==='on'?'secondary':'primary'}" data-act="push">${data.push.connected&&localStorage.getItem('push')==='on'?'Erneut koppeln':'Mitteilungen einschalten'}</button></div>`):''
-  return['Einstellungen','',`${sync}${shared}${notes}<h2>Darstellung</h2><div class="seg">${choice('auto','Automatisch')}${choice('light','Hell')}${choice('dark','Dunkel')}</div>${data?gestures:''}${rows.length?`<h2>Sicherheit</h2>${card(rows)}`:''}`]
+  const pref=(name,fallback)=>localStorage.getItem(name)||fallback
+  const seg_=(name,options,value)=>`<div class="seg">${options.map(([v,n])=>`<button data-pref="${name}" data-value="${v}" aria-pressed="${value===v}">${n}</button>`).join('')}</div>`
+  const line=(title,small,end='')=>`<div class="row"><span class="t"><b>${title}</b>${small?`<small>${small}</small>`:''}</span>${end?`<span class="end">${end}</span>`:''}</div>`
+  const action=(act,title,small,tone='')=>`<button class="row${tone?' '+tone:''}" data-act="${act}"><span class="t"><b>${title}</b>${small?`<small>${small}</small>`:''}</span><span class="next">${icon('chevron',16)}</span></button>`
+  const toggle=(name,title,small)=>`<label class="row switchrow"><span class="t"><b>${title}</b>${small?`<small>${small}</small>`:''}</span><input type="checkbox" class="switch" data-toggle="${name}"${localStorage.getItem(name)==='on'?' checked':''}></label>`
+  const html=[]
+  if(key){
+    const state_=loading?'Gleicht ab …':offline?'Nicht erreichbar':data?'Verbunden':'Noch kein Stand'
+    html.push(section('Verbindung zum Mac',`<div class="card">${line('Mac',data?`Stand ${esc(stamp())}`:'',`<span class="state ${offline?'off':'on'}">${state_}</span>`)}${ops.length?line(plural(ops.length,'Änderung wartet','Änderungen warten'),'Gehen automatisch raus, sobald der Mac erreichbar ist.'):''}${data?.incomplete?.length?line('Unvollständig',esc(data.incomplete.join(', '))):''}</div>
+      <button class="secondary" data-act="update"${loading?' disabled':''}>${loading?'Wird abgeglichen …':'Jetzt abgleichen'}</button><p class="note">LifePilot gleicht automatisch im Hintergrund ab, solange die App offen ist und Tailscale verbunden ist.</p>`))
+  }
+  if(data){
+    const allowed='Notification' in window?Notification.permission:'unsupported',paired=Boolean(data.push?.connected&&localStorage.getItem('push')==='on')
+    html.push(section('Mitteilungen',data.push?.key?`<div class="card">${line('Briefing aufs iPhone','Morgens und abends: Fristen, Aufstehzeit, Losgehzeit. Ende-zu-Ende verschlüsselt.',`<span class="state ${paired&&allowed==='granted'?'on':'off'}">${paired&&allowed==='granted'?'Ein':allowed==='denied'?'Blockiert':'Aus'}</span>`)}</div>
+      ${allowed==='denied'?'<p class="note">Mitteilungen sind am iPhone blockiert. Erlauben unter iPhone-Einstellungen → Mitteilungen → LifePilot.</p>':''}
+      <div class="row2"><button class="${paired?'secondary':'primary'}" data-act="push">${paired?'Neu koppeln':'Einschalten'}</button>${paired?'<button class="secondary" data-act="push-test">Testmitteilung</button>':''}</div>`
+      :`<div class="card">${line('Am Mac ausgeschaltet','Einschalten am Mac unter Einstellungen → iPhone → Abgleich und Siri, dann hier koppeln.')}</div>`))
+  }
+  html.push(section('Darstellung',`${seg_('theme',[['auto','Automatisch'],['light','Hell'],['dark','Dunkel']],pref('theme','auto'))}${seg_('size',[['normal','Normale Schrift'],['large','Große Schrift']],pref('size','normal'))}`))
+  if(data){
+    html.push(section('Beim Öffnen',`<p class="label">Erste Seite</p>${seg_('home',[['start','Start'],['cal','Kalender'],['tasks','Aufgaben']],pref('home','start'))}<p class="label">Aufgaben zuerst in</p>${seg_('area',[['0','Uni'],['1','Privat'],['2','Arbeit']],pref('area','0'))}`))
+    if(can('pilot'))html.push(section('Pilot-Chat',`<div class="card">${toggle('autosend','Diktat direkt senden','Nach dem Sprechen geht die Nachricht ohne weiteres Antippen an Pilot.')}${line('Spracheingabe','Über die Spracherkennung von iOS (Apple-Diktat).')}</div>`))
+    if(data.areas?.length)html.push(section('Vom Mac freigegeben',`<div class="card pad"><p class="chips">${data.areas.map(a=>`<span class="pill">${esc(areaLabels[a]||a)}</span>`).join('')}</p><p class="small">Welche Bereiche aufs iPhone kommen und was du hier ändern darfst, wählst du am Mac unter Einstellungen → iPhone.</p></div>`))
+  }
+  if(key){
+    const lockLine=data?.lock?.areas?.length?line('Code-Sperre',data.lock.areas.map(a=>areaLabels[a]).join(', '),`<span class="state ${codeKey?'off':'on'}">${codeKey?'Offen':'Gesperrt'}</span>`):line('Code-Sperre','Keine Bereiche gesperrt. Festlegen am Mac unter Einstellungen → iPhone.')
+    html.push(section('Sicherheit',`<div class="card">${lockLine}${codeKey?action('lock','Wieder sperren','Gesperrte Bereiche sofort schließen'):''}${action('repair','Neu koppeln','Mit einem neuen Schlüssel vom Mac verbinden')}${action('wipe','Daten vom iPhone löschen','Entfernt Stand, Schlüssel und wartende Änderungen','risky')}</div><p class="note">Der Stand liegt verschlüsselt auf dem iPhone. Schutz bieten Face ID bzw. der Code deines iPhones.</p>`))
+  }
+  html.push(section('Über',`<div class="card">${line('LifePilot',APP_VERSION)}${key?line('Mac',esc(location.host)):''}</div>`))
+  return['Einstellungen','',html.join('')]
 }
 const dark=matchMedia('(prefers-color-scheme: dark)')
-function applyTheme(){const set=localStorage.getItem('theme');document.documentElement.dataset.theme=set==='light'||set==='dark'?set:dark.matches?'dark':'light'}
+function applyTheme(){const set=localStorage.getItem('theme');document.documentElement.dataset.theme=set==='light'||set==='dark'?set:dark.matches?'dark':'light';document.documentElement.dataset.size=localStorage.getItem('size')==='large'?'large':'normal'}
 const tabs=[['start','home','Start'],['cal','calendar','Kalender'],['tasks','listtodo','Aufgaben'],['news','news','News'],['more','more','Mehr']]
 const isTab=page=>tabs.some(t=>t[0]===page)
 function welcome(){
@@ -451,6 +476,7 @@ function render(top){
   document.querySelector('header').classList.toggle('long',title.length>16)
   $('back').hidden=!state.stack.length&&(isTab(state.page)||(!data&&!own));$('back').innerHTML=icon('back')
   $('gear').innerHTML=icon('gear',21);$('gear').hidden=own
+  $('pilot').innerHTML=icon('leaf',20)+'<i class="dot"></i>';$('pilot').hidden=!can('pilot');$('pilot').classList.toggle('away',offline)
   $('nav').hidden=!data
   const root=state.stack[0]?.page??state.page,marked=isTab(root)?root:'more'
   $('nav').innerHTML=tabs.map(t=>`<button data-tab="${t[0]}" aria-label="${t[2]}" title="${t[2]}"${marked===t[0]?' aria-current="page"':''}><i>${icon(t[1],24)}</i></button>`).join('')
@@ -468,6 +494,7 @@ function go(target){
   say('');render(true)
 }
 function back(){
+  if(chat.open)return closeChat()
   if(state.sheet){state.sheet=null;return sheet()}
   const last=state.stack.pop()
   if(last){state.page=last.page;state.id=last.id;say('');return render(last.scroll||true)}
@@ -480,10 +507,14 @@ document.addEventListener('click',async e=>{
   if(b.closest('form')&&b.type!=='button')return
   if(d.act==='update')return update(false)
   if(d.act==='push')return enablePush().catch(()=>say('Mitteilungen konnten nicht eingeschaltet werden.'))
+  if(d.act==='push-test')return fetch('/push-test',{method:'POST',signal:AbortSignal.timeout(15_000),headers:{'content-type':'application/json','x-lifepilot-write':data.write},body:'{}'}).then(r=>say(r.ok?'Testmitteilung gesendet. Sie kommt in wenigen Sekunden.':'Der Mac konnte keine Mitteilung senden.',true),()=>say('Mac nicht erreichbar.',true))
+  if(d.act==='repair'){state.sheet='pair:';return sheet()}
   if(d.act==='unlock'){const pin=$('pin').value;if(!pin)return;say('Wird geprüft …');if(await unlock(pin)){say('');return render(true)}say('Der Code stimmt nicht.');return}
   if(d.act==='lock'){lockAgain();say('Wieder gesperrt.',true);return render()}
   if(d.act==='pair'){if(!await adopt($('code').value)){say('Das ist kein gültiger Schlüssel.');return}say('');render(true);return update(false)}
-  if(b.id==='gear'){if(state.page!=='settings')go('settings');return}
+  if(b.id==='gear'){if(chat.open)closeChat();if(state.page!=='settings')go('settings');return}
+  if(b.id==='pilot')return chat.open?closeChat():openChat()
+  if(b.closest('#chat'))return chatClick(b)
   if(b.id==='back')return back()
   if(d.tab){
     const root=state.stack[0]?.page??state.page,current=isTab(root)?root:'more'
@@ -499,7 +530,7 @@ document.addEventListener('click',async e=>{
   if(d.go)return go(d.go)
   if(d.sheet!==undefined){state.sheet=d.sheet;return sheet()}
   if(d.act==='close'){state.sheet=null;return sheet()}
-  if(d.themeSet){if(d.themeSet==='auto')localStorage.removeItem('theme');else localStorage.setItem('theme',d.themeSet);applyTheme()}
+  if(d.pref){if(d.pref==='theme'&&d.value==='auto')localStorage.removeItem('theme');else localStorage.setItem(d.pref,d.value);if(d.pref==='area')state.seg.tasks=Number(d.value);applyTheme()}
   else if(d.seg!==undefined){state.seg[d.segName]=Number(d.seg);if(d.segName==='tasks')localStorage.setItem('area',d.seg);state.seg[d.segName]=Number(d.seg)}
   else if(d.day){state.day=d.day;state.seg[segKey()]=0}
   else if(d.move!==undefined)state.day=Number(d.move)?shift(state.day||data.today,Number(d.move)):data.today
@@ -532,6 +563,7 @@ document.addEventListener('submit',async e=>{
   if(kind==='receipt'&&receipt){const cents=Math.round(parseFloat(text(f.amount).replace(/\./g,'').replace(',','.'))*100);if(!(cents>0)){$('sheet-error').textContent='Gib die Summe vom Bon ein.';$('sheet-error').hidden=false;return}
     const rows=new FormData(form).getAll('row').map(n=>receipt.rows[Number(n)]).filter(Boolean)
     await queue({type:'money.receipt',operation:receipt.operation,title:text(f.title)||'Einkauf',cents,date:text(f.date),rows});receipt=null;say(`Kassenbon über ${euro(cents)} gebucht.`,true)}
+  if(kind==='pair'){if(!await adopt(f.code)){say('Das ist kein gültiger Schlüssel.');return}state.sheet=null;state.page='start';state.stack=[];render(true);return update(false)}
   if(kind==='ask'){if(!text(f.text))return;await queue({type:'pilot.ask',text:text(f.text)});form.reset();say('An Pilot gesendet.',true)}
   if(kind==='recipe'){
     const lines=v=>text(v).split('\n').map(text).filter(Boolean)
@@ -548,6 +580,7 @@ async function shrink(file){
   c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);c.getContext('2d').drawImage(img,0,0,c.width,c.height)
   return new Promise(ok=>c.toBlob(ok,'image/jpeg',0.85))
 }
+document.addEventListener('change',e=>{if(e.target.dataset?.toggle)localStorage.setItem(e.target.dataset.toggle,e.target.checked?'on':'off')})
 document.addEventListener('change',async e=>{
   if(!e.target.matches?.('[data-receipt]'))return
   const file=e.target.files?.[0];e.target.value='';if(!file)return
@@ -574,16 +607,11 @@ async function enablePush(){
   localStorage.setItem('push','on');say('Mitteilungen sind eingeschaltet.',true);void update(true)
 }
 document.addEventListener('toggle',e=>{const k=e.target.dataset?.k;if(k)e.target.open?state.open.add(k):state.open.delete(k)},true)
-// Gesten: vom linken Rand zurück, seitlich Reiter wechseln, oben nach unten ziehen zum Aktualisieren, Blatt nach unten schließen.
+// Gesten: vom linken Rand zurück, seitlich Reiter wechseln, Blatt nach unten schließen. Aktualisiert wird unsichtbar im Hintergrund.
 let swipe
 document.addEventListener('touchstart',e=>{
   const t=e.touches[0],inView=e.target.closest('#view'),inSheet=e.target.closest('.panel .head')
-  swipe={x:t.clientX,y:t.clientY,edge:t.clientX<28,view:!!inView&&!e.target.closest('input,textarea,select,.seg,.chart'),top:$('view').scrollTop<=0,sheet:!!inSheet,pulled:false}
-},{passive:true})
-document.addEventListener('touchmove',e=>{
-  if(!swipe||!swipe.view||!swipe.top||state.sheet||!data)return
-  const t=e.touches[0],dy=t.clientY-swipe.y
-  if(dy>80&&Math.abs(t.clientX-swipe.x)<50&&!swipe.pulled){swipe.pulled=true;say('Loslassen zum Aktualisieren')}
+  swipe={x:t.clientX,y:t.clientY,edge:t.clientX<28,view:!!inView&&!e.target.closest('input,textarea,select,.seg,.chart'),sheet:!!inSheet}
 },{passive:true})
 document.addEventListener('touchend',e=>{
   if(!swipe)return
@@ -591,7 +619,6 @@ document.addEventListener('touchend',e=>{
   if(s.sheet){if(dy>70&&Math.abs(dx)<60){state.sheet=null;sheet()}return}
   if(state.sheet)return
   if(s.edge){if(dx>70&&Math.abs(dy)<60)back();return}
-  if(s.pulled){if(dy>80)void update(false);else say('');return}
   if(!s.view||Math.abs(dx)<70||Math.abs(dy)>45)return
   const step=dx<0?1:-1
   // Im Kalender blättert Wischen Tage oder Wochen, sonst die Reiter oben.
@@ -601,6 +628,94 @@ document.addEventListener('touchend',e=>{
   if(next)next.click()
 },{passive:true})
 
+// ——— Pilot-Chat: läuft über den Mac. Ohne Verbindung ist er nicht verfügbar; alles andere geht offline weiter. ———
+const chat={open:false,current:localStorage.getItem('chat')||'',view:null,overlap:null,busy:false,error:'',timer:0,listening:false,recognition:null}
+async function chatApi(body){
+  const res=await fetch('/chat',{method:'POST',signal:AbortSignal.timeout(20_000),headers:{'content-type':'application/json','x-lifepilot-write':data.write},body:JSON.stringify(body)})
+  if(!res.ok)throw Object.assign(new Error((await res.text()).slice(0,200)||'Fehler'),{status:res.status})
+  offline=false;return res.json()
+}
+const chatOpen=run=>run&&!['failed','cancelled','denied'].includes(run.state)
+async function refreshChat(){
+  if(!chat.open)return
+  try{
+    if(chat.current){const {runs}=await chatApi({op:'view',runs:[chat.current]});chat.view=runs[0]||null;if(!chat.view){chat.current='';localStorage.removeItem('chat')}}
+    else chat.view=null
+    chat.error=''
+  }catch(e){chat.error=e.status?e.message:'offline';if(!e.status)offline=true}
+  drawChat()
+  clearTimeout(chat.timer)
+  if(chat.open)chat.timer=setTimeout(refreshChat,chat.view?.busy||chat.view?.state==='queued'?1500:6000)
+}
+function openChat(){chat.open=true;$('chat').hidden=false;document.body.classList.add('chatting');drawChat();void refreshChat()}
+function closeChat(){chat.open=false;clearTimeout(chat.timer);stopListening();$('chat').hidden=true;document.body.classList.remove('chatting')}
+const bubble=m=>`<div class="msg ${m.who}">${m.lines.map(l=>`<p>${esc(l)}</p>`).join('')}</div>`
+function drawChat(){
+  const v=chat.view,away=chat.error==='offline'
+  const body=away?`<div class="chat-away">${icon('leaf',30)}<b>Mac nicht erreichbar</b><span>Der Pilot-Chat läuft über deinen Mac. Schalte Tailscale ein oder wecke den Mac. Alles andere in LifePilot funktioniert weiter und wird später abgeglichen.</span><button class="secondary" data-chat="retry">Erneut versuchen</button></div>`
+    :!v?`<div class="chat-hello">${icon('leaf',30)}<b>Was soll Pilot erledigen?</b><div class="chips">${['Was steht heute an?','Setz Milch auf die Einkaufsliste','Welche Fristen kommen?','Plan mir morgen Zeit für die Hausarbeit'].map(t=>`<button data-chat="say" data-text="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>`
+    :v.messages.map(bubble).join('')+(v.busy?`<div class="msg pilot typing"><i></i><i></i><i></i></div>`:'')
+      +(v.questions.length?`<div class="msg pilot">${v.questions.map(q=>`<p>${esc(q)}</p>`).join('')}</div>`:'')
+      +(v.choices.length?`<div class="chips">${v.choices.map(c=>`<button data-chat="say" data-text="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:'')
+      +(v.mac?`<p class="chat-note">${esc(v.mac)}</p>`:'')
+      +(chat.overlap?`<div class="chat-card warn"><b>Überschneidung</b>${chat.overlap.conflicts.map(c=>`<p>${esc(c.title)} · ${esc(c.at.replace('T',' '))}</p>`).join('')}${chat.overlap.incomplete?'<p>Der Google-Kalender war nicht vollständig lesbar.</p>':''}<div class="row2"><button class="primary" data-chat="overlap">Trotzdem eintragen</button><button class="secondary" data-chat="deny">Nein</button></div></div>`
+        :v.approval?`<div class="chat-card"><b>${esc(v.approval.question)}</b><div class="row2"><button class="primary" data-chat="approve">${esc(v.approval.yes)}</button>${v.approval.google?'<button class="secondary" data-chat="google">Auch in Google</button>':''}<button class="secondary" data-chat="deny">Nein</button></div></div>`:'')
+      +(v.error?`<p class="chat-note bad">${esc(v.error)}</p>`:'')+(chat.error&&!away?`<p class="chat-note bad">${esc(chat.error)}</p>`:'')
+  const speech=window.SpeechRecognition||window.webkitSpeechRecognition
+  $('chat').innerHTML=`<div class="chat-head"><button class="round" data-chat="close" aria-label="Chat schließen">${icon('close',18)}</button><b>Pilot</b><button class="link" data-chat="new"${v?'':' hidden'}>Neuer Chat</button></div>
+    <div class="chat-log" id="chatlog">${body}</div>
+    <form class="chat-input" data-form="chat"><textarea name="text" rows="1" maxlength="4000" placeholder="${away?'Mac nicht erreichbar':'Nachricht an Pilot'}" aria-label="Nachricht an Pilot"${away?' disabled':''}></textarea>
+    ${speech?`<button type="button" class="round mic${chat.listening?' on':''}" data-chat="mic" aria-label="Sprechen"${away?' disabled':''}>${icon(chat.listening?'stop':'mic',18)}</button>`:''}
+    ${v?.busy?`<button type="button" class="round send" data-chat="cancel" aria-label="Abbrechen">${icon('stop',16)}</button>`:`<button class="round send" aria-label="Senden"${away||chat.busy?' disabled':''}>${icon('send',18)}</button>`}</form>`
+  const log=$('chatlog');if(log)log.scrollTop=log.scrollHeight
+}
+async function chatSend(text){
+  text=String(text||'').trim();if(!text||chat.busy)return
+  chat.busy=true;chat.overlap=null;drawChat()
+  try{
+    const v=chat.view,follow=v&&chatOpen(v)&&!v.busy
+    let answer
+    try{answer=await chatApi(follow?{op:'send',text,run:v.id,turn:v.turn}:{op:'send',text})}
+    catch(e){if(follow&&e.status===409)answer=await chatApi({op:'send',text});else throw e}
+    chat.view=answer.run;chat.current=answer.run.id;localStorage.setItem('chat',chat.current);chat.error=''
+  }catch(e){chat.error=e.status?e.message:'offline'}
+  chat.busy=false;drawChat();clearTimeout(chat.timer);chat.timer=setTimeout(refreshChat,1200)
+}
+async function chatDecide(decision,google=false,token){
+  const v=chat.view;if(!v?.approval||chat.busy)return
+  chat.busy=true;drawChat()
+  try{const answer=await chatApi({op:'decide',run:v.id,approval:v.approval.id,decision,google,...(token&&{overlapToken:token})});chat.view=answer.run;chat.overlap=answer.overlap?{...answer.overlap,google}:null;chat.error=''
+    if(decision==='approve'&&!answer.overlap)void update(true)}
+  catch(e){chat.error=e.status?e.message:'offline'}
+  chat.busy=false;drawChat();void refreshChat()
+}
+function stopListening(){try{chat.recognition?.stop()}catch{}chat.listening=false}
+function listen(){
+  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Speech)return
+  if(chat.listening){stopListening();return drawChat()}
+  const box=document.querySelector('#chat textarea'),before=box.value?box.value.trim()+' ':''
+  const r=new Speech();r.lang='de-DE';r.interimResults=true;r.continuous=false
+  r.onresult=e=>{box.value=before+[...e.results].map(x=>x[0].transcript).join('')}
+  r.onend=()=>{chat.listening=false;const text=box.value;if(localStorage.getItem('autosend')==='on'&&text.trim()){drawChat();return void chatSend(text)}drawChat();document.querySelector('#chat textarea').value=text}
+  r.onerror=()=>{chat.listening=false;drawChat();say('Die Spracheingabe ist nicht verfügbar. Nutze das Mikrofon der Tastatur.',true)}
+  chat.recognition=r;chat.listening=true;drawChat();document.querySelector('#chat textarea').value=box.value;r.start()
+}
+function chatClick(b){
+  const a=b.dataset.chat
+  if(a==='close')return closeChat()
+  if(a==='new'){chat.current='';chat.view=null;chat.overlap=null;localStorage.removeItem('chat');return drawChat()}
+  if(a==='retry'){chat.error='';drawChat();return refreshChat()}
+  if(a==='say')return chatSend(b.dataset.text)
+  if(a==='approve')return chatDecide('approve')
+  if(a==='google')return chatDecide('approve',true)
+  if(a==='deny'){chat.overlap=null;return chatDecide('deny')}
+  if(a==='overlap')return chatDecide('approve',chat.overlap?.google,chat.overlap?.token)
+  if(a==='mic')return listen()
+  if(a==='cancel'&&chat.view)return chatApi({op:'cancel',run:chat.view.id}).then(x=>{chat.view=x.run;drawChat()},()=>{})
+}
+document.addEventListener('submit',e=>{if(e.target.dataset?.form!=='chat')return;e.preventDefault();e.stopImmediatePropagation();const box=e.target.querySelector('textarea'),text=box.value;box.value='';stopListening();void chatSend(text)},true)
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&e.target.matches?.('#chat textarea')){e.preventDefault();e.target.form.requestSubmit()}})
+
 const started=Date.now()
 function reveal(){setTimeout(()=>{$('splash').classList.add('gone');setTimeout(()=>$('splash').hidden=true,350)},Math.max(0,900-(Date.now()-started)))}
 async function boot(){
@@ -609,6 +724,7 @@ async function boot(){
   await pair()
   key=await get('key')||null;ops=await get('ops')||[];etag=await get('etag')||'';picTag=await get('picTag')||''
   state.seg.tasks=Number(localStorage.getItem('area'))||0
+  const home=localStorage.getItem('home');if(home==='cal'||home==='tasks')state.page=home
   const bytes=await get('bundle')
   if(key&&bytes)try{const stored=await unseal(bytes);if(usable(stored))data=stored}catch{say('Der gespeicherte Stand ist nicht lesbar.')}
   const picBytes=await get('pictures');if(key&&picBytes)try{pics=(await unseal(picBytes)).pictures||{}}catch{pics={}}

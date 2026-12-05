@@ -43,7 +43,7 @@ test('iPhone-App im Browser: koppeln, Aufgabe anlegen, Tagespunkt verschieben, E
   mobile.setup('mac.beispiel.ts.net')
   await mobile.update(['tasks', 'travel', 'shop', 'money'], async () => ({}))
   const browser = spawn(chrome, ['--headless=new', `--remote-debugging-port=${debug}`, `--user-data-dir=${join(folder, 'chrome')}`, '--no-first-run', '--no-default-browser-check', 'about:blank'], { stdio: 'ignore' })
-  t.after(() => { browser.kill('SIGKILL'); mobile.disable(); rmSync(folder, { recursive: true, force: true }) })
+  t.after(() => { browser.kill('SIGKILL'); mobile.disable(); rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }) })
 
   const ws = new WebSocket(await devtools(debug))
   await new Promise(resolve => ws.addEventListener('open', resolve, { once: true }))
@@ -98,7 +98,9 @@ test('iPhone-App im Browser: koppeln, Aufgabe anlegen, Tagespunkt verschieben, E
   // Verbindung weg (wie VPN aus), am Mac kommt etwas dazu, Verbindung wieder da: die App gleicht ohne Antippen ab.
   mobile.stop()
   await run(`update(true)`)
-  await until(`document.querySelector('#status').textContent.includes('nicht erreichbar')`, 'Hinweis „nicht erreichbar“')
+  // Der automatische Abgleich bleibt unsichtbar: kein Hinweis, nur der interne Zustand „offline“.
+  await until(`offline===true`, 'Verbindung als getrennt erkannt')
+  assert.equal(await run(`document.querySelector('#status').hidden`), true)
   store.workspace.add(null, { title: 'Neu vom Mac', detail: '', date: day, kind: 'task', category: 'university' }, 'ui')
   await mobile.update(['tasks', 'travel', 'shop', 'money'], async () => ({}))
   mobile.start()

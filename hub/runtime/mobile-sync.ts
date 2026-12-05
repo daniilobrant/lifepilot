@@ -17,7 +17,9 @@ import { changeTrip, trip } from './trips.ts'
 export type Conflict = { id: string, at: string, area: string, title: string, phone: string, mac: string, op: Op }
 export type SyncMemory = { done: string[], ids: Record<string, string>, conflicts?: Conflict[], asks?: { run: string, text: string, at: string }[],
   /** Welche Revision eine iPhone-Änderung erzeugt hat: weitere Änderungen auf demselben gesehenen Stand sind dann kein Konflikt. */
-  revs?: Record<string, number> }
+  revs?: Record<string, number>,
+  /** Chat-Aufträge, die das iPhone selbst begonnen hat (nur diese darf es sehen und bestätigen). */
+  chats?: string[] }
 export type SyncResult = { applied: number, skipped: string[], conflicts?: number }
 export type SyncHooks = { ask?: (text: string) => string, /** Artikel eines Kassenbons dürfen in den Vorrat (Einkauf freigegeben). */ stock?: boolean }
 type Op = Record<string, unknown>

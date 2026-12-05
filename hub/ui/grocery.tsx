@@ -47,7 +47,7 @@ export function GroceryAnswerCard({answer,hideTitle=false,statuses}:{answer:Groc
     {!answer.ingredients?.length&&answer.available.length>0&&<div><h4>{answer.steps.length||answer.missing.length?'Vorhanden':'Artikel'}</h4>
       <p>{answer.available.join(' · ')}</p></div>}
     {!answer.ingredients?.length&&answer.missing.length>0&&<div><h4>Fehlt</h4><p>{answer.missing.map(item=>[item.name,item.quantity].filter(Boolean).join(' · ')).join(', ')}</p></div>}
-    {(answer.write==='stock'||answer.write==='receipt'||answer.write==='remove')&&<div><h4>{answer.write==='remove'?'Ausgewählt':'Zur Übernahme'}</h4><p>{answer.rows.map(item=>[item.name,item.quantity].filter(Boolean).join(' · ')).join(', ')}</p></div>}
+    {(answer.write==='stock'||answer.write==='receipt'||answer.write==='remove'||answer.write==='remove_stock')&&<div><h4>{answer.write==='remove'||answer.write==='remove_stock'?'Wird entfernt':'Zur Übernahme'}</h4><p>{answer.rows.map(item=>[item.name,item.quantity].filter(Boolean).join(' · ')).join(', ')}</p></div>}
     {answer.stockRows?.length ? <div><h4>In den Vorrat</h4><p>{answer.stockRows.map(item=>item.name).join(' · ')}</p></div> : null}
     {answer.totalCents!==undefined&&<p>Bonbetrag {euro.format(answer.totalCents/100)}</p>}
     {answer.steps.length>0&&<details><summary>Zubereitung</summary><ol>{answer.steps.map((step,i)=><li key={i}>{step}</li>)}</ol></details>}

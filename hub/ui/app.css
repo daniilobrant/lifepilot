@@ -2649,4 +2649,4 @@ button.primary[aria-pressed],button[aria-pressed="true"],button.active{border-ra
 .guide-progress{display:grid;gap:.4rem;margin:.6rem 0}.guide-progress progress{width:100%;height:.5rem;accent-color:var(--accent,#2f6f5e)}
 .phone-conflicts{margin-top:1rem;padding:1rem;border:1px solid var(--line,#ddd);border-radius:14px;display:grid;gap:.5rem}.phone-conflicts h3{margin:0;font-size:1rem}
 .phone-conflicts ul{list-style:none;margin:0;padding:0;display:grid;gap:.75rem}.phone-conflicts li{display:grid;gap:.2rem}.phone-conflicts .actions{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.3rem}
-.phone-toggle{display:flex;gap:.75rem;align-items:flex-start;margin:.5rem 0 1rem}.phone-toggle span{display:grid;gap:.2rem}.phone-toggle small{color:var(--muted,#666);line-height:1.4}
+.phone-toggle{display:flex;gap:.75rem;align-items:flex-start;margin:.5rem 0 1rem;color:var(--ink)}.phone-toggle input{width:auto;flex:none;margin:.2rem 0 0;padding:0}.phone-toggle span{flex:1;min-width:0}.phone-details ol{margin:.5rem 0 1rem;padding-left:1.2rem;display:grid;gap:.25rem}.phone-toggle span{display:grid;gap:.2rem}.phone-toggle small{color:var(--muted,#666);line-height:1.4}

@@ -59,6 +59,7 @@ import { chmodSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { notifyMac } from '../connectors/mac-notify.ts'
 import { briefingMessage, clockOf, dayPlan, localAppointments, weekReview, withTransit, type PlanEntry } from './day-plan.ts'
 import { upcoming } from './day-plan-shared.ts'
+import { phoneRun } from './phone-chat.ts'
 import { fetchTransit, searchStops } from '../connectors/transit.ts'
 import { join } from 'node:path'
 import { acceptance, audit, chatMode, cloudModel, data, fixtures, host, MAX_INPUT, MODEL_MS, nightbot, origin, port, Problem, root, secretPath, probeSecretPath, version } from './settings.ts'
@@ -118,6 +119,25 @@ mobile.connect({
       return [{ text: entry.text, at: entry.at, state, answer }]
     } catch { return [] }
   }),
+  // Pilot-Chat vom iPhone: dieselben Wege wie der Chat am Mac. Sichtbar sind nur Aufträge, die das iPhone selbst begonnen hat.
+  chat: async (request, own) => {
+    if (chatMode === 'disabled') throw new Problem(423, 'Der Pilot-Chat ist am Mac noch nicht freigegeben.')
+    const model = cloudModel ? (modelProvider() === 'claude' ? 'Claude' : 'Codex') : 'LifePilot (lokal)'
+    const show = (key: string) => phoneRun(store.present(store.run(key)) as never, model, googleWritable())
+    const mine = (key: string) => { if (!own.includes(key)) throw new Problem(404, 'Dieser Auftrag ist am iPhone nicht verfügbar.'); return key }
+    if (request.op === 'send') {
+      if (request.run) { store.followup(mine(request.run), request.text, randomUUID(), request.turn!, 'ui', false); return { run: show(request.run), started: request.run } }
+      const made = store.create(request.text, 'lifepilot', randomUUID(), 'ui')
+      return { run: show(made.id), started: made.id }
+    }
+    if (request.op === 'view') return { runs: request.runs.filter(key => own.includes(key)).flatMap(key => { try { return [show(key)] } catch { return [] } }) }
+    if (request.op === 'list') return { runs: own.slice(-15).reverse().flatMap(key => { try { return [show(key)] } catch { return [] } }) }
+    if (request.op === 'cancel') { store.cancel(mine(request.run), 'ui'); syncWorker(); return { run: show(request.run) } }
+    const result = await decideRun(mine(request.run), request.approval, request.decision, request.google === true, request.overlapToken, 'ui') as { calendarConfirmation?: { token: string, conflicts: { title: string, at: string }[], incomplete: boolean } }
+    if (result.calendarConfirmation) return { run: show(request.run), overlap: { token: result.calendarConfirmation.token, incomplete: result.calendarConfirmation.incomplete,
+      conflicts: result.calendarConfirmation.conflicts.slice(0, 5).map(item => ({ title: String(item.title).slice(0, 120), at: String(item.at).slice(0, 16) })) } }
+    return { run: show(request.run) }
+  },
   // Kassenbon vom iPhone: nur lokale Texterkennung auf dem Mac, kein Bild an ein Modell.
   receipt: async photo => {
     const scan = await scanGroceries(photo, true, false, false)
@@ -384,6 +404,20 @@ async function sendBriefings(now = new Date()) {
     await mobile.push({ title: text.title, body: [text.subtitle, text.message].filter(Boolean).join(' · ') }).catch(() => console.warn('Die iPhone-Mitteilung konnte nicht gesendet werden.'))
   } catch { console.warn('Das Briefing konnte nicht erstellt werden.') }
   finally { briefingBusy = false }
+}
+
+const googleWritable = () => !acceptance && google.status().some(item => item.service === 'calendar-test' && item.connected)
+/** Freigabe eines Chat-Auftrags; gleicher Weg für Mac und iPhone, samt Überschneidungsprüfung und Google-Kalender. */
+async function decideRun(key: string, approvalId: string, decision: 'approve' | 'deny', googleSync: boolean, overlapToken: unknown, client: Channel) {
+  const external=decision==='approve'?await googleConflicts(store.calendarWindows(key,approvalId)):undefined
+  if (googleSync) {
+    if (!googleWritable()) throw new Problem(409, 'Verbinde zuerst den Google-Schreibzugriff für den LifePilot-Kalender.')
+    const result=store.decide(key,approvalId,decision,client,true,overlapToken,external)
+    if('calendarConfirmation' in result)return result
+    try { await syncApprovedAppointment(store, google, key) } catch { /* Local approval remains recorded and can be retried. */ }
+    return store.present(store.run(key))
+  }
+  return store.decide(key,approvalId,decision,client,false,overlapToken,external)
 }
 
 /** Was nicht in der Datenbank liegt: Google-Termine und wichtige Mails. Fehlt etwas, wird es benannt statt verschwiegen. */
@@ -2103,19 +2137,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
       }
       const { approval, decision, googleSync, overlapToken } = await body(req, ['approval', 'decision', 'googleSync', 'overlapToken'])
       if (decision !== 'approve' && decision !== 'deny') throw new Problem(403, 'Diese Entscheidung ist nicht erlaubt.')
-      const key = id(action[1])
-      const approvalId=id(approval)
-      const external=decision==='approve'?await googleConflicts(store.calendarWindows(key,approvalId)):undefined
-      if (googleSync === true) {
-        if (acceptance || !google.status().some(item => item.service === 'calendar-test' && item.connected)) {
-          throw new Problem(409, 'Verbinde zuerst den Google-Schreibzugriff für den LifePilot-Kalender.')
-        }
-        const result=store.decide(key,approvalId,decision,client,true,overlapToken,external)
-        if('calendarConfirmation' in result)return reply(res,200,result)
-        try { await syncApprovedAppointment(store, google, key) } catch { /* Local approval remains recorded and can be retried. */ }
-        return reply(res, 200, store.present(store.run(key)))
-      }
-      return reply(res, 200, store.decide(key,approvalId,decision,client,false,overlapToken,external))
+      return reply(res, 200, await decideRun(id(action[1]), id(approval), decision, googleSync === true, overlapToken, client))
     }
     if (path === '/api/tasks') {
       const { title, detail, date, kind, confirm, category, project, priority } = await body(req, ['title', 'detail', 'date', 'kind', 'confirm', 'category', 'project', 'priority'])

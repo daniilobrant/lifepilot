@@ -994,7 +994,7 @@ function RunDetail({ run, mutate, busy, onReply, actionError, modelName, googleW
       {!compact && approval.action === 'adopt' && run.result && Boolean(run.result.tasks.length || run.result.actions?.some(action => !['complete', 'remember', 'correct_memory'].includes(action.kind))) ? <ProposalEditor key={approval.id} result={run.result}
         save={candidate => mutate('/runs/' + run.id + '/revise', { result: candidate, confirm: true })} /> : null}
       <div className="actions"><button disabled={busy} className="primary" onClick={() => decide('approve')}>{run.projectChange?'Ja, übernehmen':run.seriesChange?.operation==='delete'?'Serie löschen':run.seriesChange?'Serie eintragen':run.groceryChange?.write==='shop' ? run.groceryChange.steps.length ? 'Fehlende Zutaten ('+run.groceryChange.rows.length+') auf Einkaufsliste setzen' : 'Auf Einkaufsliste setzen' :
-        run.groceryChange?.write==='remove' ? 'Artikel entfernen' : (run.financeChanges?.length??0)>1 ? run.financeChanges!.length+' Einträge übernehmen' : actionable ? compact && !run.financeChange && !run.groceryChange ? 'Ja' : 'Übernehmen' : 'Gelesen'}</button>
+        run.groceryChange?.write==='remove_stock' ? 'Vorrat leeren' : run.groceryChange?.write==='remove' ? 'Artikel entfernen' : (run.financeChanges?.length??0)>1 ? run.financeChanges!.length+' Einträge übernehmen' : actionable ? compact && !run.financeChange && !run.groceryChange ? 'Ja' : 'Übernehmen' : 'Gelesen'}</button>
         {googleWrite && run.result?.skill === 'appointment' && run.result.tasks.length === 1 ?
           <button disabled={busy} onClick={() => decide('approve', true)}>In LifePilot und Google speichern</button> : null}
         <button disabled={busy} onClick={() => decide('deny')}>Nein</button></div>

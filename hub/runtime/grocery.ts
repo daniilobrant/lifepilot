@@ -206,6 +206,9 @@ export function groceryAnswer(store:Store,plan:GroceryPlan,day=dateInBerlin()):G
     const rows=shopping.filter(item=>keys.has(groceryKey(item.name)))
     return {...empty,title:'Von der Einkaufsliste entfernen',rows,write:rows.length?'remove':null}
   }
+  // Ganze Liste oder ganzen Vorrat leeren: zeigt jeden Artikel, gelöscht wird erst nach der Bestätigung.
+  if(plan.groceryIntent==='shop_clear') return {...empty,title:shopping.length?'Einkaufsliste leeren':'Die Einkaufsliste ist schon leer.',rows:shopping,write:shopping.length?'remove':null}
+  if(plan.groceryIntent==='stock_clear') return {...empty,title:stock.length?'Vorrat leeren':'Der Vorrat ist schon leer.',rows:stock,write:stock.length?'remove_stock':null}
   if(plan.groceryIntent==='stock_add'||plan.groceryIntent==='receipt')return {...empty,title:plan.title??'Vorrat aktualisieren',
     rows:proposed,write:proposed.length?plan.groceryIntent==='receipt'?'receipt':'stock':null,
     ...(plan.totalCents!==null&&plan.groceryIntent==='receipt'?{totalCents:plan.totalCents}:{})}
@@ -238,11 +241,11 @@ export function adoptGrocery(store:Store,answer:GroceryAnswer,day=dateInBerlin()
     acceptGroceryRows(store,answer.write,answer.rows)
     return
   }
-  if(answer.write==='remove') {
+  if(answer.write==='remove'||answer.write==='remove_stock') {
+    // Nur Artikel, die noch genau so vorhanden sind; inzwischen Neues bleibt stehen.
+    const [table,place]=answer.write==='remove'?['grocery_shopping','shopping'] as const:['grocery_stock','stock'] as const
     for(const row of answer.rows) {
-      if(row.id && store.db.prepare('SELECT 1 FROM grocery_shopping WHERE id=? AND key=?').get(row.id,groceryKey(row.name))) {
-        removeGrocery(store,'shopping',row.id)
-      }
+      if(row.id && store.db.prepare(`SELECT 1 FROM ${table} WHERE id=? AND key=?`).get(row.id,groceryKey(row.name))) removeGrocery(store,place,row.id)
     }
     return
   }

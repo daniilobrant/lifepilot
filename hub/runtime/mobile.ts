@@ -14,6 +14,7 @@ import { outfitPhoto } from './outfits.ts'
 import { areas, buildSnapshot, lockKey, openSnapshot, seal, sealSnapshot, type Area, type Extras, type Lock, type PhoneAsk } from './mobile-snapshot.ts'
 import { applyPhoneOps, phoneOps, resolveConflict, writableAreas, type SyncMemory } from './mobile-sync.ts'
 import { pushKeys, pushSubscription, sendPush, type PushKeys, type PushSubscription } from './web-push.ts'
+import { phoneChatRequest, type PhoneChatRequest } from './phone-chat.ts'
 
 type Config = { key: string, host: string, areas: Area[], updated: string, incomplete: string[], lock?: { areas: Area[], salt: string, key: string },
   /** Automatisch aktualisieren (Standard an) und Siri-Kurzbefehl (Standard aus). */
@@ -26,7 +27,9 @@ export type MobileStatus = { enabled: boolean, serving: boolean, host: string, a
 export type ReceiptScan = { cents: number | null, date: string | null, rows: string[] }
 export type MobileHooks = { ask?: (text: string) => string, answers?: (asks: NonNullable<SyncMemory['asks']>) => PhoneAsk[], speak?: () => Promise<string>,
   /** Kassenbon-Foto lokal auswerten (Texterkennung auf dem Mac, ohne Cloud). */
-  receipt?: (photo: Buffer) => Promise<ReceiptScan> }
+  receipt?: (photo: Buffer) => Promise<ReceiptScan>,
+  /** Pilot-Chat vom iPhone; `own` sind die Aufträge, die das iPhone selbst begonnen hat. */
+  chat?: (request: PhoneChatRequest, own: string[]) => Promise<{ started?: string } & Record<string, unknown>> }
 const fresh = (config: Config, next: Partial<Config>): Config => ({ key: config.key, host: config.host, areas: config.areas, updated: config.updated, incomplete: config.incomplete,
   ...(config.lock && { lock: config.lock }), ...(config.auto === false && { auto: false }), ...(config.shortcut && { shortcut: true }), ...(config.push && { push: config.push }), ...next })
 
@@ -289,6 +292,21 @@ export class Mobile {
     const digest = createHash('sha256').update(photo).digest('hex').slice(0, 32)
     return { ...scan, operation: [digest.slice(0, 8), digest.slice(8, 12), digest.slice(12, 16), digest.slice(16, 20), digest.slice(20)].join('-') }
   }
+  /** Pilot-Chat: nur mit freigegebenem Bereich „Pilot“, nur eigene Aufträge des iPhones. */
+  private async chat(req: IncomingMessage, config: Config) {
+    this.allowed(req, config, 'application/json')
+    if (!config.areas.includes('pilot')) throw new Problem(403, 'Der Pilot-Chat ist am Mac nicht für das iPhone freigegeben.')
+    if (!this.hooks.chat) throw new Problem(423, 'Pilot ist am Mac gerade nicht verfügbar.')
+    let request: PhoneChatRequest
+    try { request = phoneChatRequest(await readBody(req)) } catch (error) { throw error instanceof Problem ? error : new Problem(400, 'Ungültige Chat-Anfrage.') }
+    const memory = this.memory(), own = memory.chats ?? []
+    const answer = await this.hooks.chat(request, own)
+    if (answer.started && !own.includes(answer.started)) { memory.chats = [...own, answer.started].slice(-30); this.write('sync.json', JSON.stringify(this.merge(memory))) }
+    const { started: _started, ...rest } = answer
+    return rest
+  }
+  /** Andere Felder von sync.json können sich inzwischen geändert haben; nur die Chatliste wird übernommen. */
+  private merge(next: SyncMemory) { return { ...this.memory(), chats: next.chats } }
   private async sync(req: IncomingMessage, config: Config) {
     this.allowed(req, config, 'application/json')
     const ops = phoneOps((await readBody(req)).ops)
@@ -328,6 +346,13 @@ export class Mobile {
         if (!config || ![`127.0.0.1:${this.port}`, `localhost:${this.port}`, config.host, `${config.host}:443`].includes(host)) return send(403, 'text/plain', 'Nicht erlaubt.')
         const path = (req.url ?? '/').split('?')[0]
         if (req.method === 'POST' && path === '/sync') return send(200, 'application/json', JSON.stringify(await this.sync(req, config)))
+        if (req.method === 'POST' && path === '/chat') return send(200, 'application/json', JSON.stringify(await this.chat(req, config)))
+        if (req.method === 'POST' && path === '/push-test') {
+          // Testmitteilung vom iPhone aus: nur mit Schreibnachweis und eingeschalteten, gekoppelten Mitteilungen.
+          this.allowed(req, config, 'application/json'); await readBody(req)
+          if (!await this.push({ title: 'LifePilot', body: 'Mitteilungen vom Mac kommen an.' })) throw new Problem(409, 'Mitteilungen sind nicht gekoppelt.')
+          return send(200, 'application/json', '{"ok":true}')
+        }
         if (req.method === 'POST' && path === '/push') return send(200, 'application/json', JSON.stringify(await this.subscribe(req, config)))
         if (req.method === 'POST' && path === '/receipt') return send(200, 'application/json', JSON.stringify(await this.receipt(req, config)))
         if (req.method !== 'GET') return send(405, 'text/plain', 'Nicht erlaubt.')
