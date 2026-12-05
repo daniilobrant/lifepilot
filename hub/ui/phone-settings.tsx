@@ -8,7 +8,8 @@ const when = (iso: string) => new Date(iso).toLocaleString('de-DE', { day: 'nume
 export function PhonePanel({ api }: { api: Api }) {
   const [status, setStatus] = useState<MobileStatus>()
   const [host, setHost] = useState('')
-  const [chosen, setChosen] = useState<Area[]>([...areas])
+  const [chosen, setChosen] = useState<Area[]>(areas.filter(area => area !== 'pilot'))
+  const [shortcut, setShortcut] = useState('')
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [note, setNote] = useState('')
@@ -44,6 +45,14 @@ export function PhonePanel({ api }: { api: Api }) {
     if (!locked.length) { if (await act('lock', { action: 'lock', areas: [] }, 'Code-Sperre aufgehoben.', 60_000)) { setCode(''); setRepeat('') }; return }
     if (await act('lock', { action: 'lock', areas: locked, ...(code && { code }) }, 'Gespeichert. Gesperrte Bereiche öffnen sich am iPhone erst mit dem Code.', 60_000)) { setCode(''); setRepeat('') }
   }
+  async function copyShortcut() {
+    setError(''); setNote('')
+    try {
+      const { url } = await api<{ url: string }>('/mobile', { action: 'shortcut-url', confirm: true })
+      try { await navigator.clipboard.writeText(url); setShortcut(''); setNote('Adresse kopiert. Füge sie im Kurzbefehl bei „Inhalte von URL abrufen“ ein.') }
+      catch { setShortcut(url) }
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Die Adresse konnte nicht geladen werden.') }
+  }
   if (!status) return <div className="card settings"><h2>iPhone</h2><p role={error ? 'alert' : 'status'}>{error || 'Wird geladen …'}</p></div>
 
   const form = <form className="phone-form" onSubmit={event => void setup(event)}>
@@ -55,10 +64,18 @@ export function PhonePanel({ api }: { api: Api }) {
     <div className="card settings">
       <h2>iPhone</h2>
       {status.enabled ? <>
-        <p>{status.updated ? 'Letzter Stand: ' + when(status.updated) : 'Noch kein Stand erzeugt.'}</p>
+        <p>{status.updated ? 'Letzter Stand: ' + when(status.updated) : 'Noch kein Stand erzeugt.'}{status.auto && status.updated ? ' Aktualisiert sich automatisch.' : ''}</p>
         <button type="button" className="primary phone-main" disabled={Boolean(busy) || !chosen.length} onClick={() => void update()}>{busy === 'update' ? 'Wird aktualisiert …' : 'Fürs iPhone aktualisieren'}</button>
         {status.incomplete.length ? <p className="phone-hint">Beim letzten Mal unvollständig: {status.incomplete.join(', ')}.</p> : null}
         {!status.serving ? <p role="alert">Der Zugriff läuft gerade nicht. Starte LifePilot neu.</p> : null}
+        {status.conflicts.length ? <div className="phone-conflicts" role="alert">
+          <h3>Vom iPhone: {status.conflicts.length === 1 ? 'eine Änderung wartet' : status.conflicts.length + ' Änderungen warten'} auf dich</h3>
+          <p className="phone-hint">Der Eintrag wurde am Mac geändert, nachdem das iPhone ihn zuletzt gesehen hat. Wähle, welcher Stand gilt.</p>
+          <ul>{status.conflicts.map(conflict => <li key={conflict.id}><strong>{conflict.title}</strong>
+            <span>iPhone: {conflict.phone}</span><span>Mac: {conflict.mac}</span>
+            <span className="actions"><button type="button" disabled={Boolean(busy)} onClick={() => void act('resolve', { action: 'resolve', id: conflict.id, choice: 'phone' }, 'iPhone-Änderung übernommen.')}>iPhone übernehmen</button>
+              <button type="button" className="quiet" disabled={Boolean(busy)} onClick={() => void act('resolve', { action: 'resolve', id: conflict.id, choice: 'mac' }, 'Mac-Stand behalten.')}>Mac behalten</button></span></li>)}</ul>
+        </div> : null}
       </> : <><p>Dein iPhone zeigt eine verschlüsselte Kopie, auch ohne Netz. Voraussetzung ist Tailscale auf Mac und iPhone.</p>{form}</>}
       {note ? <p role="status">{note}</p> : null}
       {error ? <p role="alert">{error}</p> : null}
@@ -67,7 +84,22 @@ export function PhonePanel({ api }: { api: Api }) {
       <details className="card settings phone-details"><summary>Bereiche auf dem iPhone</summary>
         <ul className="phone-areas">{areas.map(area => <li key={area}><label><input type="checkbox" checked={chosen.includes(area)}
           onChange={event => setChosen(areas.filter(item => item === area ? event.target.checked : chosen.includes(item)))} /><span>{areaNames[area]}</span></label></li>)}</ul>
-        <p className="phone-hint">Die Auswahl gilt ab dem nächsten Aktualisieren. Das iPhone kann den Einkauf ändern und bei Aufgaben und Reiselisten abhaken, soweit diese Bereiche dabei sind.</p>
+        <p className="phone-hint">Die Auswahl gilt ab dem nächsten Aktualisieren. Vom iPhone zurück gehen, soweit der Bereich dabei ist: Einkauf, Vorrat und Rezepte; Aufgaben anlegen, ändern und abhaken; Reisen umplanen und abhaken; Ausgaben erfassen; Terminwünsche. „Aufträge an Pilot“ schickt deinen Text wie eine Chat-Nachricht an das gewählte Modell; was daraus folgt, bestätigst du hier am Mac.</p>
+      </details>
+      <details className="card settings phone-details"><summary>Abgleich und Siri</summary>
+        <label className="phone-toggle"><input type="checkbox" checked={status.auto} disabled={Boolean(busy)} onChange={event => void act('options', { action: 'options', auto: event.target.checked }, event.target.checked ? 'Der iPhone-Stand aktualisiert sich jetzt automatisch.' : 'Automatisch aus. Aktualisiere mit dem Knopf oben.')} />
+          <span><strong>Automatisch aktualisieren</strong><small>Nach Änderungen am Mac (etwa 20 Sekunden später) und alle 15 Minuten für Kalender und News, solange LifePilot läuft. Das iPhone holt nur, was sich geändert hat.</small></span></label>
+        <label className="phone-toggle"><input type="checkbox" checked={status.push.enabled} disabled={Boolean(busy)} onChange={event => void act('options', { action: 'options', push: event.target.checked }, event.target.checked ? 'Eingeschaltet. Tippe jetzt am iPhone unter Einstellungen auf „Mitteilungen einschalten“.' : 'Mitteilungen ans iPhone ausgeschaltet.')} />
+          <span><strong>Mitteilungen ans iPhone</strong><small>Morgen- und Abendbriefing mit Fristen („Morgen fällig: …“), Aufstehzeit und Losgehzeit als Mitteilung am iPhone. Sie laufen über Apples Push-Dienst; der Text ist Ende-zu-Ende verschlüsselt, Apple sieht nur Zeitpunkt und Größe. Uhrzeiten unter Einstellungen → Planung → Morgen und Briefing.</small>
+          {status.push.enabled ? <small>{status.push.connected ? 'iPhone gekoppelt.' : 'Noch nicht gekoppelt: am iPhone (über das Symbol auf dem Home-Bildschirm geöffnet) unter Einstellungen „Mitteilungen einschalten“ tippen.'}</small> : null}</span></label>
+        {status.push.connected ? <button type="button" disabled={Boolean(busy)} onClick={() => void act('push-test', { action: 'push-test' }, 'Testmitteilung gesendet.')}>Testmitteilung senden</button> : null}
+        <label className="phone-toggle"><input type="checkbox" checked={status.shortcut} disabled={Boolean(busy)} onChange={event => void act('options', { action: 'options', shortcut: event.target.checked }, event.target.checked ? 'Kurzbefehl eingeschaltet.' : 'Kurzbefehl ausgeschaltet; die alte Adresse funktioniert nicht mehr, bis du ihn wieder einschaltest.')} />
+          <span><strong>Siri-Kurzbefehl „Wann muss ich los?“</strong><small>Eine eigene Adresse im Tailnet antwortet mit einem Satz wie „Los um 10:17 zur Uni, für Vorlesung um 11:10“, ohne Orte. Sie gibt sonst nichts preis und kann nichts ändern.</small></span></label>
+        {status.shortcut ? <>
+          <ol><li>Kurzbefehle-App am iPhone: neuer Kurzbefehl „Wann muss ich los“.</li><li>Aktion „Inhalte von URL abrufen“ mit der kopierten Adresse.</li><li>Aktion „Text sprechen“ (oder „Ergebnis anzeigen“).</li><li>„Hey Siri, wann muss ich los?“</li></ol>
+          <button type="button" onClick={() => void copyShortcut()}>Adresse für den Kurzbefehl kopieren</button>
+          {shortcut ? <input readOnly value={shortcut} aria-label="Adresse für den Kurzbefehl" onFocus={event => event.target.select()} /> : null}
+        </> : null}
       </details>
       <details className="card settings phone-details"><summary>Code-Sperre{status.locked.length ? <span className="jobs-count">{status.locked.length}</span> : null}</summary>
         <form className="phone-form" onSubmit={event => void saveLock(event)}>

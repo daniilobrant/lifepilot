@@ -17,7 +17,10 @@ import { areas, type Area } from './mobile-areas.ts'
 export { areas, areaNames, type Area } from './mobile-areas.ts'
 export type ExternalEvent = { title: string, start: string, end: string, allDay: boolean, location?: string }
 export type PhoneMail = { from: string, subject: string, preview?: string, at?: string | null }
-export type Extras = { events?: ExternalEvent[], mails?: PhoneMail[], incomplete?: string[], pictures?: Record<string, string>, write?: string,
+export type PhoneAsk = { text: string, at: string, state: string, answer: string }
+export type Extras = { events?: ExternalEvent[], mails?: PhoneMail[], incomplete?: string[], pictures?: Record<string, string>, write?: string, asks?: PhoneAsk[],
+  /** Bilder liegen in einer eigenen Datei; im Stand steht dann nur ein Verweis. */
+  separatePictures?: boolean,
   plans?: { today: DayPlan, tomorrow: DayPlan, week: WeekReview } }
 type Row = Record<string, string | number | null>
 type Json = Record<string, any>
@@ -49,7 +52,7 @@ export function buildSnapshot(store: Store, selected: readonly Area[], now = new
   const want = (area: Area) => selected.includes(area)
   const data: Json = { format: 3, created: now.toISOString(), today, areas: areas.filter(want), incomplete: extras.incomplete ?? [] }
   // Nur wenn ein veränderbarer Bereich mitkommt, erhält das Handy den Schreibnachweis.
-  if ((want('shop') || want('tasks') || want('travel')) && extras.write) data.write = extras.write
+  if ((['shop', 'tasks', 'travel', 'money', 'calendar', 'pilot'] as Area[]).some(want) && extras.write) data.write = extras.write
 
   if (want('calendar')) {
     const slots = rows(`select t.title,t.category,s.at,s.ends_at from schedule s join tasks t on t.id=s.task_id
@@ -82,6 +85,8 @@ export function buildSnapshot(store: Store, selected: readonly Area[], now = new
   if (want('tasks')) data.tasks = taskBoard(store, today).filter(t => !t.completed)
     .sort((a, b) => (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999')).slice(0, 300)
     .map(t => ({ id: t.source_ref, title: text(t.title, 160), area: t.area, deadline: t.kind === 'deadline', priority: t.priority, due: t.due_date ?? '',
+      // Stand, den das iPhone gesehen hat: Änderungen daran prüft der Mac auf Konflikte. Projektschritte bearbeitet nur der Mac.
+      rev: t.taskId ? t.revision : t.sourceRevision ?? t.revision, editable: !t.projectId,
       source: [sourceLabels[t.source_type], t.source_type === 'project' ? text(t.source_label, 80) : ''].filter(Boolean).join(' · ') }))
   if (want('news')) {
     const briefing = json(rows('select data from news_briefing limit 1')[0]?.data)
@@ -89,10 +94,10 @@ export function buildSnapshot(store: Store, selected: readonly Area[], now = new
       .flatMap(([category, list]) => list.map(n => ({ category, headline: text(n.headline, 200), summary: text(n.summary, 500), details: text(n.details, 1500), source: text(n.source, 80), url: link(n.url) }))) }
   }
   if (want('shop')) data.shop = shopSection(store)
-  if (want('travel')) data.travel = rows('select id,plan from trips').map(r => { const p = json(r.plan) as Partial<TripPlan>, d = (p.draft ?? {}) as Json
-    return { id: String(r.id), destination: text(d.destination, 100), departure: text(d.departure, 100), start: text(d.start, 10), end: text(d.end, 10), people: Number(d.people) || 0,
+  if (want('travel')) data.travel = rows('select id,revision,plan from trips').map(r => { const p = json(r.plan) as Partial<TripPlan>, d = (p.draft ?? {}) as Json
+    return { id: String(r.id), rev: Number(r.revision) || 1, destination: text(d.destination, 100), departure: text(d.departure, 100), start: text(d.start, 10), end: text(d.end, 10), people: Number(d.people) || 0,
       overview: text(p.overview, 600),
-      days: (p.days ?? []).map(x => ({ date: text(x.date, 10), title: text(x.title, 120), activities: (x.activities ?? []).map(a => ({ period: text(a.period, 40), text: text(a.text, 600), place: text(a.place, 120) })) })),
+      days: (p.days ?? []).map(x => ({ date: text(x.date, 10), title: text(x.title, 120), activities: (x.activities ?? []).map(a => ({ id: String(a.id), period: text(a.period, 40), text: text(a.text, 600), place: text(a.place, 120), fixed: Boolean(a.booking) })) })),
       // Buchungsnummern bleiben auf dem Mac.
       bookings: (p.bookings ?? []).map(b => ({ kind: bookingKinds[b.kind] ?? '', name: text(b.name, 120), date: text(b.date, 10), until: text(b.until, 10), time: text(b.time, 20),
         origin: text(b.origin, 120), location: text(b.location, 120), status: String(b.status ?? '') })),
@@ -107,7 +112,7 @@ export function buildSnapshot(store: Store, selected: readonly Area[], now = new
     ordered: o.orderedOn ?? '', shipped: o.shippedOn ?? '', delivered: o.deliveredOn ?? '', estimated: o.estimatedOn ?? '', deadline: o.deadline ?? '', cancelled: o.cancelledOn ?? '',
     total: o.totals.purchase, refund: o.totals.refund, refundOn: o.totals.refundOn ?? '', tracking: o.tracking.map(code).filter(Boolean).slice(0, 5),
     items: o.items.map(i => ({ name: text(i.draft.name, 120), brand: text(i.draft.brand, 60), color: text(i.draft.color, 60), size: text(i.draft.size, 30),
-      cents: i.draft.cents ?? null, arrived: i.arrived, decision: i.decision, picture: extras.pictures?.[i.id] ?? '' })) }))
+      cents: i.draft.cents ?? null, arrived: i.arrived, decision: i.decision, picture: extras.pictures?.[i.id] ? (extras.separatePictures ? 'pic:' + i.id : extras.pictures[i.id]) : '' })) }))
   // Posteingang: Absender, Betreff und ein kurzer Anfang. Ganze Mails, Anhänge und Adressen bleiben auf dem Mac.
   if (want('inbox')) data.inbox = extras.mails
     ? extras.mails.slice(0, 40).map(m => ({ from: text(m.from, 80), subject: text(m.subject, 200), preview: text(m.preview, 160), day: m.at ? berlinDay(new Date(m.at)) : '' }))
@@ -138,6 +143,8 @@ export function buildSnapshot(store: Store, selected: readonly Area[], now = new
       },
     }
   }
+  // Aufträge an Pilot vom iPhone: nur der eigene Text, der Stand und Pilots kurze Antwort.
+  if (want('pilot')) data.pilot = (extras.asks ?? []).slice(-20).reverse().map(a => ({ text: text(a.text, 600), at: a.at, state: text(a.state, 30), answer: text(a.answer, 900) }))
   return data
 }
 

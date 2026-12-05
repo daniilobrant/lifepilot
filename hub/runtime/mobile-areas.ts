@@ -1,4 +1,4 @@
-export const areas = ['calendar', 'tasks', 'news', 'shop', 'travel', 'projects', 'orders', 'inbox', 'jobs', 'money'] as const
+export const areas = ['calendar', 'tasks', 'news', 'shop', 'travel', 'projects', 'orders', 'inbox', 'jobs', 'money', 'pilot'] as const
 export type Area = typeof areas[number]
 export const areaNames: Record<Area, string> = { calendar: 'Kalender', tasks: 'Aufgaben & Fristen', news: 'News', shop: 'Einkauf, Vorrat & Rezepte',
-  travel: 'Urlaubsplaner', projects: 'Projekte', orders: 'Bestellungen', inbox: 'Posteingang', jobs: 'Bewerbungen', money: 'Finanzen' }
+  travel: 'Urlaubsplaner', projects: 'Projekte', orders: 'Bestellungen', inbox: 'Posteingang', jobs: 'Bewerbungen', money: 'Finanzen', pilot: 'Aufträge an Pilot' }

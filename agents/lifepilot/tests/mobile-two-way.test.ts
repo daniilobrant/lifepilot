@@ -1,0 +1,221 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { createECDH, createHmac, randomUUID } from 'node:crypto'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { request } from 'node:http'
+import { buildSnapshot, unseal } from '../../../hub/runtime/mobile-snapshot.ts'
+import { applyPhoneOps, resolveConflict, type SyncMemory } from '../../../hub/runtime/mobile-sync.ts'
+import { Mobile } from '../../../hub/runtime/mobile.ts'
+import { Store } from '../../../hub/runtime/store.ts'
+import { taskBoard } from '../../../hub/runtime/tasks-board.ts'
+import { groceryOverview, putGrocery } from '../../../hub/runtime/grocery.ts'
+import { financeOverview } from '../../../hub/runtime/finance.ts'
+import { changeTrip, previewTrip, saveTrip, trip } from '../../../hub/runtime/trips.ts'
+import { simpleQuestion } from '../../../hub/adapters/codex.ts'
+
+const draft = { destination: 'Beispielstadt, Deutschland', departure: 'Musterstadt', start: '2027-05-06', end: '2027-05-09', people: 2, interests: 'Wandern', transport: 'rail' }
+const memory = (): SyncMemory => ({ done: [], ids: {} })
+let n = 0
+const op = (value: Record<string, unknown>) => ({ op: 'opopop' + String(++n).padStart(4, '0'), ...value })
+
+test('Aufgaben vom iPhone: anlegen, ändern, abhaken und entfernen, auch mit vorläufiger Kennung', () => {
+  const store = new Store(':memory:', 'private'), mem = memory()
+  const result = applyPhoneOps(store, [
+    op({ type: 'task.add', id: 'new-a1', title: 'Hausarbeit abgeben', area: 'uni', due: '2026-12-10' }),
+    op({ type: 'task.edit', ref: 'new-a1', rev: 0, title: 'Hausarbeit hochladen', due: '2026-12-11' }),
+    op({ type: 'task.edit', ref: 'new-a1', rev: 0, area: 'arbeit' }),
+  ], mem)
+  assert.equal(result.applied, 3)
+  assert.equal(result.conflicts, undefined)
+  const item = taskBoard(store, '2026-12-01').find(entry => entry.title === 'Hausarbeit hochladen')!
+  assert.equal(item.due_date, '2026-12-11')
+  assert.equal(item.area, 'arbeit')
+  applyPhoneOps(store, [op({ type: 'task.check', ref: 'new-a1', done: true }), op({ type: 'task.remove', ref: 'new-a1', rev: 0 })], mem)
+  assert.equal(taskBoard(store, '2026-12-01').some(entry => entry.source_ref === item.source_ref), false)
+  assert.deepEqual(applyPhoneOps(store, [op({ type: 'task.add', title: 'Ohne Bereich' })], mem, ['shop']).skipped, ['Dieser Bereich ist nicht für das iPhone freigegeben.'])
+})
+
+test('Konflikt: am Mac geänderte Aufgabe wird nicht überschrieben, sondern wartet auf die Entscheidung', () => {
+  const store = new Store(':memory:', 'private'), mem = memory()
+  const made = store.workspace.add(null, { title: 'Bericht', detail: '', date: '2026-12-05', kind: 'task', category: 'work' }, 'ui')
+  const seen = buildSnapshot(store, ['tasks'], new Date('2026-12-01T10:00:00Z')).tasks[0]
+  assert.equal(seen.editable, true)
+  store.workspace.update(made.id, made.revision, { title: 'Bericht (Mac)' }, 'ui')
+  const result = applyPhoneOps(store, [op({ type: 'task.edit', ref: seen.id, rev: seen.rev, title: 'Bericht (iPhone)' })], mem)
+  assert.equal(result.conflicts, 1)
+  assert.equal(store.workspace.get(made.id).title, 'Bericht (Mac)')
+  assert.match(mem.conflicts![0].phone, /iPhone/u)
+  assert.match(mem.conflicts![0].mac, /Mac/u)
+  resolveConflict(store, mem, mem.conflicts![0].id, 'phone')
+  assert.equal(store.workspace.get(made.id).title, 'Bericht (iPhone)')
+  assert.equal(mem.conflicts!.length, 0)
+  assert.throws(() => resolveConflict(store, mem, 'gibt-es-nicht', 'mac'), { status: 404 })
+})
+
+test('Menge: hat der Mac sie selbst geändert, gewinnt keiner stillschweigend', () => {
+  const store = new Store(':memory:', 'private'), mem = memory()
+  const milk = putGrocery(store, 'shopping', { name: 'Milch', quantity: '1 l' })
+  putGrocery(store, 'shopping', { ...groceryOverview(store).shopping[0], quantity: '2 l' }, milk.id)
+  const result = applyPhoneOps(store, [op({ type: 'shop.edit', id: milk.id, quantity: '3 l', was: '1 l' })], mem)
+  assert.equal(result.conflicts, 1)
+  assert.equal(groceryOverview(store).shopping[0].quantity, '2 l')
+  resolveConflict(store, mem, mem.conflicts![0].id, 'mac')
+  assert.equal(groceryOverview(store).shopping[0].quantity, '2 l')
+})
+
+test('Reise vom iPhone: Tagespunkte verschieben, entfernen und Tagestitel ändern, nacheinander ohne Fehlkonflikt', () => {
+  const store = new Store(':memory:', 'private'), mem = memory()
+  const saved = saveTrip(store, previewTrip(draft).id)
+  const withItems = changeTrip(store, saved.id, saved.revision, { kind: 'activity', date: draft.start, period: 'Vormittag', text: 'Fiktives Museum' })
+  const snapshot = buildSnapshot(store, ['travel'])
+  const seen = snapshot.travel[0], museum = seen.days[0].activities.find((a: { text: string }) => a.text === 'Fiktives Museum')
+  assert.equal(seen.rev, withItems.revision)
+  assert.ok(museum.id)
+  const result = applyPhoneOps(store, [
+    op({ type: 'trip.move', trip: seen.id, rev: seen.rev, items: [museum.id], date: '2027-05-08', period: 'Nachmittag' }),
+    op({ type: 'trip.title', trip: seen.id, rev: seen.rev, date: '2027-05-08', title: 'Museumstag' }),
+  ], mem)
+  assert.equal(result.applied, 2)
+  const after = trip(store, saved.id)
+  assert.equal(after.days[2].title, 'Museumstag')
+  assert.equal(after.days[2].activities.find(a => a.id === museum.id)?.period, 'Nachmittag')
+  // Ändert der Mac die Reise dazwischen, wartet die nächste iPhone-Änderung auf eine Entscheidung.
+  changeTrip(store, saved.id, after.revision, { kind: 'stay', text: 'Fiktives Hotel', address: 'Musterweg' })
+  assert.equal(applyPhoneOps(store, [op({ type: 'trip.remove', trip: seen.id, rev: seen.rev, items: [museum.id] })], mem).conflicts, 1)
+  assert.ok(trip(store, saved.id).days[2].activities.some(a => a.id === museum.id))
+})
+
+test('Ausgaben, Terminwünsche und Aufträge an Pilot vom iPhone', () => {
+  const store = new Store(':memory:', 'private'), mem = memory(), asked: string[] = []
+  const result = applyPhoneOps(store, [
+    op({ type: 'money.add', title: 'Mittagessen', cents: 1250, date: '2026-12-03', category: 'Essen & Trinken' }),
+    op({ type: 'event.add', title: 'Zahnarzt', day: '2026-12-09', start: '09:30', end: '10:00' }),
+    op({ type: 'pilot.ask', text: 'Was steht morgen an?' }),
+    op({ type: 'money.add', title: 'Unsinn', cents: -5 }),
+  ], mem, undefined, { ask: text => { asked.push(text); return randomUUID() } })
+  assert.equal(result.applied, 3)
+  assert.deepEqual(result.skipped, ['Ungültiger Betrag.'])
+  assert.equal(financeOverview(store, '2026-12', '2026-12-03').entries.find(entry => entry.title === 'Mittagessen')?.cents, 1250)
+  assert.deepEqual(asked, ['Trag bitte einen Termin ein: „Zahnarzt“ am 09.12.2026 von 09:30 bis 10:00.', 'Was steht morgen an?'])
+  assert.equal(mem.asks!.length, 2)
+  // Ohne Pilot am Mac kommt nichts durch.
+  assert.deepEqual(applyPhoneOps(store, [op({ type: 'pilot.ask', text: 'Hallo?' })], mem).skipped, ['Pilot ist am Mac gerade nicht verfügbar.'])
+  const data = buildSnapshot(store, ['pilot'], new Date(), { asks: [{ text: 'Was steht morgen an?', at: '2026-12-03T10:00:00Z', state: 'Erledigt', answer: 'Morgen um 9 Uhr Vorlesung.' }] })
+  assert.equal(data.pilot[0].answer, 'Morgen um 9 Uhr Vorlesung.')
+})
+
+test('iPhone-Server: unveränderter Stand kommt als 304, Siri nur eingeschaltet und mit eigenem Schlüssel, Automatik nach Ruhepause', async t => {
+  const store = new Store(':memory:', 'private')
+  store.workspace.add(null, { title: 'Abgabe', detail: '', date: '2026-12-05', kind: 'task', category: 'university' }, 'ui')
+  const folder = mkdtempSync(join(tmpdir(), 'lp-two-way-')), port = 45393
+  const mobile = new Mobile(folder, new URL('../../../', import.meta.url).pathname, port, () => store)
+  t.after(() => { mobile.disable(); rmSync(folder, { recursive: true, force: true }) })
+  mobile.connect({ speak: async () => 'Los um 10:17 zur Uni, für Vorlesung um 11:10.' })
+  mobile.setup('mac.beispiel.ts.net')
+  assert.equal(mobile.status().areas.includes('pilot'), false)
+  await mobile.update(['tasks'], async () => ({}))
+  await new Promise(resolve => setTimeout(resolve, 100))
+  const get = (path: string, headers: Record<string, string> = {}) => new Promise<{ status: number, etag: string, body: string }>((resolve, reject) =>
+    request({ host: '127.0.0.1', port, path, headers: { host: 'mac.beispiel.ts.net', ...headers } }, res => {
+      let body = ''; res.setEncoding('utf8'); res.on('data', chunk => body += chunk); res.on('end', () => resolve({ status: res.statusCode ?? 0, etag: String(res.headers.etag ?? ''), body }))
+    }).on('error', reject).end())
+  const first = await get('/data.bin')
+  assert.equal(first.status, 200)
+  assert.ok(first.etag)
+  assert.equal((await get('/data.bin', { 'if-none-match': first.etag })).status, 304)
+  // Siri: aus, falscher Schlüssel, richtig.
+  const token = createHmac('sha256', Buffer.from(mobile.pairing(), 'base64url')).update('lifepilot-phone-shortcut').digest('base64url').slice(0, 32)
+  assert.equal((await get('/siri?t=' + token)).status, 403)
+  assert.throws(() => mobile.shortcutUrl(), { status: 409 })
+  mobile.setOptions({ shortcut: true })
+  assert.equal((await get('/siri?t=falsch')).status, 403)
+  const spoken = await get('/siri?t=' + token)
+  assert.equal(spoken.status, 200)
+  assert.equal(spoken.body, 'Los um 10:17 zur Uni, für Vorlesung um 11:10.')
+  assert.equal(mobile.shortcutUrl(), 'https://mac.beispiel.ts.net/siri?t=' + token)
+  mobile.setOptions({ shortcut: false })
+  assert.equal((await get('/siri?t=' + token)).status, 403)
+  // Automatik: nach einer Änderung erst nach 20 Sekunden Ruhe, dann neuer Stand.
+  const key = new Uint8Array(Buffer.from(mobile.pairing(), 'base64url'))
+  store.workspace.add(null, { title: 'Neu am Mac', detail: '', date: '2026-12-06', kind: 'task', category: 'work' }, 'ui')
+  const now = Date.now()
+  assert.equal(await mobile.auto(async () => ({}), now), false)
+  assert.equal(await mobile.auto(async () => ({}), now + 21_000), true)
+  assert.ok((await unseal(readFileSync(join(folder, 'mobile/data.bin')), key)).tasks.some((task: { title: string }) => task.title === 'Neu am Mac'))
+  assert.notEqual((await get('/data.bin', { 'if-none-match': first.etag })).status, 304)
+  mobile.setOptions({ auto: false })
+  assert.equal(mobile.status().auto, false)
+  store.workspace.add(null, { title: 'Noch eine', detail: '', date: '2026-12-07', kind: 'task', category: 'work' }, 'ui')
+  assert.equal(await mobile.auto(async () => ({}), now + 60 * 60_000), false)
+})
+
+test('Schnelles Nachdenken nur bei reinen Fragen ohne Änderungswunsch', () => {
+  for (const text of ['Was steht heute an?', 'Welche Fristen kommen?', 'Wie wird das Wetter morgen?']) assert.equal(simpleQuestion(text), true, text)
+  for (const text of ['Trag mir morgen Zahnarzt ein', 'Kannst du den Termin verschieben?', 'Plan mir eine Reise nach Rom', 'Wann habe ich 2 Stunden frei?', 'Erinnere mich an die Abgabe?', 'x'.repeat(200) + '?'])
+    assert.equal(simpleQuestion(text), false, text)
+})
+
+test('Kassenbon vom iPhone: einmal buchen, Artikel nur mit freigegebenem Einkauf in den Vorrat', () => {
+  const store = new Store(':memory:', 'private'), mem = memory(), operation = 'a1b2c3d4-e5f6-a7b8-c9d0-e1f2a3b4c5d6'
+  const receipt = { type: 'money.receipt', operation, title: 'Einkauf', cents: 2345, date: '2026-12-04', rows: ['Haferflocken', 'Milch'] }
+  assert.equal(applyPhoneOps(store, [op(receipt)], mem, undefined, { stock: true }).applied, 1)
+  assert.equal(financeOverview(store, '2026-12', '2026-12-04').entries.find(entry => entry.cents === 2345)?.category, 'Lebensmittel & Einkauf')
+  assert.deepEqual(groceryOverview(store).stock.map(item => item.name).sort(), ['Haferflocken', 'Milch'])
+  assert.deepEqual(applyPhoneOps(store, [op(receipt)], mem, undefined, { stock: true }).skipped, ['Dieser Kassenbon ist schon gebucht.'])
+  const other = new Store(':memory:', 'private')
+  applyPhoneOps(other, [op({ ...receipt })], memory(), undefined, { stock: false })
+  assert.equal(groceryOverview(other).stock.length, 0)
+  assert.deepEqual(applyPhoneOps(other, [op({ ...receipt, operation: 'kein-format', cents: 5 })], memory()).skipped, ['Ungültiger Kassenbon.'])
+})
+
+test('iPhone-Server: Kassenbon-Foto nur als JPEG mit Schreibnachweis und Finanzen; Mitteilungs-Abo nur eingeschaltet und nur Apple', async t => {
+  const store = new Store(':memory:', 'private')
+  const folder = mkdtempSync(join(tmpdir(), 'lp-two-way-')), port = 45396
+  const mobile = new Mobile(folder, new URL('../../../', import.meta.url).pathname, port, () => store)
+  t.after(() => { mobile.disable(); rmSync(folder, { recursive: true, force: true }) })
+  const scanned: number[] = []
+  mobile.connect({ receipt: async photo => { scanned.push(photo.length); return { cents: 1999, date: '2026-12-04', rows: ['Brot'] } } })
+  mobile.setup('mac.beispiel.ts.net')
+  await mobile.update(['money', 'shop'], async () => ({}))
+  await new Promise(resolve => setTimeout(resolve, 100))
+  const key = new Uint8Array(Buffer.from(mobile.pairing(), 'base64url'))
+  const write = createHmac('sha256', Buffer.from(mobile.pairing(), 'base64url')).update('lifepilot-phone-write').digest('base64url')
+  const post = (path: string, type: string, body: Buffer | string, token = write) => new Promise<{ status: number, body: string }>((resolve, reject) => {
+    const req = request({ host: '127.0.0.1', port, path, method: 'POST', headers: { host: 'mac.beispiel.ts.net', 'content-type': type, 'x-lifepilot-write': token } }, res => {
+      let text = ''; res.setEncoding('utf8'); res.on('data', chunk => text += chunk); res.on('end', () => resolve({ status: res.statusCode ?? 0, body: text }))
+    })
+    req.on('error', reject); req.end(body)
+  })
+  const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(2000, 1)])
+  assert.equal((await post('/receipt', 'image/jpeg', jpeg, 'falsch')).status, 403)
+  assert.equal((await post('/receipt', 'image/jpeg', Buffer.alloc(2000, 1))).status, 400)
+  const answer = await post('/receipt', 'image/jpeg', jpeg)
+  assert.equal(answer.status, 200)
+  const scan = JSON.parse(answer.body)
+  assert.equal(scan.cents, 1999)
+  assert.match(scan.operation, /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/u)
+  assert.deepEqual(scanned, [jpeg.length])
+  // Mitteilungen: erst nach dem Einschalten am Mac, nur Apples Push-Dienst.
+  const phoneKey = createECDH('prime256v1'); phoneKey.generateKeys()
+  const subscription = { endpoint: 'https://web.push.apple.com/QGuQyavXut', p256dh: phoneKey.getPublicKey().toString('base64url'), auth: Buffer.alloc(16, 3).toString('base64url') }
+  assert.equal((await post('/push', 'application/json', JSON.stringify(subscription))).status, 409)
+  mobile.setOptions({ push: true })
+  assert.equal(mobile.status().push.enabled, true)
+  await mobile.update(['money', 'shop'], async () => ({}))
+  assert.ok((await unseal(readFileSync(join(folder, 'mobile/data.bin')), key)).push.key)
+  assert.equal((await post('/push', 'application/json', JSON.stringify({ ...subscription, endpoint: 'https://evil.example.com/x' }))).status, 400)
+  assert.equal((await post('/push', 'application/json', JSON.stringify({ ...subscription, p256dh: Buffer.concat([Buffer.from([4]), Buffer.alloc(64, 2)]).toString('base64url') }))).status, 400)
+  assert.equal((await post('/push', 'application/json', JSON.stringify(subscription))).status, 200)
+  assert.equal(mobile.status().push.connected, true)
+  // Senden geht an genau diese Adresse; ein abgelaufenes Abo wird verworfen.
+  const sent: string[] = []
+  const fake = (async (url: string) => { sent.push(url); return new Response(null, { status: sent.length === 1 ? 201 : 410 }) }) as unknown as typeof fetch
+  assert.equal(await mobile.push({ title: 'Abendbriefing', body: 'Morgen fällig: Hausarbeit' }, fake), true)
+  assert.equal(await mobile.push({ title: 'Abendbriefing', body: 'Morgen fällig: Hausarbeit' }, fake), false)
+  assert.deepEqual(sent, [subscription.endpoint, subscription.endpoint])
+  assert.equal(mobile.status().push.connected, false)
+  mobile.setOptions({ push: false })
+  assert.equal(mobile.status().push.enabled, false)
+})

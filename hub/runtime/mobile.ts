@@ -1,20 +1,34 @@
 // iPhone-Zugriff: verschlüsselter Stand in einem eigenen Ordner und ein zweiter, sehr kleiner Server.
-// Dieser Server kennt keine LifePilot-Schnittstellen. Er liefert die leere App und die verschlüsselte Datei und nimmt ausschließlich
-// die in mobile-sync.ts aufgezählten Änderungen an Einkauf, Vorrat, Rezepten und Häkchen an. Er hört nur auf 127.0.0.1 und wird nach außen
-// höchstens über das eigene Tailnet weitergereicht.
+// Dieser Server kennt keine LifePilot-Schnittstellen. Er liefert die leere App und die verschlüsselten Dateien und nimmt ausschließlich
+// die in mobile-sync.ts aufgezählten Änderungen an. Auf Wunsch beantwortet er dazu eine einzige Klartextfrage für Siri-Kurzbefehle
+// („Wann muss ich los?“), nur mit eigenem Schlüssel. Er hört nur auf 127.0.0.1 und wird nach außen höchstens über das eigene Tailnet weitergereicht.
 import { createServer, type IncomingMessage, type Server } from 'node:http'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { execFile } from 'node:child_process'
 import { join } from 'node:path'
 import { Problem } from './settings.ts'
 import type { Store } from './store.ts'
 import { clothingOrders, orderItemPhoto } from './clothing-orders.ts'
-import { areas, buildSnapshot, lockKey, openSnapshot, sealSnapshot, type Area, type Extras, type Lock } from './mobile-snapshot.ts'
-import { applyPhoneOps, phoneOps, writableAreas, type SyncMemory } from './mobile-sync.ts'
+import { outfitPhoto } from './outfits.ts'
+import { areas, buildSnapshot, lockKey, openSnapshot, seal, sealSnapshot, type Area, type Extras, type Lock, type PhoneAsk } from './mobile-snapshot.ts'
+import { applyPhoneOps, phoneOps, resolveConflict, writableAreas, type SyncMemory } from './mobile-sync.ts'
+import { pushKeys, pushSubscription, sendPush, type PushKeys, type PushSubscription } from './web-push.ts'
 
-type Config = { key: string, host: string, areas: Area[], updated: string, incomplete: string[], lock?: { areas: Area[], salt: string, key: string } }
-export type MobileStatus = { enabled: boolean, serving: boolean, host: string, areas: Area[], updated: string, incomplete: string[], locked: Area[] }
+type Config = { key: string, host: string, areas: Area[], updated: string, incomplete: string[], lock?: { areas: Area[], salt: string, key: string },
+  /** Automatisch aktualisieren (Standard an) und Siri-Kurzbefehl (Standard aus). */
+  auto?: boolean, shortcut?: boolean,
+  /** Mitteilungen ans iPhone (Standard aus): eigenes VAPID-Schlüsselpaar und das Abo des iPhones. */
+  push?: { keys: PushKeys, subscription?: PushSubscription, enabled: boolean } }
+export type MobileStatus = { enabled: boolean, serving: boolean, host: string, areas: Area[], updated: string, incomplete: string[], locked: Area[],
+  auto: boolean, shortcut: boolean, push: { enabled: boolean, connected: boolean }, conflicts: { id: string, at: string, title: string, phone: string, mac: string }[] }
+/** Was der Mac dem iPhone-Server zuliefert: Aufträge an Pilot anlegen, ihren Stand lesen und die Siri-Antwort formulieren. */
+export type ReceiptScan = { cents: number | null, date: string | null, rows: string[] }
+export type MobileHooks = { ask?: (text: string) => string, answers?: (asks: NonNullable<SyncMemory['asks']>) => PhoneAsk[], speak?: () => Promise<string>,
+  /** Kassenbon-Foto lokal auswerten (Texterkennung auf dem Mac, ohne Cloud). */
+  receipt?: (photo: Buffer) => Promise<ReceiptScan> }
+const fresh = (config: Config, next: Partial<Config>): Config => ({ key: config.key, host: config.host, areas: config.areas, updated: config.updated, incomplete: config.incomplete,
+  ...(config.lock && { lock: config.lock }), ...(config.auto === false && { auto: false }), ...(config.shortcut && { shortcut: true }), ...(config.push && { push: config.push }), ...next })
 
 const files: Record<string, [string, string]> = { '/': ['index.html', 'text/html; charset=utf-8'], '/app.js': ['app.js', 'text/javascript; charset=utf-8'], '/app.css': ['app.css', 'text/css; charset=utf-8'],
   '/sw.js': ['sw.js', 'text/javascript; charset=utf-8'], '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json'], '/icon.svg': ['icon.svg', 'image/svg+xml'], '/icon.png': ['icon.png', 'image/png'] }
@@ -39,6 +53,9 @@ const lockOf = (config: Config): Lock | undefined => config.lock?.areas.length
   ? { areas: config.lock.areas, salt: new Uint8Array(Buffer.from(config.lock.salt, 'base64')), key: new Uint8Array(Buffer.from(config.lock.key, 'base64')) } : undefined
 // Schreibnachweis: lässt sich nur aus dem Schlüssel ableiten und liegt für das Handy im verschlüsselten Stand.
 const writeToken = (key: string) => createHmac('sha256', Buffer.from(key, 'base64url')).update('lifepilot-phone-write').digest('base64url')
+// Eigener Schlüssel nur für den Siri-Kurzbefehl; er erlaubt weder Lesen des Stands noch Schreiben.
+const shortcutToken = (key: string) => createHmac('sha256', Buffer.from(key, 'base64url')).update('lifepilot-phone-shortcut').digest('base64url').slice(0, 32)
+const tag = (bytes: Uint8Array) => '"' + createHash('sha256').update(bytes).digest('base64url').slice(0, 22) + '"'
 
 /** Verkleinert Produktbilder der Bestellungen für das Handy. Ohne sips (kein macOS) bleibt der Stand ohne Bilder. */
 async function thumbnails(store: Store, folder: string) {
@@ -48,7 +65,9 @@ async function thumbnails(store: Store, folder: string) {
   try {
     let size = 0
     for (const item of clothingOrders(store).flatMap(order => order.items).filter(item => item.hasPhoto).slice(0, 150)) {
-      const photo = orderItemPhoto(store, item.id)
+      // Dasselbe Bild wie am Mac: Produktfoto des Bestellpostens, sonst das Foto des daraus übernommenen Kleidungsstücks.
+      // Vom Kleiderschrank kommen nur Fotos bestellter Artikel mit, nie der übrige Kleiderschrank.
+      const photo = orderItemPhoto(store, item.id) ?? (item.wardrobeId ? outfitPhoto(store, item.wardrobeId)?.photo : undefined)
       if (!photo || size > 4_000_000) continue
       const from = join(work, 'in'), to = join(work, 'out.jpg')
       rmSync(to, { force: true }); writeFileSync(from, photo, { mode: 0o600 })
@@ -78,8 +97,17 @@ export class Mobile {
   private readonly folder: string
   private readonly app: string
   private readonly store: () => Store
+  private hooks: MobileHooks = {}
+  private built = { changes: -1, at: 0 }
   readonly port: number
   constructor(data: string, root: string, port: number, store: () => Store) { this.folder = join(data, 'mobile'); this.app = join(root, 'mobile', 'app'); this.port = port; this.store = store }
+  connect(hooks: MobileHooks) { this.hooks = hooks }
+  private memory(): SyncMemory {
+    const path = join(this.folder, 'sync.json')
+    return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) as SyncMemory : { done: [], ids: {} }
+  }
+  private asks(): PhoneAsk[] { const list = this.memory().asks ?? []; return list.length && this.hooks.answers ? this.hooks.answers(list) : [] }
+  private changes() { return Number(this.store().db.prepare('SELECT total_changes() AS n').get()?.n ?? 0) }
 
   private config(): Config | undefined {
     const path = join(this.folder, 'config.json')
@@ -100,12 +128,17 @@ export class Mobile {
   }
   status(): MobileStatus {
     const config = this.config()
-    return { enabled: Boolean(config), serving: Boolean(this.server?.listening), host: config?.host ?? '', areas: config?.areas ?? [...areas], updated: config?.updated ?? '', incomplete: config?.incomplete ?? [], locked: config?.lock?.areas ?? [] }
+    const conflicts = config ? (this.memory().conflicts ?? []).map(({ id, at, title, phone, mac }) => ({ id, at, title, phone, mac })) : []
+    return { enabled: Boolean(config), serving: Boolean(this.server?.listening), host: config?.host ?? '', areas: config?.areas ?? areas.filter(area => area !== 'pilot'), updated: config?.updated ?? '',
+      incomplete: config?.incomplete ?? [], locked: config?.lock?.areas ?? [], auto: config?.auto !== false, shortcut: Boolean(config?.shortcut),
+      push: { enabled: Boolean(config?.push?.enabled), connected: Boolean(config?.push?.enabled && config.push.subscription) }, conflicts }
   }
   setup(host: unknown) {
     const target = phoneHost(host), old = this.config()
     rmSync(join(this.folder, 'data.bin'), { force: true })
-    this.write('config.json', JSON.stringify({ key: old?.key ?? randomBytes(32).toString('base64url'), host: target, areas: old?.areas ?? [...areas], updated: '', incomplete: [], ...(old?.lock && { lock: old.lock }) } satisfies Config))
+    // Aufträge an Pilot schicken Text an das Modell und sind deshalb nicht von selbst ausgewählt.
+    const base: Config = { key: old?.key ?? randomBytes(32).toString('base64url'), host: target, areas: old?.areas ?? areas.filter(area => area !== 'pilot'), updated: '', incomplete: [] }
+    this.write('config.json', JSON.stringify(old ? fresh(old, { host: target, updated: '', incomplete: [] }) : base))
     this.start()
   }
   /**
@@ -130,7 +163,8 @@ export class Mobile {
     try {
       const file = join(this.folder, 'data.bin')
       const snapshot = existsSync(file) ? await openSnapshot(readFileSync(file), keyBytes(config.key), lockOf(config)).catch(() => null) : null
-      const next: Config = { key: config.key, host: config.host, areas: config.areas, updated: config.updated, incomplete: config.incomplete, ...(lock && { lock }) }
+      const { lock: _old, ...rest } = fresh(config, {})
+      const next: Config = { ...rest, ...(lock && { lock }) }
       if (snapshot) this.write('data.bin', await sealSnapshot(snapshot, keyBytes(next.key), lockOf(next)))
       else rmSync(file, { force: true })
       this.write('config.json', JSON.stringify(next satisfies Config))
@@ -143,37 +177,136 @@ export class Mobile {
     if (this.busy) throw new Problem(409, 'Eine Aktualisierung läuft bereits.')
     this.busy = true
     try {
+      const changes = this.changes()
       const extras = await collect(chosen)
-      if (chosen.includes('orders')) extras.pictures = await thumbnails(this.store(), this.folder)
       const config = this.required()
-      const snapshot = buildSnapshot(this.store(), chosen, new Date(), { ...extras, write: writeToken(config.key) })
+      // Bilder kommen in eine eigene Datei, die das iPhone nur bei Änderungen neu lädt. Sind Bestellungen per Code gesperrt,
+      // bleiben sie im gesperrten Teil des Stands.
+      const separate = chosen.includes('orders') && !config.lock?.areas.includes('orders')
+      if (chosen.includes('orders')) extras.pictures = await thumbnails(this.store(), this.folder)
+      if (chosen.includes('pilot')) extras.asks = this.asks()
+      const snapshot = buildSnapshot(this.store(), chosen, new Date(), { ...extras, write: writeToken(config.key), separatePictures: separate })
+      // Öffentlicher VAPID-Schlüssel, damit das iPhone Mitteilungen abonnieren kann (nur wenn am Mac eingeschaltet).
+      if (config.push?.enabled) snapshot.push = { key: config.push.keys.publicKey, connected: Boolean(config.push.subscription) }
       this.write('data.bin', await sealSnapshot(snapshot, keyBytes(config.key), lockOf(config)))
+      if (separate) await this.writePictures(extras.pictures ?? {}, config)
+      else rmSync(join(this.folder, 'pictures.bin'), { force: true })
       // Nur die bekannten Felder zurückschreiben; Reste früherer Fassungen fallen dabei weg.
-      this.write('config.json', JSON.stringify({ key: config.key, host: config.host, areas: chosen, updated: String(snapshot.created), incomplete: extras.incomplete ?? [], ...(config.lock && { lock: config.lock }) } satisfies Config))
+      this.write('config.json', JSON.stringify(fresh(config, { areas: chosen, updated: String(snapshot.created), incomplete: extras.incomplete ?? [] })))
+      this.built = { changes, at: Date.now() }
     } finally { this.busy = false }
   }
+  /** Schreibt die Bilddatei nur neu, wenn sich die Bilder geändert haben, damit das iPhone sie nicht erneut lädt. */
+  private async writePictures(pictures: Record<string, string>, config: Config) {
+    const digest = createHash('sha256').update(JSON.stringify(pictures)).digest('hex'), marker = join(this.folder, 'pictures.sha')
+    if (existsSync(marker) && readFileSync(marker, 'utf8') === digest && existsSync(join(this.folder, 'pictures.bin'))) return
+    this.write('pictures.bin', await seal({ pictures }, keyBytes(config.key)))
+    this.write('pictures.sha', digest)
+  }
+  /**
+   * Automatisch aktualisieren: der Server ruft das regelmäßig auf. Neu erzeugt wird, wenn sich lokal etwas geändert hat
+   * (frühestens 20 Sekunden nach der letzten Änderung) oder spätestens nach 15 Minuten für Kalender und News.
+   */
+  async auto(collect: (areas: Area[]) => Promise<Extras>, now = Date.now()) {
+    const config = this.config()
+    if (!config || config.auto === false || !config.updated || this.busy) return false
+    const changes = this.changes()
+    if (changes !== this.lastChange.value) this.lastChange = { value: changes, at: now }
+    const pending = changes !== this.built.changes, quiet = now - this.lastChange.at >= 20_000
+    if (!(pending && quiet) && now - this.built.at < 15 * 60_000) return false
+    await this.update(config.areas, collect).catch(() => undefined)
+    return true
+  }
+  private lastChange = { value: -1, at: 0 }
+  setOptions(options: { auto?: unknown, shortcut?: unknown, push?: unknown }) {
+    const config = this.required()
+    // Ausschalten verwirft Schlüssel und Abo; beim erneuten Einschalten koppelt das iPhone neu.
+    const push = options.push === true ? config.push?.enabled ? config.push : { keys: pushKeys(), enabled: true } : options.push === false ? undefined : config.push
+    const { push: _old, ...rest } = config
+    this.write('config.json', JSON.stringify(fresh(rest, {
+      ...(typeof options.auto === 'boolean' && { auto: options.auto }), ...(typeof options.shortcut === 'boolean' && { shortcut: options.shortcut }), ...(push && { push }) })))
+    // Ausdrücklich ausgeschaltete Optionen dürfen nicht über `fresh` zurückkommen.
+    const saved = this.required()
+    if (options.auto === true) delete saved.auto
+    if (options.shortcut === false) delete saved.shortcut
+    this.write('config.json', JSON.stringify(saved))
+  }
+  /** Mitteilung ans iPhone, falls eingeschaltet und gekoppelt. Ein abgelaufenes Abo wird entfernt. */
+  async push(message: { title: string, body: string }, send: typeof fetch = fetch) {
+    const config = this.config()
+    if (!config?.push?.enabled || !config.push.subscription) return false
+    const result = await sendPush(config.push.subscription, config.push.keys, message, send)
+    if (result === 'gone') {
+      const current = this.required()
+      if (current.push) this.write('config.json', JSON.stringify({ ...current, push: { keys: current.push.keys, enabled: true } }))
+      return false
+    }
+    return true
+  }
+  pushReady() { const config = this.config(); return Boolean(config?.push?.enabled && config.push.subscription) }
+  /** Adresse für den Siri-Kurzbefehl (nur in der Mac-Oberfläche sichtbar). */
+  shortcutUrl() {
+    const config = this.required()
+    if (!config.shortcut) throw new Problem(409, 'Schalte den Kurzbefehl zuerst ein.')
+    return `https://${config.host}/siri?t=${shortcutToken(config.key)}`
+  }
+  resolve(id: unknown, choice: unknown) {
+    const config = this.required()
+    if (typeof id !== 'string' || (choice !== 'phone' && choice !== 'mac')) throw new Problem(400, 'Ungültige Entscheidung.')
+    if (this.busy) throw new Problem(409, 'Eine Aktualisierung läuft bereits.')
+    const memory = this.memory()
+    resolveConflict(this.store(), memory, id, choice, config.areas)
+    this.write('sync.json', JSON.stringify(memory))
+  }
   pairing() { return this.required().key }
-  private async sync(req: IncomingMessage, config: Config) {
+  /** Gemeinsame Prüfung für alles, was das iPhone an den Mac schickt: eigene Herkunft, Inhaltstyp und Schreibnachweis. */
+  private allowed(req: IncomingMessage, config: Config, type: string) {
     const origin = req.headers.origin
     if (origin && ![`https://${config.host}`, `http://127.0.0.1:${this.port}`, `http://localhost:${this.port}`].includes(origin)) throw new Problem(403, 'Nicht erlaubt.')
-    if (req.headers['content-type']?.split(';')[0] !== 'application/json') throw new Problem(415, 'Nicht erlaubt.')
+    if (req.headers['content-type']?.split(';')[0] !== type) throw new Problem(415, 'Nicht erlaubt.')
     const given = Buffer.from(String(req.headers['x-lifepilot-write'] ?? '')), expected = Buffer.from(writeToken(config.key))
     if (!writableAreas.some(area => config.areas.includes(area)) || given.length !== expected.length || !timingSafeEqual(given, expected)) throw new Problem(403, 'Nicht erlaubt.')
+  }
+  /** Das iPhone meldet sein Mitteilungs-Abo (nur Apples Push-Dienst). */
+  private async subscribe(req: IncomingMessage, config: Config) {
+    this.allowed(req, config, 'application/json')
+    if (!config.push?.enabled) throw new Problem(409, 'Mitteilungen sind am Mac ausgeschaltet.')
+    const subscription = pushSubscription(await readBody(req))
+    this.write('config.json', JSON.stringify({ ...this.required(), push: { ...config.push, subscription } }))
+    return { ok: true }
+  }
+  /** Kassenbon-Foto: wird nur ausgewertet, nicht gespeichert. Gebucht wird erst, wenn du am iPhone bestätigst. */
+  private async receipt(req: IncomingMessage, config: Config) {
+    this.allowed(req, config, 'image/jpeg')
+    if (!config.areas.includes('money')) throw new Problem(403, 'Finanzen sind nicht für das iPhone freigegeben.')
+    if (!this.hooks.receipt) throw new Problem(423, 'Die Belegerkennung ist am Mac nicht verfügbar.')
+    const chunks: Buffer[] = []
+    let size = 0
+    for await (const chunk of req) { size += (chunk as Buffer).length; if (size > 4 * 1024 * 1024) throw new Problem(413, 'Das Foto ist zu groß.'); chunks.push(chunk as Buffer) }
+    const photo = Buffer.concat(chunks)
+    if (photo.length < 1000 || photo[0] !== 0xff || photo[1] !== 0xd8) throw new Problem(400, 'Das ist kein JPEG-Foto.')
+    const scan = await this.hooks.receipt(photo)
+    const digest = createHash('sha256').update(photo).digest('hex').slice(0, 32)
+    return { ...scan, operation: [digest.slice(0, 8), digest.slice(8, 12), digest.slice(12, 16), digest.slice(16, 20), digest.slice(20)].join('-') }
+  }
+  private async sync(req: IncomingMessage, config: Config) {
+    this.allowed(req, config, 'application/json')
     const ops = phoneOps((await readBody(req)).ops)
     if (this.busy) throw new Problem(409, 'Der Mac aktualisiert gerade. Versuche es gleich erneut.')
     this.busy = true
     try {
-      const path = join(this.folder, 'sync.json')
-      const memory = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) as SyncMemory : { done: [], ids: {} }
+      const memory = this.memory()
       let result
-      try { result = applyPhoneOps(this.store(), ops, memory, config.areas) } finally { this.write('sync.json', JSON.stringify(memory)) }
+      try { result = applyPhoneOps(this.store(), ops, memory, config.areas, { ask: this.hooks.ask, stock: config.areas.includes('shop') }) } finally { this.write('sync.json', JSON.stringify(memory)) }
       // Nur die vom Handy veränderbaren Teile des vorhandenen Stands werden erneuert; alles andere bleibt, wie es zuletzt am Mac erzeugt wurde.
+      // Der Kalender braucht Google-Daten und wird deshalb erst bei der nächsten (automatischen) Aktualisierung erneuert.
       const file = join(this.folder, 'data.bin')
       if (existsSync(file)) {
         const snapshot = await openSnapshot(readFileSync(file), keyBytes(config.key), lockOf(config))
-        const changed = config.areas.filter(area => writableAreas.includes(area) || area === 'projects')
-        const renewed = buildSnapshot(this.store(), changed)
+        const changed = config.areas.filter(area => (writableAreas.includes(area) || area === 'projects') && area !== 'calendar')
+        const renewed = buildSnapshot(this.store(), changed, new Date(), { asks: changed.includes('pilot') ? this.asks() : [] })
         for (const area of changed) snapshot[area] = renewed[area]
+        // Bilderverweise der Bestellungen bleiben unverändert (Bestellungen werden hier nicht neu erzeugt).
         this.write('data.bin', await sealSnapshot(snapshot, keyBytes(config.key), lockOf(config)))
       }
       return result
@@ -185,7 +318,7 @@ export class Mobile {
   }
   start() {
     if (this.server || !this.config()) return
-    const server = createServer({ requestTimeout: 10_000, headersTimeout: 5000, keepAliveTimeout: 1500 }, async (req, res) => {
+    const server = createServer({ requestTimeout: 30_000, headersTimeout: 5000, keepAliveTimeout: 1500 }, async (req, res) => {
       const send = (status: number, type: string, body: string | Uint8Array) => {
         res.writeHead(status, { 'content-type': type, 'cache-control': 'no-store', 'content-security-policy': policy, 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' }); res.end(body)
       }
@@ -195,10 +328,23 @@ export class Mobile {
         if (!config || ![`127.0.0.1:${this.port}`, `localhost:${this.port}`, config.host, `${config.host}:443`].includes(host)) return send(403, 'text/plain', 'Nicht erlaubt.')
         const path = (req.url ?? '/').split('?')[0]
         if (req.method === 'POST' && path === '/sync') return send(200, 'application/json', JSON.stringify(await this.sync(req, config)))
+        if (req.method === 'POST' && path === '/push') return send(200, 'application/json', JSON.stringify(await this.subscribe(req, config)))
+        if (req.method === 'POST' && path === '/receipt') return send(200, 'application/json', JSON.stringify(await this.receipt(req, config)))
         if (req.method !== 'GET') return send(405, 'text/plain', 'Nicht erlaubt.')
-        if (path === '/data.bin') {
-          const file = join(this.folder, 'data.bin')
-          return existsSync(file) ? send(200, 'application/octet-stream', readFileSync(file)) : send(404, 'text/plain', 'Noch kein Stand.')
+        if (path === '/data.bin' || path === '/pictures.bin') {
+          const file = join(this.folder, path.slice(1))
+          if (!existsSync(file)) return send(404, 'text/plain', 'Noch kein Stand.')
+          // Unveränderter Stand: das iPhone behält seine Kopie, statt alles erneut zu laden.
+          const bytes = readFileSync(file), etag = tag(bytes)
+          if (req.headers['if-none-match'] === etag) { res.writeHead(304, { etag, 'cache-control': 'no-cache' }); return res.end() }
+          res.writeHead(200, { 'content-type': 'application/octet-stream', etag, 'cache-control': 'no-cache', 'content-security-policy': policy, 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' })
+          return res.end(bytes)
+        }
+        if (path === '/siri') {
+          // Nur wenn am Mac eingeschaltet und mit dem eigenen Kurzbefehl-Schlüssel; Antwort ist ein kurzer Satz ohne Orte.
+          const given = Buffer.from(new URL(req.url ?? '/', 'http://x').searchParams.get('t') ?? ''), expected = Buffer.from(shortcutToken(config.key))
+          if (!config.shortcut || !this.hooks.speak || given.length !== expected.length || !timingSafeEqual(given, expected)) return send(403, 'text/plain; charset=utf-8', 'Nicht erlaubt.')
+          return send(200, 'text/plain; charset=utf-8', (await this.hooks.speak()).slice(0, 500))
         }
         const entry = Object.hasOwn(files, path) ? files[path] : undefined
         if (!entry) return send(404, 'text/plain', 'Nicht gefunden.')

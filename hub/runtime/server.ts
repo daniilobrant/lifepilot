@@ -58,6 +58,7 @@ import { createHash, randomBytes, timingSafeEqual, randomUUID } from 'node:crypt
 import { chmodSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { notifyMac } from '../connectors/mac-notify.ts'
 import { briefingMessage, clockOf, dayPlan, localAppointments, weekReview, withTransit, type PlanEntry } from './day-plan.ts'
+import { upcoming } from './day-plan-shared.ts'
 import { fetchTransit, searchStops } from '../connectors/transit.ts'
 import { join } from 'node:path'
 import { acceptance, audit, chatMode, cloudModel, data, fixtures, host, MAX_INPUT, MODEL_MS, nightbot, origin, port, Problem, root, secretPath, probeSecretPath, version } from './settings.ts'
@@ -106,6 +107,31 @@ const manifest = JSON.parse(readFileSync(join(root, 'agents/lifepilot/manifest.j
 const google = new GoogleConnector(data, origin)
 // Eigener Port je Profil; im persönlichen Profil 45188. Startet nur, wenn der iPhone-Zugriff eingerichtet ist.
 const mobile = new Mobile(data, root, port + 51, () => store)
+// Aufträge vom iPhone werden zu normalen Chat-Anfragen; Änderungen daraus bestätigst du wie gewohnt am Mac.
+mobile.connect({
+  ask: text => store.create(text.slice(0, 600), 'lifepilot', randomUUID(), 'ui').id,
+  answers: asks => asks.flatMap(entry => {
+    try {
+      const view = store.present(store.run(entry.run)), result = view.followups.at(-1)?.previousResult ?? view.result
+      const answer = [result?.summary ?? '', ...(result?.questions ?? [])].filter(Boolean).join(' ')
+      const state = view.state === 'review' ? 'Wartet auf dein OK am Mac' : view.state === 'accepted' ? 'Erledigt' : view.state === 'failed' ? 'Fehlgeschlagen' : view.state === 'cancelled' ? 'Abgebrochen' : 'In Arbeit'
+      return [{ text: entry.text, at: entry.at, state, answer }]
+    } catch { return [] }
+  }),
+  // Kassenbon vom iPhone: nur lokale Texterkennung auf dem Mac, kein Bild an ein Modell.
+  receipt: async photo => {
+    const scan = await scanGroceries(photo, true, false, false)
+    return { cents: scan.totalCents ?? null, date: scan.date ?? null, rows: scan.rows.map(row => row.name).slice(0, 30) }
+  },
+  // Siri: „Wann muss ich los?“ als ein kurzer Satz, ohne Orte oder Adressen.
+  speak: async () => {
+    const overview = await dayOverview(), now = new Date(), next = upcoming(overview.today, now)[0]
+    if (next) return `Los um ${clockOf(next.leave)} ${next.to}, für ${next.title} um ${clockOf(next.start)}.`
+    const first = overview.tomorrow.departures.find(entry => !entry.later)
+    if (overview.tomorrow.wake && first) return `Heute musst du nirgends mehr los. Morgen aufstehen um ${clockOf(overview.tomorrow.wake)}, los um ${clockOf(first.leave)} ${first.to}.`
+    return 'Heute und morgen steht kein Weg an.'
+  },
+})
 const outfits = new OutfitStudio()
 const tripCalendarJobs = new Set<string>()
 let subscriptionReviewRunning = false
@@ -336,7 +362,8 @@ let briefingBusy = false
 async function sendBriefings(now = new Date()) {
   if (acceptance || nightbot || audit || stopping || briefingBusy) return
   const settings = planningSettings(store), routine = settings.routine
-  if (!routine.notify) return
+  // Mac-Mitteilung nach der Einstellung „Briefing“, iPhone-Mitteilung, sobald sie eingeschaltet und gekoppelt ist.
+  if (!routine.notify && !mobile.pushReady()) return
   const today = dateInBerlin(now), clock = clockOf(now.toISOString())
   let sent: Record<string, string> = {}
   try { sent = JSON.parse(readFileSync(briefingState(), 'utf8')) } catch { /* noch nie gesendet */ }
@@ -353,7 +380,8 @@ async function sendBriefings(now = new Date()) {
     const place = personalProfile(store).fields.location
     const weather = due === 'morning' && outfitLocation(place) ? await fetchOutfitWeather(place, today).catch(() => null) : null
     const text = briefingMessage(due, { plan, events, deadlines, weather, week: due === 'evening' && overview.sunday ? overview.week : null }, now)
-    await notifyMac(text.title, text.subtitle, text.message)
+    if (routine.notify) await notifyMac(text.title, text.subtitle, text.message)
+    await mobile.push({ title: text.title, body: [text.subtitle, text.message].filter(Boolean).join(' · ') }).catch(() => console.warn('Die iPhone-Mitteilung konnte nicht gesendet werden.'))
   } catch { console.warn('Das Briefing konnte nicht erstellt werden.') }
   finally { briefingBusy = false }
 }
@@ -918,12 +946,16 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     // Schlüssel und Einrichtung gibt es nur in der angemeldeten Oberfläche, nicht über Adapter oder Chat.
     if (client !== 'ui') throw new Problem(403, 'Nur in der LifePilot-Oberfläche.')
     if (method === 'GET') return reply(res, 200, mobile.status())
-    const input = await body(req, ['action','host','areas','code','confirm'])
+    const input = await body(req, ['action','host','areas','code','confirm','auto','shortcut','push','id','choice'])
     confirmLocalChange(input.confirm)
     if (input.action === 'key') return reply(res, 200, { key: mobile.pairing() })
+    if (input.action === 'shortcut-url') return reply(res, 200, { url: mobile.shortcutUrl() })
     if (input.action === 'setup') mobile.setup(input.host)
     else if (input.action === 'update') await mobile.update(input.areas, phoneExtras)
     else if (input.action === 'lock') await mobile.setLock(input.areas, input.code)
+    else if (input.action === 'options') mobile.setOptions({ auto: input.auto, shortcut: input.shortcut, push: input.push })
+    else if (input.action === 'push-test') { if (!await mobile.push({ title: 'LifePilot', body: 'Mitteilungen ans iPhone funktionieren.' })) throw new Problem(409, 'Das iPhone ist noch nicht für Mitteilungen gekoppelt.') }
+    else if (input.action === 'resolve') mobile.resolve(input.id, input.choice)
     else if (input.action === 'disable') mobile.disable()
     else throw new Problem(400, 'Ungültige iPhone-Aktion.')
     return reply(res, 200, mobile.status())
@@ -2234,6 +2266,8 @@ server.listen(port, '127.0.0.1', () => {
     }, 350)
     try { mobile.start() } catch { console.error('Der iPhone-Zugriff konnte nicht starten.') }
     setInterval(() => void sendBriefings(), 30_000).unref()
+    // iPhone-Kopie automatisch aktuell halten (nicht im Test- oder Prüfprofil).
+    if (!acceptance && !audit && !nightbot) setInterval(() => void mobile.auto(phoneExtras).catch(() => undefined), 30_000).unref()
     console.log(`LifePilot ${version} wartet lokal auf ${origin}`)
   } catch {
     console.error('LifePilot konnte seinen lokalen Datenspeicher nicht öffnen.')

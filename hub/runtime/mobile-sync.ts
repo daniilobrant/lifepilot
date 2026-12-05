@@ -1,23 +1,39 @@
-// Rückweg vom Handy: ausschließlich diese Änderungen an Einkauf, Vorrat und Rezepten sowie Häkchen bei Aufgaben und Reiselisten.
-// Alles andere wird abgewiesen.
-import { checkGrocery, checkRecipe, checkout, groceryOverview, groceryKey, putGrocery, removeGrocery, removeRecipe, saveRecipe, updateRecipePortions } from './grocery.ts'
+// Rückweg vom Handy: ausschließlich die hier aufgezählten Änderungen. Alles andere wird abgewiesen.
+// Einkauf, Vorrat und Rezepte; Aufgaben und Fristen (abhaken, anlegen, ändern, entfernen); Reisen (Häkchen, Tagespunkte verschieben,
+// entfernen, Tagestitel); schnelle Ausgaben; Termine und Aufträge an Pilot (werden am Mac zu einer normalen Chat-Anfrage mit Bestätigung).
+import { acceptGroceryRows, normalizeGrocery, checkGrocery, checkRecipe, checkout, groceryOverview, groceryKey, putGrocery, removeGrocery, removeRecipe, saveRecipe, updateRecipePortions } from './grocery.ts'
 import { updateClothingTask } from './clothing-orders.ts'
+import { saveFinance } from './finance.ts'
 import type { Area } from './mobile-areas.ts'
 import { applyProjectChange, manualProjectPlan, prepareProjectChange } from './projects.ts'
 import { Problem } from './settings.ts'
 import type { Store } from './store.ts'
 import { changeBoardSource, taskBoard } from './tasks-board.ts'
+import { areaCategory } from './tasks-board-types.ts'
+import { tripPeriods } from './trip-types.ts'
 import { changeTrip, trip } from './trips.ts'
 
-export type SyncMemory = { done: string[], ids: Record<string, string> }
-export type SyncResult = { applied: number, skipped: string[] }
+/** Eine Änderung vom iPhone, die am Mac inzwischen anders bearbeitet wurde. Sie wartet auf deine Entscheidung. */
+export type Conflict = { id: string, at: string, area: string, title: string, phone: string, mac: string, op: Op }
+export type SyncMemory = { done: string[], ids: Record<string, string>, conflicts?: Conflict[], asks?: { run: string, text: string, at: string }[],
+  /** Welche Revision eine iPhone-Änderung erzeugt hat: weitere Änderungen auf demselben gesehenen Stand sind dann kein Konflikt. */
+  revs?: Record<string, number> }
+export type SyncResult = { applied: number, skipped: string[], conflicts?: number }
+export type SyncHooks = { ask?: (text: string) => string, /** Artikel eines Kassenbons dürfen in den Vorrat (Einkauf freigegeben). */ stock?: boolean }
 type Op = Record<string, unknown>
 
-const known = ['shop.add', 'shop.edit', 'shop.check', 'shop.remove', 'shop.checkout', 'stock.add', 'stock.edit', 'stock.remove', 'recipe.add', 'recipe.check', 'recipe.servings', 'recipe.remove', 'task.check', 'trip.check']
+const known = ['shop.add', 'shop.edit', 'shop.check', 'shop.remove', 'shop.checkout', 'stock.add', 'stock.edit', 'stock.remove', 'recipe.add', 'recipe.check',
+  'recipe.servings', 'recipe.remove', 'task.check', 'task.add', 'task.edit', 'task.remove', 'trip.check', 'trip.move', 'trip.remove', 'trip.title',
+  'money.add', 'money.receipt', 'event.add', 'pilot.ask']
 /** Welcher freigegebene Bereich eine Änderung erlaubt. */
-const areaOf = (type: string): Area => type.startsWith('task.') ? 'tasks' : type.startsWith('trip.') ? 'travel' : 'shop'
-export const writableAreas: readonly Area[] = ['shop', 'tasks', 'travel']
+const areaOf = (type: string): Area => type.startsWith('task.') ? 'tasks' : type.startsWith('trip.') ? 'travel' : type.startsWith('money.') ? 'money'
+  : type.startsWith('event.') ? 'calendar' : type.startsWith('pilot.') ? 'pilot' : 'shop'
+export const writableAreas: readonly Area[] = ['shop', 'tasks', 'travel', 'money', 'calendar', 'pilot']
 const word = (value: unknown) => typeof value === 'string' && /^[A-Za-z0-9-]{1,60}$/u.test(value) ? value : ''
+const line = (value: unknown, limit: number) => typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/gu, ' ').trim().slice(0, limit) : ''
+const day = (value: unknown) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/u.test(value) ? value : ''
+const clock = (value: unknown) => typeof value === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/u.test(value) ? value : ''
+const revision = (value: unknown) => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : -1
 
 export function phoneOps(value: unknown): Op[] {
   if (!Array.isArray(value) || value.length > 300 || value.some(op => !op || typeof op !== 'object' || !/^[A-Za-z0-9-]{8,60}$/u.test(String((op as Op).op)) || !known.includes(String((op as Op).type))))
@@ -25,10 +41,36 @@ export function phoneOps(value: unknown): Op[] {
   return value as Op[]
 }
 
-/** Hakt eine Aufgabe oder Frist genauso ab wie das Board am Mac, je nach ihrer Herkunft. */
-function checkTask(store: Store, ref: unknown, done: boolean) {
+/** Passt der vom iPhone gesehene Stand, auch über eigene, schon übernommene iPhone-Änderungen hinweg? */
+function fits(memory: SyncMemory, name: string, seen: number, current: number) {
+  let value = seen
+  for (let step = 0; step < 50 && value !== current && memory.revs?.[name + '@' + value] !== undefined; step++) value = memory.revs[name + '@' + value]
+  return value === current
+}
+const advance = (memory: SyncMemory, name: string, before: number, after: number) => {
+  if (before === after) return
+  const next = { ...(memory.revs ?? {}), [name + '@' + before]: after }
+  memory.revs = Object.fromEntries(Object.entries(next).slice(-500))
+}
+
+/** Der Mac hat denselben Eintrag inzwischen geändert: nichts überschreiben, sondern zur Entscheidung vormerken. */
+class Clash extends Error {
+  readonly title: string
+  readonly phone: string
+  readonly mac: string
+  constructor(title: string, phone: string, mac: string) { super('Konflikt'); this.title = title; this.phone = phone; this.mac = mac }
+}
+
+function boardItem(store: Store, ref: unknown) {
   const item = taskBoard(store).find(entry => entry.source_ref === ref)
   if (!item) throw new Problem(404, 'Die Aufgabe ist am Mac nicht mehr offen.')
+  return item
+}
+const itemRevision = (item: ReturnType<typeof boardItem>) => item.taskId ? item.revision : item.sourceRevision ?? item.revision
+
+/** Hakt eine Aufgabe oder Frist genauso ab wie das Board am Mac, je nach ihrer Herkunft. */
+function checkTask(store: Store, ref: unknown, done: boolean) {
+  const item = boardItem(store, ref)
   if (item.completed === done) return
   if (item.taskId) return void updateClothingTask(store, item.taskId, item.revision, { status: done ? 'done' : 'open' }, 'ui')
   if (item.projectId) {
@@ -38,7 +80,34 @@ function checkTask(store: Store, ref: unknown, done: boolean) {
   changeBoardSource(store, item.source_ref, item.sourceRevision ?? item.revision, { completed: done })
 }
 
-function apply(store: Store, op: Op, memory: SyncMemory) {
+/** Titel, Datum oder Bereich einer Aufgabe ändern bzw. sie entfernen. Projektschritte bleiben dem Projekt am Mac vorbehalten. */
+function editTask(store: Store, op: Op, force: boolean, removing: boolean, memory: SyncMemory) {
+  const item = boardItem(store, op.ref)
+  if (item.projectId) throw new Problem(409, 'Projektschritte änderst du im Projekt am Mac.')
+  const seen = revision(op.rev)
+  const describe = (title: string, due: string | null) => `„${title}“${due ? ' bis ' + due.split('-').reverse().join('.') : ''}`
+  const wanted = removing ? 'entfernen' : describe(line(op.title, 120) || item.title, op.due === undefined ? item.due_date : day(op.due) || null)
+  const before = itemRevision(item), name = 'task:' + item.source_ref
+  if (!force && !fits(memory, name, seen, before)) throw new Clash(item.title, wanted, describe(item.title, item.due_date))
+  const title = line(op.title, 120), due = op.due === undefined ? undefined : day(op.due) || null
+  const area = typeof op.area === 'string' && Object.hasOwn(areaCategory, op.area) ? op.area as keyof typeof areaCategory : undefined
+  if (item.taskId) {
+    const patch = removing ? { status: 'archived' as const } : { ...(title && { title }), ...(due !== undefined && { due_date: due }), ...(area && { category: areaCategory[area] }) }
+    updateClothingTask(store, item.taskId, item.revision, patch, 'ui')
+  } else changeBoardSource(store, item.source_ref, item.sourceRevision ?? item.revision,
+    removing ? { dismissed: true } : { ...(title && { title }), ...(due !== undefined && { due_date: due }), ...(area && { area }) })
+  const after = removing ? undefined : taskBoard(store).find(entry => entry.source_ref === item.source_ref)
+  if (after) advance(memory, name, before, itemRevision(after))
+}
+
+/** Reiseänderungen gelten nur für den Stand, den das iPhone gesehen hat. */
+function tripChange(store: Store, op: Op, force: boolean, ref: (value: unknown) => string, describe: string, patch: object, memory: SyncMemory) {
+  const current = trip(store, ref(op.trip)), name = 'trip:' + current.id
+  if (!force && !fits(memory, name, revision(op.rev), current.revision)) throw new Clash(current.draft.destination, describe, 'Die Reise wurde am Mac inzwischen geändert.')
+  advance(memory, name, current.revision, changeTrip(store, current.id, current.revision, patch).revision)
+}
+
+function apply(store: Store, op: Op, memory: SyncMemory, hooks: SyncHooks, force: boolean) {
   // Auf dem Handy neu angelegte Einträge haben eine vorläufige Kennung, die hier zur echten wird.
   const ref = (value: unknown) => { const id = word(value); if (!id) throw new Problem(400, 'Ungültige Kennung.'); return Object.hasOwn(memory.ids, id) ? memory.ids[id] : id }
   const row = (place: 'stock' | 'shopping', id: string) => {
@@ -48,9 +117,14 @@ function apply(store: Store, op: Op, memory: SyncMemory) {
   }
   const remember = (made: { id: string }) => { const temporary = word(op.id); if (temporary.startsWith('new-')) memory.ids[temporary] = made.id }
   const optional = (...names: string[]) => Object.fromEntries(names.filter(name => typeof op[name] === 'string').map(name => [name, op[name]]))
+  // Menge: hat der Mac sie seit dem gesehenen Stand selbst geändert, entscheidet der Nutzer.
+  const quantityClash = (item: { name: string, quantity: string | null }) => {
+    if (!force && typeof op.was === 'string' && op.was !== (item.quantity ?? '') && op.quantity !== (item.quantity ?? ''))
+      throw new Clash(item.name, `Menge ${String(op.quantity) || '–'}`, `Menge ${item.quantity || '–'}`)
+  }
   switch (op.type) {
     case 'shop.add': return remember(putGrocery(store, 'shopping', optional('name', 'quantity')))
-    case 'shop.edit': { const id = ref(op.id); return void putGrocery(store, 'shopping', { ...row('shopping', id), ...optional('quantity') }, id) }
+    case 'shop.edit': { const id = ref(op.id), item = row('shopping', id); quantityClash(item); return void putGrocery(store, 'shopping', { ...item, ...optional('quantity') }, id) }
     case 'shop.check': return void checkGrocery(store, ref(op.id), op.checked === true)
     case 'shop.remove': return void removeGrocery(store, 'shopping', ref(op.id))
     case 'shop.checkout': {
@@ -70,39 +144,118 @@ function apply(store: Store, op: Op, memory: SyncMemory) {
       const existing = groceryOverview(store).stock.find(item => groceryKey(item.name) === groceryKey(String(input.name ?? '')))
       return remember(putGrocery(store, 'stock', existing ? { ...existing, ...input, name: existing.name, quantity: input.quantity || existing.quantity, status: 'stocked' } : input))
     }
-    case 'stock.edit': { const id = ref(op.id); return void putGrocery(store, 'stock', { ...row('stock', id), ...optional('quantity', 'status', 'location') }, id) }
+    case 'stock.edit': { const id = ref(op.id), item = row('stock', id); quantityClash(item); return void putGrocery(store, 'stock', { ...item, ...optional('quantity', 'status', 'location') }, id) }
     case 'stock.remove': return void removeGrocery(store, 'stock', ref(op.id))
     case 'recipe.add': return remember(saveRecipe(store, { title: op.title, ingredients: op.ingredients, steps: op.steps, servings: op.servings, baseServings: op.servings }))
     case 'recipe.check': return void checkRecipe(store, ref(op.id), op.part === 'steps' ? 'steps' : 'ingredients', Number(op.index), op.checked === true)
     case 'recipe.servings': return void updateRecipePortions(store, ref(op.id), Number(op.servings))
     case 'recipe.remove': return void removeRecipe(store, ref(op.id))
-    case 'task.check': return checkTask(store, op.ref, op.done === true)
+    case 'task.check': {
+      const target = typeof op.ref === 'string' && Object.hasOwn(memory.ids, op.ref) ? memory.ids[op.ref] : op.ref
+      const before = taskBoard(store).find(entry => entry.source_ref === target)
+      checkTask(store, target, op.done === true)
+      const after = before && taskBoard(store).find(entry => entry.source_ref === target)
+      if (before && after) advance(memory, 'task:' + before.source_ref, itemRevision(before), itemRevision(after))
+      return
+    }
+    case 'task.add': {
+      const title = line(op.title, 120), area = typeof op.area === 'string' && Object.hasOwn(areaCategory, op.area) ? op.area as keyof typeof areaCategory : 'privat'
+      if (!title) throw new Problem(400, 'Die Aufgabe braucht einen Titel.')
+      const made = store.workspace.add(null, { title, detail: '', date: day(op.due) || null, kind: 'task', category: areaCategory[area] }, 'ui')
+      // Das Board kennt Aufgaben unter „task:<id>“; spätere Häkchen oder Änderungen vom iPhone treffen damit dieselbe Aufgabe.
+      const temporary = word(op.id); if (temporary.startsWith('new-')) memory.ids[temporary] = 'task:' + made.id
+      // Spätere Änderungen vom iPhone beziehen sich auf „Stand 0“ dieser neuen Aufgabe.
+      advance(memory, 'task:task:' + made.id, 0, made.revision)
+      return
+    }
+    case 'task.edit': return editTask(store, { ...op, ref: typeof op.ref === 'string' && Object.hasOwn(memory.ids, op.ref) ? memory.ids[op.ref] : op.ref }, force, false, memory)
+    case 'task.remove': return editTask(store, { ...op, ref: typeof op.ref === 'string' && Object.hasOwn(memory.ids, op.ref) ? memory.ids[op.ref] : op.ref }, force, true, memory)
     case 'trip.check': {
       const current = trip(store, ref(op.trip)), entry = [...current.checklist, ...current.packing, ...current.extra].find(row => row.id === op.item)
       if (!entry) throw new Problem(404, 'Der Reiseeintrag ist am Mac nicht mehr vorhanden.')
       if (entry.done !== (op.done === true)) changeTrip(store, current.id, current.revision, { kind: 'toggle', item: entry.id, done: op.done === true })
       return
     }
+    case 'trip.move': {
+      const items = Array.isArray(op.items) ? op.items.map(word).filter(Boolean).slice(0, 20) : [], period = tripPeriods.find(entry => entry === op.period) ?? null
+      if (!items.length || !day(op.date)) throw new Problem(400, 'Ungültige Verschiebung.')
+      return tripChange(store, op, force, ref, `${items.length === 1 ? 'Tagespunkt' : items.length + ' Tagespunkte'} auf den ${day(op.date).split('-').reverse().join('.')}`, { kind: 'moves', items, date: day(op.date), period }, memory)
+    }
+    case 'trip.remove': {
+      const items = Array.isArray(op.items) ? op.items.map(word).filter(Boolean).slice(0, 20) : []
+      if (!items.length) throw new Problem(400, 'Ungültige Änderung.')
+      return tripChange(store, op, force, ref, 'Tagespunkt entfernen', { kind: 'remove', items }, memory)
+    }
+    case 'trip.title': {
+      const title = line(op.title, 95)
+      if (!title || !day(op.date)) throw new Problem(400, 'Ungültiger Tagestitel.')
+      return tripChange(store, op, force, ref, `Titel „${title}“`, { kind: 'titles', titles: [{ date: day(op.date), title }] }, memory)
+    }
+    case 'money.add': {
+      const cents = Number(op.cents)
+      if (!Number.isSafeInteger(cents) || cents < 1 || cents > 10_000_000) throw new Problem(400, 'Ungültiger Betrag.')
+      const date = day(op.date) || new Date().toISOString().slice(0, 10)
+      return void saveFinance(store, { kind: 'expense', title: line(op.title, 120) || 'Ausgabe', cents, date, category: line(op.category, 80) || 'Sonstiges', note: 'Vom iPhone' }, date.slice(0, 7))
+    }
+    case 'money.receipt': {
+      // Kassenbon vom iPhone, nach deiner Prüfung dort: Ausgabe buchen und (falls Einkauf freigegeben) Artikel in den Vorrat.
+      const cents = Number(op.cents), operation = typeof op.operation === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/u.test(op.operation) ? op.operation : ''
+      if (!operation || !Number.isSafeInteger(cents) || cents < 1 || cents > 1_000_000) throw new Problem(400, 'Ungültiger Kassenbon.')
+      if (store.db.prepare('SELECT 1 FROM grocery_receipts WHERE operation=?').get(operation)) throw new Problem(409, 'Dieser Kassenbon ist schon gebucht.')
+      const rows = hooks.stock && Array.isArray(op.rows) ? op.rows.map(name => line(name, 90)).filter(Boolean).slice(0, 30).map(name => normalizeGrocery({ name })) : []
+      const date = day(op.date) || new Date().toISOString().slice(0, 10)
+      acceptGroceryRows(store, 'stock', rows, { title: line(op.title, 120) || 'Einkauf', cents, date })
+      store.db.prepare('INSERT INTO grocery_receipts VALUES (?,?)').run(operation, 'iphone')
+      return
+    }
+    case 'event.add': case 'pilot.ask': {
+      if (!hooks.ask) throw new Problem(423, 'Pilot ist am Mac gerade nicht verfügbar.')
+      let text = ''
+      if (op.type === 'event.add') {
+        const title = line(op.title, 120), date = day(op.day), start = clock(op.start), end = clock(op.end)
+        if (!title || !date) throw new Problem(400, 'Der Termin braucht Titel und Tag.')
+        text = `Trag bitte einen Termin ein: „${title}“ am ${date.split('-').reverse().join('.')}${start ? ' von ' + start + (end ? ' bis ' + end : '') : ' ganztägig'}.`
+      } else text = line(op.text, 600)
+      if (!text) throw new Problem(400, 'Der Auftrag ist leer.')
+      const run = hooks.ask(text)
+      memory.asks = [...(memory.asks ?? []), { run, text, at: new Date().toISOString() }].slice(-20)
+      return
+    }
   }
 }
 
-/** Wendet jede Änderung einzeln an. Bereits Verarbeitetes wird nicht wiederholt; Unmögliches wird gemeldet und verworfen. */
-export function applyPhoneOps(store: Store, ops: Op[], memory: SyncMemory, allowed: readonly Area[] = writableAreas): SyncResult {
+/** Wendet jede Änderung einzeln an. Bereits Verarbeitetes wird nicht wiederholt; Unmögliches wird gemeldet und verworfen; Konflikte warten. */
+export function applyPhoneOps(store: Store, ops: Op[], memory: SyncMemory, allowed: readonly Area[] = writableAreas, hooks: SyncHooks = {}): SyncResult {
   const result: SyncResult = { applied: 0, skipped: [] }
   for (const op of ops) {
     const key = String(op.op)
     if (memory.done.includes(key)) continue
     try {
       if (!allowed.includes(areaOf(String(op.type)))) throw new Problem(403, 'Dieser Bereich ist nicht für das iPhone freigegeben.')
-      store.transaction(() => apply(store, op, memory))
+      store.transaction(() => apply(store, op, memory, hooks, false))
       result.applied++
     } catch (error) {
-      if (!(error instanceof Problem)) throw error
-      result.skipped.push(error.message)
+      if (error instanceof Clash) {
+        memory.conflicts = [...(memory.conflicts ?? []), { id: key, at: new Date().toISOString(), area: areaOf(String(op.type)), title: error.title.slice(0, 120),
+          phone: error.phone.slice(0, 160), mac: error.mac.slice(0, 160), op }].slice(-50)
+        result.conflicts = (result.conflicts ?? 0) + 1
+      } else if (error instanceof Problem) result.skipped.push(error.message)
+      else throw error
     }
     memory.done.push(key)
   }
   memory.done = memory.done.slice(-3000)
   memory.ids = Object.fromEntries(Object.entries(memory.ids).slice(-500))
   return result
+}
+
+/** Entscheidung über einen Konflikt: „phone“ übernimmt die iPhone-Änderung trotzdem, „mac“ verwirft sie. */
+export function resolveConflict(store: Store, memory: SyncMemory, id: string, choice: 'phone' | 'mac', allowed: readonly Area[] = writableAreas) {
+  const conflict = (memory.conflicts ?? []).find(entry => entry.id === id)
+  if (!conflict) throw new Problem(404, 'Dieser Konflikt ist schon entschieden.')
+  if (choice === 'phone') {
+    if (!allowed.includes(areaOf(String(conflict.op.type)))) throw new Problem(403, 'Dieser Bereich ist nicht für das iPhone freigegeben.')
+    store.transaction(() => apply(store, conflict.op, memory, {}, true))
+  }
+  memory.conflicts = (memory.conflicts ?? []).filter(entry => entry.id !== id)
 }

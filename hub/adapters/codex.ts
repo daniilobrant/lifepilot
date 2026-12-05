@@ -94,6 +94,15 @@ function repairHint(error:string){
   return ''
 }
 
+/** Kurze Frage ohne Auftrag zum Ändern, Anlegen oder Planen. Im Zweifel nicht: dann denkt das Modell wie gewohnt. */
+export function simpleQuestion(text: string) {
+  const value=text.trim()
+  if (!value || value.length>160 || value.includes('\n')) return false
+  const asks=/\?$/u.test(value) || /^(was|wann|wie|welche[rsmn]?|wo|wer|gibt|habe|hab|zeig|wieviel|wie viel)\b/iu.test(value)
+  const changes=/\b(trag\w*|eintrag\w*|verschieb\w*|lösch\w*|loesch\w*|änder\w*|aender\w*|erstell\w*|leg\w*\s+an|anleg\w*|plan\w*|füg\w*|buch\w*|schreib\w*|erinner\w*|setz\w*|streich\w*|absag\w*|sag\w*\s+ab|kauf\w*|bestell\w*|bewerb\w*|merk\w*|entwurf|vorschlag\w*|empfiehl\w*|rezept\w*|outfit\w*|reise\w*|urlaub\w*|budget\w*|frei\w*)\b/iu.test(value)
+  return asks && !changes
+}
+
 export async function runCodex(payload: ModelPayload, signal: AbortSignal) {
   if (payload.mode !== 'personal') {
     return { result: null, error: 'Externe Modelle sind für synthetische Aufträge gesperrt.',
@@ -178,7 +187,8 @@ export async function runCodex(payload: ModelPayload, signal: AbortSignal) {
     }
   }
   if (prior && 'place' in prior && prior.anchorStep==='name') focusOutfitContract()
-  const result=await runStructuredCodex(prompt,contract,signal,validate)
+  // Reine Fragen ohne Änderungswunsch („Was steht heute an?“) brauchen kein langes Nachdenken; das spart spürbar Wartezeit.
+  const result=await runStructuredCodex(prompt,contract,signal,validate,undefined,simpleQuestion(last?.input??'')&&!last?.previousResult?{quick:true}:{})
   if(result.error===projectPlanFormatError&&!signal.aborted){
     contract.properties.skill={enum:['projects']}
     contract.properties.skillData.anyOf=contract.properties.skillData.anyOf.filter((member:{properties?:Record<string,unknown>,type?:string})=>
