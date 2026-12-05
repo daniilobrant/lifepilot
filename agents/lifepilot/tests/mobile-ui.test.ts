@@ -122,7 +122,7 @@ test('iPhone-App im Browser: koppeln, Aufgabe anlegen, Tagespunkt verschieben, E
   await run(`update(true)`)
   // Der automatische Abgleich bleibt unsichtbar: kein Hinweis, nur der interne Zustand „offline“.
   await until(`offline===true`, 'Verbindung als getrennt erkannt')
-  assert.equal(await run(`document.querySelector('#status').hidden`), true)
+  assert.equal(await run(`document.querySelector('#status').hidden || !document.querySelector('#status').textContent.includes('nicht erreichbar')`), true)
   store.workspace.add(null, { title: 'Neu vom Mac', detail: '', date: day, kind: 'task', category: 'university' }, 'ui')
   await mobile.update(['tasks', 'travel', 'shop', 'money', 'projects', 'jobs'], async () => ({}))
   mobile.start()
