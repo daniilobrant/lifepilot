@@ -5,8 +5,9 @@ import type { Result } from '../../agents/lifepilot/tools/validate.ts'
 
 type Approval = { id: string, action: string, state: string }
 type View = { id: string, state: string, turn: number, input: string, error?: string | null, created_at: string, result: Result | null,
-  followups: { input: string, previousResult: Result | null }[], approvals: Approval[], projectChange?: unknown, seriesChange?: unknown,
-  groceryChange?: { write?: string | null, title?: string, rows?: { name: string, quantity?: string }[], available?: string[], missing?: { name: string }[] } | undefined, financeChanges?: unknown[] }
+  followups: { input: string, previousResult: Result | null }[], approvals: Approval[], projectChange?: { summary?: string, changes?: string[] } | null, seriesChange?: unknown,
+  groceryChange?: { write?: string | null, title?: string, rows?: { name: string, quantity?: string }[], available?: string[], missing?: { name: string }[] } | undefined,
+  financeChanges?: { draft: { kind: string, title: string, cents: number, date?: string | null }, month: string, entry?: unknown }[] }
 export type PhoneMessage = { who: 'du' | 'pilot', lines: string[] }
 export type PhoneRun = { id: string, state: string, turn: number, at: string, messages: PhoneMessage[], questions: string[], choices: string[],
   approval: { id: string, kind: 'model' | 'adopt', question: string, yes: string, google: boolean } | null, error: string, busy: boolean, mac: string }
@@ -40,6 +41,17 @@ function groceryLines(change: View['groceryChange']) {
     ...(change.available?.length ? ['Schon da: ' + change.available.slice(0, 20).map(name => clean(name, 90)).join(', ')] : [])].filter(Boolean)
 }
 
+const kinds: Record<string, string> = { income: 'Einnahme', fixed: 'Fixkosten', subscription: 'Abo', expense: 'Ausgabe' }
+const euro = (cents: number) => (cents / 100).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' })
+/** Finanz- und Projektänderungen genauso aufgelistet wie am Mac, damit am iPhone klar ist, was „Übernehmen“ bewirkt. */
+function changeLines(view: View) {
+  const lines: string[] = []
+  for (const change of view.financeChanges ?? []) lines.push('• ' + [kinds[change.draft.kind] ?? change.draft.kind, clean(change.draft.title, 120), euro(change.draft.cents),
+    change.draft.date ? when(change.draft.date) : change.month.split('-').reverse().join('.'), change.entry ? 'ändert bestehenden Eintrag' : ''].filter(Boolean).join(' · '))
+  if (view.projectChange) lines.push(clean(view.projectChange.summary, 300), ...(view.projectChange.changes ?? []).slice(0, 20).map(item => '• ' + clean(item, 200)))
+  return lines.filter(Boolean)
+}
+
 /** Was am iPhone zu bestätigen ist; die Wortwahl folgt den Knöpfen am Mac. */
 function approvalOf(view: View, modelName: string, googleReady: boolean): PhoneRun['approval'] {
   const pending = view.approvals.find(item => item.state === 'pending')
@@ -61,7 +73,7 @@ export function phoneRun(view: View, modelName: string, googleReady: boolean): P
     messages.push({ who: 'du', lines: [clean(followup.input, 2000)] })
   }
   const busy = view.state === 'queued' || view.state === 'running'
-  const lines = busy ? [] : [...resultLines(view.result), ...groceryLines(view.groceryChange)]
+  const lines = busy ? [] : [...resultLines(view.result), ...groceryLines(view.groceryChange), ...changeLines(view)]
   if (lines.length) messages.push({ who: 'pilot', lines })
   const skill = view.result?.skill ?? ''
   const mac = !busy && skill && Object.hasOwn(macOnly, skill) && view.result?.skillData ? `${macOnly[skill]}: Details und weitere Schritte am Mac im Pilot-Chat.` : ''
