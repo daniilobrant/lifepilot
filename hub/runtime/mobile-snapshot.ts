@@ -106,12 +106,12 @@ export function buildSnapshot(store: Store, selected: readonly Area[], now = new
       tips: (p.tips ?? []).map(t => ({ topic: text(t.topic, 60), text: text(t.text, 400), entries: (t.content?.sections ?? []).flatMap(s => (s.items ?? []).map(i => ({ title: text(i.title, 120), detail: text(i.detail ?? i.translation, 600) }))) })),
     } }).sort((a, b) => a.start.localeCompare(b.start))
   if (want('projects')) data.projects = listProjects(store, today).filter(p => p.status === 'active').map(p => ({
-    id: p.id, title: text(p.title, 160), area: p.area, priority: p.priority, date: p.date ?? '', approx: text(p.approxLabel, 60), timeframe: p.timeframe, description: text(p.description, 600),
-    steps: p.steps.map(s => ({ title: text(s.title, 160), phase: text(s.phase, 60), done: Boolean(s.completed), date: s.date ?? '', approx: text(s.approxLabel, 60) })) }))
+    id: p.id, rev: p.revision, title: text(p.title, 160), area: p.area, priority: p.priority, date: p.date ?? '', approx: text(p.approxLabel, 60), timeframe: p.timeframe, description: text(p.description, 600),
+    steps: p.steps.map(s => ({ id: s.id, title: text(s.title, 160), phase: text(s.phase, 60), done: Boolean(s.completed), date: s.date ?? '', approx: text(s.approxLabel, 60) })) }))
   if (want('orders')) data.orders = clothingOrders(store).map(o => ({ id: o.id, merchant: text(o.merchant, 80), reference: code(o.reference), status: o.status,
     ordered: o.orderedOn ?? '', shipped: o.shippedOn ?? '', delivered: o.deliveredOn ?? '', estimated: o.estimatedOn ?? '', deadline: o.deadline ?? '', cancelled: o.cancelledOn ?? '',
     total: o.totals.purchase, refund: o.totals.refund, refundOn: o.totals.refundOn ?? '', tracking: o.tracking.map(code).filter(Boolean).slice(0, 5),
-    items: o.items.map(i => ({ name: text(i.draft.name, 120), brand: text(i.draft.brand, 60), color: text(i.draft.color, 60), size: text(i.draft.size, 30),
+    items: o.items.map(i => ({ id: i.id, name: text(i.draft.name, 120), brand: text(i.draft.brand, 60), color: text(i.draft.color, 60), size: text(i.draft.size, 30),
       cents: i.draft.cents ?? null, arrived: i.arrived, decision: i.decision, picture: extras.pictures?.[i.id] ? (extras.separatePictures ? 'pic:' + i.id : extras.pictures[i.id]) : '' })) }))
   // Posteingang: Absender, Betreff und ein kurzer Anfang. Ganze Mails, Anhänge und Adressen bleiben auf dem Mac.
   if (want('inbox')) data.inbox = extras.mails
@@ -119,7 +119,7 @@ export function buildSnapshot(store: Store, selected: readonly Area[], now = new
     : rows(`select subject,created_at from inbox_proposals where state='pending' order by created_at desc limit 40`)
       .map(r => ({ from: '', subject: text(r.subject, 200), preview: '', day: String(r.created_at).slice(0, 10) }))
   // Bewerbungen: Gehalt, Stellentext und Notizen bleiben auf dem Mac.
-  if (want('jobs')) data.jobs = applicationOverview(store).items.slice(0, 120).map(j => ({ company: text(j.company, 100), role: text(j.role, 120), location: text(j.location, 80),
+  if (want('jobs')) data.jobs = applicationOverview(store).items.slice(0, 120).map(j => ({ id: j.id, rev: j.revision, company: text(j.company, 100), role: text(j.role, 120), location: text(j.location, 80),
     status: j.status, followUp: j.follow_up ?? '', applied: j.applied_on ?? '', url: link(j.link) }))
   if (want('money')) {
     const month = today.slice(0, 7), current = financeOverview(store, month, today)
@@ -127,7 +127,7 @@ export function buildSnapshot(store: Store, selected: readonly Area[], now = new
       const view = key === month ? current : financeOverview(store, key, today)
       const { income, fixed, subscriptions, variable, savings, spending, balance } = view.totals
       return { month: key, income, fixed, subscriptions, variable, savings, spending, balance,
-        entries: view.entries.slice(0, 300).map(e => ({ title: text(e.title, 90), kind: e.kind, category: budgetCategory(e), cents: monthlyCents(e),
+        entries: view.entries.slice(0, 300).map(e => ({ id: e.id, rev: e.revision, month: key, title: text(e.title, 90), kind: e.kind, category: budgetCategory(e), cents: monthlyCents(e),
           date: e.date ?? '', day: e.dueDay ?? 0, yearly: e.cycle === 'yearly', renewal: e.renewal ?? '' })) }
     }
     const depot = depotState(store, false)

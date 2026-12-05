@@ -219,3 +219,57 @@ test('iPhone-Server: Kassenbon-Foto nur als JPEG mit Schreibnachweis und Finanze
   mobile.setOptions({ push: false })
   assert.equal(mobile.status().push.enabled, false)
 })
+
+test('Bewerbungen, Projekte und Finanzen vom iPhone, mit Konfliktschutz', async () => {
+  const { saveApplication, applicationOverview } = await import('../../../hub/runtime/applications.ts')
+  const { applyProjectChange, listProjects, manualProjectPlan, prepareProjectChange } = await import('../../../hub/runtime/projects.ts')
+  const { saveFinance } = await import('../../../hub/runtime/finance.ts')
+  const store = new Store(':memory:', 'private'), mem = memory()
+  // Bewerbung: Status und Nachfassen ändern, neue anlegen.
+  const job = saveApplication(store, { company: 'Beispiel GmbH', role: 'Werkstudium', location: 'Musterstadt', status: 'applied', notes: 'Notiz bleibt' })
+  assert.equal(applyPhoneOps(store, [op({ type: 'job.edit', id: job.id, rev: job.revision, status: 'interview', followUp: '2026-12-12' }),
+    op({ type: 'job.edit', id: job.id, rev: job.revision, status: 'offer' }), op({ type: 'job.add', id: 'new-j1', company: 'Muster AG', role: 'Praktikum' })], mem).applied, 3)
+  const jobs = applicationOverview(store).items
+  const edited = jobs.find(item => item.id === job.id)!
+  assert.equal(edited.status, 'offer')
+  assert.equal(edited.follow_up, '2026-12-12')
+  assert.ok(jobs.some(item => item.company === 'Muster AG'))
+  assert.equal((store.db.prepare('SELECT notes FROM applications WHERE id=?').get(job.id) as { notes: string }).notes, 'Notiz bleibt')
+  // Projekt: Schritt abhaken und neuen Schritt anlegen, nacheinander auf demselben gesehenen Stand.
+  applyProjectChange(store, prepareProjectChange(store, manualProjectPlan({ projectIntent: 'create', title: 'Hausarbeit', area: 'uni', steps: [{ title: 'Recherche' }] })))
+  const project = listProjects(store)[0]
+  const projectResult = applyPhoneOps(store, [op({ type: 'project.step', project: project.id, rev: project.revision, step: project.steps[0].id, done: true }),
+    op({ type: 'project.add', project: project.id, rev: project.revision, title: 'Gliederung', date: '2026-12-20' })], mem)
+  assert.equal(projectResult.applied, 2, JSON.stringify(projectResult))
+  const after = listProjects(store)[0]
+  assert.equal(after.steps[0].completed, true)
+  assert.ok(after.steps.some(step => step.title === 'Gliederung'))
+  // Finanzen: ändern, Konflikt nach Mac-Änderung, löschen.
+  const entry = saveFinance(store, { kind: 'expense', title: 'Kino', cents: 1200, date: '2026-12-03', category: 'Sonstiges' }, '2026-12')
+  assert.equal(applyPhoneOps(store, [op({ type: 'money.edit', id: entry.id, rev: entry.revision, month: '2026-12', title: 'Kino mit Freunden', cents: 1500 })], mem).applied, 1)
+  const changed = financeOverview(store, '2026-12', '2026-12-03').entries.find(item => item.id === entry.id)!
+  assert.equal(changed.cents, 1500)
+  saveFinance(store, { kind: 'expense', title: 'Kino (Mac)', cents: 1600, date: '2026-12-03', category: 'Sonstiges' }, '2026-12', { id: entry.id, revision: changed.revision })
+  assert.equal(applyPhoneOps(store, [op({ type: 'money.remove', id: entry.id, rev: entry.revision, month: '2026-12' })], mem).conflicts, 1)
+  assert.ok(financeOverview(store, '2026-12', '2026-12-03').entries.some(item => item.id === entry.id))
+  resolveConflict(store, mem, mem.conflicts!.at(-1)!.id, 'phone')
+  assert.equal(financeOverview(store, '2026-12', '2026-12-03').entries.some(item => item.id === entry.id), false)
+  // Ohne Freigabe des Bereichs nichts.
+  assert.deepEqual(applyPhoneOps(store, [op({ type: 'job.add', company: 'X', role: 'Y' })], mem, ['shop']).skipped, ['Dieser Bereich ist nicht für das iPhone freigegeben.'])
+})
+
+test('Bestellungen vom iPhone: angekommen, behalten, zurückschicken, abgegeben', async () => {
+  const { clothingOrders, scanClothingOrders } = await import('../../../hub/runtime/clothing-orders.ts')
+  const store = new Store(':memory:', 'private'), mem = memory()
+  scanClothingOrders(store, [{ id: 'o1', subject: 'Deine Bestellbestätigung', text: 'Bestellnummer LP-77001\nArtikel: Baumwoll-T-Shirt\nGröße: M\nArtikel: Schwarze Hose\nGröße: 42',
+    from: 'Beispielmode <shop@beispielmode.example>', dates: [], truncated: false, at: new Date().toISOString() }], 'konto')
+  const order = clothingOrders(store)[0]
+  const [shirt, trousers] = order.items
+  const seen = buildSnapshot(store, ['orders']).orders[0]
+  assert.equal(seen.items[0].id, shirt.id)
+  assert.equal(applyPhoneOps(store, [op({ type: 'order.decide', order: order.id, action: 'received' }), op({ type: 'order.decide', order: order.id, item: shirt.id, action: 'kept' }),
+    op({ type: 'order.decide', order: order.id, item: trousers.id, action: 'return' }), op({ type: 'order.decide', order: order.id, item: trousers.id, action: 'returned' })], mem).applied, 4)
+  const after = clothingOrders(store)[0]
+  assert.deepEqual(after.items.map(item => item.decision), ['kept', 'returned'])
+  assert.deepEqual(applyPhoneOps(store, [op({ type: 'order.decide', order: order.id, item: shirt.id, action: 'weg' })], mem).skipped, ['Ungültige Bestellaktion.'])
+})

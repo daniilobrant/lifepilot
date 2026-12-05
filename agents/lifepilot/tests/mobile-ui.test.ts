@@ -11,6 +11,8 @@ import { Store } from '../../../hub/runtime/store.ts'
 import { taskBoard } from '../../../hub/runtime/tasks-board.ts'
 import { putGrocery, groceryOverview } from '../../../hub/runtime/grocery.ts'
 import { changeTrip, previewTrip, saveTrip, trip } from '../../../hub/runtime/trips.ts'
+import { applicationOverview, saveApplication } from '../../../hub/runtime/applications.ts'
+import { applyProjectChange, listProjects, manualProjectPlan, prepareProjectChange } from '../../../hub/runtime/projects.ts'
 
 const chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
@@ -35,13 +37,15 @@ test('iPhone-App im Browser: koppeln, Aufgabe anlegen, Tagespunkt verschieben, E
   const start = new Date(Date.now() + 20 * 86_400_000).toISOString().slice(0, 10), end = new Date(Date.now() + 23 * 86_400_000).toISOString().slice(0, 10)
   const saved = saveTrip(store, previewTrip({ destination: 'Beispielstadt, Deutschland', departure: 'Musterstadt', start, end, people: 2, interests: 'Kultur', transport: 'rail' }).id)
   changeTrip(store, saved.id, saved.revision, { kind: 'activity', date: start, period: 'Vormittag', text: 'Fiktives Museum besuchen' })
+  applyProjectChange(store, prepareProjectChange(store, manualProjectPlan({ projectIntent: 'create', title: 'Hausarbeit Statistik', area: 'uni', steps: [{ title: 'Quellen sammeln' }] })))
+  const job = saveApplication(store, { company: 'Beispiel GmbH', role: 'Werkstudium', status: 'applied' })
 
   // Freie Ports, damit ein noch laufender Browser eines früheren Durchlaufs nicht stört.
   const free = () => new Promise<number>(resolve => { const probe = createServer().listen(0, '127.0.0.1', () => { const { port } = probe.address() as { port: number }; probe.close(() => resolve(port)) }) })
   const folder = mkdtempSync(join(tmpdir(), 'lp-ui-')), port = await free(), debug = await free()
   const mobile = new Mobile(folder, new URL('../../../', import.meta.url).pathname, port, () => store)
   mobile.setup('mac.beispiel.ts.net')
-  await mobile.update(['tasks', 'travel', 'shop', 'money'], async () => ({}))
+  await mobile.update(['tasks', 'travel', 'shop', 'money', 'projects', 'jobs'], async () => ({}))
   const browser = spawn(chrome, ['--headless=new', `--remote-debugging-port=${debug}`, `--user-data-dir=${join(folder, 'chrome')}`, '--no-first-run', '--no-default-browser-check', 'about:blank'], { stdio: 'ignore' })
   t.after(() => { browser.kill('SIGKILL'); mobile.disable(); rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }) })
 
@@ -95,6 +99,24 @@ test('iPhone-App im Browser: koppeln, Aufgabe anlegen, Tagespunkt verschieben, E
   // Nach dem Senden verschwindet der Hinweis „Änderung wartet“ von selbst.
   await until(`document.querySelector('.waiting')===null`, 'Hinweis „wartet“ verschwindet')
 
+  // Projektschritt abhaken und Bewerbungsstatus ändern.
+  await run(`document.querySelector('[data-tab=more]').click()`); await run(`document.querySelector('[data-tab=more]').click()`)
+  await until(`!!document.querySelector('[data-go=projects]')`, 'Projekte-Kachel')
+  await run(`document.querySelector('[data-go=projects]').click()`)
+  await until(`!!document.querySelector('[data-go^="project:"]')`, 'Projektliste')
+  await run(`document.querySelector('[data-go^="project:"]').click()`)
+  await until(`!!document.querySelector('[data-step]')`, 'Schritt abhakbar')
+  await run(`document.querySelector('[data-step]').click()`)
+  for (let i = 0; i < 100 && !listProjects(store)[0].steps[0].completed; i++) await sleep(250)
+  assert.equal(listProjects(store)[0].steps[0].completed, true)
+  await run(`document.querySelector('[data-tab=more]').click()`); await run(`document.querySelector('[data-tab=more]').click()`)
+  await until(`!!document.querySelector('[data-go=jobs]')`, 'Bewerbungen-Kachel')
+  await run(`document.querySelector('[data-go=jobs]').click()`)
+  await until(`!!document.querySelector('form[data-form=job-edit]')`, 'Bewerbung bearbeitbar')
+  await run(`(()=>{const f=document.querySelector('form[data-form=job-edit]');f.status.value='interview';f.requestSubmit()})()`)
+  for (let i = 0; i < 100 && applicationOverview(store).items[0].status !== 'interview'; i++) await sleep(250)
+  assert.equal(applicationOverview(store).items.find(item => item.id === job.id)?.status, 'interview')
+
   // Verbindung weg (wie VPN aus), am Mac kommt etwas dazu, Verbindung wieder da: die App gleicht ohne Antippen ab.
   mobile.stop()
   await run(`update(true)`)
@@ -102,7 +124,7 @@ test('iPhone-App im Browser: koppeln, Aufgabe anlegen, Tagespunkt verschieben, E
   await until(`offline===true`, 'Verbindung als getrennt erkannt')
   assert.equal(await run(`document.querySelector('#status').hidden`), true)
   store.workspace.add(null, { title: 'Neu vom Mac', detail: '', date: day, kind: 'task', category: 'university' }, 'ui')
-  await mobile.update(['tasks', 'travel', 'shop', 'money'], async () => ({}))
+  await mobile.update(['tasks', 'travel', 'shop', 'money', 'projects', 'jobs'], async () => ({}))
   mobile.start()
   await run(`document.querySelector('[data-tab=start]').click()`)
   await until(`document.querySelector('#view').innerText.includes('Neu vom Mac')`, 'automatisch abgeglichen nach Wiederverbindung')

@@ -3,7 +3,10 @@
 // entfernen, Tagestitel); schnelle Ausgaben; Termine und Aufträge an Pilot (werden am Mac zu einer normalen Chat-Anfrage mit Bestätigung).
 import { acceptGroceryRows, normalizeGrocery, checkGrocery, checkRecipe, checkout, groceryOverview, groceryKey, putGrocery, removeGrocery, removeRecipe, saveRecipe, updateRecipePortions } from './grocery.ts'
 import { updateClothingTask } from './clothing-orders.ts'
-import { saveFinance } from './finance.ts'
+import { deleteFinance, saveFinance } from './finance.ts'
+import { changeClothingOrder } from './clothing-orders.ts'
+import { saveApplication } from './applications.ts'
+import { listProjects } from './projects.ts'
 import type { Area } from './mobile-areas.ts'
 import { applyProjectChange, manualProjectPlan, prepareProjectChange } from './projects.ts'
 import { Problem } from './settings.ts'
@@ -26,11 +29,12 @@ type Op = Record<string, unknown>
 
 const known = ['shop.add', 'shop.edit', 'shop.check', 'shop.remove', 'shop.checkout', 'stock.add', 'stock.edit', 'stock.remove', 'recipe.add', 'recipe.check',
   'recipe.servings', 'recipe.remove', 'task.check', 'task.add', 'task.edit', 'task.remove', 'trip.check', 'trip.move', 'trip.remove', 'trip.title',
-  'money.add', 'money.receipt', 'event.add', 'pilot.ask']
+  'money.add', 'money.receipt', 'money.edit', 'money.remove', 'event.add', 'pilot.ask', 'order.decide', 'job.edit', 'job.add', 'project.step', 'project.add']
 /** Welcher freigegebene Bereich eine Änderung erlaubt. */
 const areaOf = (type: string): Area => type.startsWith('task.') ? 'tasks' : type.startsWith('trip.') ? 'travel' : type.startsWith('money.') ? 'money'
-  : type.startsWith('event.') ? 'calendar' : type.startsWith('pilot.') ? 'pilot' : 'shop'
-export const writableAreas: readonly Area[] = ['shop', 'tasks', 'travel', 'money', 'calendar', 'pilot']
+  : type.startsWith('event.') ? 'calendar' : type.startsWith('pilot.') ? 'pilot' : type.startsWith('order.') ? 'orders' : type.startsWith('job.') ? 'jobs'
+  : type.startsWith('project.') ? 'projects' : 'shop'
+export const writableAreas: readonly Area[] = ['shop', 'tasks', 'travel', 'money', 'calendar', 'pilot', 'orders', 'jobs', 'projects']
 const word = (value: unknown) => typeof value === 'string' && /^[A-Za-z0-9-]{1,60}$/u.test(value) ? value : ''
 const line = (value: unknown, limit: number) => typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/gu, ' ').trim().slice(0, limit) : ''
 const day = (value: unknown) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/u.test(value) ? value : ''
@@ -209,6 +213,60 @@ function apply(store: Store, op: Op, memory: SyncMemory, hooks: SyncHooks, force
       acceptGroceryRows(store, 'stock', rows, { title: line(op.title, 120) || 'Einkauf', cents, date })
       store.db.prepare('INSERT INTO grocery_receipts VALUES (?,?)').run(operation, 'iphone')
       return
+    }
+    case 'order.decide': {
+      const action = ['received', 'kept', 'return', 'returned'].includes(String(op.action)) ? String(op.action) : ''
+      if (!action) throw new Problem(400, 'Ungültige Bestellaktion.')
+      return void changeClothingOrder(store, ref(op.order), action, action === 'received' ? undefined : word(op.item))
+    }
+    case 'job.add': {
+      const company = line(op.company, 120), role = line(op.role, 120)
+      if (!company || !role) throw new Problem(400, 'Firma und Stelle fehlen.')
+      const made = saveApplication(store, { company, role, location: line(op.location, 120), status: 'applied', applied_on: day(op.applied) || null })
+      const temporary = word(op.id); if (temporary.startsWith('new-')) memory.ids[temporary] = made.id
+      return
+    }
+    case 'job.edit': {
+      const id = ref(op.id), row = store.db.prepare('SELECT * FROM applications WHERE id=?').get(id) as Record<string, string | number | null> | undefined
+      if (!row) throw new Problem(404, 'Die Bewerbung gibt es am Mac nicht mehr.')
+      const status = ['applied', 'reply', 'interview', 'offer', 'rejected', 'withdrawn'].includes(String(op.status)) ? String(op.status) : String(row.status)
+      const followUp = op.followUp === undefined ? row.follow_up : day(op.followUp) || null
+      const name = 'job:' + id, before = Number(row.revision)
+      if (!force && !fits(memory, name, revision(op.rev), before)) throw new Clash(`${row.company} · ${row.role}`, `Status ${status}`, 'Am Mac inzwischen geändert.')
+      const saved = saveApplication(store, { company: row.company, role: row.role, location: row.location ?? '', salary: row.salary ?? '', description: row.description ?? '', notes: row.notes ?? '',
+        link: row.link ?? '', applied_on: row.applied_on, follow_up: followUp, status }, { id, revision: before })
+      return advance(memory, name, before, Number(saved.revision))
+    }
+    case 'project.step': case 'project.add': {
+      const project = listProjects(store).find(item => item.id === ref(op.project))
+      if (!project) throw new Problem(404, 'Das Projekt gibt es am Mac nicht mehr.')
+      const name = 'project:' + project.id
+      if (!force && !fits(memory, name, revision(op.rev), project.revision)) throw new Clash(project.title, op.type === 'project.add' ? `Neuer Schritt „${line(op.title, 120)}“` : 'Schritt abhaken', 'Das Projekt wurde am Mac inzwischen geändert.')
+      if (op.type === 'project.add') {
+        const title = line(op.title, 120)
+        if (!title) throw new Problem(400, 'Der Schritt braucht einen Titel.')
+        const plan = manualProjectPlan({ projectIntent: 'add_step', steps: [{ title, ...(day(op.date) && { date: day(op.date), scheduleMode: 'deadline' }) }] })
+        applyProjectChange(store, prepareProjectChange(store, plan, { id: project.id, revision: project.revision }))
+      } else {
+        const step = project.steps.find(item => item.id === word(op.step))
+        if (!step) throw new Problem(404, 'Diesen Schritt gibt es am Mac nicht mehr.')
+        if (Boolean(step.completed) !== (op.done === true)) applyProjectChange(store, prepareProjectChange(store, manualProjectPlan({ projectIntent: 'update_step', completed: op.done === true }), { id: project.id, revision: project.revision, stepId: step.id }))
+      }
+      const after = listProjects(store).find(item => item.id === project.id)
+      if (after) advance(memory, name, project.revision, after.revision)
+      return
+    }
+    case 'money.edit': case 'money.remove': {
+      const id = ref(op.id), row = store.db.prepare('SELECT revision,month,data FROM finance_entries WHERE id=?').get(id) as { revision: number, month: string, data: string } | undefined
+      if (!row) throw new Problem(404, 'Der Finanzeintrag ist am Mac nicht mehr vorhanden.')
+      const name = 'money:' + id, draft = JSON.parse(row.data) as Record<string, unknown>
+      if (!force && !fits(memory, name, revision(op.rev), Number(row.revision))) throw new Clash(String(draft.title ?? 'Eintrag'), op.type === 'money.remove' ? 'Löschen' : `${line(op.title, 120) || draft.title}: ${(Number(op.cents) / 100).toFixed(2)} €`, 'Am Mac inzwischen geändert.')
+      const month = typeof op.month === 'string' && /^\d{4}-\d{2}$/u.test(op.month) ? op.month : row.month
+      if (op.type === 'money.remove') return void deleteFinance(store, id, Number(row.revision), month)
+      const cents = Number(op.cents)
+      if (!Number.isSafeInteger(cents) || cents < 1) throw new Problem(400, 'Ungültiger Betrag.')
+      const saved = saveFinance(store, { ...draft, title: line(op.title, 120) || draft.title, cents, ...(day(op.date) && draft.date ? { date: day(op.date) } : {}), ...(line(op.category, 80) && { category: line(op.category, 80) }) }, month, { id, revision: Number(row.revision) })
+      return advance(memory, name, Number(row.revision), saved.id === id ? saved.revision : Number(row.revision))
     }
     case 'event.add': case 'pilot.ask': {
       if (!hooks.ask) throw new Problem(423, 'Pilot ist am Mac gerade nicht verfügbar.')

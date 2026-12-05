@@ -197,6 +197,35 @@ function tripView(t){
   }
   return v
 }
+// Weitere Bereiche: Stand vom Mac plus wartende Änderungen, damit Antippen sofort sichtbar ist.
+function ordersView(){
+  const list=structuredClone(data.orders||[])
+  for(const o of ops.filter(x=>x.type==='order.decide')){const order=list.find(x=>x.id===o.order);if(!order)continue
+    if(o.action==='received')order.items.forEach(i=>{i.arrived=true})
+    else{const item=order.items.find(i=>i.id===o.item);if(item)item.decision=o.action}}
+  return list
+}
+function jobsView(){
+  let list=structuredClone(data.jobs||[])
+  for(const o of ops){if(o.type==='job.add')list.unshift({id:o.id,rev:0,company:o.company,role:o.role,location:o.location||'',status:'applied',followUp:'',applied:o.applied||'',url:''})
+    const j=list.find(x=>x.id===o.id);if(o.type==='job.edit'&&j)Object.assign(j,{status:o.status||j.status,followUp:o.followUp??j.followUp})}
+  return list
+}
+function projectsView(){
+  const list=structuredClone(data.projects||[])
+  for(const o of ops){const p=list.find(x=>x.id===o.project);if(!p)continue
+    if(o.type==='project.step'){const st=p.steps.find(x=>x.id===o.step);if(st)st.done=o.done}
+    if(o.type==='project.add')p.steps.push({id:o.op,title:o.title,phase:'',done:false,date:o.date||'',approx:''})}
+  return list
+}
+function moneyView(){
+  const m=structuredClone(data.money)
+  for(const o of ops){for(const month of m.months){const e=month.entries.find(x=>x.id===o.id&&x.month===month.month)
+    if(o.type==='money.edit'&&e)Object.assign(e,{title:o.title||e.title,cents:o.cents,category:o.category||e.category,date:o.date||e.date})
+    if(o.type==='money.remove')month.entries=month.entries.filter(x=>x.id!==o.id)}
+    if(o.type==='money.add'){const month=m.months.find(x=>String(o.date||'').startsWith(x.month));if(month)month.entries.unshift({id:o.op,title:o.title,kind:'expense',category:o.category,cents:o.cents,date:o.date,day:0,yearly:false,renewal:'',month:month.month})}}
+  return m
+}
 const waiting=()=>ops.length?`<div class="waiting"><span>${plural(ops.length,'Änderung wartet','Änderungen warten')} auf den Mac</span><button data-act="update">Jetzt senden</button></div>`:''
 const fmt=(day,o={weekday:'short',day:'numeric',month:'short'})=>day?new Date(day+'T12:00:00').toLocaleDateString('de-DE',o):''
 const short=day=>fmt(day,{day:'numeric',month:'numeric'})
@@ -321,26 +350,36 @@ trip:()=>{const base=(data.travel||[]).find(x=>x.id===state.id);if(!base)return[
   if(tab===4)html=card(t.tips.map(x=>fold('tip:'+t.id+x.topic,x.topic,'',x.entries.length?x.entries.map(e=>`<p><strong>${esc(e.title)}</strong>${e.detail?'<br>'+esc(e.detail):''}</p>`).join(''):`<p>${esc(x.text)}</p>`)),'Keine Tipps.')
   return[t.destination,`${fmt(t.start,{day:'numeric',month:'short'})} – ${fmt(t.end,{day:'numeric',month:'short'})}`,seg(['Plan','Buchungen','Packen','Vorher','Tipps'])+waiting()+html]},
 
-projects:()=>{const all=data.projects||[],ids=['uni','arbeit','privat'],pick=ids[at('projects')],list=all.filter(p=>p.area===pick)
+projects:()=>{const all=data.projects?projectsView():[],ids=['uni','arbeit','privat'],pick=ids[at('projects')],list=all.filter(p=>p.area===pick)
   return['Projekte',`${all.length} aktiv`,seg(ids.map(id=>areaNames[id]+count(all.filter(p=>p.area===id).length)),'projects')+(list.map(p=>{const done=p.steps.filter(s=>s.done).length,next=p.steps.find(s=>!s.done)
     return`<button class="cardlink" data-go="project:${esc(p.id)}"><span class="head"><b>${esc(p.title)}</b>${p.date?pill(until(p.date),days(p.date)<8?'warn':''):''}</span>${bars(done,p.steps.length)}<small>${done} von ${p.steps.length} Schritten${p.date?' · bis '+esc(short(p.date)):p.approx?' · '+esc(p.approx):''}</small>${next?`<span class="nextstep"><small>Als Nächstes</small>${esc(next.title)}</span>`:''}</button>`}).join('')||empty(`Kein Projekt in ${areaNames[pick]}.`))]},
-project:()=>{const p=(data.projects||[]).find(x=>x.id===state.id);if(!p)return['Projekt','',empty('Dieses Projekt gibt es nicht mehr.')]
-  const done=p.steps.filter(s=>s.done),todo=p.steps.filter(s=>!s.done)
-  const step=s=>row(s.title,[s.phase,s.date?fmt(s.date):s.approx].filter(Boolean).join(' · '),s.done?pill('erledigt','good'):s.date?esc(until(s.date)):'')
-  return[p.title,`${areaNames[p.area]} · Priorität ${priorities[p.priority]||''}`,stats([['Erledigt',`${done.length}/${p.steps.length}`],['Offen',String(todo.length)],['Ziel',p.date?short(p.date):p.approx||'offen']])+(p.description?`<p class="lead">${esc(p.description)}</p>`:'')+section('Offene Schritte',card(todo.map(step),'Alles erledigt.'))+(done.length?`<div class="card">${fold('done:'+p.id,`Erledigt (${done.length})`,'',done.map(step).join(''))}</div>`:'')]},
+project:()=>{const p=(data.projects?projectsView():[]).find(x=>x.id===state.id);if(!p)return['Projekt','',empty('Dieses Projekt gibt es nicht mehr.')]
+  const done=p.steps.filter(s=>s.done),todo=p.steps.filter(s=>!s.done),edit=can('projects')
+  // Schritte am iPhone abhaken; neue Schritte anlegen. Feinheiten wie Phasen bearbeitest du am Mac.
+  const step=s=>edit&&s.id?`<div class="row${s.done?' done':''}">${check(s.done,`data-step="${esc(s.id)}"`,s.title)}<span class="t"><b>${esc(s.title)}</b><small>${esc([s.phase,s.date?fmt(s.date):s.approx].filter(Boolean).join(' · '))}</small></span>${!s.done&&s.date?`<span class="end">${esc(until(s.date))}</span>`:''}</div>`
+    :row(s.title,[s.phase,s.date?fmt(s.date):s.approx].filter(Boolean).join(' · '),s.done?pill('erledigt','good'):s.date?esc(until(s.date)):'')
+  const adder=edit?`<form class="adder" data-form="step-new"><input name="title" placeholder="Neuer Schritt" aria-label="Neuer Schritt" maxlength="120" autocomplete="off"><input name="date" type="date" aria-label="Bis"><button aria-label="Hinzufügen">${icon('plus')}</button></form>`:''
+  return[p.title,`${areaNames[p.area]} · Priorität ${priorities[p.priority]||''}`,stats([['Erledigt',`${done.length}/${p.steps.length}`],['Offen',String(todo.length)],['Ziel',p.date?short(p.date):p.approx||'offen']])+(p.description?`<p class="lead">${esc(p.description)}</p>`:'')+adder+section('Offene Schritte',card(todo.map(step),'Alles erledigt.'))+(done.length?`<div class="card">${fold('done:'+p.id,`Erledigt (${done.length})`,'',done.map(step).join(''))}</div>`:'')]},
 
-jobs:()=>{const all=data.jobs||[],tab=at('jobs'),[,states]=jobGroups[tab]
-  const job=j=>fold('job:'+j.company+j.role,j.company,j.role,`<dl>${[['Ort',j.location],['Beworben am',j.applied&&fmt(j.applied,{day:'numeric',month:'long',year:'numeric'})],['Nachfassen',j.followUp&&`${fmt(j.followUp)} (${until(j.followUp)})`]].filter(x=>x[1]).map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${j.url?`<p><a href="${esc(j.url)}" target="_blank" rel="noopener noreferrer">Stelle öffnen</a></p>`:''}`,j.followUp&&days(j.followUp)<=0&&tab<2?pill('nachfassen','warn'):'')
-  return['Bewerbungen',`${all.length} gesamt`,`<div class="counts">${Object.entries(jobStates).slice(0,5).map(([id,name])=>`<div data-s="${id}"><b>${all.filter(j=>j.status===id).length}</b><small>${id==='reply'?'Antwort':id==='interview'?'Gespräch':name}</small></div>`).join('')}</div>`+seg(jobGroups.map(([name,s])=>name+count(all.filter(j=>s.includes(j.status)).length)),'jobs')+(states.map(s=>{const hit=all.filter(j=>j.status===s);return hit.length?`<h2><i class="dot" data-s="${s}"></i>${jobStates[s]}</h2>${card(hit.map(job))}`:''}).join('')||empty('Hier ist gerade nichts.'))]},
+jobs:()=>{const all=data.jobs?jobsView():[],tab=at('jobs'),[,states]=jobGroups[tab],edit=can('jobs')
+  const change=j=>edit&&j.id?`<form class="inline" data-form="job-edit" data-id="${esc(j.id)}"><label>Status<select name="status">${Object.entries(jobStates).map(([v,n])=>`<option value="${v}"${j.status===v?' selected':''}>${n}</option>`).join('')}</select></label><label>Nachfassen am<input name="followUp" type="date" value="${esc(j.followUp)}"></label><button class="secondary">Speichern</button></form>`:''
+  const job=j=>fold('job:'+j.company+j.role,j.company,j.role,change(j)+`<dl>${[['Ort',j.location],['Beworben am',j.applied&&fmt(j.applied,{day:'numeric',month:'long',year:'numeric'})],['Nachfassen',j.followUp&&`${fmt(j.followUp)} (${until(j.followUp)})`]].filter(x=>x[1]).map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${j.url?`<p><a href="${esc(j.url)}" target="_blank" rel="noopener noreferrer">Stelle öffnen</a></p>`:''}`,j.followUp&&days(j.followUp)<=0&&tab<2?pill('nachfassen','warn'):'')
+  const add=edit?`<button class="secondary" data-sheet="job:">${icon('plus',17)} Neue Bewerbung</button>`:''
+  return['Bewerbungen',`${all.length} gesamt`,add+`<div class="counts">${Object.entries(jobStates).slice(0,5).map(([id,name])=>`<div data-s="${id}"><b>${all.filter(j=>j.status===id).length}</b><small>${id==='reply'?'Antwort':id==='interview'?'Gespräch':name}</small></div>`).join('')}</div>`+seg(jobGroups.map(([name,s])=>name+count(all.filter(j=>s.includes(j.status)).length)),'jobs')+(states.map(s=>{const hit=all.filter(j=>j.status===s);return hit.length?`<h2><i class="dot" data-s="${s}"></i>${jobStates[s]}</h2>${card(hit.map(job))}`:''}).join('')||empty('Hier ist gerade nichts.'))]},
 
-orders:()=>{const all=data.orders||[],active=all.filter(o=>!['closed','cancelled'].includes(o.status)),list=at('orders')?all.filter(o=>!active.includes(o)):active
+orders:()=>{const all=data.orders?ordersView():[],active=all.filter(o=>!['closed','cancelled'].includes(o.status)),list=at('orders')?all.filter(o=>!active.includes(o)):active
   const order=o=>`<button class="cardlink" data-go="order:${esc(o.id)}"><span class="head"><b>${esc(o.merchant)}</b>${pill(stages[o.status],o.status==='return'||o.status==='review'?'warn':o.status==='shipping'?'good':'')}</span><small>${[plural(o.items.length,'Artikel','Artikel'),o.total!=null?euro(o.total):'',o.ordered?'bestellt '+short(o.ordered):''].filter(Boolean).map(esc).join(' · ')}</small>${o.items.some(i=>picture(i.picture))?`<span class="thumbs">${o.items.filter(i=>picture(i.picture)).slice(0,4).map(i=>`<img src="${esc(picture(i.picture))}" alt="">`).join('')}</span>`:''}${o.deadline&&o.status!=='closed'&&o.status!=='cancelled'?`<small class="hint">Rückgabe bis ${esc(fmt(o.deadline))} · ${esc(until(o.deadline))}</small>`:o.estimated&&!o.delivered?`<small class="hint">Erwartet ${esc(fmt(o.estimated))}</small>`:''}</button>`
   return['Bestellungen',`${active.length} aktiv`,seg(['Aktiv'+count(active.length),'Abgeschlossen'+count(all.length-active.length)],'orders')+(list.map(order).join('')||empty('Keine Bestellungen.'))]},
-order:()=>{const o=(data.orders||[]).find(x=>x.id===state.id);if(!o)return['Bestellung','',empty('Diese Bestellung gibt es nicht mehr.')]
+order:()=>{const o=(data.orders?ordersView():[]).find(x=>x.id===state.id);if(!o)return['Bestellung','',empty('Diese Bestellung gibt es nicht mehr.')]
+  const edit=can('orders')&&o.status!=='cancelled'
+  // Je nach Stand: angekommen → behalten oder zurückschicken → abgegeben.
+  const acts=i=>!edit||!i.id?'':!i.arrived?'':i.decision==='pending'?`<span class="mini"><button data-order="${esc(i.id)}" data-action="kept">Behalten</button><button data-order="${esc(i.id)}" data-action="return">Zurückschicken</button></span>`
+    :i.decision==='return'?`<span class="mini"><button data-order="${esc(i.id)}" data-action="returned">Abgegeben</button></span>`:''
+  const arrive=edit&&o.items.some(i=>!i.arrived)?`<button class="secondary" data-order="" data-action="received">Ist angekommen</button>`:''
   const way=[['Bestellt',o.ordered],['Versendet',o.shipped],[o.delivered||!o.estimated?'Zugestellt':'Erwartet',o.delivered||o.estimated],['Rückgabe bis',o.deadline],['Storniert',o.cancelled]].filter(x=>x[1])
   const facts=[['Summe',o.total!=null?euro(o.total):''],['Erstattung',o.refund?euro(o.refund)+(o.refundOn?' am '+short(o.refundOn):''):''],['Bestellnummer',o.reference],...o.tracking.map(t=>['Sendungsnummer',t])].filter(x=>x[1])
   return[o.merchant,stages[o.status]||'',`<div class="card pad"><ol class="way">${way.map(([n,d],i)=>`<li${(n==='Erwartet'||n==='Rückgabe bis')?' class="open"':''}><b>${n}</b><span>${esc(fmt(d,{weekday:'short',day:'numeric',month:'short'}))}</span></li>`).join('')}</ol></div>`+
-    section(plural(o.items.length,'Artikel','Artikel'),card(o.items.map(i=>`<div class="item">${picture(i.picture)?`<img src="${esc(picture(i.picture))}" alt="${esc(i.name)}">`:`<span class="nopic">${icon('parcel',26)}</span>`}<span class="t"><b>${esc(i.name)}</b><small>${esc([i.brand,i.color,i.size&&'Größe '+i.size].filter(Boolean).join(' · '))}</small><span class="line">${i.cents!=null?`<strong>${euro(i.cents)}</strong>`:''}${pill(!i.arrived&&i.decision==='pending'?(o.status==='cancelled'?'Storniert':'Noch nicht da'):decisions[i.decision],i.decision==='kept'?'good':i.decision==='return'?'warn':'')}</span></span></div>`),'Keine Artikel erkannt.'))+
+    section(plural(o.items.length,'Artikel','Artikel'),card(o.items.map(i=>`<div class="item">${picture(i.picture)?`<img src="${esc(picture(i.picture))}" alt="${esc(i.name)}">`:`<span class="nopic">${icon('parcel',26)}</span>`}<span class="t"><b>${esc(i.name)}</b><small>${esc([i.brand,i.color,i.size&&'Größe '+i.size].filter(Boolean).join(' · '))}</small><span class="line">${i.cents!=null?`<strong>${euro(i.cents)}</strong>`:''}${pill(!i.arrived&&i.decision==='pending'?(o.status==='cancelled'?'Storniert':'Noch nicht da'):decisions[i.decision],i.decision==='kept'?'good':i.decision==='return'?'warn':'')}</span>${acts(i)}</span></div>`),'Keine Artikel erkannt.'))+arrive+
     (facts.length?section('Details',`<div class="card"><dl>${facts.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div>`):'')]},
 
 pilot:()=>{const asks=data.pilot||[],waitingAsks=ops.filter(o=>o.type==='pilot.ask'||o.type==='event.add')
@@ -349,13 +388,13 @@ pilot:()=>{const asks=data.pilot||[],waitingAsks=ops.filter(o=>o.type==='pilot.a
   return['Pilot','Aufträge vom iPhone',form+(pending.length?section('Noch nicht gesendet',card(pending)):'')+section('Aufträge',card(asks.map((a,n)=>fold('ask:'+n,a.text,`${new Date(a.at).toLocaleString('de-DE',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})} · ${a.state}`,`<p>${esc(a.answer||'Noch keine Antwort.')}</p>`,pill(a.state==='Erledigt'?'erledigt':a.state==='Wartet auf dein OK am Mac'?'dein OK':'',a.state==='Erledigt'?'good':'warn'))),'Noch keine Aufträge.'))]},
 inbox:()=>['Posteingang','Wichtige Nachrichten',card((data.inbox||[]).map((m,n)=>m.preview?fold('mail:'+n,m.subject,m.from,`<p>${esc(m.preview)}</p>`,esc(short(m.day))):row(m.subject,m.from,esc(short(m.day)))),'Nichts Wichtiges.')],
 
-money:()=>{const m=data.money;if(!m)return['Finanzen','',empty('Finanzen sind am Mac nicht für das iPhone ausgewählt.')]
+money:()=>{const m=data.money?moneyView():null;if(!m)return['Finanzen','',empty('Finanzen sind am Mac nicht für das iPhone ausgewählt.')]
   const tab=at('money'),spend=can('money')&&tab<2?`<div class="twin"><button class="secondary" data-sheet="spend:">${icon('plus',17)} Ausgabe erfassen</button><label class="secondary file">${icon('wallet',17)} Kassenbon fotografieren<input type="file" accept="image/*" capture="environment" data-receipt></label></div>`:'',tabs_=seg(['Übersicht','Ausgaben','Depot'],'money')+spend
   if(tab===2)return['Finanzen','Depot',tabs_+depot(m.depot)]
   const pick=at('month'),month=m.months[pick]||m.months[0]
   const chooser=seg(m.months.map(x=>esc(monthName(x.month))),'month')
   const of=kind=>month.entries.filter(e=>e.kind===kind)
-  const entry=e=>row(e.title,[e.category,e.date?short(e.date):e.day?`am ${e.day}.`:'',e.yearly?'anteilig, jährlich':''].filter(Boolean).join(' · '),`<b class="amount">${euro(e.cents)}</b>`)
+  const entry=e=>can('money')&&e.id&&e.kind!=='income'?`<button class="row" data-sheet="money:${esc(e.id)}|${esc(e.month)}">${inner(e.title,[e.category,e.date?short(e.date):e.day?`am ${e.day}.`:''].filter(Boolean).join(' · '),`<b class="amount">${euro(e.cents)}</b>`)}</button>`:row(e.title,[e.category,e.date?short(e.date):e.day?`am ${e.day}.`:'',e.yearly?'anteilig, jährlich':''].filter(Boolean).join(' · '),`<b class="amount">${euro(e.cents)}</b>`)
   const block=(id,name,list,total)=>list.length?fold(id,name,plural(list.length,'Posten','Posten'),list.map(entry).join(''),`<b class="amount">${euro(total)}</b>`):''
   if(tab===0){
     const parts=[['Fixkosten',month.fixed],['Abos',month.subscriptions],['Ausgaben',month.variable],['Sparplan',month.savings]].filter(x=>x[1])
@@ -371,7 +410,7 @@ money:()=>{const m=data.money;if(!m)return['Finanzen','',empty('Finanzen sind am
   const single=of('expense').slice().sort((a,b)=>b.date.localeCompare(a.date))
   return['Finanzen','Ausgaben im '+monthName(month.month),tabs_+chooser+stats([['Gesamt',euro(spent.reduce((n,e)=>n+e.cents,0))],['Einzeln',euro(month.variable)],['Fest & Abos',euro(month.fixed+month.subscriptions)]])+
     section('Nach Kategorie',card(ranked.map(([name,v])=>{const limit=m.limits[name];return fold('cat:'+name,name,limit?`Limit ${euro(limit)}${v>limit?' überschritten':''}`:'',bars(v,limit||top)+spent.filter(e=>e.category===name).map(entry).join(''),`<b class="amount">${euro(v)}</b>`)}),'Keine Ausgaben.'))+
-    section('Einzelne Ausgaben',card(single.map(e=>row(e.title,[e.date?fmt(e.date):'',e.category,kinds[e.kind]!=='Ausgabe'?kinds[e.kind]:''].filter(Boolean).join(' · '),`<b class="amount">${euro(e.cents)}</b>`)),'Keine einzelnen Ausgaben.'))]}
+    section('Einzelne Ausgaben',card(single.map(entry),'Keine einzelnen Ausgaben.'))]}
 }
 function columns(history){
   const max=Math.max(1,...history.flatMap(h=>[h.income,h.spending])),h_=v=>Math.round(Math.max(0,v)/max*80)
@@ -409,6 +448,9 @@ function sheet(){
     if(t&&!t.editable)html=`<div class="form">${head(t.title)}<p class="note">Projektschritte änderst du im Projekt am Mac.</p></div>`
     else if(t)html=`<form data-form="task-edit" data-id="${esc(id)}">${head('Aufgabe ändern')}<label>Titel<input name="title" value="${esc(t.title)}" maxlength="120" required></label><label>Fällig am<input name="due" type="date" value="${esc(t.due)}"></label><label>Bereich${sel('area',Object.entries(areaNames),t.area)}</label><button class="primary">Speichern</button><button type="button" class="danger" data-act="task-drop">Aufgabe entfernen</button></form>`
   }
+  if(kind==='job')html=`<form data-form="job-new">${head('Neue Bewerbung')}<label>Firma<input name="company" maxlength="120" required></label><label>Stelle<input name="role" maxlength="120" required></label><details class="more"><summary>Weitere Angaben</summary><label>Ort<input name="location" maxlength="120"></label><label>Beworben am<input name="applied" type="date" value="${today()}"></label></details><button class="primary">Anlegen</button></form>`
+  if(kind==='money'&&data?.money){const [mid,month]=id.split('|'),e=moneyView().months.flatMap(x=>x.entries).find(x=>x.id===mid&&x.month===month)
+    if(e)html=`<form data-form="money-edit" data-id="${esc(id)}">${head(e.title)}<label>Betrag in €<input name="amount" inputmode="decimal" value="${esc((e.cents/100).toFixed(2).replace('.',','))}" required></label><label>Bezeichnung<input name="title" maxlength="120" value="${esc(e.title)}"></label><details class="more"><summary>Weitere Angaben</summary>${e.kind==='expense'?`<label>Kategorie${sel('category',spendKinds.map(k=>[k,k]),spendKinds.includes(e.category)?e.category:'Sonstiges')}</label>`:''}${e.date?`<label>Datum<input name="date" type="date" value="${esc(e.date)}"></label>`:''}<p class="note">${esc(kinds[e.kind]||'')}${e.yearly?' · jährlich, anteilig je Monat':''}${e.kind!=='expense'?' · Löschen beendet den Eintrag ab diesem Monat.':''}</p></details><p class="error" id="sheet-error" hidden></p><button class="primary">Speichern</button><button type="button" class="danger" data-act="money-drop">Löschen</button></form>`}
   if(kind==='pair')html=`<form data-form="pair">${head('Neu koppeln')}<p class="note">Kopiere am Mac unter Einstellungen → iPhone → „iPhone koppeln“ den Schlüssel und füge ihn hier ein. Die bisherigen Daten auf diesem iPhone werden ersetzt.</p><input class="key" name="code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Schlüssel vom Mac" required><button class="primary">Koppeln</button></form>`
   if(kind==='event')html=`<form data-form="event">${head('Termin vorschlagen')}<label>Was<input name="title" maxlength="120" required></label><label>Tag<input name="day" type="date" value="${esc(id||today())}" required></label><div class="pair"><label>Von<input name="start" type="time"></label><label>Bis<input name="end" type="time"></label></div><p class="note">Pilot schlägt den Termin am Mac vor; eingetragen wird er erst nach deinem OK dort. Ohne Uhrzeit ganztägig.</p><button class="primary">Vorschlagen</button></form>`
   if(kind==='spend')html=`<form data-form="spend">${head('Ausgabe erfassen')}<label>Betrag in €<input name="amount" inputmode="decimal" placeholder="12,50" required></label><label>Wofür<input name="title" maxlength="120" placeholder="Mittagessen"></label><label>Kategorie${sel('category',spendKinds.map(k=>[k,k]),'Sonstiges')}</label><label>Datum<input name="date" type="date" value="${today()}" required></label><p class="error" id="sheet-error" hidden></p><button class="primary">Speichern</button></form>`
@@ -426,7 +468,7 @@ function sheet(){
   if(!html)state.sheet=null
   $('sheet').hidden=!html;$('sheet').innerHTML=html?`<div class="panel">${html}</div>`:''
 }
-const APP_VERSION='1.7 · App 14'
+const APP_VERSION='1.7 · App 15'
 function settings(){
   const pref=(name,fallback)=>localStorage.getItem(name)||fallback
   const seg_=(name,options,value)=>`<div class="seg">${options.map(([v,n])=>`<button data-pref="${name}" data-value="${v}" aria-pressed="${value===v}">${n}</button>`).join('')}</div>`
@@ -535,6 +577,10 @@ document.addEventListener('click',async e=>{
   else if(d.day){state.day=d.day;state.seg[segKey()]=0}
   else if(d.move!==undefined)state.day=Number(d.move)?shift(state.day||data.today,Number(d.move)):data.today
   else if(d.flag)await toggleTick(d.flag)
+  else if(d.step!==undefined){const p=projectsView().find(x=>x.id===state.id),st=p?.steps.find(x=>x.id===d.step);if(st)await queue({type:'project.step',project:p.id,rev:data.projects.find(x=>x.id===p.id).rev,step:st.id,done:!st.done})}
+  else if(d.action&&d.order!==undefined){const o=data.orders.find(x=>x.id===state.id);if(!o)return
+    if(d.action==='return'&&!confirm('Zurückschicken vormerken?'))return
+    await queue({type:'order.decide',order:o.id,action:d.action,...(d.order&&{item:d.order})})}
   else if(d.check!==undefined){const item=shop().list.find(i=>i.id===d.check);if(item)await queue({type:'shop.check',id:item.id,checked:!item.checked})}
   else if(d.recipe){const [part,index]=d.recipe.split(':'),r=shop().recipes.find(i=>i.id===state.id),entry=r?.[part][Number(index)];if(entry)await queue({type:'recipe.check',id:r.id,part,index:Number(index),checked:!(part==='steps'?entry.done:entry.have)})}
   else if(d.servings){await queue({type:'recipe.servings',id:state.id,servings:Number(d.servings)});render();return update(true)}
@@ -544,6 +590,7 @@ document.addEventListener('click',async e=>{
   else if(d.act==='drop'){const [kind,id]=state.sheet.split(/:(.*)/);if(!confirm('Wirklich entfernen?'))return;await queue({type:kind==='stock'?'stock.remove':'shop.remove',id});state.sheet=null}
   else if(d.act==='restock'){const item=shop().stock.find(i=>i.id===state.sheet.split(/:(.*)/)[1]);await queue({type:'shop.add',id:fresh(),name:item.name,quantity:''});state.sheet=null;say('Auf die Einkaufsliste gesetzt.',true)}
   else if(d.act==='task-drop'){const id=state.sheet.split(/:(.*)/)[1],t=tasksView().find(x=>x.id===id);if(!t||!confirm('Diese Aufgabe entfernen?'))return;await queue(String(id).startsWith('new-')?{type:'task.remove',ref:id,rev:0}:{type:'task.remove',ref:id,rev:t.rev});state.sheet=null}
+  else if(d.act==='money-drop'){const [id,month]=state.sheet.split(/:(.*)/)[1].split('|'),e=data.money.months.flatMap(x=>x.entries).find(x=>x.id===id&&x.month===month);if(!e||!confirm(`„${e.title}“ löschen?`))return;await queue({type:'money.remove',id,rev:e.rev,month});state.sheet=null}
   else if(d.act==='act-drop'){const [tripId,ref]=state.sheet.split(/:(.*)/)[1].split('|'),t=data.travel.find(x=>x.id===tripId);if(!confirm('Diesen Tagespunkt entfernen?'))return;await queue({type:'trip.remove',trip:tripId,rev:t.rev,items:[ref]});state.sheet=null}
   else if(d.act==='wipe'){if(!confirm('Alle Daten auf diesem Gerät löschen?'))return;await clear();data=key=null;ops=[];pics={};etag=picTag='';state.page='start';state.stack=[];say('Gelöscht.')}
   render()})
@@ -564,6 +611,12 @@ document.addEventListener('submit',async e=>{
     const rows=new FormData(form).getAll('row').map(n=>receipt.rows[Number(n)]).filter(Boolean)
     await queue({type:'money.receipt',operation:receipt.operation,title:text(f.title)||'Einkauf',cents,date:text(f.date),rows});receipt=null;say(`Kassenbon über ${euro(cents)} gebucht.`,true)}
   if(kind==='pair'){if(!await adopt(f.code)){say('Das ist kein gültiger Schlüssel.');return}state.sheet=null;state.page='start';state.stack=[];render(true);return update(false)}
+  if(kind==='step-new'){if(!text(f.title))return;const p=data.projects.find(x=>x.id===state.id);await queue({type:'project.add',project:p.id,rev:p.rev,title:text(f.title),date:text(f.date)});document.activeElement?.blur()}
+  if(kind==='job-edit'){const j=jobsView().find(x=>x.id===id);if(!j)return;await queue({type:'job.edit',id,rev:j.rev,status:f.status,followUp:text(f.followUp)});say('Gespeichert.',true)}
+  if(kind==='job-new'){if(!text(f.company)||!text(f.role))return;await queue({type:'job.add',id:fresh(),company:text(f.company),role:text(f.role),location:text(f.location),applied:text(f.applied)})}
+  if(kind==='money-edit'){const [mid,month]=id.split('|'),e=data.money.months.flatMap(x=>x.entries).find(x=>x.id===mid&&x.month===month),cents=Math.round(parseFloat(text(f.amount).replace(/\./g,'').replace(',','.'))*100)
+    if(!e)return;if(!(cents>0)){$('sheet-error').textContent='Gib einen Betrag ein.';$('sheet-error').hidden=false;return}
+    await queue({type:'money.edit',id:mid,rev:e.rev,month,title:text(f.title),cents,category:f.category||'',date:text(f.date)})}
   if(kind==='ask'){if(!text(f.text))return;await queue({type:'pilot.ask',text:text(f.text)});form.reset();say('An Pilot gesendet.',true)}
   if(kind==='recipe'){
     const lines=v=>text(v).split('\n').map(text).filter(Boolean)
