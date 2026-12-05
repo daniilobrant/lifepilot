@@ -61,7 +61,8 @@ export function recordSnapshot(store:Store) {
   const holdings=listHoldings(store), today=dateInBerlin()
   const total=holdings.reduce((sum,item)=>sum+item.valueCents,0)
   const invested=holdings.reduce((sum,item)=>sum+(investedCents(item)??0),0)
-  if(!holdings.length){store.db.prepare('DELETE FROM depot_snapshots WHERE taken_on=?').run(today);return}
+  // Leeres Depot: der bisherige Verlauf gehört zu Positionen, die es nicht mehr gibt; er beginnt mit der nächsten Position neu.
+  if(!holdings.length){store.db.prepare('DELETE FROM depot_snapshots').run();return}
   store.db.prepare('INSERT INTO depot_snapshots (id,taken_on,total_cents,invested_cents) VALUES (?,?,?,?) ON CONFLICT(taken_on) DO UPDATE SET total_cents=excluded.total_cents,invested_cents=excluded.invested_cents')
     .run(randomUUID(),today,total,invested)
 }
@@ -71,6 +72,8 @@ export function saveHolding(store:Store, raw:unknown, id?:unknown):Holding {
   const item=readHolding(raw,existing?.id??randomUUID(),existing)
   if(!item) throw new Problem(400,'Prüfe Name, Kategorie, Stückzahl, Kaufkurs und Kaufdatum.')
   if(!existing&&Number(store.db.prepare('SELECT count(*) AS n FROM depot_holdings').get()?.n)>=maxHoldings) throw new Problem(409,'Das Depot hat seine lokale Grenze erreicht.')
+  // Erste Position in einem leeren Depot: übrig gebliebener alter Verlauf zählt nicht mehr.
+  if(!existing&&!listHoldings(store).length) store.db.prepare('DELETE FROM depot_snapshots').run()
   write(store,item);recordSnapshot(store)
   return item
 }
@@ -85,6 +88,7 @@ export function removeSnapshot(store:Store, id:unknown) {
 export function importHoldings(store:Store, rawList:unknown, removeMissing:boolean) {
   if(!Array.isArray(rawList)||!rawList.length||rawList.length>maxHoldings) throw new Problem(400,'Keine Positionen zum Übernehmen.')
   const current=listHoldings(store), kept=new Set<string>()
+  if(!current.length) store.db.prepare('DELETE FROM depot_snapshots').run()
   const incoming=rawList.map(raw=>{
     const probe=readHolding(raw,'probe')
     if(!probe) throw new Problem(400,'Prüfe die Positionen: Name, Kategorie und Wert müssen gültig sein.')
@@ -233,7 +237,8 @@ export function startRefresh(store:Store, fetcher:typeof fetchPrices=fetchPrices
 }
 
 export function depotState(store:Store, recognition:boolean):DepotState {
-  const history=(store.db.prepare('SELECT id,taken_on,total_cents,invested_cents FROM depot_snapshots ORDER BY taken_on ASC LIMIT 800').all() as Record<string,unknown>[])
-    .map(row=>({id:String(row.id),date:String(row.taken_on),totalCents:Number(row.total_cents),investedCents:Number(row.invested_cents)}))
-  return {holdings:listHoldings(store),history,recognition,job:depotJob(),news:loadDepotNews(store),newsJob:depotNewsJob()}
+  const holdings=listHoldings(store)
+  const history=holdings.length?(store.db.prepare('SELECT id,taken_on,total_cents,invested_cents FROM depot_snapshots ORDER BY taken_on ASC LIMIT 800').all() as Record<string,unknown>[])
+    .map(row=>({id:String(row.id),date:String(row.taken_on),totalCents:Number(row.total_cents),investedCents:Number(row.invested_cents)})):[]
+  return {holdings,history,recognition,job:depotJob(),news:loadDepotNews(store),newsJob:depotNewsJob()}
 }

@@ -128,3 +128,31 @@ test('Depot-Überblick: Prompt ohne Beträge, Antwort wird streng geprüft',asyn
   const run=(async()=>({result:null,error:'Anmeldung nötig',metrics:{}})) as never
   await assert.rejects(collectDepotNews([{id:'1',name:'Apple',isin:'',symbol:'',category:'Aktie',sector:'Technologie',quantity:1,buyPrice:null,buyDate:null,price:null,priceAt:null,valueCents:100}],AbortSignal.timeout(1000),run),{status:502})
 })
+
+test('Leeres Depot: alter Verlauf verschwindet, mit der nächsten Position beginnt er neu',()=>{
+  const store=new Store(':memory:')
+  try {
+    const old=saveHolding(store,{name:'Altfonds',category:'ETF',sector:'Sonstiges',valueCents:1_500_000})
+    store.db.prepare("INSERT INTO depot_snapshots (id,taken_on,total_cents,invested_cents) VALUES ('alt','2026-11-28',1200000,0)").run()
+    assert.equal(depotState(store,true).history.length,2)
+    removeHolding(store,old.id)
+    const empty=depotState(store,true)
+    assert.equal(empty.holdings.length,0)
+    assert.deepEqual(empty.history,[])
+    assert.equal(Number(store.db.prepare('SELECT count(*) AS n FROM depot_snapshots').get()?.n),0)
+    saveHolding(store,{name:'Neufonds',category:'ETF',sector:'Sonstiges',valueCents:300_000})
+    const fresh=depotState(store,true)
+    assert.equal(fresh.history.length,1)
+    assert.equal(fresh.history[0].totalCents,300_000)
+  } finally {store.db.close()}
+})
+
+test('Erste Position nach dem Leeren übernimmt keinen alten Verlauf',()=>{
+  const store=new Store(':memory:')
+  try {
+    store.db.prepare("INSERT INTO depot_snapshots (id,taken_on,total_cents,invested_cents) VALUES ('alt','2026-11-28',1508651,1195137)").run()
+    assert.deepEqual(depotState(store,true).history,[])
+    saveHolding(store,{name:'Neufonds',category:'ETF',sector:'Sonstiges',valueCents:300_000})
+    assert.deepEqual(depotState(store,true).history.map(item=>item.totalCents),[300_000])
+  } finally {store.db.close()}
+})

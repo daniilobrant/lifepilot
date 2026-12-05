@@ -28,7 +28,7 @@ export function depotKnowledge(store:Store,today=dateInBerlin()) {
   const knownValue=knownCost.reduce((sum,item)=>sum+item.valueCents,0)
   const by=(key:'category'|'sector')=>Object.entries(holdings.reduce<Record<string,number>>((sum,item)=>({...sum,[item[key]]:(sum[item[key]]??0)+item.valueCents}),{}))
     .sort((a,b)=>b[1]-a[1]).map(([name,cents])=>({name,wert:euros(cents),anteilProzent:total?pct(cents/total*100):0}))
-  const history=(store.db.prepare('SELECT taken_on,total_cents,invested_cents FROM depot_snapshots ORDER BY taken_on ASC LIMIT 800').all() as {taken_on:string,total_cents:number,invested_cents:number}[])
+  const history=(holdings.length?store.db.prepare('SELECT taken_on,total_cents,invested_cents FROM depot_snapshots ORDER BY taken_on ASC LIMIT 800').all():[]) as {taken_on:string,total_cents:number,invested_cents:number}[]
   const at=(days:number)=>{const day=shiftDay(today,-days);return [...history].reverse().find(row=>row.taken_on<=day)}
   const last=history.at(-1)
   const trend=(days:number)=>{const old=at(days);return old&&last&&old.taken_on!==last.taken_on?{seit:old.taken_on,veraenderungProzent:change(old.total_cents,last.total_cents),veraenderungEuro:euros(last.total_cents-old.total_cents),
