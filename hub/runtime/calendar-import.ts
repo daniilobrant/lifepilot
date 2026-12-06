@@ -8,6 +8,7 @@ import { randomUUID } from 'node:crypto'
 import type { Store } from './store.ts'
 import { suggestCategory, type Category } from './categories.ts'
 import { dateInBerlin, shiftDay } from './values.ts'
+import { trips } from './trips.ts'
 
 export type ExternalItem = { source: 'google' | 'mac', id: string, title: string, start: string, end: string, allDay: boolean, location?: string }
 type ImportRow = { key: string, task_id: string, fingerprint: string, revision: number, at: string | null, ends_at: string | null, state: string, location: string | null }
@@ -56,6 +57,8 @@ export function importCalendar(store: Store, items: ExternalItem[], from: string
     const ownDays = (store.db.prepare(`SELECT id, title, due_date FROM tasks t WHERE kind='appointment' AND status<>'archived' AND due_date>=? AND due_date<=?
       AND NOT EXISTS (SELECT 1 FROM schedule s WHERE s.task_id=t.id AND s.kind='slot')`).all(dateInBerlin(new Date(from)), dateInBerlin(new Date(through))) as { id: string, title: string, due_date: string }[])
       .filter(row => !imported.has(row.id)).map(row => ({ title: row.title, day: row.due_date }))
+    // Reisen aus dem Urlaubsplaner zählen als eigene ganztägige Einträge („Teneriffa Urlaub“).
+    try { for (const journey of trips(store, dateInBerlin(now))) for (let day = journey.start; day <= journey.end; day = shiftDay(day, 1)) ownDays.push({ title: journey.destination + ' Urlaub', day }) } catch { /* ohne Reisen */ }
     // Gruppen gleicher Termine aus mehreren Quellen.
     const groups: { item: ExternalItem, keys: string[] }[] = []
     for (const item of [...items].sort((a, b) => a.start.localeCompare(b.start) || (a.source === 'google' ? -1 : 1))) {
@@ -87,6 +90,12 @@ export function importCalendar(store: Store, items: ExternalItem[], from: string
         continue
       }
       if (existing?.state === 'own') { for (const key of keys) save({ ...existing, key, fingerprint, state: 'own' }); continue }
+      // Früher übernommen, inzwischen aber als eigener Eintrag vorhanden (etwa eine Reise): Übernahme zurücknehmen, solange unbearbeitet.
+      if (existing?.state === 'active' && duplicateOfOwn) {
+        let task; try { task = store.workspace.get(existing.task_id) } catch { task = undefined }
+        if (task && task.status === 'open' && task.revision === existing.revision) { store.workspace.update(task.id, task.revision, { status: 'archived' }, 'kalender-import'); result.archived++ }
+        if (!task || task.revision === existing.revision) { for (const key of keys) save({ ...existing, key, task_id: '', fingerprint, state: 'own' }); continue }
+      }
       if (existing?.state === 'removed') { for (const key of keys) save({ ...existing, key, state: 'removed' }); continue }
       let task = existing ? (() => { try { return store.workspace.get(existing.task_id) } catch { return undefined } })() : undefined
       const slot = task ? store.db.prepare("SELECT id, at, ends_at FROM schedule WHERE task_id=? AND kind='slot' ORDER BY at LIMIT 1").get(task.id) as { id: string, at: string, ends_at: string | null } | undefined : undefined
