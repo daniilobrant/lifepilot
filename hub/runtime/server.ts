@@ -385,7 +385,7 @@ async function macEvents(from: string, through: string) {
 }
 /** Gleicher Termin aus Google und Mac-Kalender (etwa ein in macOS eingebundenes Google-Konto) zählt nur einmal. */
 const sameEvent = (title: string, start: string) => title.trim().toLocaleLowerCase('de-DE') + '|' + new Date(start).toISOString().slice(0, 16)
-/** Google- und Mac-Termine als eigene, bearbeitbare LifePilot-Termine übernehmen (gestern bis in 60 Tagen), höchstens alle 5 Minuten.
+/** Google- und Mac-Termine als eigene, bearbeitbare LifePilot-Termine übernehmen (letzte und nächste 60 Tage), höchstens alle 5 Minuten.
  * Änderungen in LifePilot gehen nie zurück an Google oder den Mac. */
 let calendarImportAt = 0, calendarImporting: Promise<void> | undefined
 async function runCalendarImport(force = false) {
@@ -394,13 +394,14 @@ async function runCalendarImport(force = false) {
   if (!force && Date.now() - calendarImportAt < 5 * 60_000) return
   calendarImportAt = Date.now()
   calendarImporting = (async () => {
-    const first = shiftDay(dateInBerlin(), -1), from = berlinInstant(first + 'T00:00'), through = berlinInstant(shiftDay(first, 61) + 'T00:00')
+    // Letzte und nächste 60 Tage: auch vergangene Termine sind so in LifePilot anklickbar und bearbeitbar.
+    const first = shiftDay(dateInBerlin(), -60), from = berlinInstant(first + 'T00:00'), through = berlinInstant(shiftDay(first, 121) + 'T00:00')
     const sent = new Set(store.db.prepare(`SELECT event_id FROM google_appointment_sync WHERE event_id IS NOT NULL
       UNION SELECT event_id FROM trip_google_events WHERE event_id IS NOT NULL`).all().map(row => String(row.event_id)))
     const items: ExternalItem[] = []
     let complete = true
-    for (let offset = 0; offset < 61; offset += 7) {
-      const start = berlinInstant(shiftDay(first, offset) + 'T00:00'), end = berlinInstant(shiftDay(first, Math.min(61, offset + 7)) + 'T00:00')
+    for (let offset = 0; offset < 121; offset += 7) {
+      const start = berlinInstant(shiftDay(first, offset) + 'T00:00'), end = berlinInstant(shiftDay(first, Math.min(121, offset + 7)) + 'T00:00')
       for (const item of await Promise.allSettled(calendarSources().map(calendar => google.calendarRange(start, end, calendar)))) {
         if (item.status === 'rejected' || item.value.limited) { complete = false; if (item.status === 'rejected') continue }
         for (const event of item.value.events) if (!sent.has(event.id)) items.push({ source: 'google', id: event.id, title: event.title, start: event.start, end: event.end, allDay: event.allDay, ...(event.location && { location: event.location }) })

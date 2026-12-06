@@ -2682,3 +2682,6 @@ button.primary[aria-pressed],button[aria-pressed="true"],button.active{border-ra
 .holiday-band { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; font-size: .86rem; font-weight: 650; color: var(--holiday-marker);
   background: color-mix(in srgb, var(--holiday-marker) 12%, transparent); border: 1px solid color-mix(in srgb, var(--holiday-marker) 35%, transparent); }
 .calendar-legend span[data-category="holiday"] { --category-bg: color-mix(in srgb, var(--holiday-marker) 18%, transparent); --category-ink: var(--holiday-marker); }
+.calendar-peek { position: fixed; inset: 0; margin: auto; z-index: 40; width: min(420px, 92vw); height: fit-content; padding: 18px 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--ink); box-shadow: 0 18px 50px rgba(0,0,0,.35); }
+.calendar-peek h3 { margin: 0 0 6px; } .calendar-peek .muted { color: var(--muted); font-size: .86rem; }
+.calendar-month .calendar-entry { width: 100%; text-align: left; cursor: pointer; }

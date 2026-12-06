@@ -588,12 +588,15 @@ function monthShift(month: string, delta: number) {
   return date.toISOString().slice(0, 10)
 }
 
-type CalendarEntry = { key: string, title: string, at?: string, endsAt?:string, category?: string, taskId?: string, cancellation?:boolean, kind?:string }
+type CalendarEntry = { key: string, title: string, at?: string, endsAt?:string, category?: string, taskId?: string, tripId?: string, cancellation?:boolean, kind?:string, source?: string }
 const fullDayFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })
 
-function CalendarOverview({ today, openTask, updateKey, mode, onCalendar, lectureNotices=[], briefing }: {
-  today: string, openTask: (id: string) => void, updateKey: string, mode: 'week' | 'month', onCalendar?: () => void, lectureNotices?:InboxProposal[], briefing?:{now:Date,remaining:boolean,tomorrowItems:string[]}
+function CalendarOverview({ today, openTask, openTrip, updateKey, mode, onCalendar, lectureNotices=[], briefing }: {
+  today: string, openTask: (id: string) => void, openTrip?: (id: string) => void, updateKey: string, mode: 'week' | 'month', onCalendar?: () => void, lectureNotices?:InboxProposal[], briefing?:{now:Date,remaining:boolean,tomorrowItems:string[]}
 }) {
+  // Jeder Eintrag ist anklickbar: Termine und Aufgaben öffnen sich zum Bearbeiten, Reisen im Urlaubsplaner, fremde Einträge zeigen ihre Angaben.
+  const [peek,setPeek]=useState<CalendarEntry>()
+  const openEntry=(item:CalendarEntry)=>{ if(item.taskId)openTask(item.taskId); else if(item.tripId&&openTrip)openTrip(item.tripId); else setPeek(item) }
   const currentMonth = today.slice(0, 7) + '-01'
   const [month, setMonth] = useState(currentMonth)
   const [activeDay, setActiveDay] = useState(today)
@@ -617,7 +620,7 @@ function CalendarOverview({ today, openTask, updateKey, mode, onCalendar, lectur
   const current = plan?.start === firstDay && plan.end === lastDay ? plan : undefined
   function entriesFor(date: string): CalendarEntry[] {
     const local = current?.entries.filter(item => item.day === date && (mode==='month'||['slot','appointment','travel'].includes(item.kind))).map(item => ({
-      key: 'local:' + item.id, title: item.title, kind:item.kind, at: item.at ?? undefined, endsAt:item.endsAt??undefined, category: item.category ?? undefined, taskId: item.kind==='travel' ? undefined : item.taskId,
+      key: 'local:' + item.id, title: item.title, kind:item.kind, at: item.at ?? undefined, endsAt:item.endsAt??undefined, category: item.category ?? undefined, taskId: item.kind==='travel' ? undefined : item.taskId, tripId: item.kind==='travel' ? item.taskId : undefined,
       cancellation:lectureNotices.some(row=>row.lectureCancellation?.date===date&&row.lectureCancellation.target?.local&&
         (row.lectureCancellation.target.local.slot??row.lectureCancellation.target.local.id)===item.id),
     })) ?? []
@@ -625,7 +628,7 @@ function CalendarOverview({ today, openTask, updateKey, mode, onCalendar, lectur
       dateInBerlin(new Date(item.start)) === date).map(item => ({
         key: 'google:' + item.id, title: item.title + ' · Google Kalender', at: item.allDay ? undefined : item.start, endsAt:item.allDay?undefined:item.end,
         cancellation:lectureNotices.some(row=>row.lectureCancellation?.date===date&&row.lectureCancellation.target?.google?.id===item.id),
-        category: suggestCategory(item.title, '') ?? undefined,
+        category: suggestCategory(item.title, '') ?? undefined, source: item.id.startsWith('mac:') ? 'Mac-Kalender' : 'Google-Kalender',
       })) ?? []
     // Feiertage sind keine Einträge: sie markieren den Tag selbst (siehe holidayOf).
     return [...local, ...external.filter(event=>event.title.replace(/ · Google Kalender$/u,'').toLowerCase()!==holidayOf(date)?.toLowerCase())]
@@ -690,8 +693,7 @@ function CalendarOverview({ today, openTask, updateKey, mode, onCalendar, lectur
             <span className="agenda-marker" data-category={item.category} aria-hidden /><span>{item.title}
               {item.category && Object.hasOwn(categoryLabels, item.category) ?
                 <small className="agenda-category">{categoryLabels[item.category as keyof typeof categoryLabels]}</small> : null}</span></>
-          return <li key={item.key} data-category={item.category} className={passed(item)?'passed-appointment':undefined}>{item.taskId ? <button className="agenda-line quiet" onClick={() => openTask(item.taskId!)}>{content}</button> :
-            <div className="agenda-line">{content}</div>}</li>
+          return <li key={item.key} data-category={item.category} className={passed(item)?'passed-appointment':undefined}><button className="agenda-line quiet" onClick={() => openEntry(item)}>{content}</button></li>
         })}</ul> : selectedDay!==today?<p className="empty">Keine Einträge für diesen Tag.</p>:null}
       </div> : null}
       {current&&selectedDay===today&&showTomorrow?<div className="briefing-tomorrow">
@@ -700,7 +702,7 @@ function CalendarOverview({ today, openTask, updateKey, mode, onCalendar, lectur
           {briefing?.tomorrowItems.map((item,index)=><li key={index}>{item}</li>)}</ul>
         {!entriesFor(tomorrow).length&&!briefing?.tomorrowItems.length?<p>Keine Einträge.</p>:null}
       </div>:null}
-    </> : dayView ? current && <><HolidayBand date={selectedDay}/><CalendarDay entries={entriesFor(selectedDay)} openTask={openTask} /></> : <div className="calendar-month">
+    </> : dayView ? current && <><HolidayBand date={selectedDay}/><CalendarDay entries={entriesFor(selectedDay)} open={openEntry} /></> : <div className="calendar-month">
       {weekdays.map(day => <span className="calendar-weekday" key={day}>{day}</span>)}
       {Array.from({ length: days }, (_, offset) => {
         const date = shiftDay(firstDay, offset)
@@ -715,18 +717,23 @@ function CalendarOverview({ today, openTask, updateKey, mode, onCalendar, lectur
           {holiday?<span className="holiday-name" title={'Feiertag · '+holiday}>{holiday}</span>:null}
           {entries.map(item => {
             const text = (item.at ? clockFormat.format(new Date(item.at)) + ' ' : '') + item.title + (item.cancellation?' · Ausfall vorgeschlagen':'')
-            return item.taskId ? <button key={item.key} type="button" className="calendar-entry" data-category={item.category} data-cancellation={item.cancellation}
-              title={text} onClick={() => openTask(item.taskId!)}>{text}</button> :
-              <div key={item.key} className="calendar-entry" data-category={item.category} data-cancellation={item.cancellation} title={text}>{text}</div>
+            return <button key={item.key} type="button" className="calendar-entry" data-category={item.category} data-cancellation={item.cancellation}
+              title={text} onClick={() => openEntry(item)}>{text}</button>
           })}
         </div>
       })}
     </div>}
+    {peek?<dialog open className="calendar-peek card" aria-labelledby="calendar-peek-title">
+      <h3 id="calendar-peek-title">{peek.title.replace(/ · (?:Google|Mac) Kalender$/u,'')}</h3>
+      <p>{peek.at?fullDayFormat.format(new Date(peek.at))+' · '+clockFormat.format(new Date(peek.at))+(peek.endsAt?'–'+clockFormat.format(new Date(peek.endsAt)):''):'Ganztägig'}</p>
+      <p className="muted">{peek.source?'Aus dem '+peek.source+'. Termine aus den letzten und nächsten 60 Tagen übernimmt LifePilot automatisch und du kannst sie dort bearbeiten.':'Dieser Eintrag stammt aus einem anderen Bereich.'}</p>
+      <div className="actions"><button type="button" onClick={()=>setPeek(undefined)}>Schließen</button></div>
+    </dialog>:null}
   </section>
 }
 
 
-function CalendarDay({entries,openTask}:{entries:CalendarEntry[],openTask:(id:string)=>void}){
+function CalendarDay({entries,open}:{entries:CalendarEntry[],open:(item:CalendarEntry)=>void}){
   if(!entries.length)return <p className="empty">Keine Einträge für diesen Tag.</p>
   const time=(value:string)=>clockFormat.format(new Date(value))
   return <div className="calendar-day-agenda" aria-label="Tagesansicht">{calendarLanes(entries).map(group=>
@@ -734,10 +741,8 @@ function CalendarDay({entries,openTask}:{entries:CalendarEntry[],openTask:(id:st
       {group.lanes.map(lane=><div className="calendar-lane" key={lane[0].key}>{lane.map(item=>{
         const text=<><small>{item.at?time(item.at)+(item.endsAt?'–'+time(item.endsAt):''):'Ganztägig'}</small>
           <strong>{item.title}</strong>{item.cancellation?<small>Ausfall vorgeschlagen</small>:null}</>
-        return item.taskId?
-          <button type="button" key={item.key} className="calendar-entry" data-category={item.category} data-cancellation={item.cancellation}
-            onClick={()=>openTask(item.taskId!)}>{text}</button>:
-          <div key={item.key} className="calendar-entry" data-category={item.category} data-cancellation={item.cancellation}>{text}</div>
+        return <button type="button" key={item.key} className="calendar-entry" data-category={item.category} data-cancellation={item.cancellation}
+            onClick={()=>open(item)}>{text}</button>
       })}</div>)}
     </div>)}</div>
 }
@@ -1816,7 +1821,7 @@ function App() {
           </div> : <div className="heading"><h1>{page}</h1></div>}
           {page === 'Kalender' ? <section className="card departure-card" aria-labelledby="departure-title"><h2 id="departure-title">Wann muss ich los?</h2>
             <DepartureNote both api={api} refreshKey={calendarUpdateKey} onSettings={openPlanning}/></section> : null}
-          {page === 'Kalender' ? <CalendarOverview key={page} mode="month" today={today} openTask={openTask}
+          {page === 'Kalender' ? <CalendarOverview key={page} mode="month" today={today} openTask={openTask} openTrip={id=>{setTravelSelection(id);navigate('Urlaubsplaner')}}
             updateKey={calendarUpdateKey} lectureNotices={lectureNotices} /> : null}
           {page === 'Kalender' ? <LiveInbox onLectures={setLectureNotices} onDecision={()=>{setLectureRefresh(value=>value+1);void refresh()}} batch={inboxBatch} mailRefresh={inboxFeed?.loadedAt} /> : null}
           {page === 'Kalender' ? <FreeWindowFinder key={projectWork?.title??'calendar-tools'} date={today} work={projectWork} allowMac={!snapshot.acceptance} onDraft={canChat ? openDraft : undefined} /> : null}
@@ -1848,7 +1853,7 @@ function App() {
           {page === 'Start' ? <>
             <WeekCard api={api} refreshKey={String(briefingVersion)}/>
             <div className="start-grid briefing-grid">
-              <CalendarOverview key="start-week" mode="week" today={today} openTask={openTask} updateKey={calendarUpdateKey}
+              <CalendarOverview key="start-week" mode="week" today={today} openTask={openTask} openTrip={id=>{setTravelSelection(id);navigate('Urlaubsplaner')}} updateKey={calendarUpdateKey}
                 briefing={briefing} lectureNotices={lectureNotices} onCalendar={()=>navigate('Kalender')}/>
               <Section title="Fristen & Abgaben" icon="◷">
                 {visibleDeadlines.length?<ul className="deadline-list">{visibleDeadlines.map(({task,project})=>project?

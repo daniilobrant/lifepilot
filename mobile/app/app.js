@@ -275,13 +275,16 @@ const clockNow=()=>new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:
 const planOf=day=>[data.day?.today,data.day?.tomorrow].find(p=>p&&p.day===day)
 const leaveFor=e=>e.start?planOf(e.day)?.departures.find(d=>!d.later&&d.start===e.start&&d.title===e.title):null
 // Termine antippen: eigene abschließen, umbenennen oder entfernen; Google-Termine ändert Pilot im Chat.
-const event=e=>{if(e.holiday)return `<div class="row holiday"><span class="bar" data-c="holiday"></span><span class="t"><b>${esc(e.title)}</b><small>Feiertag</small></span></div>`
+const event=e=>{if(e.trip)return`<button class="row" data-go="trip:${esc(e.trip)}">${inner(e.title,'ganztägig · Urlaubsplaner','',e.category)}<span class="next">${icon('chevron',16)}</span></button>`
+  if(e.holiday)return `<div class="row holiday"><span class="bar" data-c="holiday"></span><span class="t"><b>${esc(e.title)}</b><small>Feiertag</small></span></div>`
   const leave=leaveFor(e),small=e.start?`${e.start}${e.end?'–'+e.end:''}${leave?' · '+leave.minutes+' Min. Weg':''}`:'ganztägig',end=leave?pill('los '+leave.leave,'good'):''
   const key=e.id||'g|'+[e.day,e.start,e.title].join('|')
   return can('calendar')||can('pilot')?`<button class="row" data-sheet="ev:${esc(key)}">${inner(e.title,small,end,e.category)}<span class="next">${icon('chevron',16)}</span></button>`:row(e.title,small,end,e.category)}
 /** Kalender mit den noch nicht abgeglichenen Änderungen vom iPhone. */
 function calView(){
   let list=(data.calendar||[]).map(e=>({...e}))
+  // Reisen aus dem Urlaubsplaner stehen an jedem Reisetag im Kalender und öffnen die Reise.
+  for(const t of data.travel||[])if(t.start&&t.end)for(let d=t.start;d<=t.end;d=shift(d,1))list.push({title:String(t.destination||'Reise').split(',')[0]+' Urlaub',category:'leisure',day:d,start:'',end:'',trip:t.id})
   for(const o of ops)if(o.type==='event.edit'){const e=list.find(x=>x.id===o.ref);if(!e)continue;if(o.title)e.title=o.title;if(o.status==='done'||o.status==='archived')list=list.filter(x=>x!==e)}
   return list}
 const steps=(d,k)=>d.steps?.length?fold('route:'+k+d.start,'Verbindung mit Bus und Bahn','',`<ol class="steps">${d.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`):''
@@ -340,8 +343,14 @@ cal:()=>{if(!data.calendar)return['Kalender','',empty('Der Kalender ist am Mac n
     const first=day.slice(0,8)+'01',start=shift(first,-((new Date(first+'T12:00:00Z').getUTCDay()+6)%7))
     const cells=[];for(let d=start;cells.length<42&&(cells.length<35||d.slice(0,7)===first.slice(0,7));d=shift(d,1))cells.push(d)
     while(cells.length%7)cells.push(shift(cells[cells.length-1],1))
+    // Jede Zelle zeigt Tag, Feiertag und die Termine als kleine, anklickbare Leisten in der Kategoriefarbe.
+    const keyOf=e=>e.id||'g|'+[e.day,e.start,e.title].join('|')
+    const chip=e=>e.trip?`<span class="chip" data-c="${esc(e.category||'')}" data-go="trip:${esc(e.trip)}" role="button">${esc(e.title)}</span>`
+      :`<span class="chip" data-c="${esc(e.category||'')}" data-sheet="ev:${esc(keyOf(e))}" role="button">${e.start?`<em>${esc(e.start)}</em>`:''}${esc(e.title)}</span>`
+    const cell=d=>{const list=events.filter(e=>e.day===d),cls=[d.slice(0,7)!==first.slice(0,7)?'out':'',d===day?'sel':''].filter(Boolean).join(' ')
+      return`<div class="mcell ${cls}" data-day="${d}"${holidays.has(d)?' data-holiday':''}${d===data.today?' data-today':''}><b>${Number(d.slice(8))}</b>${holidays.has(d)?`<span class="hname">${esc(holidays.get(d))}</span>`:''}${list.slice(0,3).map(chip).join('')}${list.length>3?`<span class="more">+${list.length-3}</span>`:''}</div>`}
     body=`<div class="seg"><button data-mmove="-1">‹ Monat</button><button data-move="0">Heute</button><button data-mmove="1">Monat ›</button></div>
-      <div class="month"><div class="mhead">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(w=>`<span>${w}</span>`).join('')}</div>${cells.map(d=>dayBtn(d,'',d.slice(0,7)!==first.slice(0,7)?'out':'')).join('')}</div>`
+      <div class="month big"><div class="mhead">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(w=>`<span>${w}</span>`).join('')}</div>${cells.map(cell).join('')}</div>`
       +section(fmt(day,{weekday:'long',day:'numeric',month:'long'}),dayList(day))
   }else{
     const strip=`<div class="seg"><button data-move="-7">‹ Woche</button><button data-move="0">Heute</button><button data-move="7">Woche ›</button></div><div class="week">${week.map(d=>dayBtn(d,esc(fmt(d,{weekday:'short'})))).join('')}</div>`
@@ -537,7 +546,7 @@ function sheet(){
   if(!html)state.sheet=null
   $('sheet').hidden=!html;$('sheet').innerHTML=html?`<div class="panel">${html}</div>`:''
 }
-const APP_VERSION='1.7 · App 30'
+const APP_VERSION='1.7 · App 31'
 function settings(){
   const pref=(name,fallback)=>localStorage.getItem(name)||fallback
   const seg_=(name,options,value)=>`<div class="seg">${options.map(([v,n])=>`<button data-pref="${name}" data-value="${v}" aria-pressed="${value===v}">${n}</button>`).join('')}</div>`
@@ -624,7 +633,8 @@ function back(){
 
 document.addEventListener('click',async e=>{
   if(e.target.id==='sheet'){state.sheet=null;return sheet()}
-  const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset
+  // Auch Kalenderzellen und Terminleisten im Monat sind antippbar.
+  const b=e.target.closest('button,[role=button],.mcell');if(!b||b.disabled)return;const d=b.dataset
   if(b.closest('form')&&b.type!=='button')return
   if(d.act==='update')return update(false)
   if(d.act==='push')return enablePush().catch(()=>say('Mitteilungen konnten nicht eingeschaltet werden.'))
