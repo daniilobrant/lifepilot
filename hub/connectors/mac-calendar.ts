@@ -105,7 +105,8 @@ export class MacCalendar {
       const item = record(raw)
       const title = typeof item.title === 'string' ? item.title.replace(/[\u0000-\u001f\u007f]/gu, ' ').trim().slice(0, 120) : ''
       if (!title || !isInstant(item.start) || !isInstant(item.end) || String(item.start) > String(item.end)) return []
-      return [{ id: 'mac:' + String(item.id ?? '').slice(0, 40), title, start: String(item.start), end: String(item.end), allDay: item.allDay === true }]
+      // Wiederholungen teilen sich im Mac-Kalender eine Kennung; der Beginn macht jeden Termin eindeutig.
+      return [{ id: 'mac:' + String(item.id ?? '').slice(0, 40) + '@' + String(item.start), title, start: String(item.start), end: String(item.end), allDay: item.allDay === true }]
     })
   }
 

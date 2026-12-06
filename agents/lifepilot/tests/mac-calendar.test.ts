@@ -65,6 +65,8 @@ test('Mac-Kalender lesen: nur Titel und Zeiten, ungültige Einträge fallen weg,
   assert.deepEqual(events.map(event => event.title), ['Mit Anto Weihnachtsmarkt', 'Nikolaus'])
   assert.ok(!JSON.stringify(events).includes('geheim'))
   assert.equal(events[1].allDay, true)
+  const repeated = await new MacCalendar(async () => ({ ok: true, events: [{ id: '7', title: 'Tablette', start: '2026-12-06T20:30:00.000Z', end: '2026-12-06T20:35:00.000Z' }, { id: '7', title: 'Tablette', start: '2026-12-07T20:30:00.000Z', end: '2026-12-07T20:35:00.000Z' }] })).events('2026-12-06T00:00:00.000Z', '2026-12-08T00:00:00.000Z')
+  assert.notEqual(repeated[0].id, repeated[1].id)
   const denied = new MacCalendar(async () => ({ ok: false, error: 'permission' }))
   await assert.rejects(denied.events('2026-12-06T00:00:00.000Z', '2026-12-07T00:00:00.000Z'), /noch nicht lesen/u)
 })
