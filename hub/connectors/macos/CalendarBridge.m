@@ -94,6 +94,31 @@ static void create(EKEventStore *store, NSDictionary *input) {
     if (![store saveEvent:event span:EKSpanThisEvent commit:YES error:&error] || !event.eventIdentifier) fail(@"uncertain");
     finish(@{@"ok": @YES, @"eventId": event.eventIdentifier});
 }
+// Nur lesend: offene Erinnerungen aus der App „Erinnerungen“ (Titel, Fälligkeit, ob mit Uhrzeit, Wiederholung, Liste). Keine Notizen, keine Orte.
+static void reminders(EKEventStore *store) {
+    NSPredicate *open = [store predicateForIncompleteRemindersWithDueDateStarting:nil ending:nil calendars:nil];
+    [store fetchRemindersMatchingPredicate:open completion:^(NSArray<EKReminder *> *items) {
+        NSMutableArray *answer = [NSMutableArray array];
+        NSCalendar *gregorian = [NSCalendar calendarWithIdentifier:NSCalendarIdentifierGregorian];
+        for (EKReminder *item in items) {
+            if (answer.count >= 300) break;
+            NSDateComponents *due = item.dueDateComponents;
+            if (!due) continue;
+            NSDate *date = [gregorian dateFromComponents:due];
+            if (!date) continue;
+            BOOL timed = due.hour != NSDateComponentUndefined;
+            NSString *title = item.title.length ? item.title : @"Erinnerung";
+            if (title.length > 120) title = [title substringToIndex:120];
+            NSString *repeat = @"none";
+            EKRecurrenceRule *rule = item.recurrenceRules.firstObject;
+            if (rule && rule.interval == 1) repeat = rule.frequency == EKRecurrenceFrequencyDaily ? @"daily" : rule.frequency == EKRecurrenceFrequencyWeekly ? @"weekly" : rule.frequency == EKRecurrenceFrequencyMonthly ? @"monthly" : @"none";
+            [answer addObject:@{@"id": [NSString stringWithFormat:@"%lu", (unsigned long)[(item.calendarItemIdentifier ?: title) hash]],
+                                @"title": title, @"due": [dateParser stringFromDate:date], @"timed": @(timed), @"repeat": repeat,
+                                @"list": item.calendar.title ?: @""}];
+        }
+        dispatch_async(dispatch_get_main_queue(), ^{ finish(@{@"ok": @YES, @"reminders": answer}); });
+    }];
+}
 int main(int argc, const char *argv[]) {
     @autoreleasepool {
         if (argc != 2) return 2;
@@ -108,11 +133,22 @@ int main(int argc, const char *argv[]) {
         id input = [NSJSONSerialization JSONObjectWithData:bytes options:0 error:nil];
         if (![input isKindOfClass:NSDictionary.class]) fail(@"invalid");
         NSString *operation = text(input, @"operation", 12);
-        if (![@[@"list", @"create", @"busy", @"events"] containsObject:operation]) fail(@"invalid");
+        if (![@[@"list", @"create", @"busy", @"events", @"reminders"] containsObject:operation]) fail(@"invalid");
 
         dateParser = [NSISO8601DateFormatter new];
         dateParser.formatOptions = NSISO8601DateFormatWithInternetDateTime | NSISO8601DateFormatWithFractionalSeconds;
         EKEventStore *store = [EKEventStore new];
+        if ([operation isEqual:@"reminders"]) {
+            // Eigene Erlaubnis für „Erinnerungen“ (einmalig von macOS erfragt).
+            EKAuthorizationStatus reminderStatus = [EKEventStore authorizationStatusForEntityType:EKEntityTypeReminder];
+            if (reminderStatus == EKAuthorizationStatusFullAccess) reminders(store);
+            else if (reminderStatus != EKAuthorizationStatusNotDetermined) fail(@"permission");
+            else [store requestFullAccessToRemindersWithCompletion:^(BOOL granted, NSError *error) {
+                dispatch_async(dispatch_get_main_queue(), ^{ if (!granted) fail(@"permission"); reminders(store); });
+            }];
+            [[NSRunLoop mainRunLoop] run];
+            return 1;
+        }
         EKAuthorizationStatus status = [EKEventStore authorizationStatusForEntityType:EKEntityTypeEvent];
         if ([operation isEqual:@"create"]) {
             if (status != EKAuthorizationStatusFullAccess) fail(@"permission");

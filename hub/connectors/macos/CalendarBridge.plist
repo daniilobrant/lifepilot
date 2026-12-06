@@ -8,4 +8,5 @@
   <key>CFBundleVersion</key><string>1</string>
   <key>LSUIElement</key><true/>
   <key>NSCalendarsFullAccessUsageDescription</key><string>LifePilot zeigt die Namen deiner Internetkalender zur Auswahl an und speichert von dir bestätigte neue Termine im ausgewählten Kalender.</string>
+  <key>NSRemindersFullAccessUsageDescription</key><string>LifePilot übernimmt deine offenen Erinnerungen (Titel, Fälligkeit, Wiederholung) nur lesend in den Kalender und schickt dir dazu Mitteilungen.</string>
 </dict></plist>

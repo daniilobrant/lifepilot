@@ -39,6 +39,8 @@ export function looksLikeReminder(title: string) {
   return /tablette|medikament|einnehmen|pille|prufungsanmeldung|ruckmeldung|kundig|retoure|ruckgabe|mull raus|erinnerung/u.test(fold(title))
 }
 
+/** Erstes Wort, gekürzt (Tablette/Tabletten gelten als gleich). */
+const head = (title: string) => fold(title).split(/\s+/u)[0]!.slice(0, 7)
 const clean = (value: unknown, limit: number) => typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/gu, ' ').trim().slice(0, limit) : ''
 const now = () => new Date().toISOString()
 const toReminder = (row: Row): Reminder => ({ ...row, deadline: Boolean(row.deadline) })
@@ -236,6 +238,40 @@ export function reminderDialog(messages: string[], today = dateInBerlin()):
   if (time === undefined) return { start, ask: `Um wie viel Uhr soll die Erinnerung kommen?`, choices: ['Um 08:00 Uhr', 'Um 09:00 Uhr', 'Um 18:00 Uhr', 'Ohne Uhrzeit'] }
   if (repeat === undefined && regular(name)) return { start, ask: 'Einmalig oder als Serie?', choices: ['Einmalig', 'Täglich', 'Wöchentlich', 'Monatlich'] }
   return { start, draft: { title: name, due_date: due ?? today, time: time ?? null, repeat: repeat ?? 'none', deadline: isDeadline(name) } }
+}
+
+/**
+ * Übernommene Erinnerung (aus einer Kalenderserie oder der App „Erinnerungen“ am Mac): Die Quelle bleibt führend für Titel, Tag,
+ * Uhrzeit und Wiederholung; Hinweise und Notiz darf man selbst ändern. Selbst entfernte bleiben entfernt.
+ * Gibt es schon eine Erinnerung aus der App „Erinnerungen“ mit demselben Titel, wird die Kalenderserie nicht zusätzlich angelegt.
+ */
+export function syncImportedReminder(store: Store, source: string, entry: { title: string, due_date: string, time: string | null, repeat: ReminderRepeat, note: string }, today = dateInBerlin()) {
+  const row = store.db.prepare('SELECT * FROM reminders WHERE source=?').get(source) as Row | undefined
+  if (source.startsWith('import:')) {
+    const same = (store.db.prepare("SELECT title FROM reminders WHERE source LIKE 'macrem:%' AND status='open'").all() as { title: string }[])
+      .some(other => head(other.title) === head(entry.title))
+    if (same) { if (row?.status === 'open') store.db.prepare("UPDATE reminders SET status='archived',revision=revision+1,updated_at=? WHERE id=?").run(now(), row.id); return }
+  }
+  if (!row) { addReminder(store, { ...entry, source }, today); return }
+  if (row.status === 'archived') return
+  if (row.title !== entry.title || row.due_date !== entry.due_date || row.time !== entry.time || row.repeat !== entry.repeat || row.status !== 'open' && row.due_date !== entry.due_date)
+    store.db.prepare(`UPDATE reminders SET title=?,kind=?,due_date=?,time=?,repeat=?,status='open',sent=CASE WHEN due_date<>? OR coalesce(time,'')<>coalesce(?,'') THEN '[]' ELSE sent END,
+      revision=revision+1,updated_at=? WHERE id=?`).run(entry.title, reminderKind(entry.title), entry.due_date, entry.time, entry.repeat, entry.due_date, entry.time, now(), row.id)
+}
+/** Erinnerungen aus der App „Erinnerungen“ am Mac übernehmen; dort erledigte oder gelöschte erledigen sich hier. */
+export function syncMacReminders(store: Store, items: { id: string, title: string, due: string, timed: boolean, repeat: ReminderRepeat }[], today = dateInBerlin()) {
+  const clock = (iso: string) => new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
+  const wanted = new Set<string>()
+  for (const item of items) {
+    wanted.add(item.id)
+    syncImportedReminder(store, item.id, { title: item.title, due_date: dateInBerlin(new Date(item.due)), time: item.timed ? clock(item.due) : null, repeat: item.repeat, note: 'Aus der App „Erinnerungen“' }, today)
+  }
+  for (const row of store.db.prepare("SELECT id,source FROM reminders WHERE source LIKE 'macrem:%' AND status='open'").all() as { id: string, source: string }[])
+    if (!wanted.has(row.source)) store.db.prepare("UPDATE reminders SET status='done',revision=revision+1,updated_at=? WHERE id=?").run(now(), row.id)
+  // Kalenderserien mit gleichem Titel treten zurück.
+  for (const row of store.db.prepare("SELECT id,title FROM reminders WHERE source LIKE 'import:%' AND status='open'").all() as { id: string, title: string }[])
+    if (items.some(item => head(item.title) === head(row.title)))
+      store.db.prepare("UPDATE reminders SET status='archived',revision=revision+1,updated_at=? WHERE id=?").run(now(), row.id)
 }
 
 /**

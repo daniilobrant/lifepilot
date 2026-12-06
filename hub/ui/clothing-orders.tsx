@@ -236,14 +236,15 @@ export function OrderApprovals({api,refreshKey,onOpen,onUpdate}:{api:Api,refresh
     <ul className="order-approval-list">{open.map(({order,pending,returns,due})=><li key={order.id}>
       <button type="button" className="quiet order-approval-title" onClick={()=>onOpen(order.id)}>
         <strong>{displayIdentity(order.merchant)}</strong><small>Bestellung {order.reference}{order.deadline&&returns.length?' · Rückgabe bis '+day(order.deadline):''}</small></button>
-      {due&&!pending.length&&!returns.length?<div className="order-approval-row"><span>Lieferung {order.estimatedOn?'erwartet '+day(order.estimatedOn):'unterwegs'} – schon angekommen?</span>
-        <button type="button" disabled={busy} onClick={()=>void change(order.id,'received')}>Angekommen</button></div>:null}
-      {pending.map(item=><div className="order-approval-row" key={item.id}><span>{item.draft.name}</span>
-        <button type="button" disabled={busy} onClick={()=>void change(order.id,'kept',item.id)}>Behalten</button>
+      {/* Je Artikel: Name in eigener Zeile, darunter die Knöpfe (umbrechend, nie überlappend). */}
+      {due&&!pending.length&&!returns.length?<div className="order-approval-row"><span title={'Lieferung '+(order.estimatedOn?'erwartet '+day(order.estimatedOn):'unterwegs')}>Lieferung {order.estimatedOn?'erwartet '+day(order.estimatedOn):'unterwegs'} – schon angekommen?</span>
+        <div className="order-approval-actions"><button type="button" disabled={busy} onClick={()=>void change(order.id,'received')}>Angekommen</button></div></div>:null}
+      {pending.map(item=><div className="order-approval-row" key={item.id}><span title={item.draft.name}>{item.draft.name}</span>
+        <div className="order-approval-actions"><button type="button" disabled={busy} onClick={()=>void change(order.id,'kept',item.id)}>Behalten</button>
         {item.draft.isClothing!==false ? <button type="button" disabled={busy} onClick={()=>void change(order.id,'kept_other',item.id)}>Für jemand anderen</button>:null}
-        <button type="button" disabled={busy} onClick={()=>void change(order.id,'return',item.id)}>Zurücksenden</button></div>)}
-      {returns.map(item=><div className="order-approval-row" key={item.id}><span>Retoure: {item.draft.name}</span>
-        <button type="button" disabled={busy} onClick={()=>void change(order.id,'returned',item.id)}>Abgegeben</button></div>)}
+        <button type="button" disabled={busy} onClick={()=>void change(order.id,'return',item.id)}>Zurücksenden</button></div></div>)}
+      {returns.map(item=><div className="order-approval-row" key={item.id}><span title={item.draft.name}>Retoure: {item.draft.name}</span>
+        <div className="order-approval-actions"><button type="button" disabled={busy} onClick={()=>void change(order.id,'returned',item.id)}>Abgegeben</button></div></div>)}
     </li>)}</ul>
   </details>
 }

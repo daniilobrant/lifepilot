@@ -30,7 +30,7 @@ import { resolveOutfitAnchor, type OutfitChatPlan, type OutfitChoice, type Wardr
 import { useEffect, useEffectEvent, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ProfilePanel } from './personal-profile.tsx'
-import { RemindersPage, RemindersToday } from './reminders.tsx'
+import { ReminderDialog, RemindersList, RemindersWeek } from './reminders.tsx'
 type CalendarReminder = { day: string, id: string, title: string, kind: string, icon: string, time: string | null, deadline: boolean, repeat: string }
 import { Dictation } from './dictation.tsx'
 import { OutfitAssistant } from './outfit.tsx'
@@ -71,7 +71,7 @@ const proposalNames = { rename:'Titel ändern', description:'Beschreibung änder
 const inFlight = new Set<State>(['queued', 'running'])
 const openStates = new Set<State>(['permission', 'queued', 'running', 'review'])
 const navigation = [
-  { title: 'Übersicht', links: [['Start', 'home'], ['Kalender', 'calendar'], ['Aufgaben','listtodo'], ['Erinnerungen','bell'], ['Posteingang', 'inbox'], ['News', 'news']] },
+  { title: 'Übersicht', links: [['Start', 'home'], ['Kalender', 'calendar'], ['Aufgaben','listtodo'], ['Posteingang', 'inbox'], ['News', 'news']] },
   { title: 'Planen', links: [['Projekte','folder'], ['Bewerbungen', 'briefcase'], ['Urlaubsplaner', 'plane']] },
   { title: 'Persönlich', links: [['Finanzen & Abos','wallet'], ['Vorrat & Einkauf','basket'], ['Outfit-Assistent', 'shirt'], ['Bestellungstracker', 'basket']] },
   { title: 'Werkzeuge', links: [['Skills', 'wand']] },
@@ -594,8 +594,8 @@ function monthShift(month: string, delta: number) {
 type CalendarEntry = { key: string, title: string, at?: string, endsAt?:string, category?: string, taskId?: string, tripId?: string, cancellation?:boolean, kind?:string, source?: string }
 const fullDayFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })
 
-function CalendarOverview({ today, openTask, openTrip, openReminders, updateKey, mode, onCalendar, lectureNotices=[], briefing }: {
-  today: string, openTask: (id: string) => void, openTrip?: (id: string) => void, openReminders?: () => void, updateKey: string, mode: 'week' | 'month', onCalendar?: () => void, lectureNotices?:InboxProposal[], briefing?:{now:Date,remaining:boolean,tomorrowItems:string[]}
+function CalendarOverview({ today, openTask, openTrip, onReminder, updateKey, mode, onCalendar, lectureNotices=[], briefing }: {
+  today: string, openTask: (id: string) => void, openTrip?: (id: string) => void, onReminder?: (id: string) => void, updateKey: string, mode: 'week' | 'month', onCalendar?: () => void, lectureNotices?:InboxProposal[], briefing?:{now:Date,remaining:boolean,tomorrowItems:string[]}
 }) {
   // Jeder Eintrag ist anklickbar: Termine und Aufgaben öffnen sich zum Bearbeiten, Reisen im Urlaubsplaner, fremde Einträge zeigen ihre Angaben.
   const [peek,setPeek]=useState<CalendarEntry>()
@@ -642,11 +642,14 @@ function CalendarOverview({ today, openTask, openTrip, openReminders, updateKey,
   const HolidayBand=({date}:{date:string})=>{const name=holidayOf(date);return name?<p className="holiday-band"><span aria-hidden>◆</span> Feiertag · {name}</p>:null}
   /** Erinnerungen: schmale Zeile oben am Tag, mit Glocke – kein Termin, blockiert keine Zeit. */
   const remindersOf=(date:string)=>current?.reminders?.filter(item=>item.day===date)??[]
-  const ReminderBand=({date,compact=false}:{date:string,compact?:boolean})=>{const rows=remindersOf(date);if(!rows.length)return null
+  const [ticked,setTicked]=useState<Set<string>>(new Set())
+  async function tickReminder(id:string){setTicked(value=>new Set([...value,id]));try{await api('/reminders',{action:'done',id,done:true,confirm:true})}catch{setTicked(value=>{const next=new Set(value);next.delete(id);return next})}}
+  const ReminderBand=({date,compact=false}:{date:string,compact?:boolean})=>{const rows=remindersOf(date).filter(item=>!ticked.has(item.id+'|'+item.day)&&!ticked.has(item.id));if(!rows.length)return null
     return <div className={'reminder-band'+(compact?' compact':'')} role="group" aria-label={'Erinnerungen am '+dayLabel(date)}>{rows.slice(0,compact?2:6).map(item=>
-      <button type="button" key={item.id+item.day} className="reminder-line" data-kind={item.kind} title={'Erinnerung · '+(item.time?item.time+' · ':'')+item.title}
-        onClick={()=>openReminders?.()}><span aria-hidden>🔔</span>{compact?null:<span aria-hidden>{item.icon}</span>}{item.time?<small>{item.time}</small>:null}<span className="reminder-line-title">{item.title}</span></button>)}
-      {compact&&rows.length>2?<button type="button" className="reminder-line more" onClick={()=>openReminders?.()}>+{rows.length-2}</button>:null}</div>}
+      <div key={item.id+item.day} className="reminder-line" data-kind={item.kind} title={'Erinnerung · '+(item.time?item.time+' · ':'')+item.title}>
+        {compact?null:<input type="checkbox" className="reminder-done" aria-label={item.title+' erledigt'} onChange={()=>void tickReminder(item.id)}/>}
+        <button type="button" className="quiet reminder-open" onClick={()=>onReminder?.(item.id)}><span aria-hidden>🔔</span>{compact?null:<span aria-hidden>{item.icon}</span>}{item.time?<small>{item.time}</small>:null}<span className="reminder-line-title">{item.title}</span></button></div>)}
+      {compact&&rows.length>2?<button type="button" className="reminder-line more" onClick={()=>clickDay(date)}>+{rows.length-2}</button>:null}</div>}
   const selectedDay = activeDay < firstDay || activeDay > lastDay ? today : activeDay
   const agenda = mode === 'week' ? entriesFor(selectedDay) : []
   const todayHasWork=Boolean(briefing?.remaining||briefing&&entriesFor(today).some(item=>
@@ -669,6 +672,7 @@ function CalendarOverview({ today, openTask, openTrip, openReminders, updateKey,
           if(dayView)clickDay(shiftDay(selectedDay,-1))
           else setMonth(value=>monthShift(value,-1))
         }}>‹</button>
+        {onReminder?<button type="button" onClick={()=>onReminder('new')} title="Neue Erinnerung">🔔 + Erinnerung</button>:null}
         <button onClick={() => {setMonth(currentMonth);setActiveDay(today)}}>Heute</button>
         <button aria-label={dayView?'Nächster Tag':'Nächster Monat'} onClick={() => {
           if(dayView)clickDay(shiftDay(selectedDay,1))
@@ -1096,6 +1100,8 @@ function App() {
     },()=>{})
     return ()=>{current=false}
   },[page,briefingVersion])
+  const [reminderEdit, setReminderEdit] = useState<string>()
+  const [reminderKey, setReminderKey] = useState(0)
   const [settingsSection, setSettingsSection] = useState<'Übersicht' | 'Profil' | 'Planung' | 'iPhone' | 'Verbindungen'>(opensGoogle ? 'Verbindungen' : 'Profil')
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null)
   const [newConversation, setNewConversation] = useState(()=>!viewQuery.get('run')&&sessionStorage.getItem('lifepilot-chat')==='closed')
@@ -1833,12 +1839,14 @@ function App() {
           </div> : <div className="heading"><h1>{page}</h1></div>}
           {page === 'Kalender' ? <section className="card departure-card" aria-labelledby="departure-title"><h2 id="departure-title">Wann muss ich los?</h2>
             <DepartureNote both api={api} refreshKey={calendarUpdateKey} onSettings={openPlanning}/></section> : null}
-          {page === 'Kalender' ? <CalendarOverview key={page} mode="month" today={today} openTask={openTask} openReminders={()=>navigate('Erinnerungen')} openTrip={id=>{setTravelSelection(id);navigate('Urlaubsplaner')}}
-            updateKey={calendarUpdateKey} lectureNotices={lectureNotices} /> : null}
+          {page === 'Kalender' ? <CalendarOverview key={page} mode="month" today={today} openTask={openTask} openTrip={id=>{setTravelSelection(id);navigate('Urlaubsplaner')}}
+            updateKey={calendarUpdateKey+':'+reminderKey} lectureNotices={lectureNotices} onReminder={setReminderEdit} /> : null}
+          {page === 'Kalender' ? <details className="card settings reminders-card"><summary>🔔 Alle Erinnerungen</summary>
+            <RemindersList key={reminderKey} api={api} mutate={async (path,payload)=>{const value=await mutate(path,payload);setReminderKey(value=>value+1);return value}} today={today} busy={busy||!!offline}/></details> : null}
+          {reminderEdit ? <ReminderDialog key={reminderEdit} api={api} id={reminderEdit} today={today} close={()=>setReminderEdit(undefined)} changed={()=>setReminderKey(value=>value+1)}/> : null}
           {page === 'Kalender' ? <LiveInbox onLectures={setLectureNotices} onDecision={()=>{setLectureRefresh(value=>value+1);void refresh()}} batch={inboxBatch} mailRefresh={inboxFeed?.loadedAt} /> : null}
           {page === 'Kalender' ? <FreeWindowFinder key={projectWork?.title??'calendar-tools'} date={today} work={projectWork} allowMac={!snapshot.acceptance} onDraft={canChat ? openDraft : undefined} /> : null}
-          {page==='Erinnerungen'?<RemindersPage api={api} mutate={mutate} today={today} busy={busy||!!offline}/>:null}
-          {page==='Aufgaben'?<TasksBoard api={api} mutate={mutate} today={today} busy={busy||!!offline}
+                    {page==='Aufgaben'?<TasksBoard api={api} mutate={mutate} today={today} busy={busy||!!offline}
             openTask={openTask} openProject={showProject} openSource={showBoardSource} changeProject={changeProjectBoard}
             planSlot={item=>goProjectWork({title:item.title,date:item.due_date??undefined})}
             updateKey={JSON.stringify([calendarUpdateKey,projectRefresh,projectRunRefresh,inboxFeed?.loadedAt])}/>:null}
@@ -1865,9 +1873,8 @@ function App() {
           </> : null}
           {page === 'Start' ? <>
             <WeekCard api={api} refreshKey={String(briefingVersion)}/>
-            <RemindersToday api={api} today={today} open={()=>navigate('Erinnerungen')}/>
             <div className="start-grid briefing-grid">
-              <CalendarOverview key="start-week" mode="week" today={today} openTask={openTask} openReminders={()=>navigate('Erinnerungen')} openTrip={id=>{setTravelSelection(id);navigate('Urlaubsplaner')}} updateKey={calendarUpdateKey}
+              <CalendarOverview key="start-week" mode="week" today={today} openTask={openTask} onReminder={setReminderEdit} openTrip={id=>{setTravelSelection(id);navigate('Urlaubsplaner')}} updateKey={calendarUpdateKey+':'+reminderKey}
                 briefing={briefing} lectureNotices={lectureNotices} onCalendar={()=>navigate('Kalender')}/>
               <Section title="Aufgaben mit Frist" icon="◷">
                 {visibleDeadlines.length?<ul className="deadline-list">{visibleDeadlines.map(({task,project})=>project?
@@ -1880,10 +1887,8 @@ function App() {
                       {homeTaskFields(task)}
                     </li>:null)}</ul>:<p className="empty">Keine offenen Fristen in den nächsten sieben Tagen.</p>}
               </Section>
-              <Section title="Aufgaben" icon="✓">
-                {homeTasks.some(task=>!task.due_date)?<ul className="deadline-list">{homeTasks.filter(task=>!task.due_date).map(task=>
-                  <li key={'task:'+task.id} className={task.status==='done'?'done':''}>{homeTaskFields(task)}</li>)}</ul>:
-                  <p className="empty">Keine Aufgaben ohne Frist.</p>}
+              <Section title="Erinnerungen" icon="🔔" className="reminders-section">
+                <RemindersWeek api={api} today={today} refresh={calendarUpdateKey+':'+reminderKey} open={id=>id?setReminderEdit(id):navigate('Kalender')}/>
               </Section>
               <Section title="Wartet auf dein OK" icon="◇" className="ok-section">
                 {waiting.filter(run=>run.approvals.some(item=>item.action==='adopt'&&item.state==='pending')&&
@@ -1944,7 +1949,7 @@ function App() {
                 ['Kochassistent','chef','Schlägt Rezepte aus deinem Vorrat vor und zeigt fehlende Zutaten.','Rezeptidee anfragen',()=>openDraft('Was kann ich heute aus meinem Vorrat kochen?')],
                 ['Outfit-Assistent','shirt','Kombiniert Kleidungsstücke und Düfte passend zum Anlass.','Styling-Studio',()=>navigate('Outfit-Assistent')],
                 ['Bestellungstracker','parcel','Verfolgt Lieferungen, Retouren und Erstattungen aus deinen Mails.','Bestellungen',()=>navigate('Bestellungstracker')],
-                ['Erinnerungen','bell','Erinnert pünktlich an Tabletten, Anmeldungen, Abos und Retouren, auch per Mitteilung; Pilot legt sie aus „Erinner mich …“ an.','Erinnerungen',()=>navigate('Erinnerungen')],
+                ['Erinnerungen','bell','Erinnert pünktlich an Tabletten, Anmeldungen, Abos und Retouren, auch per Mitteilung; Pilot legt sie aus „Erinner mich …“ an. Übernimmt auch die Erinnerungen deines Macs.','Im Kalender',()=>navigate('Kalender')],
               ] as const)
               // Reihenfolge wie die linke Leiste.
               const groups: Array<[string, string[]]> = [

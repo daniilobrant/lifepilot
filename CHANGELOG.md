@@ -2,6 +2,13 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.7.4 · 7. Dezember 2026
+
+- **Erinnerungen im Kalender statt eigenem Bereich:** eigene Kategorie 🔔 in Kalender und Legende, direkt am Tag abhaken oder antippen zum Bearbeiten (mit „Erledigt“), „🔔 + Erinnerung“ oben im Kalender, darunter „Alle Erinnerungen“ nach Listen. Am iPhone ebenso, mit „Erinnerung“ neben „Termin“.
+- **Startseite:** Die Kachel „Aufgaben“ (ohne Frist) zeigt jetzt die Erinnerungen der nächsten sieben Tage, direkt abhakbar.
+- **Erinnerungen vom Mac:** offene Erinnerungen aus der App „Erinnerungen“ werden übernommen (nur lesend); dort erledigte verschwinden auch hier. Terminserien wie „Tablette nehmen“ aus dem Kalender werden eine wiederkehrende Erinnerung statt vieler Termine; gibt es dazu eine Erinnerung in der Mac-App, gilt nur diese.
+- **Behoben:** Teilaufgaben zeigten übergroße Häkchen ohne Text; in „Wartet auf dein OK“ überlappten bei Bestellungen Rückgabedatum, Artikelname und Knöpfe.
+
 ## v1.7.3 · 7. Dezember 2026
 
 - **Erinnerungen (neuer Bereich):** wie Apple Erinnerungen, getrennt von Aufgaben. Vier Listen (💊 Gesundheit, 🎓 Uni & Prüfungen, 📄 Verträge & Geld, 📦 Bestellungen & Alltag), am Titel erkannt. Formular vorne nur mit Titel, Tag und Uhrzeit; aufklappbar Hinweis 1 und 2, Wiederholen, Liste, Frist und Notiz. Gruppen Überfällig, Heute, Morgen, Nächste 7 Tage und Später, am Mac und am iPhone.

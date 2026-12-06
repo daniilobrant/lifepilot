@@ -268,3 +268,7 @@ details.more summary .count{font-style:normal;font-size:.75rem;padding:1px 7px;b
 .profileform h2{margin:22px 4px 8px}.profileform h2:first-child{margin-top:4px}
 .profileform .card.pad{padding:14px 16px 4px}
 form.card.pad .note,.card.pad .pair+.note{margin-top:10px}
+.remline{padding:4px 10px 4px 8px}.remline .remopen{display:flex;align-items:center;gap:6px;flex:1;min-width:0;min-height:32px;padding:0;background:none;border:0;color:inherit;font:inherit;text-align:left}
+.remline .remopen b{color:var(--ink);font-weight:600;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.remline .remopen em{font-style:normal;font-weight:700}
+.rcheck.small{width:22px;height:22px;flex:none;border-radius:50%;border:2px solid var(--rem);background:transparent}
+.linkish{display:block;width:100%;margin:4px 0 12px;padding:8px;background:none;border:0;color:var(--mint);font-weight:600;text-align:center}

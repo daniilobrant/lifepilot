@@ -3,7 +3,7 @@ import {researchPantryRecipes} from '../connectors/recipe-web.ts'
 import {localRecipePreference,recipeRequest} from './recipe-preferences.ts'
 import {taskBoardFromChat} from './tasks-board-chat.ts'
 import {changeBoardSource,taskBoard} from './tasks-board.ts'
-import { addReminder, completeReminder, dueReminderPushes, editReminder, listReminders, markReminderPushed, reminder, reminderAlerts, reminderDialog, reminderKinds, reminderRepeats, remindersBetween, remindersOn, removeReminder, syncLinkedReminders } from './reminders.ts'
+import { addReminder, completeReminder, dueReminderPushes, editReminder, listReminders, markReminderPushed, reminder, reminderAlerts, reminderDialog, reminderKinds, reminderRepeats, remindersBetween, remindersOn, removeReminder, syncLinkedReminders, syncMacReminders } from './reminders.ts'
 import type {CalendarWindow,ExternalConflicts} from './calendar-conflicts.ts'
 import {projectFromChat} from './project-chat.ts'
 import {applyProjectChange,manualProjectPlan,prepareProjectChange,prepareProjectEditor,projectOverview} from './projects.ts'
@@ -391,6 +391,12 @@ const sameEvent = (title: string, start: string) => title.trim().toLocaleLowerCa
 /** Google- und Mac-Termine als eigene, bearbeitbare LifePilot-Termine übernehmen (letzte und nächste 60 Tage), höchstens alle 5 Minuten.
  * Änderungen in LifePilot gehen nie zurück an Google oder den Mac. */
 let calendarImportAt = 0, calendarImporting: Promise<void> | undefined
+/** Erinnerungen aus der App „Erinnerungen“ am Mac (nur Hauptprofil, nur lesend). */
+async function importMacReminders() {
+  if (acceptance || nightbot || audit || Date.now() - macCalendarDenied < 2 * 60_000) return
+  try { syncMacReminders(store, await macCalendar.reminders()) }
+  catch (error) { if (error instanceof Problem && (error.status === 403 || error.status === 503)) macCalendarDenied = Date.now() }
+}
 async function runCalendarImport(force = false) {
   if (acceptance || nightbot || audit || stopping) return
   if (calendarImporting) return calendarImporting
@@ -413,6 +419,7 @@ async function runCalendarImport(force = false) {
     for (const event of await macEvents(from, through)) items.push({ source: 'mac', id: event.id, title: event.title, allDay: event.allDay,
       start: event.allDay ? dateInBerlin(new Date(event.start)) : event.start, end: event.allDay ? shiftDay(dateInBerlin(new Date(event.end)), 1) : event.end, ...(event.location && { location: event.location }) })
     // Nur wenn Google vollständig gelesen wurde, dürfen verschwundene Termine entfernt werden; sonst bleibt alles stehen.
+    await importMacReminders()
     importCalendar(store, items, from, through, new Date(), complete && macEventsComplete)
   })().catch(() => console.warn('Der Kalenderabgleich ist fehlgeschlagen.')).finally(() => { calendarImporting = undefined })
   return calendarImporting

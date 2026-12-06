@@ -5,7 +5,7 @@ import type {Reminder,ReminderKind,ReminderRepeat} from '../runtime/reminders.ts
 
 type Api=<T>(path:string,payload?:object)=>Promise<T>
 type Mutate=(path:string,payload:object)=>Promise<unknown>
-type Catalog={items:Reminder[],kinds:Record<ReminderKind,readonly [string,string]>,repeats:Record<ReminderRepeat,string>,alerts:[number,string][]}
+export type Catalog={items:Reminder[],kinds:Record<ReminderKind,readonly [string,string]>,repeats:Record<ReminderRepeat,string>,alerts:[number,string][]}
 
 const fromLabel=(source:string|null)=>source?.startsWith('order:')?'Bestellung':source?.startsWith('abo:')?'Abo':source?.startsWith('import:')?'Kalender':source?.startsWith('chat:')?'Pilot':''
 /** Gruppen wie in Apple Erinnerungen. */
@@ -19,8 +19,8 @@ function groupOf(item:Reminder,today:string){
 const groups=['Überfällig','Heute','Morgen','Nächste 7 Tage','Später'] as const
 
 /** Formular: vorne nur Titel, Tag und Uhrzeit; Hinweise, Wiederholung und Weiteres zum Aufklappen. */
-function ReminderForm({item,catalog,today,busy,save,remove,close}:{item?:Reminder,catalog:Catalog,today:string,busy:boolean,
-  save:(values:Record<string,unknown>)=>Promise<boolean>,remove?:()=>void,close:()=>void}){
+export function ReminderForm({item,catalog,today,busy,save,remove,done,close}:{item?:Reminder,catalog:Catalog,today:string,busy:boolean,
+  save:(values:Record<string,unknown>)=>Promise<boolean>,remove?:()=>void,done?:()=>Promise<boolean>,close:()=>void}){
   const dialog=useRef<HTMLDialogElement>(null)
   const [deadline,setDeadline]=useState(item?.deadline??false)
   useEffect(()=>{dialog.current?.showModal()},[])
@@ -62,6 +62,7 @@ function ReminderForm({item,catalog,today,busy,save,remove,close}:{item?:Reminde
       </details>
       <div className="actions">
         {remove?<button type="button" className="danger" onClick={remove} disabled={busy}>Löschen</button>:null}
+        {item&&done?<button type="button" onClick={()=>void done().then(ok=>{if(ok)close()})} disabled={busy}>✓ Erledigt</button>:null}
         <span className="spacer"/>
         <button type="button" onClick={close}>Abbrechen</button>
         <button type="submit" className="primary" disabled={busy}>{item?'Speichern':'Hinzufügen'}</button>
@@ -90,7 +91,7 @@ function Row({item,catalog,today,busy,done,open}:{item:Reminder,catalog:Catalog,
   </li>
 }
 
-export function RemindersPage({api,mutate,today,busy}:{api:Api,mutate:Mutate,today:string,busy:boolean}){
+export function RemindersList({api,mutate,today,busy}:{api:Api,mutate:Mutate,today:string,busy:boolean}){
   const [catalog,setCatalog]=useState<Catalog>()
   const [kind,setKind]=useState<ReminderKind|'all'>('all')
   const [edit,setEdit]=useState<Reminder|'new'>()
@@ -115,7 +116,6 @@ export function RemindersPage({api,mutate,today,busy}:{api:Api,mutate:Mutate,tod
   return <>
     <div className="editor-title board-header reminders-header">
       <p>{counts.today} heute{counts.late?' · '+counts.late+' überfällig':''} · {catalog.items.length} offen</p>
-      <button type="button" className="primary" onClick={()=>setEdit('new')} disabled={busy}>+ Neue Erinnerung</button>
     </div>
     <div className="board-filters reminder-lists" role="group" aria-label="Listen">
       <button type="button" aria-pressed={kind==='all'} className={kind==='all'?'primary':undefined} onClick={()=>setKind('all')}>Alle ({catalog.items.length})</button>
@@ -140,15 +140,40 @@ export function RemindersPage({api,mutate,today,busy}:{api:Api,mutate:Mutate,tod
   </>
 }
 
-/** Startseite: „Heute nicht vergessen“. */
-export function RemindersToday({api,today,open}:{api:Api,today:string,open:()=>void}){
-  const [items,setItems]=useState<Reminder[]>()
-  const [kinds,setKinds]=useState<Catalog['kinds']>()
-  useEffect(()=>{let current=true;void api<Catalog>('/reminders').then(value=>{if(current){setItems(value.items);setKinds(value.kinds)}},()=>undefined);return ()=>{current=false}},[api,today])
-  const due=(items??[]).filter(item=>item.due_date<=today)
-  if(!due.length||!kinds)return null
-  return <section className="card reminders-today" aria-labelledby="reminders-today-title">
-    <div className="editor-title"><h2 id="reminders-today-title">Heute nicht vergessen</h2><button type="button" className="quiet" onClick={open}>Alle Erinnerungen</button></div>
-    <ul>{due.slice(0,5).map(item=><li key={item.id}><span>{kinds[item.kind][1]}</span> {item.title}{item.time?<small> · {item.time}</small>:null}{item.due_date<today?<small className="reminder-late"> · seit {displayDay(item.due_date)}</small>:null}</li>)}</ul>
-  </section>
+/** Startseite: Erinnerungen der nächsten 7 Tage (überfällige zuerst), direkt abhakbar. */
+export function RemindersWeek({api,today,open,refresh=''}:{api:Api,today:string,open:(id?:string)=>void,refresh?:string}){
+  const [catalog,setCatalog]=useState<Catalog>()
+  const [busy,setBusy]=useState(false)
+  const load=()=>api<Catalog>('/reminders').then(setCatalog,()=>undefined)
+  useEffect(()=>{void load()},[api,today,refresh])
+  const week=(catalog?.items??[]).filter(item=>item.due_date<=shiftDay(today,7))
+  async function tick(item:Reminder){setBusy(true);try{setCatalog(await api<Catalog>('/reminders',{action:'done',id:item.id,done:true,confirm:true}))}finally{setBusy(false)}}
+  return <>
+    {!catalog?<p className="empty">Erinnerungen werden geladen …</p>:!week.length?<p className="empty">Keine Erinnerungen in den nächsten sieben Tagen.</p>:
+      <ul className="reminder-week">{week.map(item=><li key={item.id} data-kind={item.kind}>
+        <input type="checkbox" className="reminder-done" checked={false} disabled={busy} aria-label={item.title+' erledigt'} onChange={()=>void tick(item)}/>
+        <button type="button" className="quiet reminder-main" onClick={()=>open(item.id)}>
+          <span className="reminder-title"><span aria-hidden>{catalog.kinds[item.kind][1]}</span> {item.title}</span>
+          <span className="reminder-meta"><span className={item.due_date<today?'reminder-late':undefined}>{item.due_date===today?'Heute':item.due_date<today?'seit '+displayDay(item.due_date):displayDay(item.due_date)}{item.time?' · '+item.time:''}</span>
+            {item.repeat!=='none'?<span className="reminder-chip">↻ {catalog.repeats[item.repeat]}</span>:null}</span>
+        </button></li>)}</ul>}
+    <button type="button" className="quiet" onClick={()=>open()}>Alle Erinnerungen im Kalender →</button>
+  </>
+}
+
+/** Bearbeiten einer einzelnen Erinnerung (aus dem Kalender oder der Startseite heraus). */
+export function ReminderDialog({api,id,today,close,changed}:{api:Api,id:string|'new',today:string,close:()=>void,changed:()=>void}){
+  const [catalog,setCatalog]=useState<Catalog>()
+  const [busy,setBusy]=useState(false)
+  const [error,setError]=useState('')
+  useEffect(()=>{void api<Catalog>('/reminders').then(setCatalog,reason=>setError(reason.message))},[api])
+  async function send(payload:object){setBusy(true);setError('')
+    try{setCatalog(await api<Catalog>('/reminders',{...payload,confirm:true}));changed();return true}catch(reason){setError((reason as Error).message);return false}finally{setBusy(false)}}
+  if(!catalog)return error?<p role="alert">{error}</p>:null
+  const item=id==='new'?undefined:catalog.items.find(entry=>entry.id===id)
+  if(id!=='new'&&!item)return null
+  return <>{error?<p role="alert">{error}</p>:null}<ReminderForm item={item} catalog={catalog} today={today} busy={busy} close={close}
+    save={values=>item?send({action:'edit',id:item.id,revision:item.revision,...values}):send({action:'add',...values})}
+    done={item?()=>send({action:'done',id:item.id,done:true}):undefined}
+    remove={item?()=>{if(window.confirm('„'+item.title+'“ löschen?'))void send({action:'remove',id:item.id}).then(ok=>{if(ok)close()})}:undefined}/></>
 }

@@ -1,4 +1,4 @@
-# LifePilot 1.7.3
+# LifePilot 1.7.4
 
 <p align="center"><strong>Ansicht wählen:</strong>&nbsp; 🌙 <strong>Dunkler Modus</strong> (diese Seite) &nbsp;·&nbsp; <a href="docs/README-HELL.md">☀️ Heller Modus</a></p>
 
@@ -83,15 +83,15 @@ Pilot kennt ein kompaktes Verzeichnis deiner Daten und ordnet jede Nachricht dem
 
 Aufgaben aus Projekten, Bewerbungen, Reisen und eigenen Einträgen in drei Spalten Uni, Privat und Arbeit. Jede Aufgabe hat eine Frist (neue Aufgaben schlagen eine Woche vor), sortiert nach Frist, mit Priorität und Quelle; ältere Aufgaben ohne Frist zeigen „Frist setzen“. Rückgabe- und Kündigungsfristen stehen jetzt unter Erinnerungen.
 
-### 5. Erinnerungen
+### 5. Erinnerungen (im Kalender)
 
 <a href="docs/screenshots/dunkel/32-erinnerungen.png"><img src="docs/screenshots/dunkel/32-erinnerungen.png" alt="Erinnerungen nach Überfällig, Heute, Morgen, Nächste 7 Tage und Später"></a>
 
-Für Dinge, die man nicht vergessen darf, aber nicht als Termin im Kalender haben will: Tablette nehmen, Prüfungsanmeldung, Abo kündigen, Retoure abgeben. Aufgebaut wie Apple Erinnerungen.
+Für Dinge, die man nicht vergessen darf, aber nicht als Termin haben will: Tablette nehmen, Prüfungsanmeldung, Abo kündigen, Retoure abgeben. Kein eigener Bereich, sondern eine eigene Kategorie im Kalender (🔔, violett): direkt am Tag abhaken, antippen zum Bearbeiten, „🔔 + Erinnerung“ oben im Kalender und darunter „Alle Erinnerungen“ nach Listen. Auf der Startseite stehen die Erinnerungen der nächsten sieben Tagen.
 
 - **Vier Listen**, am Titel automatisch erkannt: 💊 Gesundheit, 🎓 Uni & Prüfungen, 📄 Verträge & Geld, 📦 Bestellungen & Alltag.
 - **Einfaches Formular:** vorne nur Titel, Tag und Uhrzeit. Aufklappbar: Hinweis 1 und Hinweis 2 (5 Minuten bis 1 Woche vorher), Wiederholen (täglich, wöchentlich, monatlich), Liste, Frist und Notiz.
-- **Alles verbunden:** Rückgabefristen aus dem Bestellungstracker („Retoure abgeben · Shop“) und Kündigungsfristen aus Finanzen & Abos erscheinen automatisch und erledigen sich, wenn die Retoure abgegeben oder das Abo beendet ist. Einträge wie „Tablette nehmen“ aus dem Google- oder Mac-Kalender werden Erinnerungen statt Termine.
+- **Alles verbunden:** Rückgabefristen aus dem Bestellungstracker („Retoure abgeben · Shop“) und Kündigungsfristen aus Finanzen & Abos erscheinen automatisch und erledigen sich, wenn die Retoure abgegeben oder das Abo beendet ist. Erinnerungen aus der App „Erinnerungen“ am Mac werden übernommen (nur lesend, einmalige macOS-Erlaubnis); dort erledigt, verschwinden sie auch hier. Terminserien wie „Tablette nehmen“ aus dem Google- oder Mac-Kalender werden eine wiederkehrende Erinnerung statt vieler Termine.
 - **Im Kalender** als schmale violette Zeile mit 🔔 oben am Tag, ohne Zeitblock und ohne freie Zeit zu blockieren; auf der Startseite unter „Heute nicht vergessen“ und im Widget.
 - **Pilot-Chat:** „Erinner mich morgen um 9 an die Prüfungsanmeldung“ legt sie direkt an, auch als Serie („jeden Montag um 7 Uhr Müll rausbringen“). Fehlt Tag oder Uhrzeit, fragt Pilot gezielt nach, mit Knöpfen wie „Morgen“ oder „Um 09:00 Uhr“.
 - **Mitteilungen ans iPhone:** zur Uhrzeit (ohne Uhrzeit um 9 Uhr), zu Hinweis 1 und 2 (Fristen anfangs 3 Tage und 1 Tag vorher), einmal Nachfassen nach 2 Stunden und gesammelt im Morgenbriefing.
@@ -269,7 +269,7 @@ LifePilot fürs iPhone: eine verschlüsselte Kopie deiner Daten, die der Mac auf
 - **Start:** „Unterwegs“ mit Losgehzeit und Bus- und Bahnverbindung, nächster Termin, heute fällige Fristen, überfällige und kommende Aufgaben; sonntags Wochenrückblick und Ausblick.
 - **Kalender:** Tag, Woche und Monat; an Terminen steht „los 14:30“. Eigene Termine abschließen, umbenennen oder entfernen; Google-Termine über „Mit Pilot ändern“. Unter „Ort & Weg“ Ort suchen (Name, Adresse oder Google-Maps-Link), Startpunkt und Verkehrsmittel wählen.
 - **Aufgaben:** Uni, Privat und Arbeit zum Umschalten; anlegen mit Frist, Frist ändern, abhaken.
-- **Erinnerungen:** unter Mehr und auf der Startseite („Nicht vergessen“), mit denselben vier Listen, Hinweis 1 und 2 und Wiederholung wie am Mac; im Kalender als violette Zeile mit 🔔. Antippen einer Mitteilung öffnet sie direkt.
+- **Erinnerungen:** im Kalender als violette Zeile mit 🔔 und Haken, „Erinnerung“ neben „Termin“, auf der Startseite die nächsten sieben Tage; dieselben vier Listen, Hinweis 1 und 2 und Wiederholung wie am Mac. Antippen einer Mitteilung öffnet sie direkt.
 - **News:** das zuletzt erstellte Briefing mit Quellen.
 - **Mehr:** Urlaubsplaner, Projekte, Bewerbungen, Posteingang, Einkauf, Bestellungen mit Produktbildern und Finanzen mit Ausgaben und Depot, alles bearbeitbar wie am Mac, nur kompakter.
 - **Einkauf und Vorrat:** Menge mit Einheit zum Auswählen (aus „Knoblauch“ wird „Stück“), Kategorie, Mindesthaltbarkeit, „Einkauf beenden“ wandert in den Vorrat.

@@ -116,6 +116,20 @@ export class MacCalendar {
     })
   }
 
+  /** Offene Erinnerungen aus der App „Erinnerungen“ (nur lesend): Titel, Fälligkeit, mit oder ohne Uhrzeit, Wiederholung. */
+  async reminders(): Promise<{ id: string, title: string, due: string, timed: boolean, repeat: 'none' | 'daily' | 'weekly' | 'monthly' }[]> {
+    const reply = await this.invoke({ operation: 'reminders' })
+    if (reply.error === 'permission') throw new Problem(403, 'LifePilot darf die Erinnerungen des Macs noch nicht lesen.')
+    if (reply.ok !== true || !Array.isArray(reply.reminders) || reply.reminders.length > 300) throw new Problem(502, 'Die Erinnerungen des Macs konnten nicht gelesen werden.')
+    return reply.reminders.flatMap(raw => {
+      const item = record(raw)
+      const title = typeof item.title === 'string' ? item.title.replace(/[\u0000-\u001f\u007f]/gu, ' ').trim().slice(0, 120) : ''
+      const repeat = ['none', 'daily', 'weekly', 'monthly'].includes(String(item.repeat)) ? String(item.repeat) as 'none' : 'none'
+      if (!title || !isInstant(item.due)) return []
+      return [{ id: 'macrem:' + String(item.id ?? '').slice(0, 40), title, due: String(item.due), timed: item.timed === true, repeat }]
+    })
+  }
+
   private snapshot(store: Store, id: string, target: CalendarTarget) {
     const slot = store.db.prepare("SELECT * FROM schedule WHERE id=? AND kind='slot' AND state='pending'").get(id) as ScheduleRow | undefined
     if (!slot?.ends_at || Date.parse(slot.at) <= Date.now()) throw new Problem(409, 'Wähle einen noch bevorstehenden Zeitblock.')

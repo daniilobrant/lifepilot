@@ -9,7 +9,7 @@ import type { Store } from './store.ts'
 import { suggestCategory, type Category } from './categories.ts'
 import { dateInBerlin, shiftDay } from './values.ts'
 import { trips } from './trips.ts'
-import { addReminder, looksLikeReminder } from './reminders.ts'
+import { looksLikeReminder, syncImportedReminder } from './reminders.ts'
 
 export type ExternalItem = { source: 'google' | 'mac', id: string, title: string, start: string, end: string, allDay: boolean, location?: string }
 type ImportRow = { key: string, task_id: string, fingerprint: string, revision: number, at: string | null, ends_at: string | null, state: string, location: string | null }
@@ -61,9 +61,43 @@ export function importCalendar(store: Store, items: ExternalItem[], from: string
       .filter(row => !imported.has(row.id)).map(row => ({ title: row.title, day: row.due_date }))
     // Reisen aus dem Urlaubsplaner zählen als eigene ganztägige Einträge („Teneriffa Urlaub“).
     try { for (const journey of trips(store, dateInBerlin(now))) for (let day = journey.start; day <= journey.end; day = shiftDay(day, 1)) ownDays.push({ title: journey.destination + ' Urlaub', day }) } catch { /* ohne Reisen */ }
+    const seen = new Set<string>(), seenReminder = new Set<string>()
+    const save = (row: Omit<ImportRow, 'state'> & { state?: string }) => store.db.prepare(`INSERT INTO calendar_imports (key,task_id,fingerprint,revision,at,ends_at,state,location,seen_at)
+      VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(key) DO UPDATE SET task_id=excluded.task_id,fingerprint=excluded.fingerprint,revision=excluded.revision,at=excluded.at,
+      ends_at=excluded.ends_at,state=excluded.state,location=excluded.location,seen_at=excluded.seen_at`)
+      .run(row.key, row.task_id, row.fingerprint, row.revision, row.at, row.ends_at, row.state ?? 'active', row.location, dateInBerlin(now))
+    // „Tablette nehmen“, „Prüfungsanmeldung“ …: eine Erinnerung statt vieler Termine. Eine Serie (gleiche Kennung) wird eine
+    // wiederkehrende Erinnerung; früher übernommene, unbearbeitete Termine dazu werden entfernt.
+    const series = new Map<string, ExternalItem[]>()
+    for (const item of items) if (looksLikeReminder(item.title)) {
+      const base = item.source[0] + ':' + item.id.split('@')[0]
+      series.set(base, [...(series.get(base) ?? []), item])
+    }
+    const today = dateInBerlin(now)
+    for (const [base, list] of series) {
+      list.sort((x, y) => x.start.localeCompare(y.start))
+      for (const item of list) {
+        const keys = item.allDay ? allDays(item).map(day => item.source[0] + ':' + item.id + '#' + day) : [item.source[0] + ':' + item.id]
+        for (const key of keys) {
+          const row = rows.get(key)
+          if (row?.state === 'active' && row.task_id) {
+            let task; try { task = store.workspace.get(row.task_id) } catch { task = undefined }
+            if (task && task.status === 'open' && task.revision === row.revision) { store.workspace.update(task.id, task.revision, { status: 'archived' }, 'kalender-import'); result.archived++ }
+          }
+          if (row?.state !== 'removed') save({ key, task_id: '', fingerprint: [item.title, item.start, item.end].join('|'), revision: 0, at: null, ends_at: null, location: null, state: 'own' })
+          seenReminder.add(key)
+        }
+      }
+      const day = (item: ExternalItem) => item.allDay ? item.start : dateInBerlin(new Date(item.start))
+      const next = list.find(item => day(item) >= today) ?? list.at(-1)!
+      const gap = list.length > 1 ? Math.round((Date.parse(day(list[1]!) + 'T12:00:00Z') - Date.parse(day(list[0]!) + 'T12:00:00Z')) / 86_400_000) : 0
+      const repeat = gap === 1 ? 'daily' : gap === 7 ? 'weekly' : gap >= 28 && gap <= 31 ? 'monthly' : 'none'
+      syncImportedReminder(store, 'import:' + base, { title: next.title, due_date: day(next), time: next.allDay ? null : berlinClock(next.start), repeat,
+        note: next.source === 'mac' ? 'Aus dem Mac-Kalender' : 'Aus dem Google-Kalender' }, today)
+    }
     // Gruppen gleicher Termine aus mehreren Quellen.
     const groups: { item: ExternalItem, keys: string[] }[] = []
-    for (const item of [...items].sort((a, b) => a.start.localeCompare(b.start) || (a.source === 'google' ? -1 : 1))) {
+    for (const item of [...items].filter(entry => !looksLikeReminder(entry.title)).sort((a, b) => a.start.localeCompare(b.start) || (a.source === 'google' ? -1 : 1))) {
       const keys = item.allDay ? allDays(item).map(day => item.source[0] + ':' + item.id + '#' + day) : [item.source[0] + ':' + item.id]
       if (item.allDay) {
         for (const [index, day] of allDays(item).entries()) {
@@ -76,11 +110,6 @@ export function importCalendar(store: Store, items: ExternalItem[], from: string
       const group = groups.find(other => !other.item.allDay && sameAppointment(other.item, item))
       if (group) group.keys.push(keys[0]!); else groups.push({ item, keys })
     }
-    const seen = new Set<string>()
-    const save = (row: Omit<ImportRow, 'state'> & { state?: string }) => store.db.prepare(`INSERT INTO calendar_imports (key,task_id,fingerprint,revision,at,ends_at,state,location,seen_at)
-      VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(key) DO UPDATE SET task_id=excluded.task_id,fingerprint=excluded.fingerprint,revision=excluded.revision,at=excluded.at,
-      ends_at=excluded.ends_at,state=excluded.state,location=excluded.location,seen_at=excluded.seen_at`)
-      .run(row.key, row.task_id, row.fingerprint, row.revision, row.at, row.ends_at, row.state ?? 'active', row.location, dateInBerlin(now))
     for (const { item, keys } of groups) {
       keys.forEach(key => seen.add(key))
       const fingerprint = [item.title, item.start, item.end].join('|')
@@ -92,28 +121,6 @@ export function importCalendar(store: Store, items: ExternalItem[], from: string
         continue
       }
       if (existing?.state === 'own') { for (const key of keys) save({ ...existing, key, fingerprint, state: 'own' }); continue }
-      // „Tablette nehmen“, „Prüfungsanmeldung“ …: wird eine Erinnerung statt eines Termins (nur die nächsten zwei Wochen, rollierend).
-      if (looksLikeReminder(item.title) && (!existing || existing.state === 'active')) {
-        const day = item.allDay ? item.start : dateInBerlin(new Date(item.start)), today = dateInBerlin(now)
-        if (day < shiftDay(today, -1) || day > shiftDay(today, 14)) { if (!existing) continue }
-        else {
-          let old; try { old = existing ? store.workspace.get(existing.task_id) : undefined } catch { old = undefined }
-          if (old && old.status === 'open' && old.revision === existing!.revision) store.workspace.update(old.id, old.revision, { status: 'archived' }, 'kalender-import')
-          if (!old || old.revision === existing!.revision) {
-            const source = 'import:' + keys[0]
-            if (!store.db.prepare('SELECT 1 FROM reminders WHERE source=?').get(source))
-              addReminder(store, { title: item.title, due_date: day, time: item.allDay ? null : berlinClock(item.start), note: item.source === 'mac' ? 'Aus dem Mac-Kalender' : 'Aus dem Google-Kalender', source }, today)
-            for (const key of keys) save({ key, task_id: '', fingerprint, revision: 0, at: null, ends_at: null, location: null, state: 'own' })
-            continue
-          }
-        }
-      }
-      // Früher übernommen, inzwischen aber als eigener Eintrag vorhanden (etwa eine Reise): Übernahme zurücknehmen, solange unbearbeitet.
-      if (existing?.state === 'active' && duplicateOfOwn) {
-        let task; try { task = store.workspace.get(existing.task_id) } catch { task = undefined }
-        if (task && task.status === 'open' && task.revision === existing.revision) { store.workspace.update(task.id, task.revision, { status: 'archived' }, 'kalender-import'); result.archived++ }
-        if (!task || task.revision === existing.revision) { for (const key of keys) save({ ...existing, key, task_id: '', fingerprint, state: 'own' }); continue }
-      }
       if (existing?.state === 'removed') { for (const key of keys) save({ ...existing, key, state: 'removed' }); continue }
       let task = existing ? (() => { try { return store.workspace.get(existing.task_id) } catch { return undefined } })() : undefined
       const slot = task ? store.db.prepare("SELECT id, at, ends_at FROM schedule WHERE task_id=? AND kind='slot' ORDER BY at LIMIT 1").get(task.id) as { id: string, at: string, ends_at: string | null } | undefined : undefined
@@ -144,6 +151,7 @@ export function importCalendar(store: Store, items: ExternalItem[], from: string
       for (const key of keys) save({ key, task_id: made.id, fingerprint, revision: fresh.revision, at, ends_at: endsAt, location: item.location ?? null })
       result.created++
     }
+    for (const key of seenReminder) seen.add(key)
     // Verschwunden an der Quelle (im abgeglichenen Zeitraum, noch nicht vorbei): unbearbeitete Übernahmen entfernen.
     const day = dateInBerlin(now)
     for (const row of complete ? rows.values() : []) {

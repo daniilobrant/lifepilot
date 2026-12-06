@@ -2762,3 +2762,31 @@ button.primary[aria-pressed],button[aria-pressed="true"],button.active{border-ra
 .reminder-band.compact .reminder-line small { font-weight: 600; }
 button.board-chip.board-soon { background: var(--soft-amber); color: var(--soft-amber-ink); border-radius: 999px; padding: 2px 9px; font-weight: 600; }
 .reminder-band.compact .reminder-line { border-left: 0; }
+/* „Wartet auf dein OK“ → Bestellungen: Name eigene Zeile, Knöpfe darunter umbrechend; Titelzeile mit freier Höhe. */
+.order-approval-title { height: auto; min-height: 0; align-content: start; }
+.order-approval-title small { white-space: normal; line-height: 1.35; }
+.order-approval-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; align-items: start; }
+.order-approval-row > span { font-weight: 550; }
+.order-approval-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.order-approval-actions button { flex: none; }
+/* Teilaufgaben: kleines Häkchen, Textfeld füllt die Zeile. */
+.step input[type="checkbox"] { flex: none; width: 18px !important; height: 18px !important; min-height: 0; margin: 0; padding: 0; }
+.step input:not([type="checkbox"]) { flex: 1 1 auto; min-width: 0; width: auto; }
+.step > button { flex: none; }
+/* Erinnerungen im Kalender: Haken plus Titel; Startseite „Erinnerungen“. */
+.reminder-line { padding: 3px 8px 3px 6px; gap: 6px; }
+.reminder-line .reminder-done { width: 18px; height: 18px; flex: none; margin: 0; }
+.reminder-line .reminder-open { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; padding: 2px 0; min-height: 0; height: auto; background: none; border: 0; color: inherit; font: inherit; text-align: left; }
+.reminder-band.compact .reminder-line .reminder-open { gap: 3px; }
+.reminder-week { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 2px; }
+.reminder-week li { display: flex; align-items: flex-start; gap: 10px; padding: 8px 2px; border-bottom: 1px solid var(--line); }
+.reminder-week li:last-child { border-bottom: 0; }
+.reminder-week .reminder-done { margin-top: 2px; }
+.reminder-week li[data-kind="health"] .reminder-done { border-color: var(--work-marker); }
+.reminder-week li[data-kind="uni"] .reminder-done { border-color: var(--uni-marker); }
+.reminder-week li[data-kind="contract"] .reminder-done { border-color: var(--holiday-marker); }
+.reminder-week li[data-kind="errand"] .reminder-done { border-color: var(--free-marker); }
+.reminders-card > summary { cursor: pointer; font-weight: 650; font-size: 1rem; }
+.reminders-card[open] > summary { margin-bottom: 12px; }
+.order-approval-row { padding-left: 11px; }
+.order-approval-actions button { height: 30px; min-height: 30px; padding: 0 9px; font-size: .78rem; }

@@ -259,8 +259,8 @@ function remindersOn(d){
   return remindersView().filter(r=>{if(r.due===d)return true;if(d===today()&&r.due<d)return true;if(r.repeat==='none'||r.due>d)return false
     if(r.repeat==='daily')return true;if(r.repeat==='weekly')return (Date.parse(d)-Date.parse(r.due))/864e5%7===0;return Number(d.slice(8))===Math.min(Number(r.due.slice(8)),new Date(Date.UTC(+d.slice(0,4),+d.slice(5,7),0)).getUTCDate())})}
 const remBand=(d,compact)=>{const list=remindersOn(d);if(!list.length)return''
-  return compact?`<span class="rchip" data-go="reminders" role="button">🔔 ${list.length===1?esc(list[0].title):list.length}</span>`
-    :`<div class="remband">${list.map(r=>`<button class="remline" data-sheet="rem:${esc(r.id)}"><span aria-hidden="true">🔔</span><span aria-hidden="true">${r.icon||''}</span>${r.time?`<em>${esc(r.time)}</em>`:''}<b>${esc(r.title)}</b></button>`).join('')}</div>`}
+  return compact?`<span class="rchip" data-day="${d}" role="button">🔔 ${list.length===1?esc(list[0].title):list.length}</span>`
+    :`<div class="remband">${list.map(r=>`<div class="remline">${can('reminders')?`<button class="rcheck small" data-rem-done="${esc(r.id)}" aria-label="${esc(r.title)} erledigt"></button>`:''}<button class="remopen" data-sheet="rem:${esc(r.id)}"><span aria-hidden="true">🔔</span><span aria-hidden="true">${r.icon||''}</span>${r.time?`<em>${esc(r.time)}</em>`:''}<b>${esc(r.title)}</b></button></div>`).join('')}</div>`}
 const remRow=r=>{const meta=[r.due===today()?'Heute':r.due<today()?until(r.due):fmt(r.due),r.time,r.repeat!=='none'?'↻ '+remRepeats[r.repeat]:'',r.from].filter(Boolean).join(' · ')
   return`<div class="row remrow" data-kind="${esc(r.kind)}"><button class="rcheck" data-rem-done="${esc(r.id)}" aria-label="${esc(r.title)} erledigt"></button><button class="open" data-sheet="rem:${esc(r.id)}">${inner((r.icon?r.icon+' ':'')+r.title,meta,r.deadline?pill('Frist','warn'):'')}</button></div>`}
 function moneyView(){
@@ -343,7 +343,7 @@ start:()=>{const now=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minut
   let html=next?`<button class="hero" data-go="cal"><span>Nächster Termin</span><b>${esc(next.title)}</b><span>${esc(next.day===day?'Heute':fmt(next.day))}${next.start?' · '+esc(next.start):''}</span></button>`:''
   html=waiting()+going()+html+weekCards()
   if(mine.length)html+=section('Außerdem heute',card(mine.map(event)))
-  if(data.reminders){const rem=remindersView().filter(r=>r.due<=day);if(rem.length)html+=section('Nicht vergessen',card(rem.slice(0,6).map(remRow))+(rem.length>6?`<button class="secondary" data-go="reminders">Alle ${rem.length} anzeigen</button>`:''))}
+  if(data.reminders){const rem=remindersView().filter(r=>days(r.due)<=7);html+=section('Erinnerungen',card(rem.slice(0,8).map(remRow),'Keine Erinnerungen in den nächsten sieben Tagen.')+`<button class="linkish" data-go="reminders">Alle Erinnerungen</button>`)}
   if(data.tasks){
     const all=tasksView(),due=all.filter(t=>t.due&&t.due<=day),late=due.filter(t=>t.due<day),now_=due.filter(t=>t.due===day),soon=all.filter(t=>t.due>day&&days(t.due)<=14).slice(0,4)
     html+=section('Heute fällig',card(now_.map(dueRow),'Heute ist nichts fällig.'))
@@ -363,8 +363,8 @@ cal:()=>{if(!data.calendar)return['Kalender','',empty('Der Kalender ist am Mac n
   const dots=d=>{const cats=[...new Set(events.filter(e=>e.day===d).map(e=>e.category||'other'))].slice(0,3);return`<span class="dots">${cats.map(c=>`<i data-c="${esc(c)}"></i>`).join('')}${remindersOn(d).length?'<i data-c="reminder"></i>':''}</span>`}
   const dayBtn=(d,label,cls='')=>`<button class="${cls}" data-day="${d}" aria-pressed="${d===day}"${holidays.has(d)?' data-holiday title="'+esc(holidays.get(d))+'"':''}${d===data.today?' data-today':''}>${label}<b>${Number(d.slice(8))}</b>${dots(d)}</button>`
   const holidayBand=d=>holidays.has(d)?`<p class="holiday-band">◆ Feiertag · ${esc(holidays.get(d))}</p>`:''
-  const dayList=d=>{const list=events.filter(e=>e.day===d);return holidayBand(d)+remBand(d)+(list.length||!remindersOn(d).length?card(list.map(event),'Keine Termine.'):'')}
-  const propose=can('calendar')?`<button class="secondary" data-sheet="event:${day}">${icon('plus',17)} Termin vorschlagen</button>`:''
+  const dayList=d=>{const list=events.filter(e=>e.day===d);return holidayBand(d)+remBand(d)+(list.length||!remindersOn(d).length?card(list.map(event),'Keine Termine.'):'')+(data.reminders?.length?`<button class="linkish" data-go="reminders">🔔 Alle Erinnerungen</button>`:'')}
+  const propose=can('calendar')||can('reminders')?`<div class="twin">${can('calendar')?`<button class="secondary" data-sheet="event:${day}">${icon('plus',17)} Termin</button>`:''}${can('reminders')?`<button class="secondary" data-sheet="remnew:">${icon('bell',17)} Erinnerung</button>`:''}</div>`:''
   const view=at()
   let body
   if(view===2){
@@ -404,7 +404,7 @@ reminders:()=>{if(!data.reminders)return['Erinnerungen','',empty('Erinnerungen s
 news:()=>{const n=data.news?.items||[],names=[...new Set(n.map(x=>x.category))],pick=names[at()-1]
   return['News',data.news?.created?'Briefing vom '+new Date(data.news.created).toLocaleDateString('de-DE'):'Kein Briefing',seg(['Alle',...names.map(x=>esc(x[0].toUpperCase()+x.slice(1)))])+card(n.filter(x=>!pick||x.category===pick).map(x=>fold('news:'+x.headline,x.headline,x.source,`<p>${esc(x.summary)}</p><p>${esc(x.details)}</p>${x.url?`<p><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Quelle öffnen</a></p>`:''}`)))]},
 more:()=>{const tile=(p,i,n,s)=>`<button class="tile" data-go="${p}"><i>${icon(i)}</i><b>${n}</b><small>${esc(isLocked(pageArea[p])?'mit Code':s)}</small></button>`,have=(k,x)=>data[k]||isLocked(k)?x:''
-  return['Mehr','Alle weiteren Bereiche',`<h2>Planen</h2><div class="tiles">${have('reminders',tile('reminders','bell','Erinnerungen',`${data.reminders?remindersView().filter(r=>r.due<=today()).length:0} heute`))}${have('travel',tile('travel','plane','Urlaubsplaner',plural(data.travel?.length,'Reise','Reisen')))}${have('projects',tile('projects','folder','Projekte',`${data.projects?.length} aktiv`))}${have('jobs',tile('jobs','briefcase','Bewerbungen',`${data.jobs?.length} gesamt`))}${have('inbox',tile('inbox','inbox','Posteingang',`${data.inbox?.length} wichtig`))}</div><h2>Persönlich</h2><div class="tiles">${have('shop',tile('shop','basket','Einkauf',`${data.shop?shop().list.length:0} auf der Liste`))}${have('orders',tile('orders','parcel','Bestellungen',`${data.orders?.length} gesamt`))}${have('money',tile('money','wallet','Finanzen','mit Depot'))}${can('pilot')?`<button class="tile" data-act="chat"><i>${icon('leaf')}</i><b>Pilot-Chat</b><small>${offline?'Mac nicht erreichbar':'Schreiben oder sprechen'}</small></button>`:''}${tile('settings','gear','Einstellungen','Aktualisieren, Darstellung')}</div>`]},
+  return['Mehr','Alle weiteren Bereiche',`<h2>Planen</h2><div class="tiles">${have('travel',tile('travel','plane','Urlaubsplaner',plural(data.travel?.length,'Reise','Reisen')))}${have('projects',tile('projects','folder','Projekte',`${data.projects?.length} aktiv`))}${have('jobs',tile('jobs','briefcase','Bewerbungen',`${data.jobs?.length} gesamt`))}${have('inbox',tile('inbox','inbox','Posteingang',`${data.inbox?.length} wichtig`))}</div><h2>Persönlich</h2><div class="tiles">${have('shop',tile('shop','basket','Einkauf',`${data.shop?shop().list.length:0} auf der Liste`))}${have('orders',tile('orders','parcel','Bestellungen',`${data.orders?.length} gesamt`))}${have('money',tile('money','wallet','Finanzen','mit Depot'))}${can('pilot')?`<button class="tile" data-act="chat"><i>${icon('leaf')}</i><b>Pilot-Chat</b><small>${offline?'Mac nicht erreichbar':'Schreiben oder sprechen'}</small></button>`:''}${tile('settings','gear','Einstellungen','Aktualisieren, Darstellung')}</div>`]},
 
 shop:()=>{const s=shop(),tab=at('shop')
   const adder=(kind,name)=>`<form class="adder grocery" data-form="${kind}"><input name="name" placeholder="${name}" aria-label="${name}" maxlength="90" autocomplete="off"><input name="amount" class="amount" inputmode="decimal" placeholder="Menge" aria-label="Menge" maxlength="8" autocomplete="off"><select name="unit" class="unit" aria-label="Einheit">${units.map(u=>`<option>${u}</option>`).join('')}</select><button aria-label="Hinzufügen">${icon('plus')}</button></form>`
@@ -626,7 +626,7 @@ function sheet(){
   if(!html)state.sheet=null
   $('sheet').hidden=!html;$('sheet').innerHTML=html?`<div class="panel">${html}</div>`:''
 }
-const APP_VERSION='1.7 · App 32'
+const APP_VERSION='1.7 · App 33'
 // Profil, Planung und Mitteilungen: Stand vom Mac plus wartende Änderungen (gehen raus, sobald der Mac erreichbar ist).
 function profileView(){const fields={...(data.profile?.fields||{})};for(const o of ops)if(o.type==='profile.set')for(const[k,c]of Object.entries(o.fields||{}))fields[k]=c.value;return fields}
 function planningView(){const p=structuredClone(data.profile?.planning||{routine:{},blocks:[]});for(const o of ops)if(o.type==='planning.set'){if(o.routine)Object.assign(p.routine,o.routine);if(o.blocks)p.blocks=o.blocks};return p}

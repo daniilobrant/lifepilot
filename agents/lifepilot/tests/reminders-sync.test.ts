@@ -113,3 +113,28 @@ test('Kalendereintrag „Tablette nehmen“ wird Erinnerung statt Termin', () =>
     assert.equal(listReminders(store).filter(entry => entry.title === 'Tablette nehmen').length, 1)
   } finally { store.db.close() }
 })
+
+test('Kalenderserie „Tablette nehmen“ wird eine wöchentliche Erinnerung; Erinnerung aus der Mac-App ersetzt sie', async () => {
+  const { syncMacReminders } = await import('../../../hub/runtime/reminders.ts')
+  const store = new Store(':memory:', 'private')
+  try {
+    const now = new Date('2099-03-01T08:00:00Z')
+    const week = (n: number) => ({ source: 'mac' as const, id: 'mac:123@' + n, title: 'Tablette nehmen', start: `2099-03-${String(1 + n * 7).padStart(2, '0')}T20:30:00.000Z`, end: `2099-03-${String(1 + n * 7).padStart(2, '0')}T20:45:00.000Z`, allDay: false })
+    // Früher als Termine übernommen:
+    importCalendar(store, [], '2099-03-01T00:00:00.000Z', '2099-04-01T00:00:00.000Z', now)
+    importCalendar(store, [week(0), week(1), week(2)], '2099-03-01T00:00:00.000Z', '2099-04-01T00:00:00.000Z', now)
+    assert.ok(!store.workspace.list().some(task => task.title === 'Tablette nehmen' && task.status === 'open'))
+    let mine = listReminders(store).filter(item => item.title === 'Tablette nehmen')
+    assert.equal(mine.length, 1); assert.equal(mine[0]!.repeat, 'weekly'); assert.equal(mine[0]!.time, '21:30')
+    // In der App „Erinnerungen“ am Mac: Tabletten um 21 Uhr, täglich.
+    syncMacReminders(store, [{ id: 'macrem:9', title: 'Tabletten', due: '2099-03-01T20:00:00.000Z', timed: true, repeat: 'daily' }], '2099-03-01')
+    mine = listReminders(store).filter(item => /tablett/iu.test(item.title))
+    assert.deepEqual(mine.map(item => [item.title, item.time, item.repeat]), [['Tabletten', '21:00', 'daily']])
+    // Erneuter Kalenderabgleich legt die Serie nicht wieder an.
+    importCalendar(store, [week(0), week(1), week(2)], '2099-03-01T00:00:00.000Z', '2099-04-01T00:00:00.000Z', now)
+    assert.equal(listReminders(store).filter(item => /tablett/iu.test(item.title)).length, 1)
+    // In der Mac-App erledigt: hier auch.
+    syncMacReminders(store, [], '2099-03-01')
+    assert.equal(listReminders(store).filter(item => item.source === 'macrem:9').length, 0)
+  } finally { store.db.close() }
+})
