@@ -1,10 +1,10 @@
-// LifePilot-Widget v4 · „Heute“ für die kostenlose App „Scriptable“.
+// LifePilot-Widget v5 · „Heute“ für die kostenlose App „Scriptable“.
 // Holt nur die Daten von heute von deinem Mac (über Tailscale), zeigt sie im LifePilot-Design und merkt sich den letzten Stand.
 // Die Widget-Adresse mit Schlüssel steht NICHT in diesem Skript, sondern im iPhone-Schlüsselbund (Keychain).
 // Neue Fassungen dieses Skripts holt es sich selbst von deinem Mac (gleiche Adresse, ohne Schlüssel); du musst es nur einmal einfügen.
 // Einrichten: Widget-Adresse in der LifePilot-App kopieren (Einstellungen → Widget), dann dieses Skript einmal in Scriptable starten.
 
-const VERSION = 4
+const VERSION = 5
 const KEY = "lifepilot-widget-url"
 const fm = FileManager.local()
 const cacheFile = fm.joinPath(fm.libraryDirectory(), "lifepilot-widget.json")
@@ -16,7 +16,7 @@ const C = {
   bg: c("#f5f3ee", "#161719"), card: c("#fcfbf8", "#1F2022"), line: c("#e4e0d8", "#393B3E"),
   ink: c("#1e2421", "#EFF0F2"), muted: c("#656e68", "#B0B3B6"), mint: c("#2f5d46", "#5EBB80"),
   soft: c("#d7e9da", "#173C27"), softInk: c("#244934", "#9DE8B7"), red: c("#ca3c56", "#FF8F80"),
-  work: c("#ca3c56", "#FF8F80"), uni: c("#b98512", "#E8C25A"), free: c("#30935a", "#5EBB80"), holiday: c("#7b6243", "#C9A66B"),
+  work: c("#ca3c56", "#FF8F80"), uni: c("#b98512", "#E8C25A"), free: c("#30935a", "#5EBB80"), holiday: c("#7b6243", "#C9A66B"), rem: c("#6a4bc4", "#B9A4FF"),
 }
 const serif = size => new Font("Georgia-Bold", size)
 const sans = (size, weight = "regular") => weight === "bold" ? Font.semiboldSystemFont(size) : weight === "medium" ? Font.mediumSystemFont(size) : Font.systemFont(size)
@@ -109,6 +109,13 @@ function deadlineRow(w, f, today) {
   text(row, dayLabel(f.day, today), sans(10, "bold"), f.overdue ? C.red : C.muted)
 }
 function empty(w, value) { text(w, value, sans(12), C.muted) }
+// Erinnerung („Nicht vergessen“): Glocke, Uhrzeit, Titel – violett wie in der App.
+function reminderRow(w, r, size = 12.5) {
+  const row = w.addStack(); row.centerAlignContent(); row.spacing = 6
+  text(row, "🔔", sans(size - 2), C.rem)
+  if (r.time) text(row, r.time, mono(size - 2.5), r.overdue ? C.red : C.rem)
+  text(row, r.title, sans(size, "medium"), C.ink); row.addSpacer()
+}
 
 // Hervorgehobene Zeile: Los um … / läuft gerade / als Nächstes / nichts mehr heute.
 function highlight(w, d, events) {
@@ -158,7 +165,7 @@ async function build(family) {
     empty(w, denied ? "Am Mac ist das Widget ausgeschaltet oder neu gekoppelt." : url ? "Mac gerade nicht erreichbar." : "Skript einmal in Scriptable starten, um es einzurichten.")
     w.addSpacer(); return w
   }
-  const events = d.events || [], deadlines = d.deadlines || [], allDay = d.allDay || [], tomorrow = (d.tomorrow && d.tomorrow.events) || []
+  const events = d.events || [], deadlines = d.deadlines || [], allDay = d.allDay || [], tomorrow = (d.tomorrow && d.tomorrow.events) || [], reminders = d.reminders || []
   if (family === "small") {
     highlight(w, d, events)
     w.addSpacer(6)
@@ -166,6 +173,7 @@ async function build(family) {
     const due = deadlines.filter(x => x.overdue || x.today).length
     w.addSpacer()
     if (deadlines.length) text(w, due ? `${due} ${due === 1 ? "Frist" : "Fristen"} heute` : `${deadlines.length} Frist${deadlines.length === 1 ? "" : "en"} bis morgen`, sans(10, "bold"), due ? C.red : C.muted)
+    if (reminders.length) text(w, `🔔 ${reminders.length === 1 ? reminders[0].title : reminders.length + " Erinnerungen"}`, sans(10, "bold"), C.rem)
     return w
   }
   highlight(w, d, events)
@@ -174,7 +182,8 @@ async function build(family) {
 
   // Zeilenbudget, damit alles lesbar bleibt und die Fläche gefüllt wird.
   // Großes Widget: höchstens 7 Zeilen für Termine und Fristen zusammen (6 mit Ganztägigem), damit „Morgen“ sichtbar bleibt.
-  const budget = big ? 7 - (allDay.length ? 1 : 0) : 5
+  const remCount = Math.min(reminders.length, big ? 2 : 0)
+  const budget = big ? 7 - (allDay.length ? 1 : 0) - remCount - (remCount ? 1 : 0) : 5
   const eventCount = Math.min(events.length, big ? Math.max(2, budget - Math.min(deadlines.length, 3)) : 3)
   const deadlineCount = Math.min(deadlines.length, big ? Math.max(2, budget - Math.max(eventCount, 1)) : 2)
 
@@ -187,8 +196,10 @@ async function build(family) {
     else empty(left, "Keine mehr heute")
     const right = cols.addStack(); right.layoutVertically(); right.spacing = 5
     sectionHead(right, "Fristen", deadlines.length + (d.more ? d.more.deadlines : 0))
-    if (deadlines.length) deadlines.slice(0, deadlineCount).forEach(f => deadlineRow(right, f, d.day))
-    else empty(right, "Nichts fällig")
+    if (deadlines.length) deadlines.slice(0, reminders.length ? 1 : deadlineCount).forEach(f => deadlineRow(right, f, d.day))
+    else if (!reminders.length) empty(right, "Nichts fällig")
+    // Erinnerungen von heute unter den Fristen (höchstens zwei).
+    reminders.slice(0, deadlines.length ? 1 : 2).forEach(r => reminderRow(right, r, 12))
     w.addSpacer(); return w
   }
 
@@ -197,6 +208,12 @@ async function build(family) {
   if (events.length) events.slice(0, eventCount).forEach(e => eventRow(list, e))
   else empty(list, "Keine Termine mehr heute")
   if (events.length > eventCount) text(list, `+ ${events.length - eventCount} weitere`, sans(10), C.muted)
+  if (remCount) {
+    w.addSpacer(9)
+    const rem = w.addStack(); rem.layoutVertically(); rem.spacing = 5
+    sectionHead(rem, "Nicht vergessen", reminders.length + (d.more ? d.more.reminders || 0 : 0))
+    reminders.slice(0, remCount).forEach(r => reminderRow(rem, r))
+  }
   w.addSpacer(9)
   const due = w.addStack(); due.layoutVertically(); due.spacing = 5
   sectionHead(due, "Fristen bis morgen", deadlines.length + (d.more ? d.more.deadlines : 0))

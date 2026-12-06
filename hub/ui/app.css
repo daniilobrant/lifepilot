@@ -1441,6 +1441,7 @@ input::selection, textarea::selection { color:var(--ink); background:var(--accen
   --uni-bg: #ffeda3; --uni-ink: #624305; --uni-marker: #b98512;
   --free-bg: #cdf2d8; --free-ink: #20583b; --free-marker: #30935a;
   --holiday-marker: #7b6243;
+  --reminder-marker: #6a4bc4; --reminder-bg: #efeafd;
   --warm-soft: #f3e7d8;
   --soft-red: #f5e1dc; --soft-red-ink: #74372e;
   --soft-amber: #f5e9d4; --soft-amber-ink: #694a1e;
@@ -1480,6 +1481,7 @@ input::selection, textarea::selection { color:var(--ink); background:var(--accen
   --uni-bg: #45331C; --uni-ink: #FFE29C; --uni-marker: #E8C25A;
   --free-bg: #1B422B; --free-ink: #A4F1BE; --free-marker: #5EBB80;
   --holiday-marker: #C9A66B;
+  --reminder-marker: #B9A4FF; --reminder-bg: #2B2546;
   --warm: #F0C987;
   --warm-soft: #45331C;
   --soft-red: #442420; --soft-red-ink: #FFB5A8;
@@ -2685,3 +2687,67 @@ button.primary[aria-pressed],button[aria-pressed="true"],button.active{border-ra
 .calendar-peek { position: fixed; inset: 0; margin: auto; z-index: 40; width: min(420px, 92vw); height: fit-content; padding: 18px 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--ink); box-shadow: 0 18px 50px rgba(0,0,0,.35); }
 .calendar-peek h3 { margin: 0 0 6px; } .calendar-peek .muted { color: var(--muted); font-size: .86rem; }
 .calendar-month .calendar-entry { width: 100%; text-align: left; cursor: pointer; }
+
+/* Erinnerungen: schmale Zeile oben im Tag (kein Termin, kein Zeitblock), violett mit Glocke. */
+.calendar-legend span[data-category="reminder"] { background: var(--reminder-bg); color: var(--reminder-marker); }
+.week-dots [data-category="reminder"] { background: var(--reminder-marker); }
+.reminder-band { display: flex; flex-direction: column; gap: 4px; margin: 0 0 10px; }
+.reminder-band.compact { gap: 2px; margin: 2px 0 2px; }
+.reminder-line { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; margin: 0; padding: 4px 10px; border: 0; border-left: 3px solid var(--reminder-marker);
+  border-radius: 6px; background: var(--reminder-bg); color: var(--reminder-marker); font-size: .84rem; font-weight: 600; text-align: left; cursor: pointer; }
+.reminder-line small { font-weight: 700; font-variant-numeric: tabular-nums; }
+.reminder-line .reminder-line-title { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--ink); font-weight: 550; }
+.reminder-band.compact .reminder-line { padding: 1px 4px; border-left-width: 2px; font-size: .68rem; gap: 3px; }
+.reminder-band.compact .reminder-line.more { justify-content: center; color: var(--reminder-marker); }
+.reminder-line:hover, .reminder-line:focus-visible { filter: brightness(.97); outline: 2px solid color-mix(in srgb, var(--reminder-marker) 45%, transparent); outline-offset: 1px; }
+
+/* Seite „Erinnerungen“: Gruppen wie in Apple Erinnerungen. */
+.reminders-header { align-items: center; gap: 12px; flex-wrap: wrap; }
+.reminder-lists { flex-wrap: wrap; }
+.reminders-groups { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); align-items: start; }
+.reminder-group h2 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px; font-size: 1rem; }
+.reminder-group h2 small { color: var(--muted); font-weight: 600; }
+.reminder-group[data-group="Überfällig"] h2 { color: var(--soft-red-ink); }
+.reminder-group[data-group="Heute"] h2 { color: var(--reminder-marker); }
+.reminder-group ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.reminder-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 4px; border-bottom: 1px solid var(--line); min-width: 0; }
+.reminder-row:last-child { border-bottom: 0; }
+.reminder-done { appearance: none; -webkit-appearance: none; flex: none; width: 20px; height: 20px; margin: 2px 0 0; border: 2px solid var(--reminder-marker); border-radius: 50%; background: transparent; cursor: pointer; }
+.reminder-done:checked { background: var(--reminder-marker); box-shadow: inset 0 0 0 3px var(--card); }
+.reminder-row[data-kind="health"] .reminder-done { border-color: var(--work-marker); }
+.reminder-row[data-kind="uni"] .reminder-done { border-color: var(--uni-marker); }
+.reminder-row[data-kind="contract"] .reminder-done { border-color: var(--holiday-marker); }
+.reminder-row[data-kind="errand"] .reminder-done { border-color: var(--free-marker); }
+.reminder-main { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; flex: 1; min-width: 0; padding: 0; text-align: left; background: none; border: 0; color: var(--ink); cursor: pointer; }
+.reminder-title { font-weight: 600; overflow-wrap: anywhere; }
+.reminder-meta { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; font-size: .78rem; color: var(--muted); }
+.reminder-chip { padding: 1px 7px; border-radius: 999px; background: var(--chip); color: var(--neutral-ink); white-space: nowrap; }
+.reminder-deadline { background: var(--soft-red); color: var(--soft-red-ink); }
+.reminder-source { background: var(--reminder-bg); color: var(--reminder-marker); }
+.reminder-late { color: var(--soft-red-ink); font-weight: 650; }
+.reminders-empty { text-align: center; }
+.reminders-today ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.reminders-today li { padding: 6px 10px; border-left: 3px solid var(--reminder-marker); border-radius: 6px; background: var(--reminder-bg); }
+.reminders-today li small { color: var(--muted); }
+
+/* Formular: vorne Titel, Tag, Uhrzeit; Weiteres aufklappbar. */
+.reminder-form .reminder-hint { margin: -6px 0 0; font-size: .76rem; }
+.reminder-form details.reminder-more { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+.reminder-form details.reminder-more summary { cursor: pointer; font-weight: 600; font-size: .88rem; }
+.reminder-form .reminder-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+.reminder-form .reminder-grid > label { min-width: 0; }
+.reminder-form .reminder-grid .reminder-wide, .reminder-form .reminder-grid .reminder-check { grid-column: 1 / -1; }
+.reminder-form label.reminder-check { flex-direction: row; align-items: center; gap: 8px; color: var(--ink); }
+.reminder-form label.reminder-check input { width: auto; }
+.reminder-form .actions { display: flex; gap: 8px; align-items: center; }
+.reminder-form .actions .spacer { flex: 1; }
+
+/* Ort & Weg im Termin. */
+.event-place .place-search { display: grid; gap: 8px; margin-top: 8px; }
+.event-place .place-search-row { display: flex; gap: 8px; }
+.event-place .place-search-row input { flex: 1; min-width: 0; }
+.event-place .place-hits { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.event-place .place-hits button { display: flex; flex-direction: column; align-items: flex-start; width: 100%; padding: 6px 10px; border-radius: 8px; text-align: left; }
+.event-place .place-hits small { color: var(--muted); }
+.event-place .event-place-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.event-place .event-place-travel { font-weight: 650; color: var(--free-ink); }

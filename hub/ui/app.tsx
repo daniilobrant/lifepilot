@@ -30,6 +30,8 @@ import { resolveOutfitAnchor, type OutfitChatPlan, type OutfitChoice, type Wardr
 import { useEffect, useEffectEvent, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ProfilePanel } from './personal-profile.tsx'
+import { RemindersPage, RemindersToday } from './reminders.tsx'
+type CalendarReminder = { day: string, id: string, title: string, kind: string, icon: string, time: string | null, deadline: boolean, repeat: string }
 import { Dictation } from './dictation.tsx'
 import { OutfitAssistant } from './outfit.tsx'
 import { ApplicationApprovals, Applications } from './applications.tsx'
@@ -69,7 +71,7 @@ const proposalNames = { rename:'Titel ändern', description:'Beschreibung änder
 const inFlight = new Set<State>(['queued', 'running'])
 const openStates = new Set<State>(['permission', 'queued', 'running', 'review'])
 const navigation = [
-  { title: 'Übersicht', links: [['Start', 'home'], ['Kalender', 'calendar'], ['Aufgaben & Fristen','listtodo'], ['Posteingang', 'inbox'], ['News', 'news']] },
+  { title: 'Übersicht', links: [['Start', 'home'], ['Kalender', 'calendar'], ['Aufgaben','listtodo'], ['Erinnerungen','bell'], ['Posteingang', 'inbox'], ['News', 'news']] },
   { title: 'Planen', links: [['Projekte','folder'], ['Bewerbungen', 'briefcase'], ['Urlaubsplaner', 'plane']] },
   { title: 'Persönlich', links: [['Finanzen & Abos','wallet'], ['Vorrat & Einkauf','basket'], ['Outfit-Assistent', 'shirt'], ['Bestellungstracker', 'basket']] },
   { title: 'Werkzeuge', links: [['Skills', 'wand']] },
@@ -109,6 +111,7 @@ const iconPaths = {
   search: 'm20 20-4-4m2-5a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z',
   pencil: 'M4 20h4L19 9l-4-4L4 16z M13 7l4 4',
   moon: 'M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z',
+  bell: 'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0',
 } as const
 
 /** Einkäufe, Versand und Retouren bilden in der Anzeige eine Kategorie. */
@@ -591,8 +594,8 @@ function monthShift(month: string, delta: number) {
 type CalendarEntry = { key: string, title: string, at?: string, endsAt?:string, category?: string, taskId?: string, tripId?: string, cancellation?:boolean, kind?:string, source?: string }
 const fullDayFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })
 
-function CalendarOverview({ today, openTask, openTrip, updateKey, mode, onCalendar, lectureNotices=[], briefing }: {
-  today: string, openTask: (id: string) => void, openTrip?: (id: string) => void, updateKey: string, mode: 'week' | 'month', onCalendar?: () => void, lectureNotices?:InboxProposal[], briefing?:{now:Date,remaining:boolean,tomorrowItems:string[]}
+function CalendarOverview({ today, openTask, openTrip, openReminders, updateKey, mode, onCalendar, lectureNotices=[], briefing }: {
+  today: string, openTask: (id: string) => void, openTrip?: (id: string) => void, openReminders?: () => void, updateKey: string, mode: 'week' | 'month', onCalendar?: () => void, lectureNotices?:InboxProposal[], briefing?:{now:Date,remaining:boolean,tomorrowItems:string[]}
 }) {
   // Jeder Eintrag ist anklickbar: Termine und Aufgaben öffnen sich zum Bearbeiten, Reisen im Urlaubsplaner, fremde Einträge zeigen ihre Angaben.
   const [peek,setPeek]=useState<CalendarEntry>()
@@ -601,7 +604,7 @@ function CalendarOverview({ today, openTask, openTrip, updateKey, mode, onCalend
   const [month, setMonth] = useState(currentMonth)
   const [activeDay, setActiveDay] = useState(today)
   const [dayView,setDayView]=useState(false)
-  const [plan, setPlan] = useState<Week & { external?: GoogleEvent[], calendarIncomplete?: boolean, holidays?:{date:string,name:string}[] }>()
+  const [plan, setPlan] = useState<Week & { external?: GoogleEvent[], calendarIncomplete?: boolean, holidays?:{date:string,name:string}[], reminders?:CalendarReminder[] }>()
   const [calendarError, setCalendarError] = useState('')
   const [calendarLoading,setCalendarLoading]=useState(true)
   const firstDay = mondayOf(mode === 'month' ? month : today)
@@ -611,7 +614,7 @@ function CalendarOverview({ today, openTask, openTrip, updateKey, mode, onCalend
   useEffect(() => {
     let current = true
     setCalendarLoading(true)
-    void api<Week & { external?: GoogleEvent[], calendarIncomplete?: boolean, holidays?:{date:string,name:string}[] }>('/calendar-grid?' + new URLSearchParams({ start: firstDay, days: String(days) })).then(result => {
+    void api<Week & { external?: GoogleEvent[], calendarIncomplete?: boolean, holidays?:{date:string,name:string}[], reminders?:CalendarReminder[] }>('/calendar-grid?' + new URLSearchParams({ start: firstDay, days: String(days) })).then(result => {
       if (current) { setCalendarError(''); setPlan(result) }
     }, cause => { if (current) setCalendarError(cause.message) }).finally(()=>{if(current)setCalendarLoading(false)})
     return () => { current = false }
@@ -637,6 +640,13 @@ function CalendarOverview({ today, openTask, openTrip, updateKey, mode, onCalend
   /** Feiertag im Bundesland aus dem Wohnort (Profil), nur als Markierung des Tages. */
   function holidayOf(date:string){ return current?.holidays?.find(item=>item.date===date)?.name }
   const HolidayBand=({date}:{date:string})=>{const name=holidayOf(date);return name?<p className="holiday-band"><span aria-hidden>◆</span> Feiertag · {name}</p>:null}
+  /** Erinnerungen: schmale Zeile oben am Tag, mit Glocke – kein Termin, blockiert keine Zeit. */
+  const remindersOf=(date:string)=>current?.reminders?.filter(item=>item.day===date)??[]
+  const ReminderBand=({date,compact=false}:{date:string,compact?:boolean})=>{const rows=remindersOf(date);if(!rows.length)return null
+    return <div className={'reminder-band'+(compact?' compact':'')} role="group" aria-label={'Erinnerungen am '+dayLabel(date)}>{rows.slice(0,compact?2:6).map(item=>
+      <button type="button" key={item.id+item.day} className="reminder-line" data-kind={item.kind} title={'Erinnerung · '+(item.time?item.time+' · ':'')+item.title}
+        onClick={()=>openReminders?.()}><span aria-hidden>🔔</span>{compact?null:<span aria-hidden>{item.icon}</span>}{item.time?<small>{item.time}</small>:null}<span className="reminder-line-title">{item.title}</span></button>)}
+      {compact&&rows.length>2?<button type="button" className="reminder-line more" onClick={()=>openReminders?.()}>+{rows.length-2}</button>:null}</div>}
   const selectedDay = activeDay < firstDay || activeDay > lastDay ? today : activeDay
   const agenda = mode === 'week' ? entriesFor(selectedDay) : []
   const todayHasWork=Boolean(briefing?.remaining||briefing&&entriesFor(today).some(item=>
@@ -667,7 +677,7 @@ function CalendarOverview({ today, openTask, openTrip, updateKey, mode, onCalend
       </div> : <button className="quiet" onClick={onCalendar}>Kalender öffnen <span aria-hidden>→</span></button>}
     </div>
     <div className="actions calendar-legend" aria-label="Kalenderfarben">{Object.entries(categoryLabels).map(([key, label]) =>
-      <span data-category={key} key={key}>{label}</span>)}{current?.holidays?<span data-category="holiday">Feiertage</span>:null}</div>
+      <span data-category={key} key={key}>{label}</span>)}{current?.holidays?<span data-category="holiday">Feiertage</span>:null}<span data-category="reminder">🔔 Erinnerungen</span></div>
     {calendarError ? <p role="alert">{calendarError}</p> : calendarLoading||!current ? <Loading label={mode==='week'?'Briefing wird aktualisiert …':'Kalender wird geladen …'} /> : null}
     {current?.calendarIncomplete ? <p className="calendar-notice">Google-Termine sind nur teilweise verfügbar.</p> : null}
     {mode === 'week' ? <>
@@ -679,7 +689,7 @@ function CalendarOverview({ today, openTask, openTrip, updateKey, mode, onCalend
             aria-label={fullDayFormat.format(new Date(date)) + (markers.length ? ', ' + markers.length + ' Einträge' : '')}
             key={date} data-holiday={holidayOf(date)?'true':undefined} title={holidayOf(date)?'Feiertag · '+holidayOf(date):undefined} onClick={() => setActiveDay(date)}>
             <span>{day}</span><time dateTime={date}>{Number(date.slice(-2))}</time>
-            <span className="week-dots" aria-hidden>{markers.slice(0, 3).map(item => <i key={item.key} data-category={item.category} />)}</span>
+            <span className="week-dots" aria-hidden>{markers.slice(0, 3).map(item => <i key={item.key} data-category={item.category} />)}{remindersOf(date).length?<i data-category="reminder"/>:null}</span>
           </button>
         })}
       </div>
@@ -688,13 +698,14 @@ function CalendarOverview({ today, openTask, openTrip, updateKey, mode, onCalend
         showTomorrow?'Für heute stehen keine Sachen an.':'Heute stehen keine Sachen an.'}</p>:null}
       {current ? <div className="week-agenda" aria-label={'Termine am ' + fullDayFormat.format(new Date(selectedDay))}>
         <HolidayBand date={selectedDay}/>
+        <ReminderBand date={selectedDay}/>
         {agenda.length ? <ul>{agenda.map(item => {
           const content = <><span className="agenda-time">{item.at ? clockFormat.format(new Date(item.at)) : '–'}</span>
             <span className="agenda-marker" data-category={item.category} aria-hidden /><span>{item.title}
               {item.category && Object.hasOwn(categoryLabels, item.category) ?
                 <small className="agenda-category">{categoryLabels[item.category as keyof typeof categoryLabels]}</small> : null}</span></>
           return <li key={item.key} data-category={item.category} className={passed(item)?'passed-appointment':undefined}><button className="agenda-line quiet" onClick={() => openEntry(item)}>{content}</button></li>
-        })}</ul> : selectedDay!==today?<p className="empty">Keine Einträge für diesen Tag.</p>:null}
+        })}</ul> : selectedDay!==today&&!remindersOf(selectedDay).length?<p className="empty">Keine Einträge für diesen Tag.</p>:null}
       </div> : null}
       {current&&selectedDay===today&&showTomorrow?<div className="briefing-tomorrow">
         <h3>Diese Sachen stehen morgen an:</h3>
@@ -702,7 +713,7 @@ function CalendarOverview({ today, openTask, openTrip, updateKey, mode, onCalend
           {briefing?.tomorrowItems.map((item,index)=><li key={index}>{item}</li>)}</ul>
         {!entriesFor(tomorrow).length&&!briefing?.tomorrowItems.length?<p>Keine Einträge.</p>:null}
       </div>:null}
-    </> : dayView ? current && <><HolidayBand date={selectedDay}/><CalendarDay entries={entriesFor(selectedDay)} open={openEntry} /></> : <div className="calendar-month">
+    </> : dayView ? current && <><HolidayBand date={selectedDay}/><ReminderBand date={selectedDay}/><CalendarDay entries={entriesFor(selectedDay)} open={openEntry} /></> : <div className="calendar-month">
       {weekdays.map(day => <span className="calendar-weekday" key={day}>{day}</span>)}
       {Array.from({ length: days }, (_, offset) => {
         const date = shiftDay(firstDay, offset)
@@ -715,6 +726,7 @@ function CalendarOverview({ today, openTask, openTrip, updateKey, mode, onCalend
             <time dateTime={date}>{Number(date.slice(-2))}</time>{overlap?<span className="calendar-overlap-dot" aria-hidden/>:null}
           </button>
           {holiday?<span className="holiday-name" title={'Feiertag · '+holiday}>{holiday}</span>:null}
+          <ReminderBand date={date} compact/>
           {entries.map(item => {
             const text = (item.at ? clockFormat.format(new Date(item.at)) + ' ' : '') + item.title + (item.cancellation?' · Ausfall vorgeschlagen':'')
             return <button key={item.key} type="button" className="calendar-entry" data-category={item.category} data-cancellation={item.cancellation}
@@ -1074,7 +1086,7 @@ function App() {
   })
   const [boardSource,setBoardSource]=useState<BoardItem>()
   const [projectWork,setProjectWork]=useState<ProjectWork>()
-  const [page, setPage] = useState<Page>(opensGoogle?'Einstellungen':opensProject?'Projekte':opensTasks?'Aufgaben & Fristen':'Start')
+  const [page, setPage] = useState<Page>(opensGoogle?'Einstellungen':opensProject?'Projekte':opensTasks?'Aufgaben':'Start')
   const [financeTab, setFinanceTab] = useState<'Finanzen'|'Depot'>('Finanzen')
   useEffect(()=>{
     if(page!=='Start')return
@@ -1821,11 +1833,12 @@ function App() {
           </div> : <div className="heading"><h1>{page}</h1></div>}
           {page === 'Kalender' ? <section className="card departure-card" aria-labelledby="departure-title"><h2 id="departure-title">Wann muss ich los?</h2>
             <DepartureNote both api={api} refreshKey={calendarUpdateKey} onSettings={openPlanning}/></section> : null}
-          {page === 'Kalender' ? <CalendarOverview key={page} mode="month" today={today} openTask={openTask} openTrip={id=>{setTravelSelection(id);navigate('Urlaubsplaner')}}
+          {page === 'Kalender' ? <CalendarOverview key={page} mode="month" today={today} openTask={openTask} openReminders={()=>navigate('Erinnerungen')} openTrip={id=>{setTravelSelection(id);navigate('Urlaubsplaner')}}
             updateKey={calendarUpdateKey} lectureNotices={lectureNotices} /> : null}
           {page === 'Kalender' ? <LiveInbox onLectures={setLectureNotices} onDecision={()=>{setLectureRefresh(value=>value+1);void refresh()}} batch={inboxBatch} mailRefresh={inboxFeed?.loadedAt} /> : null}
           {page === 'Kalender' ? <FreeWindowFinder key={projectWork?.title??'calendar-tools'} date={today} work={projectWork} allowMac={!snapshot.acceptance} onDraft={canChat ? openDraft : undefined} /> : null}
-          {page==='Aufgaben & Fristen'?<TasksBoard api={api} mutate={mutate} today={today} busy={busy||!!offline}
+          {page==='Erinnerungen'?<RemindersPage api={api} mutate={mutate} today={today} busy={busy||!!offline}/>:null}
+          {page==='Aufgaben'?<TasksBoard api={api} mutate={mutate} today={today} busy={busy||!!offline}
             openTask={openTask} openProject={showProject} openSource={showBoardSource} changeProject={changeProjectBoard}
             planSlot={item=>goProjectWork({title:item.title,date:item.due_date??undefined})}
             updateKey={JSON.stringify([calendarUpdateKey,projectRefresh,projectRunRefresh,inboxFeed?.loadedAt])}/>:null}
@@ -1852,10 +1865,11 @@ function App() {
           </> : null}
           {page === 'Start' ? <>
             <WeekCard api={api} refreshKey={String(briefingVersion)}/>
+            <RemindersToday api={api} today={today} open={()=>navigate('Erinnerungen')}/>
             <div className="start-grid briefing-grid">
-              <CalendarOverview key="start-week" mode="week" today={today} openTask={openTask} openTrip={id=>{setTravelSelection(id);navigate('Urlaubsplaner')}} updateKey={calendarUpdateKey}
+              <CalendarOverview key="start-week" mode="week" today={today} openTask={openTask} openReminders={()=>navigate('Erinnerungen')} openTrip={id=>{setTravelSelection(id);navigate('Urlaubsplaner')}} updateKey={calendarUpdateKey}
                 briefing={briefing} lectureNotices={lectureNotices} onCalendar={()=>navigate('Kalender')}/>
-              <Section title="Fristen & Abgaben" icon="◷">
+              <Section title="Aufgaben mit Frist" icon="◷">
                 {visibleDeadlines.length?<ul className="deadline-list">{visibleDeadlines.map(({task,project})=>project?
                   <ProjectDeadlineRow key={'project:'+project.id} item={project} open={showProject} busy={busy||!!offline||projects?.projects.find(entry=>entry.id===project.projectId)?.status==='archived'}
                     toggle={async value=>{

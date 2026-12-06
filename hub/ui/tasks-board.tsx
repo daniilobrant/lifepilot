@@ -18,8 +18,7 @@ function ChoiceFields({area,priority,mode}:{area:ProjectArea,priority:ProjectPri
   </>
 }
 
-function QuickEntry({area,busy,create,close}:{area:ProjectArea,busy:boolean,create:Mutate,close:()=>void}){
-  const [kind,setKind]=useState<'task'|'deadline'>('task')
+function QuickEntry({area,busy,create,close,today}:{area:ProjectArea,busy:boolean,create:Mutate,close:()=>void,today:string}){
   async function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault()
     const form=new FormData(event.currentTarget)
@@ -30,10 +29,7 @@ function QuickEntry({area,busy,create,close}:{area:ProjectArea,busy:boolean,crea
   return <form className="board-quick" onSubmit={submit}>
     <label>Titel<input name="title" maxLength={120} required autoFocus/></label>
     <div className="board-form-options">
-      <label>Art<select value={kind} onChange={event=>setKind(event.target.value as 'task'|'deadline')}>
-        <option value="task">Aufgabe</option><option value="deadline">Frist</option>
-      </select></label>
-      <label>{kind==='deadline'?'Stichtag':'Datum (optional)'}<DateInput name="date" aria-label="Datum" required={kind==='deadline'}/></label>
+      <label>Frist<DateInput name="date" aria-label="Frist" required defaultValue={shiftDay(today,7)}/></label>
       <label>Priorität<select name="priority" defaultValue="medium">
         {Object.entries(projectPriorities).map(([key,label])=><option key={key} value={key}>{label}</option>)}
       </select></label>
@@ -57,7 +53,8 @@ function BoardCard({item,today,busy,complete,open,source,options,schedule,remove
       <button type="button" className="quiet board-title" onClick={open}>{item.title}</button>
     </div>
     <div className="board-item-meta">
-      {item.due_date?<time className="board-chip" dateTime={item.due_date}>Frist · {displayDay(item.due_date)}</time>:null}
+      {item.due_date?<time className="board-chip" dateTime={item.due_date}>Frist · {displayDay(item.due_date)}</time>:
+        item.completed?null:<button type="button" className="quiet board-chip board-soon" onClick={open}>Frist setzen</button>}
       {!item.completed&&item.due_date&&item.due_date<today?<span className="board-chip board-soon">Überfällig</span>:null}
       {!item.completed&&item.due_date&&item.due_date>=today&&item.due_date<=shiftDay(today,2)?<span className="board-chip board-soon">Bald fällig</span>:null}
       <span className="project-badge" data-priority={item.priority}>{projectPriorities[item.priority]}</span>
@@ -148,12 +145,12 @@ export function TasksBoard({api,mutate,today,busy,openTask,openProject,openSourc
     }
     return !!await mutation('/tasks-board',{source:item.source_ref,revision:item.sourceRevision??item.revision,patch,confirm:true})
   }
-  const filters={all:'Alle',deadlines:'Nur Fristen',high:'Hohe Priorität',done:'Erledigte anzeigen'} as const
+  const filters={all:'Alle',deadlines:'Diese Woche',high:'Hohe Priorität',done:'Erledigte anzeigen'} as const
   const openCount=entries?.filter(item=>!item.completed).length??0
   const soon=entries?.filter(item=>!item.completed&&item.due_date&&item.due_date>=today&&item.due_date<=shiftDay(today,2)).length??0
   const matching=(entries??[]).filter(item=>{
     if(query&&!([item.title,item.source_label,item.notes].filter(Boolean).join(' ').toLocaleLowerCase('de').includes(query.toLocaleLowerCase('de').trim())))return false
-    return filter==='all'||filter==='deadlines'&&item.kind==='deadline'||filter==='high'&&item.priority==='high'||filter==='done'&&item.completed
+    return filter==='all'||filter==='deadlines'&&!!item.due_date&&item.due_date<=shiftDay(today,7)||filter==='high'&&item.priority==='high'||filter==='done'&&item.completed
   })
   const editing=edit&&entries?.find(item=>item.source_ref===edit.ref)
   function open(item:BoardItem){
@@ -167,7 +164,7 @@ export function TasksBoard({api,mutate,today,busy,openTask,openProject,openSourc
   }
   function remove(item:BoardItem){
     if(item.projectId&&!item.taskId){openProject(item.projectId,item.stepId);return}
-    if(window.confirm('„'+item.title+'“ aus Aufgaben & Fristen entfernen?'))void change(item,{dismissed:true})
+    if(window.confirm('„'+item.title+'“ aus Aufgaben entfernen?'))void change(item,{dismissed:true})
   }
   return <>
     <div className="editor-title board-header"><p>{openCount} offen · {soon} bald fällig</p>
@@ -184,19 +181,18 @@ export function TasksBoard({api,mutate,today,busy,openTask,openProject,openSourc
         <div className="board-column-heading"><h2>{projectAreas[column]} <small>{rows.length}</small></h2>
           <button type="button" aria-expanded={area===column} onClick={()=>setArea(current=>current===column?undefined:column)}>+ Hinzufügen</button>
         </div>
-        {area===column?<QuickEntry key={column} create={mutation} area={column} busy={busy} close={()=>setArea(undefined)}/>:null}
-        {(['deadline','task'] as const).map(kind=>{
-          const cards=rows.filter(item=>item.kind===kind).sort((a,b)=>Number(a.completed)-Number(b.completed)||
-            (kind==='deadline'?(a.due_date??'').localeCompare(b.due_date??''):0)||
+        {area===column?<QuickEntry key={column} create={mutation} area={column} busy={busy} today={today} close={()=>setArea(undefined)}/>:null}
+        {/* Jede Aufgabe hat eine Frist: eine Liste, nach Frist sortiert; ohne Frist ganz unten mit Hinweis. */}
+        {(['all'] as const).map(kind=>{
+          const cards=rows.sort((a,b)=>Number(a.completed)-Number(b.completed)||(a.due_date??'9999').localeCompare(b.due_date??'9999')||
             priorityRank[a.priority]-priorityRank[b.priority]||a.title.localeCompare(b.title,'de'))
           return <section className="board-section" key={kind}>
-            <h3>{kind==='deadline'?'Fristen & Abgaben':'Aufgaben'}</h3>
             {cards.length?<ul>{cards.map(item=><BoardCard key={item.source_ref} item={item} today={today} busy={busy}
               complete={value=>void change(item,{completed:value})} open={()=>open(item)} source={()=>showSource(item)}
               options={mode=>{if(mode==='area'&&item.projectId&&!item.taskId)openProject(item.projectId,item.stepId)
                 else setEdit({ref:item.source_ref,mode})}}
               schedule={()=>item.taskId?openTask(item.taskId,true):planSlot(item)} remove={()=>remove(item)}/>)}</ul>:
-              <p className="empty">{kind==='deadline'?'Keine Fristen.':'Keine Aufgaben.'}</p>}
+              <p className="empty">Keine Aufgaben.</p>}
           </section>
         })}
       </section>

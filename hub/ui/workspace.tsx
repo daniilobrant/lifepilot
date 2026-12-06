@@ -1,9 +1,10 @@
 import type {Project} from '../runtime/project-types.ts'
 import {DateInput,displayDay} from './presentation.tsx'
+import {EventPlacePanel} from './event-place.tsx'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import type { ScheduleRow, TaskRow, Step } from '../runtime/workspace.ts'
 import { categoryLabels } from '../runtime/categories.ts'
-import { dateInBerlin } from '../runtime/values.ts'
+import { dateInBerlin, shiftDay } from '../runtime/values.ts'
 
 const day = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 const time = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Berlin' })
@@ -65,7 +66,7 @@ export function NewTask({ mutate, onAdded, disabled, expanded = false, initial, 
       <label>Beschreibung (optional)<input name="detail" maxLength={360} /></label>
       <div className="filters"><label>Art<select value={kind} onChange={event => setKind(event.target.value === 'appointment' ? 'appointment' : 'task')}>
         <option value="task">Aufgabe</option><option value="appointment">Termin</option></select></label>
-        <label>{kind === 'appointment' ? 'Datum' : 'Frist (optional)'}<DateInput  name="date" defaultValue={initial?.date} required={kind === 'appointment'} /></label></div>
+        <label>{kind === 'appointment' ? 'Datum' : 'Frist'}<DateInput  name="date" key={kind} defaultValue={initial?.date ?? (kind === 'task' ? shiftDay(dateInBerlin(), 7) : undefined)} required /></label></div>
       <label>Kategorie<select name="category"><option value="">Automatisch zuordnen</option>
         {Object.entries(categoryLabels).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
       </select></label>
@@ -111,7 +112,7 @@ export function TaskEditor({ task, tasks, schedule, mutate, onClose, loadHistory
     <form id={'task-edit-'+task.id} onSubmit={save}>
       <div className="editor-grid">
       <label className="editor-wide">Titel<input name="title" defaultValue={task.title} maxLength={120} required /></label>
-      <label>{task.kind === 'appointment' ? 'Datum' : 'Frist'}<DateInput  name="date" defaultValue={task.due_date ?? ''} required={task.kind === 'appointment'} /></label>
+      <label>{task.kind === 'appointment' ? 'Datum' : 'Frist'}<DateInput  name="date" defaultValue={task.due_date ?? ''} required /></label>
       </div>
       {task.kind==='task'&&projects.length?<ProjectField projects={projects} current={task.project_id}/>:null}
       {task.kind==='task'?<label>Termin (optional)<select name="related" defaultValue={task.related_id ?? ''}>
@@ -143,6 +144,7 @@ export function TaskEditor({ task, tasks, schedule, mutate, onClose, loadHistory
       </details>
 
     </form>
+    {task.kind === 'appointment' ? <EventPlacePanel taskId={task.id}/> : null}
     {task.status === 'open' ? <details className="editor-section" open={openSchedule||undefined}><summary>Zeitblöcke &amp; Erinnerungen{activeSchedule.length ? ' · ' + activeSchedule.length : ''}</summary>
       {activeSchedule.length ? <ul className="schedule-list">{activeSchedule.map(item => <li key={item.id}>
         <span className="schedule-kind">{item.kind === 'slot' ? 'Zeitblock' : 'Erinnerung'}</span><time>{displayTime(item.at)}</time>

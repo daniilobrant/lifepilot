@@ -11,7 +11,7 @@ import { Problem } from './settings.ts'
 import type { Store } from './store.ts'
 import { clothingOrders, orderItemPhoto } from './clothing-orders.ts'
 import { outfitPhoto } from './outfits.ts'
-import { areas, buildSnapshot, lockKey, openSnapshot, seal, sealSnapshot, type Area, type Extras, type Lock, type PhoneAsk } from './mobile-snapshot.ts'
+import { areas, buildSnapshot, lockKey, openSnapshot, phonePlaces, seal, sealSnapshot, type Area, type Extras, type Lock, type PhoneAsk } from './mobile-snapshot.ts'
 import { applyPhoneOps, phoneOps, resolveConflict, writableAreas, type SyncMemory } from './mobile-sync.ts'
 import { pushKeys, pushSubscription, sendPush, type PushKeys, type PushOpen, type PushSubscription } from './web-push.ts'
 import { phoneChatRequest, type PhoneChatRequest } from './phone-chat.ts'
@@ -36,10 +36,12 @@ export type MobileHooks = { ask?: (text: string) => string, answers?: (asks: Non
   receipt?: (photo: Buffer) => Promise<ReceiptScan>,
   /** Sprachnachricht für den Pilot-Chat lokal auf dem Mac in Text umwandeln (Apple-Spracherkennung, ohne Cloud). */
   dictate?: (audio: Buffer) => Promise<{ text: string }>
+  /** Ortssuche für Termine (Name, Adresse, Google-Maps-Link), über denselben Weg wie in der Planung am Mac. */
+  places?: (query: string) => Promise<{ label: string, detail: string, lat: number, lon: number }[]>,
   attach?: (file: Buffer, kind: 'doc' | 'photo') => Promise<{ text: string }>,
   /** Pilot-Chat vom iPhone; `own` sind die Aufträge, die das iPhone selbst begonnen hat. */
   chat?: (request: PhoneChatRequest, own: string[]) => Promise<{ started?: string } & Record<string, unknown>> }
-const fresh = (config: Config, next: Partial<Config>): Config => ({ key: config.key, host: config.host, areas: config.areas, updated: config.updated, incomplete: config.incomplete,
+const fresh = (config: Config, next: Partial<Config>): Config => ({ ...((config as { v?: number }).v && { v: (config as { v?: number }).v }), key: config.key, host: config.host, areas: config.areas, updated: config.updated, incomplete: config.incomplete,
   ...(config.lock && { lock: config.lock }), ...(config.auto === false && { auto: false }), ...(config.shortcut && { shortcut: true }), ...(config.widget && { widget: true }), ...(config.push && { push: config.push }), ...(config.notify && { notify: config.notify }), ...next })
 
 const files: Record<string, [string, string]> = { '/': ['index.html', 'text/html; charset=utf-8'], '/app.js': ['app.js', 'text/javascript; charset=utf-8'], '/app.css': ['app.css', 'text/css; charset=utf-8'],
@@ -128,7 +130,15 @@ export class Mobile {
   private config(): Config | undefined {
     const path = join(this.folder, 'config.json')
     if (!existsSync(path)) return undefined
-    return JSON.parse(readFileSync(path, 'utf8')) as Config
+    const config = JSON.parse(readFileSync(path, 'utf8')) as Config & { v?: number }
+    // Ab 1.7.3: Erinnerungen gehören zu Aufgaben, Profil und Planung sind am iPhone bearbeitbar (vom Nutzer gewünscht).
+    if ((config.v ?? 1) < 2) {
+      const extra: Area[] = [...(config.areas.includes('tasks') ? ['reminders' as const] : []), 'profile']
+      const next = { ...config, areas: areas.filter(area => config.areas.includes(area) || extra.includes(area)), v: 2 }
+      this.write('config.json', JSON.stringify(next))
+      return next
+    }
+    return config
   }
   private write(name: string, content: string | Uint8Array) {
     mkdirSync(this.folder, { recursive: true, mode: 0o700 })
@@ -404,11 +414,12 @@ export class Mobile {
         if (notify) snapshot.notify = { ...notify, catalog: notifyCatalog() }
         // Eigene Termine (abgeschlossen, umbenannt, entfernt) sofort nachziehen; Google-Termine bleiben bis zur nächsten Aktualisierung.
         if (Array.isArray(snapshot.calendar)) {
-          const tasks = new Map(this.store().workspace.list().filter(task => task.kind === 'appointment').map(task => [task.id, task]))
-          snapshot.calendar = (snapshot.calendar as { id?: string, title: string, rev?: number }[]).flatMap(entry => {
+          const tasks = new Map(this.store().workspace.list().filter(task => task.kind === 'appointment').map(task => [task.id, task])), placeOf = phonePlaces(this.store())
+          snapshot.calendar = (snapshot.calendar as { id?: string, title: string, rev?: number, place?: unknown, calendarPlace?: unknown }[]).flatMap(entry => {
             if (!entry.id) return [entry]
             const task = tasks.get(entry.id)
-            return task && task.status === 'open' ? [{ ...entry, title: task.title.slice(0, 120), rev: task.revision }] : []
+            const { place: _p, calendarPlace: _c, ...rest } = entry
+            return task && task.status === 'open' ? [{ ...rest, title: task.title.slice(0, 120), rev: task.revision, ...placeOf(entry.id) }] : []
           })
         }
         // Bilderverweise der Bestellungen bleiben unverändert (Bestellungen werden hier nicht neu erzeugt).
@@ -439,6 +450,14 @@ export class Mobile {
           this.allowed(req, config, 'application/json'); await readBody(req)
           if (!await this.push({ title: 'LifePilot', body: 'Mitteilungen vom Mac kommen an.' })) throw new Problem(409, 'Mitteilungen sind nicht gekoppelt.')
           return send(200, 'application/json', '{"ok":true}')
+        }
+        if (req.method === 'POST' && path === '/place-search') {
+          // Ort zu einem Termin suchen: nur mit Schreibnachweis und freigegebenem Kalender; der Suchtext geht wie am Mac an die Ortssuche.
+          this.allowed(req, config, 'application/json')
+          if (!config.areas.includes('calendar')) throw new Problem(403, 'Der Kalender ist nicht für das iPhone freigegeben.')
+          const query = ((await readBody(req)) as { query?: unknown }).query
+          if (typeof query !== 'string' || !query.trim() || query.length > 500 || !this.hooks.places) throw new Problem(400, 'Gib einen Ort, eine Adresse oder einen Google-Maps-Link ein.')
+          return send(200, 'application/json', JSON.stringify({ hits: (await this.hooks.places(query)).slice(0, 6) }))
         }
         if (req.method === 'POST' && path === '/push') return send(200, 'application/json', JSON.stringify(await this.subscribe(req, config)))
         if (req.method === 'POST' && path === '/dictation') return send(200, 'application/json', JSON.stringify(await this.dictation(req, config)))

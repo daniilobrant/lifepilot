@@ -17,6 +17,9 @@ import { listReminders, reminderKinds, syncLinkedReminders } from './reminders.t
 import { personalProfile } from './personal-profile.ts'
 import { planningSettings } from './planning-settings.ts'
 import { notifyCatalog, type NotifyPrefs } from './notify-prefs.ts'
+import { eventPlaces } from './event-places.ts'
+import { importedLocation } from './calendar-import.ts'
+import { allergies, diets, interestGroups, languages, occupations, rhythms, transports } from '../ui/profile-options.ts'
 
 import { areas, type Area } from './mobile-areas.ts'
 export { areas, areaNames, type Area } from './mobile-areas.ts'
@@ -41,6 +44,13 @@ const berlinTime = (iso: string) => new Intl.DateTimeFormat('de-DE', { timeZone:
 const shift = (day: string, by: number) => new Date(Date.parse(day + 'T12:00:00Z') + by * 86_400_000).toISOString().slice(0, 10)
 const shiftMonth = (month: string, by: number) => { const [y, m] = month.split('-').map(Number); return new Date(Date.UTC(y, m - 1 + by, 1)).toISOString().slice(0, 7) }
 
+/** Ort und Weg eigener Termine fürs iPhone: Ortsname, Startpunkt, Verkehrsmittel und Minuten (keine Koordinaten). */
+export function phonePlaces(store: Store) {
+  const places = eventPlaces(store, planningSettings(store))
+  return (id: string) => { const p = places.get(id); if (p) return { place: { label: text(p.label, 160), from: p.from, origin: p.origin, mode: p.mode, minutes: p.minutes, other: p.originPlace ? text(p.originPlace.label, 160) : '' } }
+    const fromCalendar = importedLocation(store, id); return fromCalendar ? { calendarPlace: text(fromCalendar, 160) } : {} }
+}
+
 /** Vorrat, Einkaufsliste und Rezepte. */
 function shopSection(store: Store) {
   const { shopping, stock } = groceryOverview(store)
@@ -64,13 +74,15 @@ export function buildSnapshot(store: Store, selected: readonly Area[], now = new
   if (extras.notify) data.notify = { ...extras.notify, catalog: notifyCatalog() }
 
   if (want('calendar')) {
+    // Ort und Weg eigener Termine: Ortsname, Startpunkt, Verkehrsmittel und Minuten (keine Koordinaten).
+    const placeOf = phonePlaces(store)
     // Eigene LifePilot-Termine tragen Kennung und Stand, damit das iPhone sie abschließen, umbenennen oder entfernen kann.
     const slots = rows(`select t.id,t.revision,t.title,t.category,s.at,s.ends_at from schedule s join tasks t on t.id=s.task_id
       where s.kind='slot' and t.kind='appointment' and t.status='open'`)
-      .map(r => ({ id: String(r.id), rev: Number(r.revision), title: text(r.title, 120), category: String(r.category ?? ''), day: berlinDay(new Date(String(r.at))), start: berlinTime(String(r.at)), end: r.ends_at ? berlinTime(String(r.ends_at)) : '' }))
+      .map(r => ({ id: String(r.id), rev: Number(r.revision), title: text(r.title, 120), category: String(r.category ?? ''), day: berlinDay(new Date(String(r.at))), start: berlinTime(String(r.at)), end: r.ends_at ? berlinTime(String(r.ends_at)) : '', ...placeOf(String(r.id)) }))
     const whole = rows(`select id,revision,title,category,due_date from tasks t where kind='appointment' and status='open' and due_date is not null
       and not exists (select 1 from schedule s where s.task_id=t.id and s.kind='slot')`)
-      .map(r => ({ id: String(r.id), rev: Number(r.revision), title: text(r.title, 120), category: String(r.category ?? ''), day: String(r.due_date), start: '', end: '' }))
+      .map(r => ({ id: String(r.id), rev: Number(r.revision), title: text(r.title, 120), category: String(r.category ?? ''), day: String(r.due_date), start: '', end: '', ...placeOf(String(r.id)) }))
     // Google-Termine: nur Titel und Zeit. Ganztägige Termine enden bei Google am Folgetag.
     const external = (extras.events ?? []).flatMap(e => {
       const title = text(e.title, 120)
@@ -111,7 +123,10 @@ export function buildSnapshot(store: Store, selected: readonly Area[], now = new
   if (want('profile')) {
     const profile = personalProfile(store), planning = planningSettings(store)
     data.profile = { rev: profile.revision, fields: Object.fromEntries(Object.entries(profile.fields).map(([key, value]) => [key, text(value, 900)])),
-      planning: { rev: planning.revision, routine: planning.routine, blocks: planning.blocks.map(b => ({ ...b, title: text(b.title, 60) })) } }
+      planning: { rev: planning.revision, routine: planning.routine, blocks: planning.blocks.map(b => ({ ...b, title: text(b.title, 60) })),
+        // Nur Namen der Orte (ob hinterlegt), keine Adressen.
+        places: { home: Boolean(planning.home.label), work: Boolean(planning.places.work.label), university: Boolean(planning.places.university.label), leisure: Boolean(planning.places.leisure.label) } },
+      options: { occupations, interestGroups, allergies, transports, languages, diets, rhythms } }
   }
   if (want('news')) {
     const briefing = json(rows('select data from news_briefing limit 1')[0]?.data)

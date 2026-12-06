@@ -163,6 +163,7 @@ mobile.connect({
       conflicts: result.calendarConfirmation.conflicts.slice(0, 5).map(item => ({ title: String(item.title).slice(0, 120), at: String(item.at).slice(0, 16) })) } }
     return { run: show(request.run) }
   },
+  places: query => acceptance ? Promise.resolve([]) : searchPlanningPlaces(query),
   // Kassenbon vom iPhone: nur lokale Texterkennung auf dem Mac, kein Bild an ein Modell.
   receipt: async photo => {
     const scan = await scanGroceries(photo, true, false, false)
@@ -2535,8 +2536,9 @@ async function route(req: IncomingMessage, res: ServerResponse) {
         throw new Problem(400, 'Ungültiger Aufgabentyp oder Termin.')
       }
       if (category !== undefined && category !== null && !isCategory(category)) throw new Problem(400, 'Ungültige Kategorie.')
+      // Jede Aufgabe hat eine Frist: ohne Angabe in einer Woche.
       return reply(res, 201, store.transaction(() => store.workspace.add(null, {
-        title: field(title, 120), detail: taskDetail(detail), date, kind, projectId:project==null?null:id(project),priority:taskPatch(priority===undefined?{}:{priority}).priority,
+        title: field(title, 120), detail: taskDetail(detail), date: kind === 'task' && date === null ? shiftDay(dateInBerlin(), 7) : date, kind, projectId:project==null?null:id(project),priority:taskPatch(priority===undefined?{}:{priority}).priority,
         category: category === null || isCategory(category) ? category : undefined,
       }, client)))
     }

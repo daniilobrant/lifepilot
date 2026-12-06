@@ -90,9 +90,23 @@ export function PhonePanel({ api }: { api: Api }) {
         <label className="phone-toggle"><input type="checkbox" checked={status.auto} disabled={Boolean(busy)} onChange={event => void act('options', { action: 'options', auto: event.target.checked }, event.target.checked ? 'Der iPhone-Stand aktualisiert sich jetzt automatisch.' : 'Automatisch aus. Aktualisiere mit dem Knopf oben.')} />
           <span><strong>Automatisch aktualisieren</strong><small>Nach Änderungen am Mac (etwa 20 Sekunden später) und alle 15 Minuten für Kalender und News, solange LifePilot läuft. Das iPhone holt nur, was sich geändert hat.</small></span></label>
         <label className="phone-toggle"><input type="checkbox" checked={status.push.enabled} disabled={Boolean(busy)} onChange={event => void act('options', { action: 'options', push: event.target.checked }, event.target.checked ? 'Eingeschaltet. Tippe jetzt am iPhone unter Einstellungen auf „Mitteilungen einschalten“.' : 'Mitteilungen ans iPhone ausgeschaltet.')} />
-          <span><strong>Mitteilungen ans iPhone</strong><small>Morgen- und Abendbriefing mit Fristen („Morgen fällig: …“), Aufstehzeit und Losgehzeit als Mitteilung am iPhone. Sie laufen über Apples Push-Dienst; der Text ist Ende-zu-Ende verschlüsselt, Apple sieht nur Zeitpunkt und Größe. Uhrzeiten unter Einstellungen → Planung → Morgen und Briefing.</small>
+          <span><strong>Mitteilungen ans iPhone</strong><small>Erinnerungen, Morgen- und Abendbriefing, Losgehzeit, fällige Aufgaben, Bestellungen und Pilot als Mitteilung am iPhone, je Art abschaltbar. Sie laufen über Apples Push-Dienst; der Text ist Ende-zu-Ende verschlüsselt, Apple sieht nur Zeitpunkt und Größe. Uhrzeiten unter Einstellungen → Planung → Morgen und Briefing.</small>
           {status.push.enabled ? <small>{status.push.connected ? 'iPhone gekoppelt.' : 'Noch nicht gekoppelt: am iPhone (über das Symbol auf dem Home-Bildschirm geöffnet) unter Einstellungen „Mitteilungen einschalten“ tippen.'}</small> : null}</span></label>
         {status.push.connected ? <button type="button" disabled={Boolean(busy)} onClick={() => void act('push-test', { action: 'push-test' }, 'Testmitteilung gesendet.')}>Testmitteilung senden</button> : null}
+        {status.push.enabled ? <div className="notify-kinds" role="group" aria-label="Welche Mitteilungen kommen">
+          <p className="muted">Welche Mitteilungen kommen (auch am iPhone unter Einstellungen → Mitteilungen):</p>
+          {status.notifyCatalog.map(group => <fieldset key={group.title}><legend>{group.title}</legend>
+            {group.items.map(item => { const on = status.notify?.kinds[item.key as keyof NonNullable<MobileStatus['notify']>['kinds']] ?? item.on
+              return <label className="phone-toggle" key={item.key}><input type="checkbox" checked={on} disabled={Boolean(busy)}
+                onChange={event => void act('notify', { action: 'notify', notify: { kinds: { [item.key]: event.target.checked } } }, 'Gespeichert.')} />
+                <span><strong>{item.label}</strong><small>{item.detail}</small></span></label> })}
+          </fieldset>)}
+          <fieldset><legend>Ruhezeit</legend>
+            <label className="phone-toggle"><input type="checkbox" checked={Boolean(status.notify?.quiet.on)} disabled={Boolean(busy)}
+              onChange={event => void act('notify', { action: 'notify', notify: { quiet: { ...(status.notify?.quiet ?? { from: '22:00', to: '07:00' }), on: event.target.checked } } }, 'Gespeichert.')} />
+              <span><strong>Nachts nicht stören</strong><small>{status.notify?.quiet.from ?? '22:00'}–{status.notify?.quiet.to ?? '07:00'} Uhr: Bestellungen, Posteingang und Aufgaben warten bis morgens. Erinnerungen mit eigener Uhrzeit kommen trotzdem.</small></span></label>
+          </fieldset>
+        </div> : null}
         <label className="phone-toggle"><input type="checkbox" checked={status.widget} disabled={Boolean(busy)} onChange={event => void act('options', { action: 'options', widget: event.target.checked }, event.target.checked ? 'Widget eingeschaltet. Richte es am iPhone unter Einstellungen → Widget ein.' : 'Widget ausgeschaltet; die alte Widget-Adresse funktioniert nicht mehr.')} />
           <span><strong>Widget für den Home-Bildschirm</strong><small>Ein Widget „Heute“ über die kostenlose App Scriptable: Termine (auch Google), Fristen bis morgen, nächster Weg und Wetter. Eigene Adresse im Tailnet mit eigenem Schlüssel; liefert nur Titel und Uhrzeiten, keine Orte, und kann nichts ändern. Einrichten am iPhone unter Einstellungen → Widget.</small></span></label>
         <label className="phone-toggle"><input type="checkbox" checked={status.shortcut} disabled={Boolean(busy)} onChange={event => void act('options', { action: 'options', shortcut: event.target.checked }, event.target.checked ? 'Kurzbefehl eingeschaltet.' : 'Kurzbefehl ausgeschaltet; die alte Adresse funktioniert nicht mehr, bis du ihn wieder einschaltest.')} />
