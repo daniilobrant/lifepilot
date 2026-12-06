@@ -1,10 +1,10 @@
-// LifePilot-Widget v2 · „Heute“ für die kostenlose App „Scriptable“.
+// LifePilot-Widget v3 · „Heute“ für die kostenlose App „Scriptable“.
 // Holt nur die Daten von heute von deinem Mac (über Tailscale), zeigt sie im LifePilot-Design und merkt sich den letzten Stand.
 // Die Widget-Adresse mit Schlüssel steht NICHT in diesem Skript, sondern im iPhone-Schlüsselbund (Keychain).
 // Neue Fassungen dieses Skripts holt es sich selbst von deinem Mac (gleiche Adresse, ohne Schlüssel); du musst es nur einmal einfügen.
 // Einrichten: Widget-Adresse in der LifePilot-App kopieren (Einstellungen → Widget), dann dieses Skript einmal in Scriptable starten.
 
-const VERSION = 2
+const VERSION = 3
 const KEY = "lifepilot-widget-url"
 const fm = FileManager.local()
 const cacheFile = fm.joinPath(fm.libraryDirectory(), "lifepilot-widget.json")
@@ -105,7 +105,7 @@ function eventRow(w, e, size = 13) {
 function deadlineRow(w, f, today) {
   const row = w.addStack(); row.centerAlignContent(); row.spacing = 7
   const dot = row.addStack(); dot.size = new Size(6, 6); dot.cornerRadius = 3; dot.backgroundColor = f.overdue || f.today ? C.red : C.uni
-  text(row, f.title, sans(12.5, "medium"), C.ink); row.addSpacer(4)
+  text(row, f.title, sans(12.5, "medium"), C.ink); row.addSpacer()
   text(row, dayLabel(f.day, today), sans(10, "bold"), f.overdue ? C.red : C.muted)
 }
 function empty(w, value) { text(w, value, sans(12), C.muted) }
@@ -118,10 +118,12 @@ function highlight(w, d, events) {
   else if (events[0]) { main = "Als Nächstes " + events[0].start; sub = events[0].title }
   else if (d.tomorrow && d.tomorrow.wake) { main = "Heute nichts mehr"; sub = "Morgen aufstehen um " + d.tomorrow.wake; icon = "moon.zzz" }
   else { main = "Heute nichts mehr"; sub = "Freier Rest des Tages"; icon = "moon.zzz" }
-  const box = w.addStack(); box.backgroundColor = C.soft; box.cornerRadius = 12; box.setPadding(7, 10, 7, 10); box.centerAlignContent(); box.spacing = 8
-  symbol(box, icon, 15, C.softInk)
-  text(box, main, sans(14, "bold"), C.softInk)
-  text(box, sub, sans(12, "medium"), C.softInk)
+  // Zwei Zeilen, damit „Los um …“ nie abgeschnitten wird.
+  const box = w.addStack(); box.backgroundColor = C.soft; box.cornerRadius = 12; box.setPadding(7, 10, 7, 10); box.centerAlignContent(); box.spacing = 9
+  symbol(box, icon, 17, C.softInk)
+  const lines = box.addStack(); lines.layoutVertically(); lines.spacing = 1
+  text(lines, main, sans(14, "bold"), C.softInk)
+  if (sub) text(lines, sub, sans(11.5, "medium"), C.softInk)
   box.addSpacer()
 }
 
@@ -170,9 +172,10 @@ async function build(family) {
   if (allDay.length && big) { text(w, "Ganztägig · " + allDay.join(" · "), sans(11, "medium"), C.mint); w.addSpacer(6) }
 
   // Zeilenbudget, damit alles lesbar bleibt und die Fläche gefüllt wird.
-  const budget = big ? 12 - (allDay.length ? 1 : 0) : 5
-  const eventCount = Math.min(events.length, big ? Math.max(3, budget - Math.min(deadlines.length, 4) - (tomorrow.length ? 2 : 0)) : 3)
-  const deadlineCount = Math.min(deadlines.length, big ? Math.max(2, budget - Math.max(eventCount, 1) - (tomorrow.length ? 2 : 0)) : 2)
+  // Großes Widget: höchstens 7 Zeilen für Termine und Fristen zusammen (6 mit Ganztägigem), damit „Morgen“ sichtbar bleibt.
+  const budget = big ? 7 - (allDay.length ? 1 : 0) : 5
+  const eventCount = Math.min(events.length, big ? Math.max(2, budget - Math.min(deadlines.length, 3)) : 3)
+  const deadlineCount = Math.min(deadlines.length, big ? Math.max(2, budget - Math.max(eventCount, 1)) : 2)
 
   if (!big) {
     // Mittel: links Termine, rechts Fristen.
@@ -188,13 +191,13 @@ async function build(family) {
     w.addSpacer(); return w
   }
 
-  const list = w.addStack(); list.layoutVertically(); list.spacing = 6
+  const list = w.addStack(); list.layoutVertically(); list.spacing = 5
   sectionHead(list, "Termine heute", events.length)
   if (events.length) events.slice(0, eventCount).forEach(e => eventRow(list, e))
   else empty(list, "Keine Termine mehr heute")
   if (events.length > eventCount) text(list, `+ ${events.length - eventCount} weitere`, sans(10), C.muted)
-  w.addSpacer(10)
-  const due = w.addStack(); due.layoutVertically(); due.spacing = 6
+  w.addSpacer(9)
+  const due = w.addStack(); due.layoutVertically(); due.spacing = 5
   sectionHead(due, "Fristen bis morgen", deadlines.length + (d.more ? d.more.deadlines : 0))
   if (deadlines.length) deadlines.slice(0, deadlineCount).forEach(f => deadlineRow(due, f, d.day))
   else empty(due, "Nichts fällig")

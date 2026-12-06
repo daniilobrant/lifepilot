@@ -4,7 +4,7 @@ Ein persönlicher Alltagsassistent, gebaut in kleinen Schritten gemeinsam mit KI
 
 Dieselbe Zeitleiste gibt es als [HTML-Ansicht](entwicklungsverlauf.html) mit aufklappbaren Aufträgen (Datei herunterladen und im Browser öffnen).
 
-**über 100** Versionen · **14** Skills · **45** Migrationen · **283** Tests · **2** Modellanbieter
+**über 100** Versionen · **14** Skills · **54** Migrationen · **419** Tests · **2** Modellanbieter
 
 ## Der Ablauf bei jeder Version
 
@@ -306,6 +306,15 @@ Schwerpunkte: Dunkler Modus, Farbtoken, Überschneidungen, Terminlisten, wichtig
 - **Vorgehen:** Der Fehler ließ sich nachstellen: Ein Planungsschritt für vier Tage brauchte länger als sein Zeitlimit, die Wiederholung wurde vom Gesamtlimit abgebrochen. Jetzt plant LifePilot drei Tage pro Schritt mit eigenem Zeitbudget und zeigt den Fortschritt. Im Chat liefert das Modell nur Stichwort, Tag und Anweisung; welche Punkte gemeint sind, entscheidet LifePilot lokal und fragt vor jeder Änderung nach.
 - **Nachgebessert:** Die erste Suche verglich Wortteile; „alle“ steckt in „Markthalle“, und so wanderte ein ganzer Tag mit. Gesucht wird jetzt nur über ganze Wörter. Ein Ortsname im Tagestitel nahm den ganzen Tag mit, auch wenn der Titel mehrere Orte nannte; das gilt jetzt nur bei Titeln mit einem Thema. Ein umformulierter Text wurde mitten im Wort abgeschnitten und wird nun am Satzende gekürzt.
 - **Ergebnis:** Version 1.7.1 mit 376 Tests.
+
+#### iPhone als zweiter Arbeitsplatz, Widget und Pilot überall (Version 1.7.2)
+
+*Claude Code* · Vom iPhone aus alles erledigen, solange der Mac per Tailscale erreichbar ist.
+
+- **Mein Auftrag:** Jeden Bereich am iPhone bearbeiten können, den Pilot-Chat mit Sprache, Foto und Anhang wie am Mac, Bestätigungen am iPhone. Danach die ganze App durchgehen (Fristen mit Datum, keine umbrechenden Titel, schlanke Formulare). Aus dem Alltag: Pilot kannte mein Spiel nicht, Rückfragen hatten keine Knöpfe, beim Einkauf fehlte der Mengenvergleich, Bestellungen für andere landeten im Kleiderschrank, Rückgabefristen musste ich selbst eintragen. Zum Schluss ein Widget mit allem Wichtigen für heute, kostenlos und sicher.
+- **Vorgehen:** Das iPhone schickt nur eine feste Liste von Änderungen mit Stand und Konfliktschutz. Der Chat läuft über den Mac; zurück gehen nur Verlauf, Antworttext, Rückfragen und Bestätigungen. Sprache wird am iPhone in WAV umgewandelt und am Mac lokal erkannt. Google-Termine gehen nur mit Titel und Zeit an das Modell. Antwortknöpfe entstehen am Mac aus Regeln und eigenen Daten. Das Widget nutzt eine eigene, nur lesende Adresse; der Schlüssel liegt im Schlüsselbund, nicht im Skript.
+- **Nachgebessert:** Der Chat schloss sich nach ein paar Sekunden, weil er alle sechs Sekunden neu gezeichnet wurde. Die iOS-Spracherkennung hängt in Home-Bildschirm-Apps; ersetzt durch Aufnahme und Erkennung am Mac. Das Stoppen der Aufnahme wartete auf eine Meldung, die iOS nicht immer schickt. Eine Installation brach nachts einen laufenden Auftrag ab; Neustarts warten jetzt. Die Fristen-Automatik überschrieb eine früher eingetragene Frist; behoben und wiederhergestellt. Zwei Tests nutzten denselben Port.
+- **Ergebnis:** Version 1.7.2 mit 419 Tests.
 
 ## Wie ich die Assistenten gebrieft habe
 

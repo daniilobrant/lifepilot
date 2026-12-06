@@ -2,6 +2,18 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.7.2 · 6. Dezember 2026
+
+- **iPhone: alles bearbeiten wie am Mac:** Aufgaben, Termine (abschließen, umbenennen, entfernen), Einkauf und Vorrat mit Menge, Einheit und Kategorie, Reisen, Projekte, Bewerbungen, Bestellungen und Ausgaben lassen sich am iPhone ändern; offline gesammelt und beim nächsten Abgleich übernommen. Die Einstellungen sind nach Verbindung, App sowie Schutz & Info sortiert.
+- **Pilot-Chat am iPhone:** Symbol oben rechts neben dem Zahnrad. Schreiben, Rückfragen per Knopf beantworten und Änderungen bestätigen, auch Reiseänderungen mit Ja/Nein, Terminserien und ein vorgeschlagener E-Mail-Durchlauf. Ist eine Antwort fertig, kommt eine Mitteilung (ohne Inhalt); ein Tipp öffnet den Chat.
+- **Sprachnachricht, Foto und Anhang:** Aufnahmeleiste mit Wellenform wie am Mac, Stoppen und Verwerfen; die Aufnahme wird am Mac lokal mit Apples Spracherkennung in Text umgewandelt. Dazu Datei oder Bild anhängen und Vorratsfoto oder Kassenbon, ebenfalls lokal am Mac gelesen.
+- **Widget „Heute“ (neu):** Über die kostenlose App Scriptable auf dem Home-Bildschirm oder in der Heute-Ansicht: Begrüßung, Wetter, Losgehzeit, Termine (auch Google), Fristen bis morgen und der nächste Tag. Hell und dunkel, eigene nur lesende Adresse mit eigenem Schlüssel, das Skript aktualisiert sich selbst.
+- **Pilot kennt deinen Google-Kalender:** „Was steht heute an?“ berücksichtigt jetzt auch Google-Termine (nur Titel und Zeit). Pilot bestätigt nichts, was nicht in deinen Daten steht, erkennt Wortteile („Spiel“ → „Fußballspiel“) und sagt, wenn Google nicht erreichbar war.
+- **Antwortknöpfe in allen Bereichen:** Rückfragen bekommen passende Knöpfe am Mac und am iPhone: echte Namen aus deinen Daten (Reise, Projekt, Termin, Bewerbung, Abo, Artikel), Ja/Nein, Uhrzeit, Dauer, Priorität, Kategorie oder ein Zeitraum zum Auswählen.
+- **Einkaufsliste mit Mengen:** Bei „Setz 5 Bananen auf die Liste“ vergleicht LifePilot mit dem Vorrat, setzt nur die Fehlmenge drauf und fragt, ob Vorrätiges trotzdem auf die Liste soll.
+- **Bestellungen:** „Behalten, nicht für mich“ bucht ein Teil, ohne es in den Kleiderschrank zu übernehmen. Die Rückgabefrist ermittelt LifePilot selbst aus Mail, Rückgaberegel des Shops oder einer Websuche nur mit dem Shopnamen, ab Lieferdatum, jederzeit änderbar.
+- **Durchgang durch die App:** Fristen immer mit Datum (aus „Anfang Dezember“ wird der 5.12.), Titel ohne Umbruch über drei Zeilen, schlanke Formulare mit aufklappbaren Details, schmale Fenster ohne Überlappung. Neustarts warten, bis kein Pilot-Auftrag mehr läuft; ein abgebrochener Auftrag lässt sich mit „Erneut senden“ wiederholen.
+
 ## v1.7.1 · 3. Dezember 2026
 
 - **Reiseguide bricht nicht mehr ab:** Bei längeren Reisen lief ein einzelner Planungsschritt über sein Zeitlimit, und die Erstellung endete mit „Vorgang abgebrochen“. Tage werden jetzt in kleineren Abschnitten parallel geplant, jeder mit eigenem Zeitbudget; eine Wiederholung startet nur, wenn noch genug Zeit bleibt. Während der Erstellung zeigt ein Balken, wie viele Abschnitte fertig sind.

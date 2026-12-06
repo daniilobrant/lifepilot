@@ -1,4 +1,4 @@
-# LifePilot 1.7.1
+# LifePilot 1.7.2
 
 <p align="center"><strong>Ansicht wählen:</strong>&nbsp; <a href="../README.md">🌙 Dunkler Modus</a> &nbsp;·&nbsp; ☀️ <strong>Heller Modus</strong> (diese Seite)</p>
 
@@ -46,16 +46,21 @@ Pilot kennt ein kompaktes Verzeichnis deiner Daten und ordnet jede Nachricht dem
 | „Wann habe ich diese Woche 2 Stunden?“ | Freie Zeitfenster aus Kalender und Fristen | Kalender, Aufgaben |
 | „Füg der Bachelorarbeit den Schritt Literatur hinzu“ | Projektschritt mit Phase, Frist und Zeitblöcken | Aufgaben, Kalender |
 | „12 € fürs Kino“, „Netflix kostet 13 €“ | Buchung oder Abo, Monatsübersicht, Abgleich doppelter Buchungen | Finanzen, PayPal, Posteingang |
-| „Setz Milch auf die Liste“, „Eier sind leer“ | Einkaufsliste und Vorrat | Rezepte, Belegscan |
+| „Setz 5 Bananen und 500 g Mehl auf die Liste“, „Eier sind leer“ | Einkaufsliste mit Mengenabgleich zum Vorrat, nur die Fehlmenge kommt drauf | Vorrat, Rezepte, Belegscan |
 | „Was koche ich mit meinem Vorrat?“ | Rezeptideen mit Fleisch, vegetarisch oder Zutatenwunsch; fehlende Zutaten auf die Liste | Vorrat, Einkauf |
 | „Was ziehe ich zum Vorstellungsgespräch an?“ | Outfit aus dem Kleiderschrank mit Basisschicht, Farbpalette und Duft | Bewerbungen, Kalender, Urlaubsgarderobe |
 | „Plan 4 Tage Lissabon im März“ | Reisevorschau, Zeitraum, Packliste, Garderobe | Kalender, Outfit, Finanzen |
 | „Ich habe mich bei Bosch beworben“ | Bewerbungsstatus, Gespräch als Termin | Posteingang, Outfit, Aufgaben |
-| „Die Jeans schicke ich zurück“ | Entscheidung je Artikel (behalten, Retoure), Kleiderschrank | Bestellungen, Posteingang, Finanzen |
+| „Die Jeans schicke ich zurück“ | Entscheidung je Artikel (behalten, für jemand anderen, Retoure), Kleiderschrank | Bestellungen, Posteingang, Finanzen |
 | „Schau in meine Mails“ | Relevante Nachrichten mit Vorschlägen für Termine, Fristen, Bestellungen | Posteingang, Kalender, Aufgaben |
-| „Was steht als Nächstes an?“ | Antwort aus deinem Verzeichnis (Termine, Projektschritte, Abos) | alle Bereiche |
+| „Was steht heute an?“ | Antwort aus deinem Verzeichnis: eigene und Google-Termine, Fristen, Projektschritte | alle Bereiche |
+| „Icod statt Orotava am 15.“ | Reiseänderung mit altem und neuem Text, erst nach „Ja“ gespeichert | Urlaubsplaner, Kalender |
 
 **Rückfragen mit Kurzantworten.** Fehlt eine Angabe, stellt Pilot genau eine gezielte Frage und zeigt dazu anklickbare Antworten, etwa „Bis 16 Uhr“, „Bis 17 Uhr“ oder „Ja“ und „Nein“. „Etwas anderes …“ ist immer dabei und führt in das Eingabefeld. Ein Klick sendet die Antwort wie eine getippte Nachricht. Beginnt die Antwort ein neues Anliegen, bearbeitet Pilot es neu und übernimmt nichts aus der offenen Frage. Die Kurzantworten sind reiner Text, werden lokal geprüft und lösen nichts aus, was du nicht auch tippen könntest.
+
+**Knöpfe aus deinen Daten.** Fragt Pilot „Welche Reise meinst du?“, „Welches Abo?“ oder „Welchen Termin?“, stehen deine echten Einträge als Knöpfe da, am Mac und am iPhone. Dazu Ja/Nein auch nach einem längeren Satz, Priorität, Kategorie, Wiederholung, Uhrzeit, Dauer und bei Zeiträumen zwei Datumsfelder.
+
+**Pilot kennt deinen Kalender.** Für Fragen wie „Was steht heute an?“ bekommt Pilot neben den LifePilot-Terminen auch deine Google-Termine der nächsten acht Wochen, nur mit Titel und Uhrzeit. Steht etwas nicht in deinen Daten, sagt Pilot das offen, statt es zu bestätigen, und bietet an, es einzutragen.
 
 ### 3. Kalender
 
@@ -163,7 +168,7 @@ Monatsübersicht mit festem Einkommen als Grundlage, Fixkosten, Abos, Sparplan u
 
 <a href="../docs/screenshots/10-einkauf.png"><img src="../docs/screenshots/10-einkauf.png" alt="Einkaufsliste nach Warengruppen"></a>
 
-Einkaufsliste nach Warengruppen mit Schnellsuche über 400 Artikel, Vorrat mit Lagerort und Bestand, eigene Rezepte mit Portionsrechner, Belegscan und Rezeptideen. Fehlende Zutaten wandern mit einem Klick auf die Liste.
+Einkaufsliste nach Warengruppen mit Schnellsuche über 400 Artikel, Vorrat mit Lagerort und Bestand, eigene Rezepte mit Portionsrechner, Belegscan und Rezeptideen. Fehlende Zutaten wandern mit einem Klick auf die Liste. Schreibst du Pilot „Setz 5 Bananen auf die Liste“, vergleicht LifePilot mit dem Vorrat: Sind 2 da, kommen 3 auf die Liste; ist genug da, steht es unter „Im Vorrat“, und ein Knopf „Alle auf die Liste, auch vorhandene“ setzt es trotzdem drauf.
 
 <table>
 <tr>
@@ -210,7 +215,10 @@ Outfits nach Anlass, Tageszeit und Wetter aus dem eigenen Kleiderschrank, mit Ba
 
 <a href="../docs/screenshots/06-bestellungen.png"><img src="../docs/screenshots/06-bestellungen.png" alt="Bestellungen mit Lieferstatus und Artikeln"></a>
 
-Lieferstatus, Rückgabefristen und Entscheidungen je Artikel (behalten oder zurückschicken), Erstattungen und Übernahme in den Kleiderschrank.
+Lieferstatus, Rückgabefristen und Entscheidungen je Artikel, Erstattungen und Übernahme in den Kleiderschrank.
+
+- **Behalten, zurückschicken oder „Behalten, nicht für mich“:** Für jemand anderen Bestelltes wird gebucht, kommt aber nicht in deinen Kleiderschrank. „Doch in meinen Kleiderschrank“ macht es rückgängig.
+- **Rückgabefrist automatisch:** aus einer Frist in der Mail, aus der Rückgabedauer im Mailtext („30 Tage Rückgaberecht“), aus der üblichen Regel großer Shops oder einmal per Websuche nur mit dem Shopnamen, jeweils ab dem Lieferdatum. Unter der Frist steht, woher sie kommt; sie lässt sich jederzeit ändern, eigene Eingaben bleiben.
 
 ### 14. Skills
 
@@ -238,13 +246,21 @@ LifePilot fürs iPhone: eine verschlüsselte Kopie deiner Daten, die der Mac auf
 ### Was die App kann
 
 - **Start:** „Unterwegs“ mit Losgehzeit und Bus- und Bahnverbindung, nächster Termin, heute fällige Fristen, überfällige und kommende Aufgaben; sonntags Wochenrückblick und Ausblick.
-- **Kalender:** Tag, Woche und Monat; an Terminen steht „los 14:30“.
-- **Aufgaben:** Uni, Privat und Arbeit zum Umschalten; Häkchen gehen an den Mac zurück.
+- **Kalender:** Tag, Woche und Monat; an Terminen steht „los 14:30“. Eigene Termine abschließen, umbenennen oder entfernen; Google-Termine über „Mit Pilot ändern“.
+- **Aufgaben:** Uni, Privat und Arbeit zum Umschalten; anlegen, Datum ändern, abhaken.
 - **News:** das zuletzt erstellte Briefing mit Quellen.
-- **Mehr:** Urlaubsplaner (Plan, Buchungen, Packliste und Vorbereitung zum Abhaken), Projekte, Bewerbungen nach Status, Posteingang, Einkauf, Bestellungen mit Produktbildern und Finanzen mit Ausgaben und Depot.
-- **Einkauf vom Handy:** Artikel hinzufügen, abhaken, „Einkauf beenden“ (wandert in den Vorrat), Vorrat bearbeiten, Rezepte anlegen und Portionen ändern. Alles wartet offline und geht beim nächsten Aktualisieren an den Mac.
+- **Mehr:** Urlaubsplaner, Projekte, Bewerbungen, Posteingang, Einkauf, Bestellungen mit Produktbildern und Finanzen mit Ausgaben und Depot, alles bearbeitbar wie am Mac, nur kompakter.
+- **Einkauf und Vorrat:** Menge mit Einheit zum Auswählen (aus „Knoblauch“ wird „Stück“), Kategorie, Mindesthaltbarkeit, „Einkauf beenden“ wandert in den Vorrat.
+- **Bestellungen:** behalten, für jemand anderen behalten, zurückschicken, Rückgabefrist ändern.
+- **Pilot-Chat:** Symbol oben rechts. Schreiben, Sprachnachricht, Datei, Foto oder Kassenbon anhängen, Rückfragen per Knopf beantworten und Änderungen bestätigen, auch Reiseänderungen mit Ja/Nein. Ist eine Antwort fertig, kommt eine Mitteilung.
+- **Widget „Heute“:** für den Home-Bildschirm oder die Heute-Ansicht, siehe unten.
+- **Offline:** Änderungen warten und gehen automatisch an den Mac, sobald er erreichbar ist. Der Abgleich läuft unsichtbar im Hintergrund; eine neue App-Version lädt sich beim Öffnen selbst.
 - **Code-Sperre:** einzelne Bereiche nur mit Code lesbar, am Mac wählbar.
-- **Bedienung:** vom linken Rand zurück, seitlich wischen für Reiter, nach unten ziehen zum Aktualisieren; jeder Tab behält seinen Verlauf.
+- **Bedienung:** vom linken Rand zurück, seitlich wischen für Reiter; jeder Tab behält seinen Verlauf. Einstellungen nach Verbindung, App sowie Schutz & Info sortiert.
+
+<table>
+<tr><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p14-chat.png"><img src="../docs/screenshots/p14-chat.png" alt="iPhone Pilot-Chat mit Antwortknöpfen" width="260"></a><br><sub><strong>Pilot-Chat</strong><br>Startfragen, Anhang, Foto, Sprache</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p15-aufnahme.png"><img src="../docs/screenshots/p15-aufnahme.png" alt="iPhone Sprachnachricht mit Wellenform" width="260"></a><br><sub><strong>Sprachnachricht</strong><br>Aufnahmeleiste mit Wellenform</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p16-termin.png"><img src="../docs/screenshots/p16-termin.png" alt="iPhone Termin bearbeiten" width="260"></a><br><sub><strong>Termin</strong><br>abschließen, umbenennen, Pilot</sub></td></tr>
+</table>
 
 <table>
 <tr><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p02-start.png"><img src="../docs/screenshots/p02-start.png" alt="iPhone Startseite" width="260"></a><br><sub><strong>Start</strong><br>Unterwegs, nächster Termin, Fristen</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p03-kalender.png"><img src="../docs/screenshots/p03-kalender.png" alt="iPhone Kalender" width="260"></a><br><sub><strong>Kalender</strong><br>mit Losgehzeit am Termin</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p04-aufgaben.png"><img src="../docs/screenshots/p04-aufgaben.png" alt="iPhone Aufgaben" width="260"></a><br><sub><strong>Aufgaben</strong><br>Uni, Privat, Arbeit</sub></td></tr>
@@ -259,8 +275,24 @@ LifePilot fürs iPhone: eine verschlüsselte Kopie deiner Daten, die der Mac auf
 </table>
 
 <table>
-<tr><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p11-finanzen.png"><img src="../docs/screenshots/p11-finanzen.png" alt="iPhone Finanzen" width="260"></a><br><sub><strong>Finanzen</strong><br>Übersicht, Ausgaben, Depot</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p13-sperre.png"><img src="../docs/screenshots/p13-sperre.png" alt="iPhone gesperrter Bereich" width="260"></a><br><sub><strong>Code-Sperre</strong><br>gesperrter Bereich</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p12-einstellungen.png"><img src="../docs/screenshots/p12-einstellungen.png" alt="iPhone Einstellungen" width="260"></a><br><sub><strong>Einstellungen</strong><br>Aktualisieren, Darstellung, Gesten</sub></td></tr>
+<tr><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p11-finanzen.png"><img src="../docs/screenshots/p11-finanzen.png" alt="iPhone Finanzen" width="260"></a><br><sub><strong>Finanzen</strong><br>Übersicht, Ausgaben, Depot</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p13-sperre.png"><img src="../docs/screenshots/p13-sperre.png" alt="iPhone gesperrter Bereich" width="260"></a><br><sub><strong>Code-Sperre</strong><br>gesperrter Bereich</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p12-einstellungen.png"><img src="../docs/screenshots/p12-einstellungen.png" alt="iPhone Einstellungen" width="260"></a><br><sub><strong>Einstellungen</strong><br>nach Kategorien sortiert</sub></td></tr>
 </table>
+
+### Widget „Heute“
+
+<table>
+<tr><td width="50%" valign="top" align="center"><a href="../docs/screenshots/31-widget.png"><img src="../docs/screenshots/31-widget.png" alt="Widget Heute mit Begrüßung, Wetter, Losgehzeit, Terminen und Fristen" width="340"></a><br><sub><strong>Großes Widget</strong><br>Begrüßung, Wetter, Losgehzeit, Termine, Fristen, morgen</sub></td><td width="50%" valign="top" align="center"><a href="../docs/screenshots/p17-widget.png"><img src="../docs/screenshots/p17-widget.png" alt="iPhone Einstellungen Widget mit Anleitung" width="260"></a><br><sub><strong>Einrichtung</strong><br>Skript und Adresse kopieren</sub></td></tr>
+</table>
+
+Ein Widget für den Home-Bildschirm oder die Heute-Ansicht (vom ersten Home-Bildschirm nach rechts wischen) über die kostenlose App **Scriptable**, hell und dunkel wie dein iPhone. Groß zeigt es alles Wichtige des Tages: Begrüßung, Wetter, „Los um …“, Termine (auch Google und ganztägige) mit Farbe nach Bereich, Fristen bis morgen, Überfälliges in Rot und eine Vorschau auf morgen. Mittel und klein zeigen eine kompakte Auswahl.
+
+1. Am Mac **Einstellungen → iPhone → Widget für den Home-Bildschirm** einschalten.
+2. **Scriptable** aus dem App Store laden (kostenlos).
+3. In LifePilot am iPhone **Einstellungen → Widget → Skript kopieren**. In Scriptable oben rechts **+**, einfügen, Namen **LifePilot** eingeben, **Fertig**.
+4. **Widget-Adresse kopieren** und das Skript in Scriptable einmal antippen. Die Adresse landet im Schlüsselbund, eine Vorschau erscheint.
+5. Home-Bildschirm lange drücken → **Bearbeiten** → **Widget hinzufügen** → **Scriptable** → Größe wählen, dann das Widget antippen und bei **Script** „LifePilot“ wählen.
+
+Das Widget aktualisiert sich etwa alle 15 bis 30 Minuten (iOS entscheidet) und hält bei fehlender Verbindung den letzten Stand mit Uhrzeit. Neue Fassungen des Skripts holt es sich selbst vom eigenen Mac. Die Adresse ist nur im Tailnet erreichbar, hat einen eigenen Schlüssel, liefert nur Titel und Uhrzeiten, keine Orte, und kann nichts ändern.
 
 ### Einrichtung Schritt für Schritt
 
@@ -281,10 +313,10 @@ LifePilot fürs iPhone: eine verschlüsselte Kopie deiner Daten, die der Mac auf
 <a href="../docs/screenshots/30-iphone-mac.png"><img src="../docs/screenshots/30-iphone-mac.png" alt="Einstellungen iPhone am Mac mit Bereichen, Code-Sperre und Kopplung"></a>
 
 <table>
-<tr><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p01-koppeln.png"><img src="../docs/screenshots/p01-koppeln.png" alt="iPhone Kopplung" width="260"></a><br><sub><strong>Koppeln</strong><br>Schlüssel vom Mac einfügen</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p02-start.png"><img src="../docs/screenshots/p02-start.png" alt="iPhone nach dem Koppeln" width="260"></a><br><sub><strong>Fertig</strong><br>der Stand vom Mac ist da</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p12-einstellungen.png"><img src="../docs/screenshots/p12-einstellungen.png" alt="iPhone Einstellungen" width="260"></a><br><sub><strong>Aktualisieren</strong><br>oder oben nach unten ziehen</sub></td></tr>
+<tr><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p01-koppeln.png"><img src="../docs/screenshots/p01-koppeln.png" alt="iPhone Kopplung" width="260"></a><br><sub><strong>Koppeln</strong><br>Schlüssel vom Mac einfügen</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p02-start.png"><img src="../docs/screenshots/p02-start.png" alt="iPhone nach dem Koppeln" width="260"></a><br><sub><strong>Fertig</strong><br>der Stand vom Mac ist da</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p12-einstellungen.png"><img src="../docs/screenshots/p12-einstellungen.png" alt="iPhone Einstellungen" width="260"></a><br><sub><strong>Einstellungen</strong><br>Verbindung, App, Schutz & Info</sub></td></tr>
 </table>
 
-**Im Alltag:** Am Mac **Fürs iPhone aktualisieren** klicken; das iPhone holt den neuen Stand beim Öffnen oder beim Ziehen nach unten und schickt dabei wartende Änderungen und Häkchen an den Mac.
+**Im Alltag:** Der Mac aktualisiert den iPhone-Stand nach Änderungen von selbst. Das iPhone holt ihn im Hintergrund und schickt dabei wartende Änderungen an den Mac. Unter **Einstellungen → Mitteilungen** lassen sich Briefings und Antworten von Pilot als Mitteilung einschalten.
 
 ### Code-Sperre für einzelne Bereiche
 
@@ -297,7 +329,8 @@ Am Mac unter **Einstellungen → iPhone → Code-Sperre** wählst du, welche Ber
 ### Sicherheit der iPhone-App
 
 - Der iPhone-Server hört nur auf dem eigenen Mac (127.0.0.1), kennt keine LifePilot-Schnittstellen und liefert nur App und verschlüsselte Datei (AES-256-GCM mit zufälligem Geräteschlüssel).
-- Zurück an den Mac geht nur eine feste Liste: Einkauf, Vorrat, Rezepte und Häkchen bei Aufgaben und Reiselisten, jeweils nur für freigegebene Bereiche.
+- Zurück an den Mac geht nur eine feste Liste von Änderungen, jeweils nur für freigegebene Bereiche und mit Konfliktschutz. Der Pilot-Chat läuft über den Mac; Sprachnachrichten und Anhänge werden dort lokal gelesen und nicht gespeichert.
+- Das Widget hat eine eigene, nur lesende Adresse mit eigenem Schlüssel, der im Schlüsselbund des iPhones liegt, nicht im Skript.
 - Nie auf dem Handy: Passwörter, Tokens, Profil, Lebenslauf, ganze Mails, Gehalt und Notizen bei Bewerbungen, Buchungsnummern, Adressen der Termine.
 - Am iPhone **Einstellungen → Daten vom Handy löschen** entfernt alles; am Mac schaltet **iPhone-Zugriff ausschalten** den Zugang ab und löscht die Kopie. [Alle Einzelheiten](../docs/SICHERHEIT.md)
 
