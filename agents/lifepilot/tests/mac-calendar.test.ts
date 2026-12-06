@@ -51,3 +51,20 @@ test('Calendar occupancy excludes conflicts and fails closed on revoked access',
     await assert.rejects(() => connector.occupied(at('09:00'), at('13:00')), { status: 403 })
   } finally { store.db.close() }
 })
+
+test('Mac-Kalender lesen: nur Titel und Zeiten, ungültige Einträge fallen weg, ohne Freigabe ein klarer Fehler', async () => {
+  const calendar = new MacCalendar(async request => {
+    assert.equal((request as { operation: string }).operation, 'events')
+    return { ok: true, events: [
+      { id: '1', title: 'Mit Anto Weihnachtsmarkt', start: '2026-12-06T19:00:00.000Z', end: '2026-12-06T20:00:00.000Z', allDay: false, location: 'geheim' },
+      { id: '2', title: 'Nikolaus', start: '2026-12-05T23:00:00.000Z', end: '2026-12-06T22:59:59.000Z', allDay: true },
+      { id: '3', title: '', start: 'kaputt', end: 'x' },
+    ] }
+  })
+  const events = await calendar.events('2026-12-06T00:00:00.000Z', '2026-12-07T00:00:00.000Z')
+  assert.deepEqual(events.map(event => event.title), ['Mit Anto Weihnachtsmarkt', 'Nikolaus'])
+  assert.ok(!JSON.stringify(events).includes('geheim'))
+  assert.equal(events[1].allDay, true)
+  const denied = new MacCalendar(async () => ({ ok: false, error: 'permission' }))
+  await assert.rejects(denied.events('2026-12-06T00:00:00.000Z', '2026-12-07T00:00:00.000Z'), /noch nicht lesen/u)
+})

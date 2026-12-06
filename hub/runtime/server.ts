@@ -359,6 +359,26 @@ function refreshAttentionFeed() {
 }
 
 const macCalendar = new MacCalendar(macCalendarBridge(join(root, 'dist/LifePilotCalendar.app')))
+/** Termine aus der Kalender-App des Macs (nur lesend, nur Titel und Zeit), in Abschnitten bis acht Tage und fünf Minuten zwischengespeichert.
+ * Ohne Freigabe oder ohne Kalenderhilfe bleibt die Liste leer. */
+const macEventCache = new Map<string, { at: number, events: Awaited<ReturnType<MacCalendar['events']>> }>()
+let macCalendarDenied = 0
+async function macEvents(from: string, through: string) {
+  if (acceptance || Date.now() - macCalendarDenied < 10 * 60_000) return []
+  const key = from + '|' + through, hit = macEventCache.get(key)
+  if (hit && Date.now() - hit.at < 5 * 60_000) return hit.events
+  const found: Awaited<ReturnType<MacCalendar['events']>> = []
+  for (let start = Date.parse(from); start < Date.parse(through); start += 7 * 86_400_000) {
+    const end = Math.min(Date.parse(through), start + 7 * 86_400_000)
+    try { found.push(...await macCalendar.events(new Date(start).toISOString(), new Date(end).toISOString())) }
+    catch (error) { if (error instanceof Problem && (error.status === 403 || error.status === 503)) { macCalendarDenied = Date.now(); return [] } }
+  }
+  if (macEventCache.size > 20) macEventCache.clear()
+  macEventCache.set(key, { at: Date.now(), events: found })
+  return found
+}
+/** Gleicher Termin aus Google und Mac-Kalender (etwa ein in macOS eingebundenes Google-Konto) zählt nur einmal. */
+const sameEvent = (title: string, start: string) => title.trim().toLocaleLowerCase('de-DE') + '|' + new Date(start).toISOString().slice(0, 16)
 const sessionCookie = audit ? 'lifepilot_audit_session' : acceptance ? 'lifepilot_test_session' : nightbot ? 'lifepilot_nightbot_session' : 'lifepilot_session'
 type Session = { expires: number, principal: 'owner' | 'trinity-probe' }
 const tickets = new Map<string, Session>()
@@ -438,6 +458,9 @@ async function chatGoogleEvents(): Promise<{ events: DirectoryEvent[], status: G
     if (item.value.limited) partial = true
     for (const event of item.value.events) if (!sent.has(event.id)) found.set(event.id, { title: event.title, start: event.start, end: event.end, allDay: event.allDay })
   }
+  const seen = new Set([...found.values()].map(event => sameEvent(event.title, event.start)))
+  for (const event of await macEvents(berlinInstant(first + 'T00:00'), berlinInstant(shiftDay(first, 56) + 'T00:00')))
+    if (!seen.has(sameEvent(event.title, event.start))) { seen.add(sameEvent(event.title, event.start)); found.set(event.id, { title: event.title, start: event.allDay ? dateInBerlin(new Date(event.start)) : event.start, end: event.allDay ? dateInBerlin(new Date(event.end)) : event.end, allDay: event.allDay }) }
   return { events: [...found.values()], status: partial ? 'unvollständig' : 'vollständig' }
 }
 
@@ -454,7 +477,10 @@ async function planEntries(first: string, days: number): Promise<{ entries: Plan
     if (item.value.limited) incomplete = true
     for (const event of item.value.events) if (!event.allDay) found.set(event.id, { title: event.title, start: event.start, end: event.end, location: event.location })
   }
-  return { entries: [...localAppointments(store, from, through), ...found.values()], incomplete }
+  const local = localAppointments(store, from, through)
+  const seen = new Set([...local, ...found.values()].map(entry => sameEvent(entry.title, entry.start)))
+  for (const event of await macEvents(from, through)) if (!event.allDay && !seen.has(sameEvent(event.title, event.start))) { seen.add(sameEvent(event.title, event.start)); found.set(event.id, { title: event.title, start: event.start, end: event.end }) }
+  return { entries: [...local, ...found.values()], incomplete }
 }
 
 /** Heute, morgen und am Sonntag die Woche: dieselbe Rechnung für Mac, Mitteilung und iPhone. */
@@ -836,6 +862,7 @@ async function widgetData(now = new Date()) {
   if (!acceptance) {
     const range = await Promise.allSettled(calendarSources().map(calendar => google.calendarRange(berlinInstant(today + 'T00:00'), berlinInstant(tomorrow + 'T00:00'), calendar)))
     for (const item of range) if (item.status === 'fulfilled') for (const event of item.value.events) if (event.allDay && !allDay.includes(cut(event.title))) allDay.push(cut(event.title))
+    for (const event of await macEvents(berlinInstant(today + 'T00:00'), berlinInstant(tomorrow + 'T00:00'))) if (event.allDay && !allDay.includes(cut(event.title))) allDay.push(cut(event.title))
   }
   const open = taskBoard(store, today).filter(item => !item.completed && item.due_date && item.due_date <= tomorrow)
     .sort((a, b) => (a.due_date ?? '').localeCompare(b.due_date ?? ''))

@@ -50,6 +50,27 @@ static void busy(EKEventStore *store, NSDictionary *input) {
     if (truncated) fail(@"range");
     finish(@{@"ok": @YES, @"busy": answer});
 }
+// Nur lesend: Termine aller Mac-Kalender mit Titel (gekürzt), Beginn, Ende und ganztägig. Keine Orte, Notizen oder Teilnehmer.
+static void events(EKEventStore *store, NSDictionary *input) {
+    NSDate *start = [dateParser dateFromString:text(input, @"start", 32) ?: @""];
+    NSDate *end = [dateParser dateFromString:text(input, @"end", 32) ?: @""];
+    if (!start || !end || [start compare:end] != NSOrderedAscending ||
+        [end timeIntervalSinceDate:start] > 8 * 86400) fail(@"invalid");
+    NSPredicate *range = [store predicateForEventsWithStartDate:start endDate:end calendars:nil];
+    NSMutableArray *answer = [NSMutableArray array];
+    __block BOOL truncated = NO;
+    [store enumerateEventsMatchingPredicate:range usingBlock:^(EKEvent *event, BOOL *stop) {
+        if (event.status == EKEventStatusCanceled || !event.startDate || !event.endDate) return;
+        if (answer.count >= 400) { truncated = YES; *stop = YES; return; }
+        NSString *title = event.title.length ? event.title : @"Termin ohne Titel";
+        if (title.length > 120) title = [title substringToIndex:120];
+        [answer addObject:@{@"id": [NSString stringWithFormat:@"%lu", (unsigned long)[(event.eventIdentifier ?: title) hash]],
+                            @"title": title, @"start": [dateParser stringFromDate:event.startDate],
+                            @"end": [dateParser stringFromDate:event.endDate], @"allDay": @(event.allDay)}];
+    }];
+    if (truncated) fail(@"range");
+    finish(@{@"ok": @YES, @"events": answer});
+}
 static void create(EKEventStore *store, NSDictionary *input) {
     NSString *calendarId = text(input, @"calendarId", 256);
     NSString *title = text(input, @"title", 120);
@@ -84,7 +105,7 @@ int main(int argc, const char *argv[]) {
         id input = [NSJSONSerialization JSONObjectWithData:bytes options:0 error:nil];
         if (![input isKindOfClass:NSDictionary.class]) fail(@"invalid");
         NSString *operation = text(input, @"operation", 12);
-        if (![@[@"list", @"create", @"busy"] containsObject:operation]) fail(@"invalid");
+        if (![@[@"list", @"create", @"busy", @"events"] containsObject:operation]) fail(@"invalid");
 
         dateParser = [NSISO8601DateFormatter new];
         dateParser.formatOptions = NSISO8601DateFormatWithInternetDateTime | NSISO8601DateFormatWithFractionalSeconds;
@@ -93,6 +114,10 @@ int main(int argc, const char *argv[]) {
         if ([operation isEqual:@"create"]) {
             if (status != EKAuthorizationStatusFullAccess) fail(@"permission");
             create(store, input);
+        }
+        if ([operation isEqual:@"events"]) {
+            if (status != EKAuthorizationStatusFullAccess) fail(@"permission");
+            events(store, input);
         }
         if ([operation isEqual:@"busy"]) {
             if (status != EKAuthorizationStatusFullAccess) fail(@"permission");

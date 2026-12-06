@@ -93,6 +93,19 @@ export class MacCalendar {
     })
   }
 
+  /** Termine aller Mac-Kalender (nur lesend, höchstens acht Tage je Abruf): Titel, Beginn, Ende, ganztägig. */
+  async events(start: string, end: string): Promise<{ id: string, title: string, start: string, end: string, allDay: boolean }[]> {
+    const reply = await this.invoke({ operation: 'events', start, end })
+    if (reply.error === 'permission') throw new Problem(403, 'LifePilot darf den Mac-Kalender noch nicht lesen.')
+    if (reply.ok !== true || !Array.isArray(reply.events) || reply.events.length > 400) throw new Problem(502, 'Der Mac-Kalender konnte nicht gelesen werden.')
+    return reply.events.flatMap(raw => {
+      const item = record(raw)
+      const title = typeof item.title === 'string' ? item.title.replace(/[\u0000-\u001f\u007f]/gu, ' ').trim().slice(0, 120) : ''
+      if (!title || !isInstant(item.start) || !isInstant(item.end) || String(item.start) > String(item.end)) return []
+      return [{ id: 'mac:' + String(item.id ?? '').slice(0, 40), title, start: String(item.start), end: String(item.end), allDay: item.allDay === true }]
+    })
+  }
+
   private snapshot(store: Store, id: string, target: CalendarTarget) {
     const slot = store.db.prepare("SELECT * FROM schedule WHERE id=? AND kind='slot' AND state='pending'").get(id) as ScheduleRow | undefined
     if (!slot?.ends_at || Date.parse(slot.at) <= Date.now()) throw new Problem(409, 'Wähle einen noch bevorstehenden Zeitblock.')
