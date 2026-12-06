@@ -221,3 +221,15 @@ test('Rückgabefrist: aus der Mail („30 Tage Rückgaberecht“) ab Lieferung, 
     assert.equal(view.deadline,'2027-02-01'); assert.equal(view.deadlineSource,'user')
   } finally { store.db.close() }
 })
+
+test('Eine früher eingetragene Frist ohne Herkunft wird nicht automatisch überschrieben',async()=>{
+  const { updateReturnDeadline } = await import('../../../hub/runtime/clothing-orders.ts')
+  const store=new Store(':memory:')
+  try {
+    scanClothingOrders(store,[email('order3','Deine Bestellbestätigung',order.text+'\n30 Tage Rückgaberecht'),received],'account-l')
+    const id=clothingOrders(store)[0].id
+    store.db.prepare('UPDATE clothing_orders SET deadline=?,deadline_source=NULL,deadline_note=NULL WHERE id=?').run('2026-11-27',id)
+    assert.equal(updateReturnDeadline(store,id),false)
+    assert.equal(clothingOrders(store)[0].deadline,'2026-11-27')
+  } finally { store.db.close() }
+})

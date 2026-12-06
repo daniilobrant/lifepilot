@@ -278,7 +278,8 @@ function applyMail(store:Store, order:OrderRow, event:ClothingMail) {
 /** Rückgabefrist aus Rückgabedauer (Mail oder Shopregel) und Lieferdatum; eigene Eingabe und ausdrückliche Mailfrist bleiben. */
 export function updateReturnDeadline(store:Store,key:string,policy?:ReturnPolicy|null) {
   const order=loadOrder(store,key)
-  if (order.cancelled_on || order.deadline_source==='user' || order.deadline_source==='mail') return false
+  // Frühere Fristen ohne Herkunft (vor dieser Version eingetragen) gelten als eigene Eingabe und bleiben.
+  if (order.cancelled_on || order.deadline_source==='user' || order.deadline_source==='mail' || order.deadline && !order.deadline_source) return false
   const domain=shopDomain(order.sender)
   const rule=order.return_days ? {days:order.return_days,basis:'delivery' as const,source:'laut Bestellmail'} : policy ?? storedPolicy(store,domain) ?? knownPolicy(domain)
   if (!rule) return false
