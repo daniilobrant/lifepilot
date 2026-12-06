@@ -1,4 +1,4 @@
-import { metricQuantity } from './grocery-units.ts'
+import { formatQuantity, metricQuantity, parseQuantity } from './grocery-units.ts'
 import {matchesRecipe} from './recipe-preferences.ts'
 import {grocerySettings,withGrocerySettings} from './grocery-settings.ts'
 import { canonicalGroceryName, groceryCategory, groceryKey } from './grocery-catalog.ts'
@@ -192,7 +192,21 @@ export function normalizeRecipeAnswer(answer:GroceryAnswer):GroceryAnswer {
 function unique(items:GroceryInput[]) {
   return [...new Map(items.map(item=>[groceryKey(item.name),item])).values()]
 }
-export function groceryAnswer(store:Store,plan:GroceryPlan,day=dateInBerlin()):GroceryAnswer {
+/** Wählt der Nutzer ausdrücklich „alle“ bzw. „auch vorhandene“, kommen auch vorrätige Artikel auf die Liste. */
+export const allOnList='Alle auf die Liste, auch vorhandene'
+export function includesStocked(message:string){
+  const text=message.toLocaleLowerCase('de-DE')
+  return text.includes(allOnList.toLocaleLowerCase('de-DE'))||/\b(?:trotzdem|auch\s+(?:die\s+)?(?:vorhandenen|vorrätigen|vorhandene|vorrätige)|alle\s+(?:artikel\s+)?(?:auf|drauf))\b/u.test(text)
+}
+const tidyAmount=(value:number)=>String(Math.round(value*100)/100).replace('.',',')
+/** Fehlmenge in der Einheit der Anfrage: 5 Bananen gebraucht, 2 da → „3 Stück“. */
+function shortfall(request:string,stock:string){
+  const need=measured(request),have=measured(stock),asked=parseQuantity(request)
+  if(!need||!have||need.kind!==have.kind||!asked.amount||have.value>=need.value)return null
+  const unit=measured('1 '+(asked.unit||'Stück'))?.value||1
+  return formatQuantity(tidyAmount((need.value-have.value)/unit),asked.unit||'Stück')
+}
+export function groceryAnswer(store:Store,plan:GroceryPlan,day=dateInBerlin(),options:{includeStocked?:boolean}={}):GroceryAnswer {
   const {stock,shopping}=groceryOverview(store)
   const known=new Map(stock.map(item=>[groceryKey(item.name),item]))
   const candidate=(name:string)=>known.get(groceryKey(name))
@@ -231,6 +245,23 @@ export function groceryAnswer(store:Store,plan:GroceryPlan,day=dateInBerlin()):G
   const stockRows = unique((plan.onHand ?? []).filter(item=>item.save)
     .map(item=>({name:item.name,quantity:item.quantity??''})))
   const queued=new Set(shopping.map(item=>groceryKey(item.name)))
+  if(!recipe&&plan.groceryIntent==='shop_add'){
+    // Ausdrücklicher Einkaufswunsch: Mengen mit dem Vorrat vergleichen. Fehlt nur ein Teil, kommt genau die Fehlmenge auf die Liste;
+    // Vorrätiges bleibt weg, bis der Nutzer „alle“ wählt.
+    const available:string[]=[],missing:GroceryInput[]=[],stocked:GroceryInput[]=[],listed:string[]=[]
+    for(const item of requested){
+      const own=candidate(item.name),usable=own&&own.status!=='empty'&&!(own.expiry&&own.expiry<day)
+      const gap=usable&&item.quantity&&own.quantity?shortfall(item.quantity,own.quantity):null
+      if(!usable)missing.push(item)
+      else if(gap){missing.push({...item,quantity:gap});available.push(`${item.name} · ${own.quantity} da, ${item.quantity} gebraucht → ${gap} auf die Liste`)}
+      else{stocked.push(item);available.push(item.name+' · '+(own.quantity?own.quantity+' da':'da, Menge unbekannt')+(own.status==='low'?' (knapp)':''))}
+    }
+    const wanted=options.includeStocked?[...missing,...stocked]:missing
+    const rows=wanted.filter(x=>{const on=queued.has(groceryKey(x.name));if(on)listed.push(x.name);return !on})
+    const ask=!options.includeStocked&&stocked.length>0
+    return {...empty,title:plan.title??(rows.length?'Auf die Einkaufsliste':'Schon alles da'),available,missing:wanted,rows,write:rows.length?'shop':null,steps:plan.steps,
+      ...(listed.length?{onList:listed}:{}),...(ask?{askAll:allOnList}:{})}
+  }
   const have=requested.filter(has).map(x=>x.name+(candidate(x.name)?.status==='low'?' · Menge prüfen':''))
   const missing=requested.filter(x=>!has(x))
   const rows=missing.filter(x=>!queued.has(groceryKey(x.name)))

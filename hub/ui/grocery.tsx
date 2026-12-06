@@ -44,7 +44,7 @@ function GroceryRows({rows}:{rows:readonly {name:string,quantity?:string|null}[]
   </>
 }
 
-export function GroceryAnswerCard({answer,hideTitle=false,statuses}:{answer:GroceryAnswer,hideTitle?:boolean,statuses?:RecipeStockStatus[]}) {
+export function GroceryAnswerCard({answer,hideTitle=false,statuses,ask,disabled=false}:{answer:GroceryAnswer,hideTitle?:boolean,statuses?:RecipeStockStatus[],ask?:(text:string)=>void,disabled?:boolean}) {
   const available=new Set(answer.available.map(name=>name.split(' · ')[0]))
   return <section className="note grocery-answer" aria-label="Ergebnis">
     {!hideTitle&&<strong>{answer.title}</strong>}
@@ -53,9 +53,16 @@ export function GroceryAnswerCard({answer,hideTitle=false,statuses}:{answer:Groc
       <input type="checkbox" checked={statuses?statuses[index]==='enough':available.has(item.name)} disabled aria-label={item.name+' im Vorrat'}/>
       <span>{[item.name,item.quantity].filter(Boolean).join(' · ')}<RecipeStockLabel item={item} status={statuses?.[index]}/></span>
     </li>)}</ul>:null}
+    {answer.write==='shop'||answer.askAll||answer.onList?<>
+      {answer.rows.length>0&&<div><h4>Kommt auf die Einkaufsliste</h4><GroceryRows rows={answer.rows}/></div>}
+      {answer.available.length>0&&<div><h4>Im Vorrat</h4><ul className="grocery-rows">{answer.available.map(text=><li key={text}>{text}</li>)}</ul></div>}
+      {answer.onList?.length?<div><h4>Steht schon auf der Liste</h4><p>{answer.onList.join(' · ')}</p></div>:null}
+      {answer.askAll&&ask?<div className="actions chat-quick-replies"><button type="button" disabled={disabled} onClick={()=>ask(answer.askAll!)}>{answer.askAll}</button></div>:null}
+    </>:<>
     {!answer.ingredients?.length&&answer.available.length>0&&<div><h4>{answer.steps.length||answer.missing.length?'Vorhanden':'Artikel'}</h4>
       <p>{answer.available.join(' · ')}</p></div>}
     {!answer.ingredients?.length&&answer.missing.length>0&&<div><h4>Fehlt</h4><p>{answer.missing.map(item=>[item.name,item.quantity].filter(Boolean).join(' · ')).join(', ')}</p></div>}
+    </>}
     {(answer.write==='stock'||answer.write==='receipt'||answer.write==='remove'||answer.write==='remove_stock')&&<div><h4>{answer.write==='remove'||answer.write==='remove_stock'?'Wird entfernt':'Zur Übernahme'}</h4><GroceryRows rows={answer.rows}/></div>}
     {answer.stockRows?.length ? <div><h4>In den Vorrat</h4><p>{answer.stockRows.map(item=>item.name).join(' · ')}</p></div> : null}
     {answer.totalCents!==undefined&&<p>Bonbetrag {euro.format(answer.totalCents/100)}</p>}

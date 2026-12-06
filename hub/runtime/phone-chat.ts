@@ -2,11 +2,12 @@
 // nur Gesprächsverlauf, Antworttext, Rückfragen, Auswahlknöpfe und offene Bestätigungen.
 import { scrubSecrets } from './model-redact.ts'
 import type { Result } from '../../agents/lifepilot/tools/validate.ts'
+import { sourceNote, type SourceNote } from './source-note.ts'
 
 type Approval = { id: string, action: string, state: string }
 type View = { id: string, state: string, turn: number, input: string, error?: string | null, created_at: string, result: Result | null,
   followups: { input: string, previousResult: Result | null }[], approvals: Approval[], projectChange?: { summary?: string, changes?: string[] } | null, seriesChange?: SeriesView | null,
-  groceryChange?: { write?: string | null, title?: string, rows?: { name: string, quantity?: string }[], available?: string[], missing?: { name: string }[] } | undefined,
+  groceryChange?: { write?: string | null, title?: string, rows?: { name: string, quantity?: string }[], available?: string[], missing?: { name: string }[], onList?: string[], askAll?: string } | undefined,
   financeChanges?: { draft: { kind: string, title: string, cents: number, date?: string | null }, month: string, entry?: unknown }[] }
 type SeriesView = { operation: 'create' | 'delete', definition: { title: string, weekdays: number[], startDate: string, endDate: string | null, startTime: string, endTime: string | null },
   blocks: { date: string }[], skipped: { date: string, name: string }[], conflicts: { date: string, title: string }[] }
@@ -64,6 +65,10 @@ export function resultLines(result: Result | null): string[] {
 function groceryLines(change: View['groceryChange']) {
   if (!change) return []
   const items = (change.rows ?? []).map(row => '• ' + [clean(row.name, 90), clean(row.quantity, 50)].filter(Boolean).join(' · '))
+  if (change.write === 'shop' || change.askAll || change.onList) return [clean(change.title, 120),
+    ...(items.length ? ['Kommt auf die Einkaufsliste:', ...items.slice(0, 40)] : []),
+    ...(change.available?.length ? ['Im Vorrat:', ...change.available.slice(0, 20).map(text => '• ' + clean(text, 160))] : []),
+    ...(change.onList?.length ? ['Steht schon auf der Liste: ' + change.onList.slice(0, 20).map(name => clean(name, 90)).join(', ')] : [])].filter(Boolean)
   return [clean(change.title, 120) + (items.length ? ` (${items.length})` : ''), ...items.slice(0, 40), ...(items.length > 40 ? [`… und ${items.length - 40} weitere`] : []),
     ...(change.available?.length ? ['Schon da: ' + change.available.slice(0, 20).map(name => clean(name, 90)).join(', ')] : [])].filter(Boolean)
 }
@@ -108,14 +113,14 @@ export function phoneRun(view: View, modelName: string, googleReady: boolean): P
     id: view.id, state: view.state, turn: view.turn, at: view.created_at, messages, busy, mac,
     action: !busy && skill === 'inbox_refresh' && view.state === 'review' ? 'inbox' : null,
     questions: busy ? [] : (view.result?.questions ?? []).map(q => clean(q, 300)).slice(0, 4),
-    choices: busy ? [] : (view.result?.choices ?? []).map(c => clean(c, 80)).filter(Boolean).slice(0, 6),
+    choices: busy ? [] : [...new Set([...(view.result?.choices ?? []), ...(view.groceryChange?.askAll ? [view.groceryChange.askAll] : [])].map(c => clean(c, 80)).filter(Boolean))].slice(0, 6),
     approval: busy ? null : approvalOf(view, modelName, googleReady),
     error: view.state === 'failed' || view.state === 'cancelled' ? clean(view.error, 300) || 'Der Auftrag wurde nicht abgeschlossen.' : '',
   }
 }
 
 /** Was das iPhone an den Chat schicken darf. */
-export type PhoneChatRequest = { op: 'send', text: string, run?: string, turn?: number } | { op: 'view', runs: string[] } | { op: 'list' }
+export type PhoneChatRequest = { op: 'send', text: string, run?: string, turn?: number, note?: SourceNote } | { op: 'view', runs: string[] } | { op: 'list' }
   | { op: 'decide', run: string, approval: string, decision: 'approve' | 'deny', google?: boolean, overlapToken?: string } | { op: 'cancel', run: string } | { op: 'inbox', run: string }
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u
 export function phoneChatRequest(value: unknown): PhoneChatRequest {
@@ -125,6 +130,13 @@ export function phoneChatRequest(value: unknown): PhoneChatRequest {
   if (input.op === 'send') {
     const text = typeof input.text === 'string' ? input.text.trim() : ''
     if (!text || text.length > 4000) return bad()
+    // Anhang (Name und lokal gelesener Text, höchstens 8 KB) beginnt immer einen neuen Auftrag.
+    if (input.note !== undefined) {
+      if (input.run !== undefined) return bad()
+      let note: SourceNote | undefined
+      try { note = sourceNote(input.note) } catch { return bad() }
+      return { op: 'send', text, note }
+    }
     if (input.run === undefined) return { op: 'send', text }
     const run = id(input.run), turn = input.turn
     if (!run || typeof turn !== 'number' || !Number.isSafeInteger(turn) || turn < 0) return bad()

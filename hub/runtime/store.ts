@@ -5,7 +5,7 @@ import {CalendarConfirmations,type CalendarWindow,type ExternalConflicts} from '
 import {adoptSeries,prepareSeries} from './calendar-series.ts'
 import type {SeriesChange} from './calendar-series-types.ts'
 import { refreshLegacyGroceryCatalog } from './grocery.ts'
-import { adoptGrocery, applyRecipeChoice, groceryAnswer, normalizeRecipeAnswer, recipeRecommendations } from './grocery.ts'
+import { adoptGrocery, applyRecipeChoice, groceryAnswer, includesStocked, normalizeRecipeAnswer, recipeRecommendations } from './grocery.ts'
 import { receiptTotal, type GroceryAnswer, type RecipeChoice, type RecipeSource } from './grocery-types.ts'
 import { financeChatResult, financeDraft, prepareFinanceChange, sameRecurringFinance, saveFinance } from './finance.ts'
 import type { FinanceChange } from './finance-types.ts'
@@ -798,7 +798,7 @@ export class Store {
     if(result?.skill==='grocery' && plan && 'groceryIntent' in plan && !result.questions.length) {
       const checked=plan.groceryIntent==='receipt' && row.source_note ?
         {...plan,totalCents:receiptTotal((JSON.parse(row.source_note) as SourceNote).text)}:plan
-      const answer=checked.groceryIntent==='ideas'?recipeRecommendations(this,checked,webRecipes,parseInt(id.slice(0,4),16)):groceryAnswer(this,checked)
+      const answer=checked.groceryIntent==='ideas'?recipeRecommendations(this,checked,webRecipes,parseInt(id.slice(0,4),16)):groceryAnswer(this,checked,dateInBerlin(),{includeStocked:includesStocked(this.dialogue(row).at(-1)?.input??row.input)})
       this.db.prepare('INSERT INTO grocery_chat VALUES (?,?,?)').run(id,this.followups(id).length,JSON.stringify(answer))
       groceryWrite=!!answer.write
       result={...result,summary:null}

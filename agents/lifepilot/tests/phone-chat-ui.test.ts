@@ -22,7 +22,7 @@ test('Pilot-Chat am iPhone: Symbol oben rechts, senden, Antwort, Bestätigen, oh
   let state: PhoneRun = { id, state: 'running', turn: 0, at: new Date().toISOString(), busy: true, mac: '', action: null, error: '', questions: [], choices: [], approval: null,
     messages: [{ who: 'du', lines: ['Setz Milch auf die Einkaufsliste'] }] }
   const calls: string[] = []
-  mobile.connect({ chat: async request => {
+  mobile.connect({ dictate: async () => ({ text: 'Setz Eier auf die Liste' }), chat: async request => {
     calls.push(request.op)
     if (request.op === 'send') { setTimeout(() => { state = { ...state, state: 'review', busy: false, messages: [...state.messages, { who: 'pilot', lines: ['Ich setze Milch auf die Einkaufsliste.'] }],
       approval: { id: approval, kind: 'adopt', question: 'Soll ich das übernehmen?', yes: 'Übernehmen', google: false } } }, 600); return { started: id, run: state } }
@@ -31,7 +31,7 @@ test('Pilot-Chat am iPhone: Symbol oben rechts, senden, Antwort, Bestätigen, oh
   } })
   mobile.setup('mac.beispiel.ts.net')
   await mobile.update(['tasks', 'pilot'], async () => ({}))
-  const browser = spawn(chrome, ['--headless=new', `--remote-debugging-port=${debug}`, `--user-data-dir=${join(folder, 'chrome')}`, '--no-first-run', 'about:blank'], { stdio: 'ignore' })
+  const browser = spawn(chrome, ['--headless=new', `--remote-debugging-port=${debug}`, `--user-data-dir=${join(folder, 'chrome')}`, '--no-first-run', '--autoplay-policy=no-user-gesture-required', 'about:blank'], { stdio: 'ignore' })
   t.after(() => { browser.kill('SIGKILL'); mobile.disable(); rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }) })
   let url = ''
   for (let i = 0; i < 50 && !url; i++) { try { url = (await (await fetch(`http://127.0.0.1:${debug}/json`)).json() as { type: string, webSocketDebuggerUrl: string }[]).find(tab => tab.type === 'page')?.webSocketDebuggerUrl ?? '' } catch { await sleep(200) } }
@@ -67,6 +67,27 @@ test('Pilot-Chat am iPhone: Symbol oben rechts, senden, Antwort, Bestätigen, oh
   assert.equal(await run(`!document.querySelector('#chat').hidden && document.querySelector('#chat textarea').value`), 'Ich tippe noch')
   assert.equal(await run(`document.activeElement === document.querySelector('#chat textarea')`), true)
   await run(`document.querySelector('#chat textarea').value=''`)
+  // Sprachnachricht: Leiste mit Wellenform statt umbrechendem Platzhalter; Beenden stoppt sofort und setzt den erkannten Text ein.
+  // Mikrofon im unsichtbaren Chrome: ein Ton aus dem Browser statt echter Aufnahme.
+  await run(`navigator.mediaDevices.getUserMedia=async()=>{const c=new AudioContext();const o=c.createOscillator();const d=c.createMediaStreamDestination();o.connect(d);o.start();return d.stream};1`)
+  await send('Runtime.evaluate', { expression: `document.querySelector('.chat-tools [data-chat=mic]').click()`, userGesture: true, awaitPromise: true })
+  await until(`!document.querySelector('#chat .rec').hidden && document.querySelector('#chat textarea').hidden`, 'Aufnahmeleiste')
+  await sleep(1500)
+  assert.match(await run(`document.querySelector('#chat .rec-label').textContent`), /^Aufnahme läuft · 0:0\d$/u)
+  assert.equal(await run(`document.querySelectorAll('#chat .wave i').length`), 30)
+  assert.equal(await run(`(()=>{const r=document.querySelector('#chat .rec').getBoundingClientRect();return r.height<70&&r.right<=innerWidth})()`), true)
+  await shot('chat-recording')
+  await send('Runtime.evaluate', { expression: `document.querySelector('#chat .rec [data-chat=mic]').click()`, userGesture: true })
+  await until(`document.querySelector('#chat textarea').value === 'Setz Eier auf die Liste' && document.querySelector('#chat .rec').hidden`, 'Text nach dem Beenden')
+  await run(`document.querySelector('#chat textarea').value=''`)
+  // Verwerfen: nichts wird umgewandelt.
+  await send('Runtime.evaluate', { expression: `document.querySelector('.chat-tools [data-chat=mic]').click()`, userGesture: true, awaitPromise: true })
+  await until(`!document.querySelector('#chat .rec').hidden`, 'zweite Aufnahme')
+  await run(`document.querySelector('[data-chat=rec-cancel]').click()`)
+  await until(`document.querySelector('#chat .rec').hidden && !document.querySelector('#chat textarea').hidden`, 'verworfen')
+  assert.equal(await run(`document.querySelector('#chat textarea').value`), '')
+  // Anhang und Kamera wie am Mac.
+  assert.equal(await run(`!!document.querySelector('[data-chat=file]') && !!document.querySelector('[data-chat=photo]')`), true)
   // Abgebrochener Auftrag (etwa Neustart am Mac): Hinweis und „Erneut senden“.
   state = { ...state, state: 'failed', error: 'Der Dienst wurde unterbrochen.', approval: null }
   await until(`!!document.querySelector('[data-chat=again]')`, 'Erneut senden')

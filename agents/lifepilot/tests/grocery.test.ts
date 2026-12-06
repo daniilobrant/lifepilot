@@ -126,3 +126,26 @@ test('Recipe choices are independent, scale ingredients and preserve the decisio
     assert.equal(groceryOverview(store).shopping.length,2)
   }finally{store.db.close()}
 })
+
+test('Einkaufswunsch mit Mengen: Fehlmenge auf die Liste, Vorrätiges erst nach „alle“',()=>{
+  const store=new Store(':memory:')
+  try {
+    putGrocery(store,'stock',{name:'Bananen',quantity:'2 Stück'})
+    putGrocery(store,'stock',{name:'Mehl',quantity:'1 kg'})
+    putGrocery(store,'stock',{name:'Butter'})
+    putGrocery(store,'shopping',{name:'Hackfleisch',quantity:'200 g'})
+    const plan:GroceryPlan={groceryIntent:'shop_add',title:null,steps:[],totalCents:null,items:[
+      {name:'Bananen',quantity:'5',status:null},{name:'Mehl',quantity:'500 g',status:null},{name:'Butter',quantity:'200 g',status:null},
+      {name:'Eier',quantity:'10',status:null},{name:'Hackfleisch',quantity:'200 g',status:null}]}
+    const answer=groceryAnswer(store,plan)
+    assert.deepEqual(answer.rows.map(row=>row.name+' '+row.quantity),['Bananen 3 Stück','Eier 10'])
+    assert.ok(answer.available.some(text=>text.startsWith('Bananen · 2 Stück da')))
+    assert.ok(answer.available.some(text=>text.startsWith('Mehl · 1 kg da')))
+    assert.ok(answer.available.some(text=>text.startsWith('Butter · da')))
+    assert.deepEqual(answer.onList,['Hackfleisch'])
+    assert.equal(answer.askAll,'Alle auf die Liste, auch vorhandene')
+    const all=groceryAnswer(store,plan,undefined,{includeStocked:true})
+    assert.deepEqual(all.rows.map(row=>row.name).sort(),['Bananen','Butter','Eier','Mehl'])
+    assert.equal(all.askAll,undefined)
+  } finally { store.db.close() }
+})

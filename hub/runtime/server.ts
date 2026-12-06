@@ -88,7 +88,7 @@ import { listReplies, replyById, decideReply, saveSuggestions, replyContract, re
 import { loadUni, saveUni, minimalOverview, reportedTotal, uniContract, uniPrompt, readExtraction } from './uni.ts'
 import { runStructuredCodex } from '../adapters/codex.ts'
 import { applicationHistory, deleteApplication, applicationOverview, denyApplicationSource, saveApplication, scanApplicationMails } from './applications.ts'
-import { uploadApplicationImage, uploadChatDocument } from '../connectors/application-ocr.ts'
+import { recognizeDocument, uploadApplicationImage, uploadChatDocument } from '../connectors/application-ocr.ts'
 import { finishAppointmentChange, googleLifePilotCalendar, queueAppointmentChange, syncApprovedAppointment } from './google-appointment.ts'
 import { refreshInbox, planRefreshedInbox, readInboxFeed } from './refresh-inbox.ts'
 import { Mobile } from './mobile.ts'
@@ -127,7 +127,7 @@ mobile.connect({
     const mine = (key: string) => { if (!own.includes(key)) throw new Problem(404, 'Dieser Auftrag ist am iPhone nicht verfügbar.'); return key }
     if (request.op === 'send') {
       if (request.run) { store.followup(mine(request.run), request.text, randomUUID(), request.turn!, 'ui', false); return { run: show(request.run), started: request.run } }
-      const made = store.create(request.text, 'lifepilot', randomUUID(), 'ui')
+      const made = store.create(request.text, 'lifepilot', randomUUID(), 'ui', false, request.note)
       return { run: show(made.id), started: made.id }
     }
     if (request.op === 'view') return { runs: request.runs.filter(key => own.includes(key)).flatMap(key => { try { return [show(key)] } catch { return [] } }) }
@@ -157,6 +157,18 @@ mobile.connect({
   },
   // Sprachnachricht vom iPhone: dieselbe lokale Apple-Spracherkennung wie am Mac, die Aufnahme wird danach gelöscht.
   dictate: audio => transcribeDictation(audio),
+  // Anhang vom iPhone: wie am Mac nur lokal gelesen (Text aus PDF oder Bild bzw. Artikel aus einem Vorratsfoto); die Datei wird nicht gespeichert.
+  attach: async (file, kind) => {
+    if (kind === 'photo') {
+      const scan = await scanGroceries(file, false, false, false)
+      const text = scan.text || scan.rows.map(item => [item.name, item.quantity, item.status === 'low' ? 'wird knapp' : ''].filter(Boolean).join(' · ')).join('\n')
+      if (!text.trim()) throw new Problem(422, 'Auf dem Foto waren keine Artikel klar erkennbar.')
+      return { text: text.slice(0, 3500) }
+    }
+    const text = await recognizeDocument(file, true)
+    if (!text.trim()) throw new Problem(422, 'Die Datei enthält keinen lesbaren Text.')
+    return { text }
+  },
   // Siri: „Wann muss ich los?“ als ein kurzer Satz, ohne Orte oder Adressen.
   speak: async () => {
     const overview = await dayOverview(), now = new Date(), next = upcoming(overview.today, now)[0]

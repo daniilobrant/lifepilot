@@ -1,7 +1,7 @@
 // Handy-App: zeigt den zuletzt geladenen Stand. Kein Modell, kein Chat, keine Verbindung außer zum eigenen Ursprung.
 // Zurück an den Mac gehen ausschließlich die dort erlaubten Änderungen: Einkauf, Vorrat, Rezepte, Aufgaben, Reisen, Ausgaben,
 // Terminwünsche und Aufträge an Pilot. Termine und Aufträge bestätigst du am Mac.
-const P={home:'m3 10 9-7 9 7v10H3z M9 20v-7h6v7',calendar:'M4 5h16v16H4z M8 3v4m8-4v4M4 10h16m-12 5h2m4 0h2',listtodo:'m3 6 2 2 3-4m3 3h10M4 13h3v3H4zm7 1h10M4 20h3m4 0h10',news:'M4 4h13v16H6a2 2 0 0 1-2-2zM17 8h3v10a2 2 0 0 1-2 2M8 8h5M8 12h5M8 16h5',more:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',basket:'M3 9h18l-2 11H5z M8 9l4-6 4 6M9 13v3m6-3v3',plane:'M17 3c2-1 4 1 3 3l-5 6 3 7-2 2-5-6-4 3v3l-2 1-2-5-2-2 1-2 5 1 3-3-7-5 2-2 8 3z',inbox:'M3 13 6 5h12l3 8v6H3z M3 13h5l2 3h4l2-3h5',folder:'M3 6h7l2 2h9v12H3z M7 12h10m-10 4h7',briefcase:'M8 7V5h8v2M3 7h18v13H3z M3 12h18m-11 0v2h4v-2',parcel:'M3 6l9-3 9 3v12l-9 3-9-3z M3 6l9 3 9-3M12 9v12m-5-16 9 3v6',wallet:'M3 6h16v13H3z M3 6l12-3v3m4 5h2v5h-5a2.5 2.5 0 0 1 0-5z',gear:'M19.0 10.3 L21.5 10.5 L21.5 13.5 L19.0 13.7 L18.2 15.7 L19.8 17.6 L17.6 19.8 L15.7 18.2 L13.7 19.0 L13.5 21.5 L10.5 21.5 L10.3 19.0 L8.3 18.2 L6.4 19.8 L4.2 17.6 L5.8 15.7 L5.0 13.7 L2.5 13.5 L2.5 10.5 L5.0 10.3 L5.8 8.3 L4.2 6.4 L6.4 4.2 L8.3 5.8 L10.3 5.0 L10.5 2.5 L13.5 2.5 L13.7 5.0 L15.7 5.8 L17.6 4.2 L19.8 6.4 L18.2 8.3Z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',back:'M15 5l-7 7 7 7',chevron:'M9 5l7 7-7 7',plus:'M12 5v14M5 12h14',edit:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',spark:'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z',leaf:'M18 6c-3 2-7 0-10 3a5.5 5.5 0 0 0 8 8c3-3 1-7 2-11ZM6 19l5-5',mic:'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3',send:'M5 12h13M13 6l6 6-6 6',close:'M6 6l12 12M18 6 6 18',stop:'M7 7h10v10H7z'}
+const P={home:'m3 10 9-7 9 7v10H3z M9 20v-7h6v7',calendar:'M4 5h16v16H4z M8 3v4m8-4v4M4 10h16m-12 5h2m4 0h2',listtodo:'m3 6 2 2 3-4m3 3h10M4 13h3v3H4zm7 1h10M4 20h3m4 0h10',news:'M4 4h13v16H6a2 2 0 0 1-2-2zM17 8h3v10a2 2 0 0 1-2 2M8 8h5M8 12h5M8 16h5',more:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',basket:'M3 9h18l-2 11H5z M8 9l4-6 4 6M9 13v3m6-3v3',plane:'M17 3c2-1 4 1 3 3l-5 6 3 7-2 2-5-6-4 3v3l-2 1-2-5-2-2 1-2 5 1 3-3-7-5 2-2 8 3z',inbox:'M3 13 6 5h12l3 8v6H3z M3 13h5l2 3h4l2-3h5',folder:'M3 6h7l2 2h9v12H3z M7 12h10m-10 4h7',briefcase:'M8 7V5h8v2M3 7h18v13H3z M3 12h18m-11 0v2h4v-2',parcel:'M3 6l9-3 9 3v12l-9 3-9-3z M3 6l9 3 9-3M12 9v12m-5-16 9 3v6',wallet:'M3 6h16v13H3z M3 6l12-3v3m4 5h2v5h-5a2.5 2.5 0 0 1 0-5z',gear:'M19.0 10.3 L21.5 10.5 L21.5 13.5 L19.0 13.7 L18.2 15.7 L19.8 17.6 L17.6 19.8 L15.7 18.2 L13.7 19.0 L13.5 21.5 L10.5 21.5 L10.3 19.0 L8.3 18.2 L6.4 19.8 L4.2 17.6 L5.8 15.7 L5.0 13.7 L2.5 13.5 L2.5 10.5 L5.0 10.3 L5.8 8.3 L4.2 6.4 L6.4 4.2 L8.3 5.8 L10.3 5.0 L10.5 2.5 L13.5 2.5 L13.7 5.0 L15.7 5.8 L17.6 4.2 L19.8 6.4 L18.2 8.3Z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',back:'M15 5l-7 7 7 7',chevron:'M9 5l7 7-7 7',plus:'M12 5v14M5 12h14',edit:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',spark:'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z',leaf:'M18 6c-3 2-7 0-10 3a5.5 5.5 0 0 0 8 8c3-3 1-7 2-11ZM6 19l5-5',mic:'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3',send:'M5 12h13M13 6l6 6-6 6',clip:'m9 13 6-6a2 2 0 0 1 3 3l-8 8a4 4 0 0 1-6-6l9-9',camera:'M4 8h3l2-3h6l2 3h3v11H4z M12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',close:'M6 6l12 12M18 6 6 18',stop:'M7 7h10v10H7z'}
 const $=id=>document.getElementById(id)
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const icon=(n,s=20)=>`<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${P[n]}"/></svg>`
@@ -493,7 +493,7 @@ function sheet(){
   if(!html)state.sheet=null
   $('sheet').hidden=!html;$('sheet').innerHTML=html?`<div class="panel">${html}</div>`:''
 }
-const APP_VERSION='1.7 · App 17'
+const APP_VERSION='1.7 · App 18'
 function settings(){
   const pref=(name,fallback)=>localStorage.getItem(name)||fallback
   const seg_=(name,options,value)=>`<div class="seg">${options.map(([v,n])=>`<button data-pref="${name}" data-value="${v}" aria-pressed="${value===v}">${n}</button>`).join('')}</div>`
@@ -745,7 +745,11 @@ function chatFrame(){
   if($('chat').querySelector('.chat-log'))return
   $('chat').innerHTML=`<div class="chat-head"><button class="round" data-chat="close" aria-label="Chat schließen">${icon('close',18)}</button><b>Pilot</b><button class="link" data-chat="new" hidden>Neuer Chat</button></div>
     <div class="chat-log" id="chatlog"></div>
-    <form class="chat-input" data-form="chat"><textarea name="text" rows="1" maxlength="4000" aria-label="Nachricht an Pilot"></textarea><span class="chat-tools"></span></form>`
+    <div class="chat-attach" hidden></div>
+    <form class="chat-input" data-form="chat"><textarea name="text" rows="1" maxlength="4000" aria-label="Nachricht an Pilot"></textarea>
+      <div class="rec" hidden><button type="button" class="round" data-chat="rec-cancel" aria-label="Aufnahme verwerfen">${icon('close',16)}</button><div class="rec-mid"><small class="rec-label">Aufnahme läuft</small><div class="wave">${'<i></i>'.repeat(30)}</div></div><button type="button" class="round send" data-chat="mic" aria-label="Aufnahme beenden">${icon('stop',16)}</button></div>
+      <span class="chat-tools"></span>
+      <input type="file" hidden data-chatfile="doc" accept=".txt,.md,.pdf,.png,.jpg,.jpeg,image/*"><input type="file" hidden data-chatfile="photo" accept="image/*" capture="environment"></form>`
   chat.body=''
 }
 function drawChat(){
@@ -758,7 +762,7 @@ function drawChat(){
       +(v.choices.length?`<div class="chips">${v.choices.map(c=>`<button data-chat="say" data-text="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:'')
       +(v.mac?`<p class="chat-note">${esc(v.mac)}</p>`:'')
       +(v.action==='inbox'?`<div class="chat-card"><b>E-Mails jetzt am Mac abrufen?</b><div class="row2"><button class="primary" data-chat="inbox"${chat.busy?' disabled':''}>${chat.busy?'Läuft …':'Durchlauf starten'}</button></div></div>`:'')
-      +(chat.note?`<p class="chat-note">${esc(chat.note)}</p>`:'')
+      +(chat.info?`<p class="chat-note">${esc(chat.info)}</p>`:'')
       +(chat.overlap?`<div class="chat-card warn"><b>Überschneidung</b>${chat.overlap.conflicts.map(c=>`<p>${esc(c.title)} · ${esc(c.at.replace('T',' '))}</p>`).join('')}${chat.overlap.incomplete?'<p>Der Google-Kalender war nicht vollständig lesbar.</p>':''}<div class="row2"><button class="primary" data-chat="overlap">Trotzdem eintragen</button><button class="secondary" data-chat="deny">Nicht eintragen</button></div></div>`
         :v.approval?`<div class="chat-card"><b>${esc(v.approval.question)}</b><div class="row2"><button class="primary" data-chat="approve">${esc(v.approval.yes)}</button>${v.approval.google?'<button class="secondary" data-chat="google">Auch in Google</button>':''}<button class="secondary" data-chat="deny">Nein</button></div></div>`:'')
       +(v.error?`<p class="chat-note bad">${esc(v.error)}</p>${lastSaid(v)?'<div class="chips"><button data-chat="again">Erneut senden</button></div>':''}`:'')
@@ -766,20 +770,31 @@ function drawChat(){
   const log=$('chatlog')
   if(body+note!==chat.body){const bottom=log.scrollHeight-log.scrollTop-log.clientHeight<80||!chat.body;log.innerHTML=body+note;chat.body=body+note;if(bottom)log.scrollTop=log.scrollHeight}
   $('chat').querySelector('[data-chat=new]').hidden=!v
-  const box=$('chat').querySelector('textarea')
-  box.disabled=away||chat.dictating;box.placeholder=away?'Mac nicht erreichbar':chat.recording?'Aufnahme läuft … zum Beenden ■ tippen':chat.dictating?'Wird am Mac in Text umgewandelt …':'Nachricht an Pilot'
-  const tools=(window.MediaRecorder&&navigator.mediaDevices?.getUserMedia?`<button type="button" class="round mic${chat.recording?' on':''}" data-chat="mic" aria-label="${chat.recording?'Aufnahme beenden':'Sprachnachricht'}"${away||chat.dictating?' disabled':''}>${icon(chat.recording?'stop':'mic',18)}</button>`:'')
-    +(v?.busy?`<button type="button" class="round send" data-chat="cancel" aria-label="Abbrechen">${icon('stop',16)}</button>`:`<button class="round send" aria-label="Senden"${away||chat.busy||chat.recording?' disabled':''}>${icon('send',18)}</button>`)
+  const box=$('chat').querySelector('textarea'),rec=$('chat').querySelector('.rec'),live=chat.recording||chat.dictating||chat.reading
+  box.disabled=away;box.placeholder=away?'Mac nicht erreichbar':'Nachricht an Pilot';box.hidden=live;rec.hidden=!live
+  rec.classList.toggle('busy',!chat.recording)
+  rec.querySelector('.rec-label').textContent=chat.recording?'Aufnahme läuft':chat.reading?'Anhang wird am Mac gelesen …':'Wird am Mac in Text umgewandelt …'
+  rec.querySelectorAll('button').forEach(b=>b.disabled=!chat.recording)
+  const attach=$('chat').querySelector('.chat-attach')
+  attach.hidden=!chat.note;attach.innerHTML=chat.note?`${icon('clip',15)}<span>${esc(chat.note.name)}</span><button type="button" data-chat="unattach" aria-label="Anhang entfernen">${icon('close',14)}</button>`:''
+  const off=away||chat.busy||live
+  const tools=live?'':`<button type="button" class="round tool" data-chat="file" aria-label="Datei oder Bild anhängen"${off?' disabled':''}>${icon('clip',18)}</button><button type="button" class="round tool" data-chat="photo" aria-label="Vorratsfoto oder Kassenbon"${off?' disabled':''}>${icon('camera',18)}</button>`
+    +(window.MediaRecorder&&navigator.mediaDevices?.getUserMedia?`<button type="button" class="round mic" data-chat="mic" aria-label="Sprachnachricht"${off?' disabled':''}>${icon('mic',18)}</button>`:'')
+    +(v?.busy?`<button type="button" class="round send" data-chat="cancel" aria-label="Abbrechen">${icon('stop',16)}</button>`:`<button class="round send" aria-label="Senden"${off?' disabled':''}>${icon('send',18)}</button>`)
   const slot=$('chat').querySelector('.chat-tools');if(slot.dataset.html!==tools){slot.innerHTML=tools;slot.dataset.html=tools}
 }
 async function chatSend(text){
   text=String(text||'').trim();if(!text||chat.busy)return
-  chat.busy=true;chat.overlap=null;chat.note='';drawChat()
+  chat.busy=true;chat.overlap=null;chat.info='';drawChat()
   try{
     const v=chat.view,follow=v&&chatOpen(v)&&!v.busy
     let answer
-    try{answer=await chatApi(follow?{op:'send',text,run:v.id,turn:v.turn}:{op:'send',text})}
-    catch(e){if(follow&&e.status===409)answer=await chatApi({op:'send',text});else throw e}
+    // Ein Anhang beginnt wie am Mac einen neuen Auftrag.
+    const note=chat.note
+    if(note)answer=await chatApi({op:'send',text,note})
+    else{try{answer=await chatApi(follow?{op:'send',text,run:v.id,turn:v.turn}:{op:'send',text})}
+    catch(e){if(follow&&e.status===409)answer=await chatApi({op:'send',text});else throw e}}
+    chat.note=null
     chat.view=answer.run;chat.current=answer.run.id;localStorage.setItem('chat',chat.current);chat.error=''
   }catch(e){chat.error=e.status?e.message:'offline'}
   chat.busy=false;drawChat();clearTimeout(chat.timer);chat.timer=setTimeout(refreshChat,1200)
@@ -795,9 +810,9 @@ async function chatDecide(decision,google=false,token){
 // Sprachnachricht: Aufnahme am iPhone (MP4), Umwandlung in Text lokal am Mac mit Apples Spracherkennung.
 // Die iOS-Spracherkennung im Browser hängt in Home-Bildschirm-Apps; die Aufnahme funktioniert dort zuverlässig.
 // Die Aufnahme wird hier in einfaches WAV (16 kHz, mono) umgewandelt; das liest die Spracherkennung am Mac sicher.
-async function toWav(blob){
-  const raw=await blob.arrayBuffer(),Ctx=window.AudioContext||window.webkitAudioContext,ctx=new Ctx()
-  let audio;try{audio=await ctx.decodeAudioData(raw.slice(0))}finally{ctx.close?.()}
+async function toWav(blob,shared){
+  const raw=await blob.arrayBuffer(),Ctx=window.AudioContext||window.webkitAudioContext,ctx=shared||new Ctx()
+  let audio;try{audio=await ctx.decodeAudioData(raw.slice(0))}finally{if(!shared)ctx.close?.()}
   const rate=16000,length=Math.max(1,Math.ceil(audio.duration*rate)),off=new OfflineAudioContext(1,length,rate),src=off.createBufferSource()
   src.buffer=audio;src.connect(off.destination);src.start();const pcm=(await off.startRendering()).getChannelData(0)
   const out=new DataView(new ArrayBuffer(44+pcm.length*2)),txt=(o,t)=>[...t].forEach((c,i)=>out.setUint8(o+i,c.charCodeAt(0)))
@@ -806,44 +821,96 @@ async function toWav(blob){
   for(let i=0;i<pcm.length;i++)out.setInt16(44+i*2,Math.max(-1,Math.min(1,pcm[i]))*0x7fff,true)
   return new Blob([out.buffer],{type:'audio/wav'})
 }
-function stopListening(discard=true){
-  const r=chat.recorder;if(!r)return
-  chat.discard=discard;clearTimeout(chat.limit)
-  try{if(r.state!=='inactive')r.stop()}catch{}
-  chat.recording=false
+// Wellenform wie am Mac: Pegel des Mikrofons, damit man sieht, dass und wann aufgenommen wird.
+function wave(){
+  const rec=chat.rec;if(!rec||!chat.recording)return
+  const now=performance.now()
+  if(rec.an&&now-(rec.tick||0)>70){
+    rec.tick=now;const buf=new Uint8Array(rec.an.fftSize);rec.an.getByteTimeDomainData(buf)
+    let sum=0;for(const x of buf){const d=(x-128)/128;sum+=d*d}
+    rec.levels.push(Math.min(1,Math.sqrt(sum/buf.length)*5));if(rec.levels.length>30)rec.levels.shift()
+    const bars=$('chat').querySelectorAll('.wave i'),n=bars.length
+    bars.forEach((b,i)=>{const l=rec.levels[rec.levels.length-n+i]??0;b.style.height=Math.max(3,Math.round(l*26))+'px'})
+    const sec=Math.floor((Date.now()-rec.started)/1000);$('chat').querySelector('.rec-label').textContent=`Aufnahme läuft · ${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`
+  }
+  chat.raf=requestAnimationFrame(wave)
+}
+/** Aufnahme beenden: sofort im Bild, die Daten folgen. iOS meldet das Ende nicht immer, daher ein Rückfall nach 2,5 Sekunden. */
+function finishRecording(discard){
+  const rec=chat.rec;if(!rec||rec.stopping)return
+  rec.stopping=true;rec.discard=discard;chat.recording=false;clearTimeout(chat.limit);cancelAnimationFrame(chat.raf)
+  try{if(rec.r.state!=='inactive'){rec.r.requestData?.();rec.r.stop()}}catch{}
+  rec.fallback=setTimeout(()=>void transcribe(rec),2500)
+  if(!discard)chat.dictating=true
+  drawChat()
+}
+function stopListening(discard=true){finishRecording(discard)}
+async function transcribe(rec){
+  if(!rec||rec.done)return
+  rec.done=true;clearTimeout(rec.fallback);if(chat.rec===rec)chat.rec=null
+  rec.stream.getTracks().forEach(t=>t.stop())
+  if(rec.discard||!rec.parts.length){rec.ctx?.close?.();chat.dictating=false;if(!rec.discard)chat.error='Die Aufnahme war leer. Versuch es noch einmal.';return drawChat()}
+  chat.dictating=true;chat.error='';drawChat()
+  try{
+    const res=await fetch('/dictation',{method:'POST',signal:AbortSignal.timeout(100_000),headers:{'content-type':'audio/wav','x-lifepilot-write':data.write},body:await toWav(new Blob(rec.parts,{type:rec.r.mimeType||'audio/mp4'}),rec.ctx)})
+    const answer=await res.json().catch(()=>({}))
+    if(!res.ok)throw Object.assign(new Error(answer.error||'Die Aufnahme konnte nicht umgewandelt werden.'),{status:res.status})
+    const box=$('chat').querySelector('textarea'),said=String(answer.text||'').trim()
+    chat.dictating=false
+    if(!said){chat.error='Es wurde nichts erkannt. Sprich etwas näher am iPhone.';return drawChat()}
+    box.value=(box.value.trim()?box.value.trim()+' ':'')+said
+    if(localStorage.getItem('autosend')==='on'){const text=box.value;box.value='';drawChat();return void chatSend(text)}
+  }catch(e){chat.error=e.status?e.message:'Der Mac ist gerade nicht erreichbar.'}
+  finally{rec.ctx?.close?.()}
+  chat.dictating=false;drawChat()
 }
 async function record(){
-  if(chat.recording){stopListening(false);return drawChat()}
+  if(chat.recording)return finishRecording(false)
+  if(chat.rec||chat.dictating)return
+  // Das Audio-Objekt entsteht direkt beim Tippen, sonst bleibt es unter iOS stumm.
+  const Ctx=window.AudioContext||window.webkitAudioContext
+  let ctx=null;try{ctx=new Ctx();void ctx.resume?.()}catch{ctx=null}
   let stream
   try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
-  catch{chat.error='Kein Zugriff aufs Mikrofon. Erlaube es unter iPhone-Einstellungen → Safari → Mikrofon (oder in der App beim Nachfragen).';return drawChat()}
+  catch{ctx?.close?.();chat.error='Kein Zugriff aufs Mikrofon. Erlaube es unter iPhone-Einstellungen → Safari → Mikrofon (oder in der App beim Nachfragen).';return drawChat()}
   const type=['audio/mp4','audio/mp4;codecs=mp4a.40.2','audio/webm;codecs=opus','audio/webm'].find(t=>MediaRecorder.isTypeSupported?.(t))
-  const parts=[],r=type?new MediaRecorder(stream,{mimeType:type}):new MediaRecorder(stream)
-  r.ondataavailable=e=>{if(e.data?.size)parts.push(e.data)}
-  r.onstop=async()=>{
-    stream.getTracks().forEach(t=>t.stop());chat.recorder=null;chat.recording=false
-    if(chat.discard||!parts.length)return drawChat()
-    chat.dictating=true;chat.error='';drawChat()
-    try{
-      const res=await fetch('/dictation',{method:'POST',signal:AbortSignal.timeout(100_000),headers:{'content-type':'audio/wav','x-lifepilot-write':data.write},body:await toWav(new Blob(parts,{type:r.mimeType||'audio/mp4'}))})
-      const answer=await res.json().catch(()=>({}))
-      if(!res.ok)throw Object.assign(new Error(answer.error||'Die Aufnahme konnte nicht umgewandelt werden.'),{status:res.status})
-      const box=$('chat').querySelector('textarea'),said=String(answer.text||'').trim()
-      chat.dictating=false
-      if(!said){chat.error='Es wurde nichts erkannt. Sprich etwas näher am iPhone.';return drawChat()}
-      box.value=(box.value.trim()?box.value.trim()+' ':'')+said
-      if(localStorage.getItem('autosend')==='on'){const text=box.value;box.value='';drawChat();return void chatSend(text)}
-    }catch(e){chat.error=e.status?e.message:'Der Mac ist gerade nicht erreichbar.'}
-    chat.dictating=false;drawChat()
-  }
-  chat.recorder=r;chat.discard=false;chat.recording=true;chat.error=''
-  r.start();drawChat()
-  chat.limit=setTimeout(()=>{if(chat.recording){stopListening(false);drawChat()}},90_000)
+  const r=type?new MediaRecorder(stream,{mimeType:type}):new MediaRecorder(stream)
+  const rec={r,stream,ctx,parts:[],levels:[],started:Date.now()}
+  r.ondataavailable=e=>{if(e.data?.size)rec.parts.push(e.data)}
+  r.onstop=()=>void transcribe(rec)
+  if(ctx)try{const an=ctx.createAnalyser();an.fftSize=512;ctx.createMediaStreamSource(stream).connect(an);rec.an=an}catch{}
+  chat.rec=rec;chat.recording=true;chat.error=''
+  r.start(1000);drawChat();wave()
+  chat.limit=setTimeout(()=>finishRecording(false),90_000)
 }
+// Anhang wie am Mac: Datei oder Bild (Text wird am Mac lokal gelesen) oder Vorratsfoto/Kassenbon (lokale Erkennung am Mac).
+document.addEventListener('change',async e=>{
+  const kind=e.target.dataset?.chatfile;if(!kind)return
+  const file=e.target.files?.[0];e.target.value='';if(!file)return
+  if(/\.(txt|md)$/i.test(file.name)){
+    if(file.size>8000){chat.error='Textdateien dürfen höchstens 8 KB groß sein.';return drawChat()}
+    chat.note={name:file.name.slice(-110),text:await file.text()};return drawChat()
+  }
+  if(file.size>15*1024*1024){chat.error='Die Datei ist zu groß.';return drawChat()}
+  const pdf=/\.pdf$/i.test(file.name)||file.type==='application/pdf'
+  if(pdf&&file.size>5*1024*1024){chat.error='PDFs dürfen höchstens 5 MB groß sein.';return drawChat()}
+  chat.reading=true;chat.error='';drawChat()
+  try{
+    const body=pdf?file:await shrink(file)
+    const res=await fetch('/attachment',{method:'POST',signal:AbortSignal.timeout(60_000),headers:{'content-type':'application/octet-stream','x-lifepilot-write':data.write,'x-lifepilot-kind':kind},body})
+    const answer=await res.json().catch(()=>({}))
+    if(!res.ok)throw Object.assign(new Error(answer.error||'Der Anhang konnte nicht gelesen werden.'),{status:res.status})
+    const base=(file.name||'Foto').replace(/\.[^.]*$/,'').slice(0,90)||'Foto'
+    chat.note={name:kind==='photo'?'Vorrat-'+base+'.txt':pdf?base+'.pdf':base+'.jpg',text:answer.text}
+    const box=$('chat').querySelector('textarea')
+    if(kind==='photo'&&!box.value.trim())box.value='Prüfe die aus meinem Vorratsfoto erkannten Artikel und schlage die Aktualisierung vor.'
+  }catch(err){chat.error=err.status?err.message:'Der Mac ist gerade nicht erreichbar.'}
+  chat.reading=false;drawChat()
+})
 function chatClick(b){
   const a=b.dataset.chat
   if(a==='close')return closeChat()
-  if(a==='new'){chat.current='';chat.view=null;chat.overlap=null;chat.note='';localStorage.removeItem('chat');return drawChat()}
+  if(a==='new'){chat.current='';chat.view=null;chat.overlap=null;chat.note=null;chat.info='';localStorage.removeItem('chat');return drawChat()}
   if(a==='retry'){chat.error='';drawChat();return refreshChat()}
   if(a==='say')return chatSend(b.dataset.text)
   if(a==='approve')return chatDecide('approve')
@@ -851,7 +918,10 @@ function chatClick(b){
   if(a==='deny'){chat.overlap=null;return chatDecide('deny')}
   if(a==='overlap')return chatDecide('approve',chat.overlap?.google,chat.overlap?.token)
   if(a==='mic')return record()
-  if(a==='inbox'&&chat.view&&!chat.busy){chat.busy=true;drawChat();return chatApi({op:'inbox',run:chat.view.id},150_000).then(x=>{chat.view=x.run;chat.note=x.note||'';chat.error='';void update(true)},e=>{chat.error=e.status?e.message:'offline'}).finally(()=>{chat.busy=false;drawChat()})}
+  if(a==='rec-cancel')return finishRecording(true)
+  if(a==='file'||a==='photo')return $('chat').querySelector(`[data-chatfile=${a==='file'?'doc':'photo'}]`).click()
+  if(a==='unattach'){chat.note=null;return drawChat()}
+  if(a==='inbox'&&chat.view&&!chat.busy){chat.busy=true;drawChat();return chatApi({op:'inbox',run:chat.view.id},150_000).then(x=>{chat.view=x.run;chat.info=x.note||'';chat.error='';void update(true)},e=>{chat.error=e.status?e.message:'offline'}).finally(()=>{chat.busy=false;drawChat()})}
   if(a==='again'){const text=lastSaid(chat.view);chat.current='';chat.view=null;localStorage.removeItem('chat');return chatSend(text)}
   if(a==='cancel'&&chat.view)return chatApi({op:'cancel',run:chat.view.id}).then(x=>{chat.view=x.run;drawChat()},()=>{})
 }
@@ -876,6 +946,6 @@ async function boot(){
 }
 addEventListener('hashchange',()=>location.reload())
 // Beim Zurückkommen sendet die App wartende Änderungen und holt still den neuesten Stand.
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(codeKey){lockAgain();render()}}else void update(true)})
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(codeKey){lockAgain();render()}}else{void update(true);if(chat.open)void refreshChat()}})
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='code'||e.target.id==='pin'))e.target.nextElementSibling?.click()})
 boot().catch(()=>{reveal();say('Die App konnte nicht starten.')})

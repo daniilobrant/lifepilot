@@ -125,3 +125,11 @@ test('Terminserie, Reise, Outfit und E-Mail-Durchlauf erscheinen am iPhone wie a
   assert.deepEqual(phoneChatRequest({ op: 'inbox', run: base.id }), { op: 'inbox', run: base.id })
   assert.throws(() => phoneChatRequest({ op: 'inbox', run: 'x' }))
 })
+
+test('Anhang im iPhone-Chat: geprüfte Textquelle, nur für einen neuen Auftrag', () => {
+  const note = { name: 'Rechnung.pdf', text: 'Rechnung 42 €' }
+  assert.deepEqual(phoneChatRequest({ op: 'send', text: 'Erfasse das', note }), { op: 'send', text: 'Erfasse das', note })
+  assert.throws(() => phoneChatRequest({ op: 'send', text: 'x', note: { name: 'a.exe', text: 'y' } }))
+  assert.throws(() => phoneChatRequest({ op: 'send', text: 'x', note, run: '11111111-2222-4333-8444-555555555555', turn: 0 }))
+  assert.throws(() => phoneChatRequest({ op: 'send', text: 'x', note: { name: 'a.txt', text: 'y'.repeat(9000) } }))
+})

@@ -314,7 +314,7 @@ test('Einkauf vom iPhone: Menge mit Einheit, Kategorie, Lagerort und MHD wie am 
 
 test('iPhone-Server: Sprachnachricht nur als WAV, mit Schreibnachweis und freigegebenem Pilot-Chat', async t => {
   const store = new Store(':memory:', 'private')
-  const folder = mkdtempSync(join(tmpdir(), 'lp-dictation-')), port = 45397
+  const folder = mkdtempSync(join(tmpdir(), 'lp-dictation-')), port = 45401
   const mobile = new Mobile(folder, new URL('../../../', import.meta.url).pathname, port, () => store)
   t.after(() => { mobile.disable(); rmSync(folder, { recursive: true, force: true }) })
   const heard: number[] = []
@@ -339,4 +339,32 @@ test('iPhone-Server: Sprachnachricht nur als WAV, mit Schreibnachweis und freige
   assert.equal(answer.status, 200)
   assert.equal(JSON.parse(answer.body).text, 'Setz Milch auf die Liste')
   assert.deepEqual(heard, [mp4.length])
+})
+
+test('Anhang vom iPhone: nur mit Pilot-Chat, nur PDF, JPEG oder PNG, wird am Mac gelesen und nicht gespeichert', async t => {
+  const store = new Store(':memory:', 'private')
+  const folder = mkdtempSync(join(tmpdir(), 'lp-attach-')), port = 45402
+  const mobile = new Mobile(folder, new URL('../../../', import.meta.url).pathname, port, () => store)
+  t.after(() => { mobile.disable(); rmSync(folder, { recursive: true, force: true }) })
+  const seen: string[] = []
+  mobile.connect({ attach: async (file, kind) => { seen.push(kind + ':' + file.length); return { text: 'Rechnung 42 €' } } })
+  mobile.setup('mac.beispiel.ts.net')
+  await mobile.update(['shop'], async () => ({}))
+  await new Promise(resolve => setTimeout(resolve, 100))
+  const write = createHmac('sha256', Buffer.from(mobile.pairing(), 'base64url')).update('lifepilot-phone-write').digest('base64url')
+  const post = (body: Buffer, kind = 'doc', token = write) => new Promise<{ status: number, body: string }>((resolve, reject) => {
+    const req = request({ host: '127.0.0.1', port, path: '/attachment', method: 'POST', headers: { host: 'mac.beispiel.ts.net', 'content-type': 'application/octet-stream', 'x-lifepilot-kind': kind, 'x-lifepilot-write': token } }, res => {
+      let text = ''; res.setEncoding('utf8'); res.on('data', chunk => text += chunk); res.on('end', () => resolve({ status: res.statusCode ?? 0, body: text }))
+    })
+    req.on('error', reject); req.end(body)
+  })
+  const pdf = Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.alloc(500, 32)]), jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(500, 1)])
+  assert.equal((await post(pdf)).status, 403, 'Pilot-Chat nicht freigegeben')
+  await mobile.update(['shop', 'pilot'], async () => ({}))
+  assert.equal((await post(pdf, 'doc', 'falsch')).status, 403)
+  assert.equal((await post(Buffer.alloc(500, 7))).status, 415)
+  assert.equal((await post(pdf, 'photo')).status, 415, 'Vorratsfoto muss ein Bild sein')
+  assert.equal(JSON.parse((await post(pdf)).body).text, 'Rechnung 42 €')
+  assert.equal((await post(jpeg, 'photo')).status, 200)
+  assert.deepEqual(seen, ['doc:' + pdf.length, 'photo:' + jpeg.length])
 })

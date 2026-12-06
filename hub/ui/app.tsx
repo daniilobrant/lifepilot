@@ -948,7 +948,7 @@ function RunDetail({ run, mutate, busy, onReply, actionError, modelName, googleW
         decide={(choice,option)=>mutate('/grocery/recipes/decision',{...choice,option,run:run.id,turn:run.turn,confirm:true})}/>:
         recipeControls&&recipe ? <ChatRecipe answer={recipe} api={api} disabled={busy}
         decide={choice=>mutate('/grocery/recipes/decision',{...choice,run:run.id,turn:run.turn,confirm:true})}/>:
-        run.groceryChange?<GroceryAnswerCard answer={run.groceryChange}/>:null}
+        run.groceryChange?<GroceryAnswerCard answer={run.groceryChange} ask={onFollowUp??(onQuickReply?text=>onQuickReply(text,true):undefined)} disabled={busy}/>:null}
       {(run.financeChanges??(run.financeChange?[run.financeChange]:[])).map((change,index)=>
         <FinanceProposal key={run.id+':'+run.turn+':'+index} run={run} change={change} index={index} mutate={mutate}/>)}
       {run.result.advice?.length ? <div className="task"><strong>Empfohlene Reihenfolge</strong><ol>

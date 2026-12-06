@@ -185,3 +185,13 @@ details.more{border-top:1px solid var(--line);padding-top:8px}details.more summa
 /* Hinzufügen mit Menge und Einheit */
 .adder.grocery input.amount{flex:0 0 5.4rem;min-width:0;text-align:center;padding-inline:6px}.adder.grocery select.unit{flex:0 0 4.8rem;min-width:0;padding-inline:8px}
 .chat-tools{display:contents}
+
+/* Aufnahmeleiste wie am Mac: Verwerfen, Pegel als Wellenform, Beenden */
+.chat-input .rec{flex:1;display:flex;align-items:center;gap:10px;min-height:52px;padding:4px 6px 4px 4px;border:1px solid var(--line);border-radius:26px;background:var(--card)}
+.rec .rec-mid{flex:1;min-width:0;display:grid;gap:4px}.rec .rec-label{font-size:.8rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rec .wave{display:flex;align-items:center;gap:3px;height:28px}.rec .wave i{flex:1;max-width:4px;height:3px;border-radius:2px;background:var(--ink);opacity:.75;transition:height .07s linear}
+.rec.busy .wave i{animation:blink 1.2s infinite;height:6px}.rec.busy .wave i:nth-child(3n){animation-delay:.2s}.rec.busy .wave i:nth-child(3n+1){animation-delay:.4s}
+.rec .round.send{background:var(--mint);color:var(--on-accent);border-color:transparent}
+.chat-input .round.tool{background:transparent;border-color:transparent;color:var(--muted);width:36px;min-width:36px}
+.chat-attach{display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--muted);padding:6px 4px 0}.chat-attach span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-attach button{border:0;background:none;color:var(--muted);padding:6px;display:grid;place-items:center}

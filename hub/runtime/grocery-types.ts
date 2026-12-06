@@ -18,7 +18,7 @@ export type RecipePreference = {excluded:string[],include?:string[],mode?:'meat'
 export type RecipeSource = {title:string,ingredients:GroceryInput[],steps:string[],servings:number,url?:string}
 export type GroceryPlan = { groceryIntent:'stock_read'|'list_read'|'shop_add'|'shop_remove'|'shop_clear'|'stock_clear'|'stock_add'|'recipe'|'ideas'|'receipt', title:string|null,
   items:{name:string,quantity:string|null,status:StockState|null}[], onHand?:{name:string,quantity:string|null,save:boolean}[], steps:string[], totalCents:number|null, servings?:number, preferences?:RecipePreference }
-export type GroceryAnswer = { title:string, available:string[], missing:GroceryInput[], steps:string[], write:'shop'|'remove'|'remove_stock'|'stock'|'receipt'|'recipe'|null, rows:(GroceryInput&{id?:string})[], totalCents?:number, ingredients?:GroceryInput[], baseIngredients?:GroceryInput[], baseServings?:number, stockRows?:GroceryInput[], servings?:number, recipeDecision?:RecipeDecision, options?:GroceryAnswer[], sourceUrl?:string, recipeNotice?:string }
+export type GroceryAnswer = { title:string, available:string[], missing:GroceryInput[], steps:string[], write:'shop'|'remove'|'remove_stock'|'stock'|'receipt'|'recipe'|null, rows:(GroceryInput&{id?:string})[], totalCents?:number, ingredients?:GroceryInput[], baseIngredients?:GroceryInput[], baseServings?:number, stockRows?:GroceryInput[], servings?:number, recipeDecision?:RecipeDecision, options?:GroceryAnswer[], sourceUrl?:string, recipeNotice?:string, onList?:string[], askAll?:string }
 
 export function receiptTotal(text:string) {
   const matches=[...text.matchAll(/(?:^|\n)\s*(?:gesamtsumme|gesamtbetrag|zu zahlen|endbetrag|summe|gesamt)\s*[:€ ]*\n?\s*(\d{1,5})[,.](\d{2})(?=\s|€|$)/giu)]

@@ -29,7 +29,8 @@ export type MobileHooks = { ask?: (text: string) => string, answers?: (asks: Non
   /** Kassenbon-Foto lokal auswerten (Texterkennung auf dem Mac, ohne Cloud). */
   receipt?: (photo: Buffer) => Promise<ReceiptScan>,
   /** Sprachnachricht für den Pilot-Chat lokal auf dem Mac in Text umwandeln (Apple-Spracherkennung, ohne Cloud). */
-  dictate?: (audio: Buffer) => Promise<{ text: string }>,
+  dictate?: (audio: Buffer) => Promise<{ text: string }>
+  attach?: (file: Buffer, kind: 'doc' | 'photo') => Promise<{ text: string }>,
   /** Pilot-Chat vom iPhone; `own` sind die Aufträge, die das iPhone selbst begonnen hat. */
   chat?: (request: PhoneChatRequest, own: string[]) => Promise<{ started?: string } & Record<string, unknown>> }
 const fresh = (config: Config, next: Partial<Config>): Config => ({ key: config.key, host: config.host, areas: config.areas, updated: config.updated, incomplete: config.incomplete,
@@ -315,6 +316,20 @@ export class Mobile {
     if (audio.length < 200 || audio.toString('ascii', 0, 4) !== 'RIFF' || audio.toString('ascii', 8, 12) !== 'WAVE') throw new Problem(415, 'Das ist keine WAV-Aufnahme.')
     return this.hooks.dictate(audio)
   }
+  /** Anhang für den Pilot-Chat (PDF, JPEG, PNG bis 5 MB): wird am Mac nur gelesen, nicht gespeichert. */
+  private async attachment(req: IncomingMessage, config: Config) {
+    this.allowed(req, config, 'application/octet-stream')
+    if (!config.areas.includes('pilot')) throw new Problem(403, 'Der Pilot-Chat ist am Mac nicht für das iPhone freigegeben.')
+    if (!this.hooks.attach) throw new Problem(423, 'Anhänge sind am Mac gerade nicht verfügbar.')
+    const kind = req.headers['x-lifepilot-kind'] === 'photo' ? 'photo' : 'doc'
+    const chunks: Buffer[] = []
+    let size = 0
+    for await (const chunk of req) { size += (chunk as Buffer).length; if (size > 5 * 1024 * 1024) throw new Problem(413, 'Der Anhang ist zu groß (höchstens 5 MB).'); chunks.push(chunk as Buffer) }
+    const file = Buffer.concat(chunks)
+    const jpeg = file[0] === 0xff && file[1] === 0xd8, png = file.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex')), pdf = file.subarray(0, 5).toString('ascii') === '%PDF-'
+    if (!jpeg && !png && !(pdf && kind === 'doc')) throw new Problem(415, 'Wähle ein PDF, JPEG oder PNG.')
+    return this.hooks.attach(file, kind)
+  }
   /** Pilot-Chat: nur mit freigegebenem Bereich „Pilot“, nur eigene Aufträge des iPhones. */
   private async chat(req: IncomingMessage, config: Config) {
     this.allowed(req, config, 'application/json')
@@ -388,6 +403,7 @@ export class Mobile {
         }
         if (req.method === 'POST' && path === '/push') return send(200, 'application/json', JSON.stringify(await this.subscribe(req, config)))
         if (req.method === 'POST' && path === '/dictation') return send(200, 'application/json', JSON.stringify(await this.dictation(req, config)))
+        if (req.method === 'POST' && path === '/attachment') return send(200, 'application/json', JSON.stringify(await this.attachment(req, config)))
         if (req.method === 'POST' && path === '/receipt') return send(200, 'application/json', JSON.stringify(await this.receipt(req, config)))
         if (req.method !== 'GET') return send(405, 'text/plain', 'Nicht erlaubt.')
         if (path === '/data.bin' || path === '/pictures.bin') {
