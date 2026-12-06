@@ -51,6 +51,19 @@ function approximateDate(label:string,today:string){
     const result=!day[3]&&candidate<shiftDay(today,-45)?build(current+1):candidate
     return isDate(result)?result:null
   }
+  // „Anfang Dezember“, „Mitte Januar 2027“, „Ende März“: Anfang = 5., Mitte = 15., Ende = letzter Tag, nur Monat = 15.
+  const months=['januar','februar','märz','april','mai','juni','juli','august','september','oktober','november','dezember']
+  const named=new RegExp('(anfang|mitte|ende)?\\s*(?:des\\s+|im\\s+)?('+months.join('|')+'|jan|feb|mär|apr|jun|jul|aug|sep|sept|okt|nov|dez)\\.?(?:\\s+(20\\d\\d))?\\b','iu').exec(label)
+  if(named){
+    const month=months.findIndex(name=>name.startsWith(named[2].toLocaleLowerCase('de').slice(0,3)))+1
+    const build=(year:number)=>{
+      const last=new Date(Date.UTC(year,month,0)).getUTCDate()
+      const part=named[1]?.toLocaleLowerCase('de')
+      return year+'-'+String(month).padStart(2,'0')+'-'+String(part==='anfang'?5:part==='ende'?last:15).padStart(2,'0')
+    }
+    const candidate=build(Number(named[3]??current))
+    return !named[3]&&candidate<shiftDay(today,-45)?build(current+1):candidate
+  }
   return null
 }
 export function projectTiming(value:Pick<ProjectPlan,'scheduleMode'|'date'|'approxLabel'>,previous=emptyTiming):ProjectTiming{
@@ -59,7 +72,8 @@ export function projectTiming(value:Pick<ProjectPlan,'scheduleMode'|'date'|'appr
   if(mode!=='deadline'&&mode!=='checkpoint')throw new Problem(400,'Wähle eine Deadline oder einen Checkpoint.')
   const approxLabel=mode==='checkpoint'?(optional(value.approxLabel??previous.approxLabel??'',100)||null):null
   const inferred=approxLabel&&value.approxLabel!==previous.approxLabel?approximateDate(approxLabel,dateInBerlin()):null
-  const date=value.date??inferred??previous.date??(approxLabel?approximateDate(approxLabel,dateInBerlin()):null)
+  // Jede Frist braucht ein festes Datum. Lässt sich die ungefähre Angabe nicht deuten, gilt vorläufig in zwei Wochen.
+  const date=value.date??inferred??previous.date??(approxLabel?approximateDate(approxLabel,dateInBerlin())??shiftDay(dateInBerlin(),14):null)
   if(date!==null&&!isDate(date)||!date&&(mode==='deadline'||!approxLabel))
     throw new Problem(400,mode==='deadline'?'Wähle ein festes Zieldatum.':'Gib ein Datum oder einen ungefähren Checkpoint an.')
   return {scheduleMode:mode,date,approxLabel}

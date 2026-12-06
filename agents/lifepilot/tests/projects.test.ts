@@ -34,6 +34,12 @@ test('projects inherit three priority levels, distinguish checkpoints and sort d
   }finally{store.db.close()}
 })
 
+test('vague checkpoints always get a concrete date',()=>{
+  for(const [label,date] of [['Anfang Dezember 2026','2026-12-05'],['Mitte Januar 2027','2027-01-15'],['Ende Februar 2027','2027-02-28'],['im März 2027','2027-03-15']] as const)
+    assert.equal(projectTiming({scheduleMode:'checkpoint',date:null,approxLabel:label}).date,date,label)
+  assert.match(projectTiming({scheduleMode:'checkpoint',date:null,approxLabel:'irgendwann bald'}).date??'',/^\d{4}-\d{2}-\d{2}$/u)
+})
+
 test('normal Pilot flow saves project changes only after the separate adoption',()=>{
   const store=new Store(':memory:','private')
   try{

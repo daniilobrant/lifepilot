@@ -1333,7 +1333,8 @@ function App() {
     ...(projects?.deadlines??[]).map(project=>({task:null,project,priority:project.priority,date:project.date,completed:!!project.completed})),
   ].sort((a,b)=>a.date.localeCompare(b.date)||priorityRank[a.priority]-priorityRank[b.priority])
   const deadlineWindowEnd=shiftDay(today,7)
-  const visibleDeadlines=deadlines.filter(item=>item.date>=today&&item.date<=deadlineWindowEnd)
+  // Überfällige offene Fristen bleiben auf der Startseite sichtbar, bis sie erledigt oder verschoben sind.
+  const visibleDeadlines=deadlines.filter(item=>item.date<=deadlineWindowEnd&&(item.date>=today||!item.completed))
     .sort((a,b)=>Number(a.completed)-Number(b.completed))
   const tomorrow=shiftDay(today,1)
   const briefing={now,remaining:homeTasks.some(task=>task.status==='open'&&(!task.due_date||task.due_date<=today))||
@@ -1450,7 +1451,7 @@ function App() {
         <button type="button" className="quiet" onClick={()=>openTask(task.id)}>{task.title}</button>
         {project?<small>Projekt · {project}</small>:null}
       </div>
-      {task.due_date?<time dateTime={task.due_date}>Frist · {formatDate(task.due_date)}</time>:null}
+      {task.due_date?<time dateTime={task.due_date} data-overdue={task.status==='open'&&task.due_date<today||undefined}>{formatDate(task.due_date)}</time>:null}
     </>
   }
   function openDraft(message: string) {
@@ -1851,7 +1852,7 @@ function App() {
                         saveProject({projectIntent:'update_step',completed:value},owner,project.id))
                     }}/>:task?<li key={'task:'+task.id} className={task.status==='done'?'done':''}>
                       {homeTaskFields(task)}
-                    </li>:null)}</ul>:<p className="empty">Keine Fristen in den nächsten sieben Tagen.</p>}
+                    </li>:null)}</ul>:<p className="empty">Keine offenen Fristen in den nächsten sieben Tagen.</p>}
               </Section>
               <Section title="Aufgaben" icon="✓">
                 {homeTasks.some(task=>!task.due_date)?<ul className="deadline-list">{homeTasks.filter(task=>!task.due_date).map(task=>

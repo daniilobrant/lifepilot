@@ -162,8 +162,12 @@ function NewTrip({api,plan,selected,initial,busy,onPreview}:{
       {transport==='flight'&&<label>Gepäck<select required name="luggage" defaultValue={initial?.luggage??plan?.luggage??'open'}>
         <option value="open" disabled>Gepäck auswählen</option>{Object.entries(luggage).filter(([key])=>key!=='open').map(([key,label])=><option key={key} value={key}>{label}</option>)}
       </select></label>}
-      <TravelChoices name="interests" title="Interessen" options={travelInterests} initial={initial?.interests??(plan?.intent==='draft'?plan.detail??'':'')}/>
-      <TravelChoices name="exclusions" title="Ausschlüsse" options={travelExclusions} initial={initial?.exclusions??plan?.exclusions??''}/>
+      {/* Optionale Wünsche aufklappbar, damit das Formular schlank bleibt; vorhandene Angaben öffnen den Bereich. */}
+      <details className="travel-choices-more" open={Boolean(initial?.interests||initial?.exclusions||plan?.exclusions||plan?.intent==='draft'&&plan.detail)||undefined}>
+        <summary>Interessen & Ausschlüsse <small>optional</small></summary>
+        <TravelChoices name="interests" title="Interessen" options={travelInterests} initial={initial?.interests??(plan?.intent==='draft'?plan.detail??'':'')}/>
+        <TravelChoices name="exclusions" title="Ausschlüsse" options={travelExclusions} initial={initial?.exclusions??plan?.exclusions??''}/>
+      </details>
     </fieldset>
     {error&&<p role="alert">{error}</p>}
     <div className="actions"><button type="submit" className="primary" disabled={busy}>{busy?'Vorschau wird vorbereitet …':'Reisevorschau öffnen'}</button></div>

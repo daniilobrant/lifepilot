@@ -3,6 +3,7 @@ import {BulkApproval,type BatchResult} from './bulk-approval.tsx'
 import {useEffect,useRef,useState,type FormEvent} from 'react'
 import type {TaskRow} from '../runtime/workspace.ts'
 import {DateInput,displayDay} from './presentation.tsx'
+import {dateInBerlin} from '../runtime/values.ts'
 import {projectAreas,projectPriorities,timeframeNames,type Project,type ProjectChange,type ProjectDeadline,type ProjectPlan,
   type ProjectStep,type ProjectStepDraft,type ProjectArea,type ProjectSuggestion,type ProjectsOverview,type ProjectTiming,type ProjectWork} from '../runtime/project-types.ts'
 
@@ -322,7 +323,9 @@ export function ProjectDeadlineRow({item,open,toggle,busy}:{item:ProjectDeadline
       onChange={event=>void toggle(event.target.checked)}/>
     <button type="button" className="quiet" onClick={()=>open(item.projectId)}>{item.title}
       {item.title!==item.projectTitle?<small>{item.projectTitle}</small>:null}</button>
-    <time dateTime={item.date}>{displayDate(item.date)}{item.label&&item.label!=='Planungsdatum'?<small>{item.label}</small>:null}</time>
+    {/* Immer ein festes Datum; eine ungefähre Angabe („Anfang Dezember“) steht nur im Tooltip, damit der Titel Platz behält. */}
+    <time dateTime={item.date} data-overdue={!item.completed&&item.date<dateInBerlin()||undefined}
+      title={item.label&&item.label!=='Planungsdatum'?item.label:undefined}>{displayDate(item.date)}</time>
   </li>
 }
 

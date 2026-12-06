@@ -55,6 +55,15 @@ function BoardCard({item,today,busy,complete,open,source,options,schedule,remove
       <input type="checkbox" checked={item.completed} aria-label={item.title+(item.completed?' wieder öffnen':' abhaken')} disabled={busy}
         onChange={event=>complete(event.target.checked)}/>
       <button type="button" className="quiet board-title" onClick={open}>{item.title}</button>
+    </div>
+    <div className="board-item-meta">
+      {item.due_date?<time className="board-chip" dateTime={item.due_date}>Frist · {displayDay(item.due_date)}</time>:null}
+      {!item.completed&&item.due_date&&item.due_date<today?<span className="board-chip board-soon">Überfällig</span>:null}
+      {!item.completed&&item.due_date&&item.due_date>=today&&item.due_date<=shiftDay(today,2)?<span className="board-chip board-soon">Bald fällig</span>:null}
+      <span className="project-badge" data-priority={item.priority}>{projectPriorities[item.priority]}</span>
+      {sourceLabels[item.source_type]?<button type="button" className="quiet board-chip board-source" onClick={source}>
+        {sourceLabels[item.source_type]}{item.source_label?' · '+item.source_label:''}
+      </button>:null}
       <details className="board-menu" ref={menu}>
         <summary aria-label={'Aktionen für '+item.title}>⋯</summary>
         <div>
@@ -65,15 +74,6 @@ function BoardCard({item,today,busy,complete,open,source,options,schedule,remove
           <button type="button" onClick={()=>action(remove)}>{item.source_type==='manual'?'Löschen':'Entfernen'}</button>
         </div>
       </details>
-    </div>
-    <div className="board-item-meta">
-      {item.due_date?<time className="board-chip" dateTime={item.due_date}>Frist · {displayDay(item.due_date)}</time>:null}
-      {!item.completed&&item.due_date&&item.due_date<today?<span className="board-chip board-soon">Überfällig</span>:null}
-      {!item.completed&&item.due_date&&item.due_date>=today&&item.due_date<=shiftDay(today,2)?<span className="board-chip board-soon">Bald fällig</span>:null}
-      <span className="project-badge" data-priority={item.priority}>{projectPriorities[item.priority]}</span>
-      {sourceLabels[item.source_type]?<button type="button" className="quiet board-chip board-source" onClick={source}>
-        {sourceLabels[item.source_type]}{item.source_label?' · '+item.source_label:''}
-      </button>:null}
     </div>
   </li>
 }

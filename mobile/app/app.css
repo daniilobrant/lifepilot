@@ -91,7 +91,7 @@ button.check::after{content:"";position:absolute;inset:-12px}
 input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 12px;width:100%;min-width:0}
 textarea{resize:vertical;line-height:1.4}
 select{appearance:none;-webkit-appearance:none}
-.adder{display:flex;gap:7px}.adder input:first-child{flex:2}.adder input:nth-child(2){flex:1}
+.adder{display:flex;gap:7px}.adder input:first-child{flex:1 1 0;min-width:0}.adder input[type=date]{flex:0 0 8.6rem;min-width:0}
 .adder button{width:46px;flex:none;border-radius:12px;background:var(--mint);color:var(--on-accent);display:grid;place-items:center}
 .waiting{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--uni-bg);color:var(--uni-ink);border-radius:14px;padding:6px 8px 6px 14px;font-size:.8rem}
 .waiting button{background:var(--card);color:var(--ink);border-radius:10px;padding:8px 12px;min-height:40px;font-weight:600;white-space:nowrap}

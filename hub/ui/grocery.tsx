@@ -35,6 +35,15 @@ function RecipeStockLabel({item,status}:{item:GroceryInput,status?:RecipeStockSt
   return label?<small className="recipe-stock-label">{label}</small>:null
 }
 
+/** Lange Listen (etwa „Einkaufsliste leeren“ mit 48 Artikeln) zeigen zuerst acht Zeilen, der Rest ist aufklappbar. */
+function GroceryRows({rows}:{rows:readonly {name:string,quantity?:string|null}[]}){
+  const line=(item:{name:string,quantity?:string|null},index:number)=><li key={index}>{item.name}{item.quantity?<small> · {item.quantity}</small>:null}</li>
+  return <>
+    <ul className="grocery-rows">{rows.slice(0,8).map(line)}</ul>
+    {rows.length>8?<details className="grocery-more"><summary>Alle {rows.length} anzeigen</summary><ul className="grocery-rows">{rows.slice(8).map((item,index)=>line(item,index+8))}</ul></details>:null}
+  </>
+}
+
 export function GroceryAnswerCard({answer,hideTitle=false,statuses}:{answer:GroceryAnswer,hideTitle?:boolean,statuses?:RecipeStockStatus[]}) {
   const available=new Set(answer.available.map(name=>name.split(' · ')[0]))
   return <section className="note grocery-answer" aria-label="Ergebnis">
@@ -47,7 +56,7 @@ export function GroceryAnswerCard({answer,hideTitle=false,statuses}:{answer:Groc
     {!answer.ingredients?.length&&answer.available.length>0&&<div><h4>{answer.steps.length||answer.missing.length?'Vorhanden':'Artikel'}</h4>
       <p>{answer.available.join(' · ')}</p></div>}
     {!answer.ingredients?.length&&answer.missing.length>0&&<div><h4>Fehlt</h4><p>{answer.missing.map(item=>[item.name,item.quantity].filter(Boolean).join(' · ')).join(', ')}</p></div>}
-    {(answer.write==='stock'||answer.write==='receipt'||answer.write==='remove'||answer.write==='remove_stock')&&<div><h4>{answer.write==='remove'||answer.write==='remove_stock'?'Wird entfernt':'Zur Übernahme'}</h4><p>{answer.rows.map(item=>[item.name,item.quantity].filter(Boolean).join(' · ')).join(', ')}</p></div>}
+    {(answer.write==='stock'||answer.write==='receipt'||answer.write==='remove'||answer.write==='remove_stock')&&<div><h4>{answer.write==='remove'||answer.write==='remove_stock'?'Wird entfernt':'Zur Übernahme'}</h4><GroceryRows rows={answer.rows}/></div>}
     {answer.stockRows?.length ? <div><h4>In den Vorrat</h4><p>{answer.stockRows.map(item=>item.name).join(' · ')}</p></div> : null}
     {answer.totalCents!==undefined&&<p>Bonbetrag {euro.format(answer.totalCents/100)}</p>}
     {answer.steps.length>0&&<details><summary>Zubereitung</summary><ol>{answer.steps.map((step,i)=><li key={i}>{step}</li>)}</ol></details>}
