@@ -498,7 +498,7 @@ function sheet(){
   if(!html)state.sheet=null
   $('sheet').hidden=!html;$('sheet').innerHTML=html?`<div class="panel">${html}</div>`:''
 }
-const APP_VERSION='1.7 · App 22'
+const APP_VERSION='1.7 · App 23'
 function settings(){
   const pref=(name,fallback)=>localStorage.getItem(name)||fallback
   const seg_=(name,options,value)=>`<div class="seg">${options.map(([v,n])=>`<button data-pref="${name}" data-value="${v}" aria-pressed="${value===v}">${n}</button>`).join('')}</div>`
@@ -997,6 +997,8 @@ async function boot(){
 }
 addEventListener('hashchange',()=>location.reload())
 // Beim Zurückkommen sendet die App wartende Änderungen und holt still den neuesten Stand.
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(codeKey){lockAgain();render()}}else{void update(true);if(chat.open)void refreshChat()}})
+// Neue App-Version am Mac: beim Zurückkehren selbst neu laden (Home-Bildschirm-Apps laufen sonst mit der alten Fassung weiter).
+async function checkVersion(){try{const t=await (await fetch('/sw.js',{cache:'no-store'})).text(),v=/lifepilot-mobile-v(\d+)/.exec(t)?.[1];if(v&&v!==APP_VERSION.replace(/^.*App\s*/,'')&&!chat.recording&&!chat.busy&&!ops.length)location.reload()}catch{}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(codeKey){lockAgain();render()}}else{void update(true);if(chat.open)void refreshChat();void checkVersion()}})
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='code'||e.target.id==='pin'))e.target.nextElementSibling?.click()})
 boot().catch(()=>{reveal();say('Die App konnte nicht starten.')})
