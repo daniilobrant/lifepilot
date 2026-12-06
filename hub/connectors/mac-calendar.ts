@@ -34,7 +34,10 @@ export function macCalendarBridge(bundle: string): Bridge {
     try {
       const file = join(dir, 'request.json')
       await writeFile(file, JSON.stringify(request), { flag: 'wx', mode: 0o600 })
-      await execute('/usr/bin/open', ['-n', '-W', '-a', bundle, '--args', file], { timeout: 55_000, maxBuffer: 4096 })
+      // `open -W` kehrt unter macOS manchmal zu früh zurück („Unable to block on application“): dann auf die Antwortdatei warten.
+      await execute('/usr/bin/open', ['-n', '-W', '-a', bundle, '--args', file], { timeout: 55_000, maxBuffer: 4096 }).catch(() => undefined)
+      for (let waited = 0; waited < 50_000 && !existsSync(join(dir, 'result.json')); waited += 200) await new Promise(done => setTimeout(done, 200))
+      await new Promise(done => setTimeout(done, 100))
       const response = await open(join(dir, 'result.json'), constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)
       try {
         const stat = await response.stat()
