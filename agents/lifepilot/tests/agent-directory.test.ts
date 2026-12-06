@@ -53,3 +53,11 @@ test('Google appointments reach the directory with title and time only, past one
     assert.ok(!JSON.stringify(directory).includes('location'))
   }finally{store.db.close()}
 })
+
+test('Short and compound words find each other, and the directory says when Google is missing',()=>{
+  assert.ok(similarWord('spiel','fussballspiel'))
+  assert.ok(titleMatch('Ich habe doch heute ein Spiel','Fußballspiel')>=0.5)
+  assert.equal(similarWord('ist','liste'),false)
+  const store=new Store(':memory:','private')
+  try{assert.equal(agentDirectory(store,'Was steht heute an?','2099-12-06',[],[],'nicht verbunden').googleStatus,'nicht verbunden')}finally{store.db.close()}
+})

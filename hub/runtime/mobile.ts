@@ -237,7 +237,7 @@ export class Mobile {
     this.write('config.json', JSON.stringify(saved))
   }
   /** Mitteilung ans iPhone, falls eingeschaltet und gekoppelt. Ein abgelaufenes Abo wird entfernt. */
-  async push(message: { title: string, body: string }, send: typeof fetch = fetch) {
+  async push(message: { title: string, body: string, open?: 'chat' }, send: typeof fetch = fetch) {
     const config = this.config()
     if (!config?.push?.enabled || !config.push.subscription) return false
     const result = await sendPush(config.push.subscription, config.push.keys, message, send)
@@ -249,6 +249,15 @@ export class Mobile {
     return true
   }
   pushReady() { const config = this.config(); return Boolean(config?.push?.enabled && config.push.subscription) }
+  /** Zuletzt am iPhone angesehene Aufträge: Wer gerade im Chat zuschaut, bekommt keine zusätzliche Mitteilung. */
+  private chatSeen = new Map<string, number>()
+  /** Mitteilung, wenn ein am iPhone begonnener Auftrag fertig ist. Nur der Stand, nie Inhalt der Antwort. */
+  async notifyChat(id: string, state: 'answer' | 'question' | 'approval' | 'failed', now = Date.now(), send: typeof fetch = fetch) {
+    const config = this.config()
+    if (!config?.areas.includes('pilot') || !(this.memory().chats ?? []).includes(id) || now - (this.chatSeen.get(id) ?? 0) < 20_000) return false
+    const body = { answer: 'Pilot hat geantwortet.', question: 'Pilot hat eine Rückfrage.', approval: 'Pilot wartet auf dein OK.', failed: 'Pilot konnte den Auftrag nicht abschließen.' }[state]
+    return this.push({ title: 'Pilot', body, open: 'chat' }, send)
+  }
   /** Adresse für den Siri-Kurzbefehl (nur in der Mac-Oberfläche sichtbar). */
   shortcutUrl() {
     const config = this.required()
@@ -314,6 +323,7 @@ export class Mobile {
     let request: PhoneChatRequest
     try { request = phoneChatRequest(await readBody(req)) } catch (error) { throw error instanceof Problem ? error : new Problem(400, 'Ungültige Chat-Anfrage.') }
     const memory = this.memory(), own = memory.chats ?? []
+    if (request.op === 'view') for (const run of request.runs) this.chatSeen.set(run, Date.now())
     const answer = await this.hooks.chat(request, own)
     if (answer.started && !own.includes(answer.started)) { memory.chats = [...own, answer.started].slice(-30); this.write('sync.json', JSON.stringify(this.merge(memory))) }
     const { started: _started, ...rest } = answer

@@ -5,12 +5,14 @@ import type { Result } from '../../agents/lifepilot/tools/validate.ts'
 
 type Approval = { id: string, action: string, state: string }
 type View = { id: string, state: string, turn: number, input: string, error?: string | null, created_at: string, result: Result | null,
-  followups: { input: string, previousResult: Result | null }[], approvals: Approval[], projectChange?: { summary?: string, changes?: string[] } | null, seriesChange?: unknown,
+  followups: { input: string, previousResult: Result | null }[], approvals: Approval[], projectChange?: { summary?: string, changes?: string[] } | null, seriesChange?: SeriesView | null,
   groceryChange?: { write?: string | null, title?: string, rows?: { name: string, quantity?: string }[], available?: string[], missing?: { name: string }[] } | undefined,
   financeChanges?: { draft: { kind: string, title: string, cents: number, date?: string | null }, month: string, entry?: unknown }[] }
+type SeriesView = { operation: 'create' | 'delete', definition: { title: string, weekdays: number[], startDate: string, endDate: string | null, startTime: string, endTime: string | null },
+  blocks: { date: string }[], skipped: { date: string, name: string }[], conflicts: { date: string, title: string }[] }
 export type PhoneMessage = { who: 'du' | 'pilot', lines: string[] }
 export type PhoneRun = { id: string, state: string, turn: number, at: string, messages: PhoneMessage[], questions: string[], choices: string[],
-  approval: { id: string, kind: 'model' | 'adopt', question: string, yes: string, google: boolean } | null, error: string, busy: boolean, mac: string }
+  approval: { id: string, kind: 'model' | 'adopt', question: string, yes: string, google: boolean } | null, error: string, busy: boolean, mac: string, action: 'inbox' | null }
 
 const proposalNames: Record<string, string> = { rename: 'Titel ändern', description: 'Beschreibung ändern', category: 'Kategorie ändern', archive: 'Eintrag entfernen',
   deadline: 'Frist ändern', priority: 'Priorität ändern', complete: 'Aufgabe abschließen', plan: 'Zeitblock planen', reschedule: 'Zeitblock verschieben',
@@ -18,7 +20,32 @@ const proposalNames: Record<string, string> = { rename: 'Titel ändern', descrip
 const clean = (value: unknown, limit = 600) => typeof value === 'string' ? scrubSecrets(value).replace(/[\u0000-\u0008\u000b-\u001f\u007f]/gu, ' ').trim().slice(0, limit) : ''
 const when = (value: unknown) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/u.test(value) ? value.slice(0, 10).split('-').reverse().join('.') + (value.length > 10 ? ' ' + value.slice(11, 16) : '') : ''
 // Diese Skills haben am Mac eigene Karten (Reise, Einkauf, Finanzen …), die am iPhone noch nicht vollständig nachgebaut sind.
-const macOnly: Record<string, string> = { outfit: 'Outfit-Vorschlag', travel: 'Reiseplanung', calendar_series: 'Terminserie', inbox_refresh: 'Posteingang' }
+const macOnly: Record<string, string> = {
+  outfit: 'Den Look aus deinem Kleiderschrank stellt der Mac im Styling-Studio zusammen; der Kleiderschrank bleibt auf dem Mac.',
+  travel: 'Reisevorschau, Tagesplan und Buchungen erstellst du am Mac im Urlaubsplaner.' }
+const days = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
+/** Terminserie wie am Mac: Titel, Wochentage, Uhrzeit, Zeitraum, Anzahl, ausgelassene Feiertage und Überschneidungen. */
+function seriesLines(change: SeriesView | null | undefined) {
+  if (!change) return []
+  const d = change.definition
+  return [(change.operation === 'delete' ? 'Serie löschen: ' : 'Neue Serie: ') + clean(d.title, 120),
+    '• ' + [d.weekdays.map(day => days[day] ?? '').filter(Boolean).join(', '), d.startTime + (d.endTime ? '–' + d.endTime : ''),
+      'ab ' + when(d.startDate) + (d.endDate ? ' bis ' + when(d.endDate) : '')].filter(Boolean).join(' · '),
+    '• ' + change.blocks.length + (change.blocks.length === 1 ? ' Termin' : ' Termine'),
+    ...(change.skipped.length ? ['Ausgelassen: ' + change.skipped.slice(0, 8).map(item => when(item.date) + ' ' + clean(item.name, 60)).join(', ')] : []),
+    ...(change.conflicts.length ? ['Überschneidet sich mit: ' + change.conflicts.slice(0, 6).map(item => when(item.date) + ' ' + clean(item.title, 80)).join(', ')] : [])]
+}
+const people = (n: unknown) => typeof n === 'number' && n > 0 ? n + (n === 1 ? ' Person' : ' Personen') : ''
+/** Was Pilot bei Reise und Outfit verstanden hat, als kurze Zeilen. */
+function planLines(result: Result | null) {
+  const data = result?.skillData as Record<string, unknown> | null | undefined
+  if (!data || !result) return []
+  if (result.skill === 'travel' && 'intent' in data) return ['Reise: ' + [clean(data.destination, 80), data.start ? when(data.start) + (data.end ? '–' + when(data.end) : '') : '',
+    people(data.people), data.departure ? 'ab ' + clean(data.departure, 60) : ''].filter(Boolean).join(' · '), ...(data.brief || data.detail ? [clean(data.brief ?? data.detail, 300)] : [])]
+  if (result.skill === 'outfit' && 'place' in data) return ['Outfit: ' + [clean(data.occasion, 80), when(data.date), clean(data.place, 60)].filter(Boolean).join(' · ')]
+  if (result.skill === 'outfit' && Array.isArray(data.fragrances)) return ['Düfte: ' + data.fragrances.slice(0, 12).map(name => clean(name, 60)).join(', ')]
+  return []
+}
 
 /** Antwort von Pilot als einfache Zeilen. */
 export function resultLines(result: Result | null): string[] {
@@ -59,7 +86,7 @@ function approvalOf(view: View, modelName: string, googleReady: boolean): PhoneR
   if (pending.action === 'model') return { id: pending.id, kind: 'model', question: `Soll ich das an ${modelName} schicken?`, yes: 'Senden', google: false }
   const result = view.result
   const actionable = Boolean(result && (result.tasks.length || result.actions?.length || view.projectChange || view.seriesChange || view.groceryChange || view.financeChanges?.length))
-  const yes = view.projectChange ? 'Ja, übernehmen' : view.groceryChange?.write === 'remove_stock' ? 'Vorrat leeren' : view.groceryChange?.write === 'remove' ? 'Artikel entfernen' : (view.financeChanges?.length ?? 0) > 1 ? view.financeChanges!.length + ' Einträge übernehmen'
+  const yes = view.projectChange ? 'Ja, übernehmen' : view.seriesChange ? (view.seriesChange.operation === 'delete' ? 'Serie löschen' : 'Serie anlegen') : view.groceryChange?.write === 'remove_stock' ? 'Vorrat leeren' : view.groceryChange?.write === 'remove' ? 'Artikel entfernen' : (view.financeChanges?.length ?? 0) > 1 ? view.financeChanges!.length + ' Einträge übernehmen'
     : actionable ? 'Übernehmen' : 'Gelesen'
   return { id: pending.id, kind: 'adopt', question: actionable ? 'Soll ich das übernehmen?' : 'Ergebnis zur Kenntnis nehmen', yes,
     google: googleReady && result?.skill === 'appointment' && result.tasks.length === 1 }
@@ -73,12 +100,13 @@ export function phoneRun(view: View, modelName: string, googleReady: boolean): P
     messages.push({ who: 'du', lines: [clean(followup.input, 2000)] })
   }
   const busy = view.state === 'queued' || view.state === 'running'
-  const lines = busy ? [] : [...resultLines(view.result), ...groceryLines(view.groceryChange), ...changeLines(view)]
+  const lines = busy ? [] : [...resultLines(view.result), ...planLines(view.result), ...seriesLines(view.seriesChange), ...groceryLines(view.groceryChange), ...changeLines(view)]
   if (lines.length) messages.push({ who: 'pilot', lines })
   const skill = view.result?.skill ?? ''
-  const mac = !busy && skill && Object.hasOwn(macOnly, skill) && view.result?.skillData ? `${macOnly[skill]}: Details und weitere Schritte am Mac im Pilot-Chat.` : ''
+  const mac = !busy && skill && Object.hasOwn(macOnly, skill) && view.result?.skillData && !view.result.questions.length ? macOnly[skill] : ''
   return {
     id: view.id, state: view.state, turn: view.turn, at: view.created_at, messages, busy, mac,
+    action: !busy && skill === 'inbox_refresh' && view.state === 'review' ? 'inbox' : null,
     questions: busy ? [] : (view.result?.questions ?? []).map(q => clean(q, 300)).slice(0, 4),
     choices: busy ? [] : (view.result?.choices ?? []).map(c => clean(c, 80)).filter(Boolean).slice(0, 6),
     approval: busy ? null : approvalOf(view, modelName, googleReady),
@@ -88,7 +116,7 @@ export function phoneRun(view: View, modelName: string, googleReady: boolean): P
 
 /** Was das iPhone an den Chat schicken darf. */
 export type PhoneChatRequest = { op: 'send', text: string, run?: string, turn?: number } | { op: 'view', runs: string[] } | { op: 'list' }
-  | { op: 'decide', run: string, approval: string, decision: 'approve' | 'deny', google?: boolean, overlapToken?: string } | { op: 'cancel', run: string }
+  | { op: 'decide', run: string, approval: string, decision: 'approve' | 'deny', google?: boolean, overlapToken?: string } | { op: 'cancel', run: string } | { op: 'inbox', run: string }
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u
 export function phoneChatRequest(value: unknown): PhoneChatRequest {
   const input = value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {}
@@ -115,5 +143,6 @@ export function phoneChatRequest(value: unknown): PhoneChatRequest {
     return { op: 'decide', run, approval, decision: input.decision, google: input.google === true, ...(overlapToken && { overlapToken }) }
   }
   if (input.op === 'cancel') { const run = id(input.run); if (!run) return bad(); return { op: 'cancel', run } }
+  if (input.op === 'inbox') { const run = id(input.run); if (!run) return bad(); return { op: 'inbox', run } }
   return bad()
 }

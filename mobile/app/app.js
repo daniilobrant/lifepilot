@@ -493,7 +493,7 @@ function sheet(){
   if(!html)state.sheet=null
   $('sheet').hidden=!html;$('sheet').innerHTML=html?`<div class="panel">${html}</div>`:''
 }
-const APP_VERSION='1.7 · App 16'
+const APP_VERSION='1.7 · App 17'
 function settings(){
   const pref=(name,fallback)=>localStorage.getItem(name)||fallback
   const seg_=(name,options,value)=>`<div class="seg">${options.map(([v,n])=>`<button data-pref="${name}" data-value="${v}" aria-pressed="${value===v}">${n}</button>`).join('')}</div>`
@@ -719,8 +719,8 @@ document.addEventListener('touchend',e=>{
 
 // ——— Pilot-Chat: läuft über den Mac. Ohne Verbindung ist er nicht verfügbar; alles andere geht offline weiter. ———
 const chat={open:false,current:localStorage.getItem('chat')||'',view:null,overlap:null,busy:false,error:'',timer:0,listening:false,recognition:null}
-async function chatApi(body){
-  const res=await fetch('/chat',{method:'POST',signal:AbortSignal.timeout(20_000),headers:{'content-type':'application/json','x-lifepilot-write':data.write},body:JSON.stringify(body)})
+async function chatApi(body,wait=20_000){
+  const res=await fetch('/chat',{method:'POST',signal:AbortSignal.timeout(wait),headers:{'content-type':'application/json','x-lifepilot-write':data.write},body:JSON.stringify(body)})
   if(!res.ok)throw Object.assign(new Error((await res.text()).slice(0,200)||'Fehler'),{status:res.status})
   offline=false;return res.json()
 }
@@ -757,6 +757,8 @@ function drawChat(){
       +(v.questions.length?`<div class="msg pilot">${v.questions.map(q=>`<p>${esc(q)}</p>`).join('')}</div>`:'')
       +(v.choices.length?`<div class="chips">${v.choices.map(c=>`<button data-chat="say" data-text="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:'')
       +(v.mac?`<p class="chat-note">${esc(v.mac)}</p>`:'')
+      +(v.action==='inbox'?`<div class="chat-card"><b>E-Mails jetzt am Mac abrufen?</b><div class="row2"><button class="primary" data-chat="inbox"${chat.busy?' disabled':''}>${chat.busy?'Läuft …':'Durchlauf starten'}</button></div></div>`:'')
+      +(chat.note?`<p class="chat-note">${esc(chat.note)}</p>`:'')
       +(chat.overlap?`<div class="chat-card warn"><b>Überschneidung</b>${chat.overlap.conflicts.map(c=>`<p>${esc(c.title)} · ${esc(c.at.replace('T',' '))}</p>`).join('')}${chat.overlap.incomplete?'<p>Der Google-Kalender war nicht vollständig lesbar.</p>':''}<div class="row2"><button class="primary" data-chat="overlap">Trotzdem eintragen</button><button class="secondary" data-chat="deny">Nicht eintragen</button></div></div>`
         :v.approval?`<div class="chat-card"><b>${esc(v.approval.question)}</b><div class="row2"><button class="primary" data-chat="approve">${esc(v.approval.yes)}</button>${v.approval.google?'<button class="secondary" data-chat="google">Auch in Google</button>':''}<button class="secondary" data-chat="deny">Nein</button></div></div>`:'')
       +(v.error?`<p class="chat-note bad">${esc(v.error)}</p>${lastSaid(v)?'<div class="chips"><button data-chat="again">Erneut senden</button></div>':''}`:'')
@@ -772,7 +774,7 @@ function drawChat(){
 }
 async function chatSend(text){
   text=String(text||'').trim();if(!text||chat.busy)return
-  chat.busy=true;chat.overlap=null;drawChat()
+  chat.busy=true;chat.overlap=null;chat.note='';drawChat()
   try{
     const v=chat.view,follow=v&&chatOpen(v)&&!v.busy
     let answer
@@ -841,7 +843,7 @@ async function record(){
 function chatClick(b){
   const a=b.dataset.chat
   if(a==='close')return closeChat()
-  if(a==='new'){chat.current='';chat.view=null;chat.overlap=null;localStorage.removeItem('chat');return drawChat()}
+  if(a==='new'){chat.current='';chat.view=null;chat.overlap=null;chat.note='';localStorage.removeItem('chat');return drawChat()}
   if(a==='retry'){chat.error='';drawChat();return refreshChat()}
   if(a==='say')return chatSend(b.dataset.text)
   if(a==='approve')return chatDecide('approve')
@@ -849,6 +851,7 @@ function chatClick(b){
   if(a==='deny'){chat.overlap=null;return chatDecide('deny')}
   if(a==='overlap')return chatDecide('approve',chat.overlap?.google,chat.overlap?.token)
   if(a==='mic')return record()
+  if(a==='inbox'&&chat.view&&!chat.busy){chat.busy=true;drawChat();return chatApi({op:'inbox',run:chat.view.id},150_000).then(x=>{chat.view=x.run;chat.note=x.note||'';chat.error='';void update(true)},e=>{chat.error=e.status?e.message:'offline'}).finally(()=>{chat.busy=false;drawChat()})}
   if(a==='again'){const text=lastSaid(chat.view);chat.current='';chat.view=null;localStorage.removeItem('chat');return chatSend(text)}
   if(a==='cancel'&&chat.view)return chatApi({op:'cancel',run:chat.view.id}).then(x=>{chat.view=x.run;drawChat()},()=>{})
 }
@@ -859,7 +862,7 @@ const started=Date.now()
 function reveal(){setTimeout(()=>{$('splash').classList.add('gone');setTimeout(()=>$('splash').hidden=true,350)},Math.max(0,900-(Date.now()-started)))}
 async function boot(){
   applyTheme();dark.addEventListener('change',applyTheme)
-  if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.open==='chat'&&data&&can('pilot'))openChat()})}
   await pair()
   key=await get('key')||null;ops=await get('ops')||[];etag=await get('etag')||'';picTag=await get('picTag')||''
   state.seg.tasks=Number(localStorage.getItem('area'))||0
@@ -869,6 +872,7 @@ async function boot(){
   const picBytes=await get('pictures');if(key&&picBytes)try{pics=(await unseal(picBytes)).pictures||{}}catch{pics={}}
   render()
   if(data){reveal();await update(true)}else{await update(true);reveal()}
+  if(new URLSearchParams(location.search).has('chat')&&data&&can('pilot')){history.replaceState(null,'','/');openChat()}
 }
 addEventListener('hashchange',()=>location.reload())
 // Beim Zurückkommen sendet die App wartende Änderungen und holt still den neuesten Stand.

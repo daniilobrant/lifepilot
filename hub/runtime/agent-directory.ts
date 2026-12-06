@@ -40,6 +40,8 @@ export function similarWord(a:string,b:string){
   if(a===b)return true
   const [short,long]=a.length<=b.length?[a,b]:[b,a]
   if(short.length>=3&&long.startsWith(short)&&long.length-short.length<=3)return true
+  // Zusammengesetzte Wörter: „Spiel“ passt zu „Fußballspiel“, „Termin“ zu „Zahnarzttermin“.
+  if(short.length>=4&&long.endsWith(short))return true
   if(short.length>=4&&distance(a,b)<=1)return true
   return short.length>=7&&distance(a,b)<=2
 }
@@ -71,7 +73,8 @@ function googleLine(event:DirectoryEvent){
   return {day,text:weekday(day)+' '+day+' '+time(event.start)+'–'+time(event.end)}
 }
 
-export function agentDirectory(store:Store,message:string,today=dateInBerlin(),recent:string[]=[],google:DirectoryEvent[]=[]){
+export type GoogleStatus='vollständig'|'unvollständig'|'nicht verbunden'
+export function agentDirectory(store:Store,message:string,today=dateInBerlin(),recent:string[]=[],google:DirectoryEvent[]=[],googleStatus:GoogleStatus='vollständig'){
   const until=shiftDay(today,56)
   const entries:Entry[]=[]
   const tasks=store.workspace.list().filter(task=>task.status==='open')
@@ -132,6 +135,7 @@ export function agentDirectory(store:Store,message:string,today=dateInBerlin(),r
     heute:today,
     termine:grouped('termin',40),
     googleKalender:entries.filter(entry=>entry.area==='google').map(entry=>entry.line),
+    googleStatus,
     hinweisKalender:'termine sind in LifePilot angelegt, googleKalender stammt aus dem Google-Kalender (nur lesend, ohne ID). Beide zählen bei Fragen wie „Was steht heute an?“.',
     aufgaben:grouped('aufgabe',40),projekte:grouped('projekt',15),
     abos:grouped('abo',20),fixkosten:grouped('fixkosten',15),bestellungen:grouped('bestellung',10),bewerbungen:grouped('bewerbung',15),reisen:grouped('reise',6),

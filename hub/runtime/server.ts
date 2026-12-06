@@ -70,7 +70,7 @@ import { MacCalendar, macCalendarBridge } from '../connectors/mac-calendar.ts'
 import { analyzeCodexImage } from '../adapters/codex-image.ts'
 import { runCodex } from '../adapters/codex.ts'
 import { claudeAvailable, modelProvider, setModelProvider } from '../adapters/claude.ts'
-import { agentDirectory, type DirectoryEvent } from './agent-directory.ts'
+import { agentDirectory, type DirectoryEvent, type GoogleStatus } from './agent-directory.ts'
 import { analyseMessage } from './message-analysis.ts'
 import { berlinInstant } from '../../agents/lifepilot/tools/validate.ts'
 import type { TaskPatch, Step } from './workspace.ts'
@@ -133,6 +133,18 @@ mobile.connect({
     if (request.op === 'view') return { runs: request.runs.filter(key => own.includes(key)).flatMap(key => { try { return [show(key)] } catch { return [] } }) }
     if (request.op === 'list') return { runs: own.slice(-15).reverse().flatMap(key => { try { return [show(key)] } catch { return [] } }) }
     if (request.op === 'cancel') { store.cancel(mine(request.run), 'ui'); syncWorker(); return { run: show(request.run) } }
+    // Vorgeschlagener E-Mail-Durchlauf: derselbe Abruf wie der Knopf am Mac, nur für einen eigenen Auftrag, der ihn vorschlägt.
+    if (request.op === 'inbox') {
+      const view = store.present(store.run(mine(request.run)))
+      if (view.state !== 'review' || view.result?.skill !== 'inbox_refresh') throw new Problem(409, 'Dieser Auftrag schlägt keinen E-Mail-Durchlauf vor.')
+      if (scanningInbox) throw new Problem(409, 'Ein Mail-Durchlauf läuft bereits.')
+      scanningInbox = true
+      try {
+        const done = await refreshInbox(store, google, acceptance, false, false)
+        await planRefreshedInbox(store, google, acceptance).catch(() => undefined)
+        return { run: show(request.run), note: `${done.checked} Mails geprüft, ${done.added} neu im Posteingang.` + (done.limited ? ' Der Abruf hat sein Limit erreicht.' : '') }
+      } finally { scanningInbox = false }
+    }
     const result = await decideRun(mine(request.run), request.approval, request.decision, request.google === true, request.overlapToken, 'ui') as { calendarConfirmation?: { token: string, conflicts: { title: string, at: string }[], incomplete: boolean } }
     if (result.calendarConfirmation) return { run: show(request.run), overlap: { token: result.calendarConfirmation.token, incomplete: result.calendarConfirmation.incomplete,
       conflicts: result.calendarConfirmation.conflicts.slice(0, 5).map(item => ({ title: String(item.title).slice(0, 120), at: String(item.at).slice(0, 16) })) } }
@@ -347,19 +359,24 @@ function calendarSources() {
 
 /** Google-Termine der nächsten acht Wochen fürs Chat-Verzeichnis: nur Titel und Zeit, ohne Ort. Von LifePilot selbst
  * eingetragene Termine fehlen, weil sie schon als eigene Termine im Verzeichnis stehen. Höchstens sechs Sekunden Wartezeit. */
-async function chatGoogleEvents(): Promise<DirectoryEvent[]> {
+async function chatGoogleEvents(): Promise<{ events: DirectoryEvent[], status: GoogleStatus }> {
   const sources = calendarSources()
-  if (!sources.length) return []
+  if (!sources.length) return { events: [], status: 'nicht verbunden' }
   const sent = new Set(store.db.prepare(`SELECT event_id FROM google_appointment_sync WHERE event_id IS NOT NULL
     UNION SELECT event_id FROM trip_google_events WHERE event_id IS NOT NULL`).all().map(row => String(row.event_id)))
   const first = dateInBerlin()
   const calls = Array.from({ length: 8 }, (_, week) => sources.map(calendar => google.calendarRange(berlinInstant(shiftDay(first, week * 7) + 'T00:00'),
     berlinInstant(shiftDay(first, week * 7 + 7) + 'T00:00'), calendar))).flat()
-  const settled = await Promise.race([Promise.allSettled(calls), new Promise<[]>(done => setTimeout(() => done([]), 6000).unref())])
+  const settled = await Promise.race([Promise.allSettled(calls), new Promise<null>(done => setTimeout(() => done(null), 6000).unref())])
+  if (!settled) return { events: [], status: 'unvollständig' }
   const found = new Map<string, DirectoryEvent>()
-  for (const item of settled) if (item.status === 'fulfilled') for (const event of item.value.events)
-    if (!sent.has(event.id)) found.set(event.id, { title: event.title, start: event.start, end: event.end, allDay: event.allDay })
-  return [...found.values()]
+  let partial = false
+  for (const item of settled) {
+    if (item.status !== 'fulfilled') { partial = true; continue }
+    if (item.value.limited) partial = true
+    for (const event of item.value.events) if (!sent.has(event.id)) found.set(event.id, { title: event.title, start: event.start, end: event.end, allDay: event.allDay })
+  }
+  return { events: [...found.values()], status: partial ? 'unvollständig' : 'vollständig' }
 }
 
 /** Termine mit Uhrzeit für den Tagesplan: eigene Termine und Google-Termine samt Ort (bleibt auf dem Mac). */
@@ -665,8 +682,9 @@ async function work() {
         servings:validRecipeServings(portions)?portions:previous?.servings??1},
     }:null
     const recurring=projectFromChat(store,next.payload)??seriesFromChat(next.payload)??taskBoardFromChat(next.payload)
+    const calendarInfo=!recurring&&cloudModel ? await chatGoogleEvents().catch(():{events:DirectoryEvent[],status:GoogleStatus}=>({events:[],status:'unvollständig'})) : {events:[],status:'nicht verbunden' as GoogleStatus}
     const model=recurring ? {result:recurring,error:null,metrics:offlineMetrics} : cloudModel ?
-      await runCodex({...next.payload,directory:agentDirectory(store,latest,dateInBerlin(),next.payload.messages.map(message=>message.input),await chatGoogleEvents().catch(()=>[])),analyse:analyseMessage(latest,next.payload.messages.at(-1)?.referenceDay??dateInBerlin())},controller.signal) : {result:fallback,error:null,metrics:offlineMetrics}
+      await runCodex({...next.payload,directory:agentDirectory(store,latest,dateInBerlin(),next.payload.messages.map(message=>message.input),calendarInfo.events,calendarInfo.status),analyse:analyseMessage(latest,next.payload.messages.at(-1)?.referenceDay??dateInBerlin())},controller.signal) : {result:fallback,error:null,metrics:offlineMetrics}
     const result=model.result??fallback
     const {error,metrics}=model
     if (!stopping) {
@@ -715,7 +733,19 @@ async function work() {
     if (!stopping) store.finish(next.id, null, 'Der Modelladapter konnte nicht gestartet werden.', { wallMs: 0, model: null, usage: null, cost: null })
   } finally {
     active = undefined
+    if (!stopping) void notifyPhoneChat(next.id)
   }
+}
+
+/** Am iPhone begonnener Auftrag ist fertig: kurze Mitteilung ohne Inhalt, falls Mitteilungen gekoppelt sind. */
+async function notifyPhoneChat(id: string) {
+  try {
+    if (!mobile.pushReady()) return
+    const view = store.present(store.run(id))
+    if (view.state === 'queued' || view.state === 'running' || view.state === 'cancelled') return
+    const state = view.state === 'failed' ? 'failed' : view.result?.questions.length ? 'question' : view.approvals.some(item => item.state === 'pending') ? 'approval' : 'answer'
+    await mobile.notifyChat(id, state)
+  } catch { console.warn('Die iPhone-Mitteilung zum Pilot-Auftrag konnte nicht gesendet werden.') }
 }
 
 async function route(req: IncomingMessage, res: ServerResponse) {

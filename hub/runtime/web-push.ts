@@ -59,8 +59,8 @@ export function vapidHeader(endpoint: string, keys: PushKeys, now = Date.now()) 
 }
 
 /** Sendet eine Mitteilung. Gibt `gone` zurück, wenn das Abo nicht mehr gilt (etwa App gelöscht). */
-export async function sendPush(subscription: PushSubscription, keys: PushKeys, message: { title: string, body: string }, send: typeof fetch = fetch) {
-  const payload = Buffer.from(JSON.stringify({ title: message.title.slice(0, 80), body: message.body.slice(0, 300) }))
+export async function sendPush(subscription: PushSubscription, keys: PushKeys, message: { title: string, body: string, open?: 'chat' }, send: typeof fetch = fetch) {
+  const payload = Buffer.from(JSON.stringify({ title: message.title.slice(0, 80), body: message.body.slice(0, 300), ...(message.open && { open: message.open }) }))
   const { body } = encryptPush(payload, subscription)
   const response = await send(subscription.endpoint, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(10_000), body,
     headers: { authorization: vapidHeader(subscription.endpoint, keys), 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: '43200', urgency: 'normal' } })

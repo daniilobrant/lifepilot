@@ -101,3 +101,27 @@ test('Im Chat: ganze Einkaufsliste oder ganzen Vorrat leeren, erst nach Bestäti
   assert.equal(groceryOverview(store).shopping.length, 0)
   assert.equal(ask('shop_clear').groceryChange?.write, null)
 })
+
+test('Terminserie, Reise, Outfit und E-Mail-Durchlauf erscheinen am iPhone wie am Mac, der Kleiderschrank bleibt am Mac', () => {
+  const base = { id: '11111111-2222-4333-8444-555555555555', state: 'review', turn: 0, input: 'x', created_at: '2026-12-06T10:00:00Z', followups: [],
+    approvals: [{ id: 'a', action: 'adopt', state: 'pending' }] }
+  const series = phoneRun({ ...base, result: { skill: 'calendar_series', tasks: [], questions: [], summary: 'Ich lege die Serie an.' },
+    seriesChange: { operation: 'create', definition: { title: 'Fußballtraining', weekdays: [2, 4], startDate: '2026-12-08', endDate: '2027-01-31', startTime: '19:00', endTime: '20:30' },
+      blocks: [{ date: '2026-12-08' }, { date: '2026-12-10' }], skipped: [{ date: '2026-12-24', name: 'Heiligabend' }], conflicts: [] } } as never, 'Codex', false)
+  const text = series.messages.at(-1)!.lines.join('\n')
+  assert.match(text, /Neue Serie: Fußballtraining/u); assert.match(text, /Di, Do · 19:00–20:30 · ab 08\.12\.2026 bis 31\.01\.2027/u)
+  assert.match(text, /2 Termine/u); assert.match(text, /Ausgelassen: 24\.12\.2026 Heiligabend/u)
+  assert.equal(series.approval?.yes, 'Serie anlegen'); assert.equal(series.mac, '')
+  const travel = phoneRun({ ...base, approvals: [], state: 'accepted', result: { skill: 'travel', tasks: [], questions: [],
+    skillData: { intent: 'draft', destination: 'Lissabon', departure: 'Stuttgart', start: '2027-03-01', end: '2027-03-05', people: 2, maxLeave: null, detail: null, transport: null, luggage: null } } } as never, 'Codex', false)
+  assert.match(travel.messages.at(-1)!.lines[0], /Reise: Lissabon · 01\.03\.2027–05\.03\.2027 · 2 Personen · ab Stuttgart/u)
+  assert.match(travel.mac, /Urlaubsplaner/u)
+  const outfit = phoneRun({ ...base, approvals: [], state: 'accepted', result: { skill: 'outfit', tasks: [], questions: [],
+    skillData: { place: 'Stuttgart', date: '2026-12-12', occasion: 'Weihnachtsfeier' } } } as never, 'Codex', false)
+  assert.match(outfit.messages.at(-1)!.lines[0], /Outfit: Weihnachtsfeier · 12\.12\.2026 · Stuttgart/u)
+  assert.match(outfit.mac, /Kleiderschrank bleibt auf dem Mac/u)
+  const inbox = phoneRun({ ...base, approvals: [], result: { skill: 'inbox_refresh', tasks: [], questions: [] } } as never, 'Codex', false)
+  assert.equal(inbox.action, 'inbox')
+  assert.deepEqual(phoneChatRequest({ op: 'inbox', run: base.id }), { op: 'inbox', run: base.id })
+  assert.throws(() => phoneChatRequest({ op: 'inbox', run: 'x' }))
+})

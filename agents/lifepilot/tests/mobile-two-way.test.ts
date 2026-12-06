@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createECDH, createHmac, randomUUID } from 'node:crypto'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { request } from 'node:http'
@@ -209,6 +209,16 @@ test('iPhone-Server: Kassenbon-Foto nur als JPEG mit Schreibnachweis und Finanze
   assert.equal((await post('/push', 'application/json', JSON.stringify({ ...subscription, p256dh: Buffer.concat([Buffer.from([4]), Buffer.alloc(64, 2)]).toString('base64url') }))).status, 400)
   assert.equal((await post('/push', 'application/json', JSON.stringify(subscription))).status, 200)
   assert.equal(mobile.status().push.connected, true)
+  // Pilot fertig: nur für eigene Aufträge des iPhones, nur mit freigegebenem Chat, ohne Antworttext, nicht während das iPhone zuschaut.
+  const told: string[] = []
+  const tell = (async (_url: string, init: { body: Buffer }) => { told.push(String(init.body.length)); return new Response(null, { status: 201 }) }) as unknown as typeof fetch
+  const runId = randomUUID()
+  assert.equal(await mobile.notifyChat(runId, 'answer', Date.now(), tell), false)
+  await mobile.update(['money', 'shop', 'pilot'], async () => ({}))
+  assert.equal(await mobile.notifyChat(runId, 'answer', Date.now(), tell), false)
+  writeFileSync(join(folder, 'mobile/sync.json'), JSON.stringify({ done: [], ids: {}, chats: [runId] }))
+  assert.equal(await mobile.notifyChat(runId, 'approval', Date.now(), tell), true)
+  assert.equal(told.length, 1)
   // Senden geht an genau diese Adresse; ein abgelaufenes Abo wird verworfen.
   const sent: string[] = []
   const fake = (async (url: string) => { sent.push(url); return new Response(null, { status: sent.length === 1 ? 201 : 410 }) }) as unknown as typeof fetch

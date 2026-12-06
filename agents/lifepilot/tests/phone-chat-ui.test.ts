@@ -19,7 +19,7 @@ test('Pilot-Chat am iPhone: Symbol oben rechts, senden, Antwort, Bestätigen, oh
   const folder = mkdtempSync(join(tmpdir(), 'lp-chatui-')), port = await free(), debug = await free()
   const mobile = new Mobile(folder, new URL('../../../', import.meta.url).pathname, port, () => store)
   const id = '11111111-2222-4333-8444-555555555555', approval = '66666666-7777-4888-8999-aaaaaaaaaaaa'
-  let state: PhoneRun = { id, state: 'running', turn: 0, at: new Date().toISOString(), busy: true, mac: '', error: '', questions: [], choices: [], approval: null,
+  let state: PhoneRun = { id, state: 'running', turn: 0, at: new Date().toISOString(), busy: true, mac: '', action: null, error: '', questions: [], choices: [], approval: null,
     messages: [{ who: 'du', lines: ['Setz Milch auf die Einkaufsliste'] }] }
   const calls: string[] = []
   mobile.connect({ chat: async request => {
@@ -61,6 +61,15 @@ test('Pilot-Chat am iPhone: Symbol oben rechts, senden, Antwort, Bestätigen, oh
   await until(`!document.querySelector('[data-chat=approve]')`, 'bestätigt')
   assert.ok(calls.includes('decide'))
   assert.equal(await run(`document.documentElement.scrollWidth <= innerWidth`), true)
+  // Getippter Text und Tastatur bleiben, auch wenn der Chat sich aktualisiert (früher schloss er sich nach ein paar Sekunden).
+  await run(`(()=>{const b=document.querySelector('#chat textarea');b.focus();b.value='Ich tippe noch';drawChat();drawChat();return 1})()`)
+  await sleep(7000)
+  assert.equal(await run(`!document.querySelector('#chat').hidden && document.querySelector('#chat textarea').value`), 'Ich tippe noch')
+  assert.equal(await run(`document.activeElement === document.querySelector('#chat textarea')`), true)
+  await run(`document.querySelector('#chat textarea').value=''`)
+  // Abgebrochener Auftrag (etwa Neustart am Mac): Hinweis und „Erneut senden“.
+  state = { ...state, state: 'failed', error: 'Der Dienst wurde unterbrochen.', approval: null }
+  await until(`!!document.querySelector('[data-chat=again]')`, 'Erneut senden')
   // Einstellungen: klar gegliedert, ohne „Bedienung“, nichts breiter als der Bildschirm.
   await run(`document.querySelector('[data-chat=close]').click()`)
   await run(`document.querySelector('#gear').click()`)

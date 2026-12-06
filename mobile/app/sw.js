@@ -1,5 +1,5 @@
 // Hält nur die leere App offline vor. Die Daten liegen verschlüsselt in IndexedDB, nie im Cache.
-const CACHE = 'lifepilot-mobile-v16'
+const CACHE = 'lifepilot-mobile-v17'
 const SHELL = ['/', '/app.js', '/app.css', '/manifest.webmanifest', '/icon.svg', '/icon.png']
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())))
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())))
@@ -27,9 +27,11 @@ self.addEventListener('push', e => {
   let message = { title: 'LifePilot', body: '' }
   try { message = { ...message, ...e.data.json() } } catch { /* leere Mitteilung */ }
   // Nebenbei den neuesten (verschlüsselten) Stand holen, damit die App beim Öffnen schon aktuell ist.
-  e.waitUntil(Promise.all([self.registration.showNotification(String(message.title).slice(0, 80), { body: String(message.body).slice(0, 300), icon: '/icon.png', badge: '/icon.png', tag: 'lifepilot-briefing' }), refresh()]))
+  e.waitUntil(Promise.all([self.registration.showNotification(String(message.title).slice(0, 80), { body: String(message.body).slice(0, 300), icon: '/icon.png', badge: '/icon.png', tag: message.open === 'chat' ? 'lifepilot-chat' : 'lifepilot-briefing', data: { open: message.open === 'chat' ? 'chat' : '' } }), refresh()]))
 })
 self.addEventListener('notificationclick', e => {
   e.notification.close()
-  e.waitUntil(self.clients.matchAll({ type: 'window' }).then(list => list[0] ? list[0].focus() : self.clients.openWindow('/')))
+  // Mitteilung zu Pilot: die App öffnet direkt den Chat.
+  const chat = e.notification.data?.open === 'chat'
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then(list => list[0] ? list[0].focus().then(client => { if (chat) client.postMessage({ open: 'chat' }) }) : self.clients.openWindow(chat ? '/?chat' : '/')))
 })
