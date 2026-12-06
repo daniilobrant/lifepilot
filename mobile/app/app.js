@@ -498,7 +498,7 @@ function sheet(){
   if(!html)state.sheet=null
   $('sheet').hidden=!html;$('sheet').innerHTML=html?`<div class="panel">${html}</div>`:''
 }
-const APP_VERSION='1.7 · App 23'
+const APP_VERSION='1.7 · App 24'
 function settings(){
   const pref=(name,fallback)=>localStorage.getItem(name)||fallback
   const seg_=(name,options,value)=>`<div class="seg">${options.map(([v,n])=>`<button data-pref="${name}" data-value="${v}" aria-pressed="${value===v}">${n}</button>`).join('')}</div>`

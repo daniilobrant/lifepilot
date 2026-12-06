@@ -1,11 +1,14 @@
-// LifePilot · Heute – Widget für die kostenlose App „Scriptable“.
+// LifePilot-Widget v2 · „Heute“ für die kostenlose App „Scriptable“.
 // Holt nur die Daten von heute von deinem Mac (über Tailscale), zeigt sie im LifePilot-Design und merkt sich den letzten Stand.
 // Die Widget-Adresse mit Schlüssel steht NICHT in diesem Skript, sondern im iPhone-Schlüsselbund (Keychain).
+// Neue Fassungen dieses Skripts holt es sich selbst von deinem Mac (gleiche Adresse, ohne Schlüssel); du musst es nur einmal einfügen.
 // Einrichten: Widget-Adresse in der LifePilot-App kopieren (Einstellungen → Widget), dann dieses Skript einmal in Scriptable starten.
 
+const VERSION = 2
 const KEY = "lifepilot-widget-url"
 const fm = FileManager.local()
 const cacheFile = fm.joinPath(fm.libraryDirectory(), "lifepilot-widget.json")
+const updateFile = fm.joinPath(fm.libraryDirectory(), "lifepilot-widget-update.txt")
 
 // ——— Farben wie in der LifePilot-App (hell/dunkel folgt dem iPhone) ———
 const c = (light, dark) => Color.dynamic(new Color(light), new Color(dark))
@@ -28,7 +31,7 @@ async function address() {
   if (/^https:\/\/[^\s/]+\/widget\?t=[A-Za-z0-9_-]{20,}$/.test(copied)) {
     Keychain.set(KEY, copied)
     Pasteboard.copy("")
-    const ok = new Alert(); ok.title = "LifePilot-Widget eingerichtet"; ok.message = "Die Adresse liegt jetzt sicher im Schlüsselbund. Füge das Widget auf dem Home-Bildschirm hinzu und wähle dieses Skript."; ok.addAction("OK"); await ok.present()
+    const ok = new Alert(); ok.title = "LifePilot-Widget eingerichtet"; ok.message = "Die Adresse liegt jetzt sicher im Schlüsselbund. Füge das Widget auf dem Home-Bildschirm oder in der Heute-Ansicht hinzu und wähle dieses Skript."; ok.addAction("OK"); await ok.present()
     return copied
   }
   const ask = new Alert(); ask.title = "Widget-Adresse fehlt"
@@ -57,38 +60,85 @@ async function load(url) {
   return fm.fileExists(cacheFile) ? { data: JSON.parse(fm.readString(cacheFile)), offline: true } : { data: null, offline: true }
 }
 
+// Neue Fassung vom eigenen Mac holen (höchstens alle sechs Stunden). Übernommen wird nur ein LifePilot-Widget mit höherer Nummer.
+async function selfUpdate(url) {
+  try {
+    if (!url || typeof module === "undefined" || !module.filename) return
+    const last = fm.fileExists(updateFile) ? Number(fm.readString(updateFile)) : 0
+    if (Date.now() - last < 6 * 3600 * 1000) return
+    fm.writeString(updateFile, String(Date.now()))
+    const req = new Request(url.replace(/\/widget\?.*$/, "/lifepilot-widget.js")); req.timeoutInterval = 8
+    const code = await req.loadString()
+    const next = Number((/^\/\/ LifePilot-Widget v(\d+)/.exec(code) || [])[1])
+    if (req.response && req.response.statusCode === 200 && next > VERSION && code.includes("Keychain") && !/widget\?t=[A-Za-z0-9_-]{20,}/.test(code)) {
+      const files = module.filename.includes("/Mobile Documents/") ? FileManager.iCloud() : FileManager.local()
+      files.writeString(module.filename, code)
+    }
+  } catch (e) { /* bleibt bei der jetzigen Fassung */ }
+}
+
 // ——— Bausteine ———
-const days = ["So.", "Mo.", "Di.", "Mi.", "Do.", "Fr.", "Sa."], months = ["Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sep.", "Okt.", "Nov.", "Dez."]
-const dateLabel = iso => { const d = new Date(iso + "T12:00:00"); return `${days[d.getDay()]} ${d.getDate()}. ${months[d.getMonth()]}` }
-const shortDay = (iso, today) => iso === today ? "heute" : iso < today ? "überfällig" : "morgen"
-function text(stack, value, font, color, lines = 1) { const t = stack.addText(value); t.font = font; t.textColor = color; t.lineLimit = lines; t.minimumScaleFactor = 0.8; return t }
-function header(w, d, offline, compact) {
+const weekdays = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"], short = ["So.", "Mo.", "Di.", "Mi.", "Do.", "Fr.", "Sa."]
+const months = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"]
+const longDate = iso => { const d = new Date(iso + "T12:00:00"); return `${weekdays[d.getDay()]}, ${d.getDate()}. ${months[d.getMonth()]}` }
+const greeting = (hour, name) => (hour < 5 ? "Gute Nacht" : hour < 11 ? "Guten Morgen" : hour < 18 ? "Guten Tag" : "Guten Abend") + (name ? ", " + name : "")
+const dayLabel = (iso, today) => iso === today ? "heute" : iso < today ? "überfällig" : "morgen"
+function text(stack, value, font, color, lines = 1) { const t = stack.addText(value); t.font = font; t.textColor = color; t.lineLimit = lines; t.minimumScaleFactor = 0.85; return t }
+function symbol(stack, name, size, color) { try { const s = SFSymbol.named(name); const img = stack.addImage(s.image); img.imageSize = new Size(size, size); img.tintColor = color } catch (e) { /* ohne Symbol */ } }
+const weatherSymbol = (w, hour) => !w ? "cloud" : w.snow ? "snowflake" : (w.rain || 0) >= 50 ? "cloud.rain" : (w.rain || 0) >= 25 ? "cloud.drizzle" : hour >= 17 || hour < 7 ? "moon.stars" : "cloud.sun"
+
+function sectionHead(w, title, count) {
   const row = w.addStack(); row.centerAlignContent()
-  text(row, "Heute", serif(compact ? 15 : 17), C.ink)
-  row.addSpacer(6)
-  text(row, d ? dateLabel(d.day) : "", sans(compact ? 11 : 12, "medium"), C.muted)
+  text(row, title.toUpperCase(), sans(9.5, "bold"), C.muted)
+  if (count) { row.addSpacer(5); text(row, String(count), sans(9.5, "bold"), C.mint) }
   row.addSpacer()
-  if (d && d.weather) text(row, `${d.weather.now !== null ? d.weather.now + "° · " : ""}${d.weather.max}°/${d.weather.min}°${d.weather.rain ? " · " + d.weather.rain + "%" : ""}`, sans(11, "medium"), C.muted)
-  if (offline && d) { row.addSpacer(6); text(row, "Stand " + d.updated, sans(10), C.red) }
 }
-function pill(w, value) {
-  const p = w.addStack(); p.backgroundColor = C.soft; p.cornerRadius = 9; p.setPadding(4, 8, 4, 8)
-  text(p, value, sans(11, "bold"), C.softInk)
-}
-function event(w, e, size) {
+// Eine Zeile pro Termin: Uhrzeit · Farbstreifen · Titel.
+function eventRow(w, e, size = 13) {
   const row = w.addStack(); row.centerAlignContent(); row.spacing = 7
-  const bar = row.addStack(); bar.size = new Size(3, size === "small" ? 26 : 22); bar.cornerRadius = 1.5; bar.backgroundColor = categoryColor(e.category)
-  const col = row.addStack(); col.layoutVertically()
-  text(col, e.now ? "jetzt · bis " + e.end : e.start + (e.end && size !== "small" ? "–" + e.end : ""), mono(10), e.now ? C.mint : C.muted)
-  text(col, e.title, sans(size === "large" ? 13 : 12, "medium"), C.ink)
+  const time = row.addStack(); time.size = new Size(e.now ? 66 : 40, 0)
+  text(time, e.now ? "jetzt–" + e.end : e.start, mono(10.5), e.now ? C.mint : C.muted)
+  const bar = row.addStack(); bar.size = new Size(3, 14); bar.cornerRadius = 1.5; bar.backgroundColor = categoryColor(e.category)
+  text(row, e.title, sans(size, e.now ? "bold" : "medium"), C.ink)
+  row.addSpacer()
 }
-function deadline(w, f, today) {
-  const row = w.addStack(); row.centerAlignContent(); row.spacing = 6
+function deadlineRow(w, f, today) {
+  const row = w.addStack(); row.centerAlignContent(); row.spacing = 7
   const dot = row.addStack(); dot.size = new Size(6, 6); dot.cornerRadius = 3; dot.backgroundColor = f.overdue || f.today ? C.red : C.uni
-  text(row, f.title, sans(12, "medium"), C.ink); row.addSpacer()
-  text(row, shortDay(f.day, today), sans(10, "bold"), f.overdue ? C.red : C.muted)
+  text(row, f.title, sans(12.5, "medium"), C.ink); row.addSpacer(4)
+  text(row, dayLabel(f.day, today), sans(10, "bold"), f.overdue ? C.red : C.muted)
 }
-function section(w, title) { text(w, title.toUpperCase(), sans(9, "bold"), C.muted) }
+function empty(w, value) { text(w, value, sans(12), C.muted) }
+
+// Hervorgehobene Zeile: Los um … / läuft gerade / als Nächstes / nichts mehr heute.
+function highlight(w, d, events) {
+  let main = "", sub = "", icon = "calendar"
+  if (d.leave) { main = "Los um " + d.leave.at; sub = [d.leave.to ? "→ " + d.leave.to : "", d.leave.title ? d.leave.start + " " + d.leave.title : ""].filter(Boolean).join(" · "); icon = "figure.walk" }
+  else if (events[0] && events[0].now) { main = "Jetzt"; sub = events[0].title + " bis " + events[0].end; icon = "clock" }
+  else if (events[0]) { main = "Als Nächstes " + events[0].start; sub = events[0].title }
+  else if (d.tomorrow && d.tomorrow.wake) { main = "Heute nichts mehr"; sub = "Morgen aufstehen um " + d.tomorrow.wake; icon = "moon.zzz" }
+  else { main = "Heute nichts mehr"; sub = "Freier Rest des Tages"; icon = "moon.zzz" }
+  const box = w.addStack(); box.backgroundColor = C.soft; box.cornerRadius = 12; box.setPadding(7, 10, 7, 10); box.centerAlignContent(); box.spacing = 8
+  symbol(box, icon, 15, C.softInk)
+  text(box, main, sans(14, "bold"), C.softInk)
+  text(box, sub, sans(12, "medium"), C.softInk)
+  box.addSpacer()
+}
+
+function header(w, d, offline, big) {
+  const row = w.addStack(); row.topAlignContent()
+  const left = row.addStack(); left.layoutVertically(); left.spacing = 1
+  text(left, d ? greeting(d.hour ?? new Date().getHours(), d.name) : "LifePilot", serif(big ? 19 : 15), C.ink)
+  text(left, d ? longDate(d.day) + (offline ? " · Stand " + d.updated : "") : "", sans(11.5, "medium"), offline ? C.red : C.muted)
+  row.addSpacer()
+  if (d && d.weather) {
+    const right = row.addStack(); right.layoutVertically(); right.spacing = 0
+    const top = right.addStack(); top.centerAlignContent(); top.spacing = 4
+    symbol(top, weatherSymbol(d.weather, d.hour ?? 12), big ? 17 : 14, C.ink)
+    text(top, (d.weather.now ?? d.weather.max) + "°", sans(big ? 19 : 15, "bold"), C.ink)
+    text(right, `H ${d.weather.max}° · T ${d.weather.min}°${d.weather.rain ? " · " + d.weather.rain + " %" : ""}`, sans(10), C.muted)
+  }
+}
 
 async function build(family) {
   const w = new ListWidget(); w.backgroundColor = C.bg
@@ -97,52 +147,67 @@ async function build(family) {
   // Antippen öffnet LifePilot auf deinem Mac-Server (dieselbe Adresse ohne Schlüssel).
   if (url) w.url = url.replace(/\/widget\?.*$/, "/")
   const { data: d, offline, denied } = await load(url)
-  const pad = family === "small" ? 12 : 14; w.setPadding(pad, pad + 2, pad, pad + 2)
-  header(w, d, offline, family === "small")
-  w.addSpacer(family === "small" ? 6 : 8)
+  const big = family === "large" || family === "extraLarge"
+  w.setPadding(big ? 16 : 13, big ? 16 : 14, big ? 14 : 12, big ? 16 : 14)
+  header(w, d, offline, big)
+  w.addSpacer(big ? 10 : 7)
   if (!d) {
-    text(w, denied ? "Am Mac ist das Widget ausgeschaltet oder neu gekoppelt." : url ? "Mac gerade nicht erreichbar." : "Skript einmal in Scriptable starten, um es einzurichten.", sans(12), C.muted, 3)
+    empty(w, denied ? "Am Mac ist das Widget ausgeschaltet oder neu gekoppelt." : url ? "Mac gerade nicht erreichbar." : "Skript einmal in Scriptable starten, um es einzurichten.")
+    w.addSpacer(); return w
+  }
+  const events = d.events || [], deadlines = d.deadlines || [], allDay = d.allDay || [], tomorrow = (d.tomorrow && d.tomorrow.events) || []
+  if (family === "small") {
+    highlight(w, d, events)
+    w.addSpacer(6)
+    events.slice(events[0] && events[0].now ? 1 : 0, 3).forEach(e => eventRow(w, e, 12))
+    const due = deadlines.filter(x => x.overdue || x.today).length
+    w.addSpacer()
+    if (deadlines.length) text(w, due ? `${due} ${due === 1 ? "Frist" : "Fristen"} heute` : `${deadlines.length} Frist${deadlines.length === 1 ? "" : "en"} bis morgen`, sans(10, "bold"), due ? C.red : C.muted)
     return w
   }
-  const events = d.events || [], deadlines = d.deadlines || []
-  const limits = family === "small" ? { e: 2, f: 1 } : family === "large" ? { e: 6, f: 5 } : { e: 3, f: 2 }
-  // Nächster Weg (Los um …) oder, wenn heute nichts mehr ansteht, Aufstehzeit morgen.
-  if (d.leave) { pill(w, `Los um ${d.leave.at}${d.leave.to ? " · " + d.leave.to : ""}`); w.addSpacer(6) }
-  else if (!events.length && d.tomorrow && d.tomorrow.wake && family !== "small") { pill(w, `Morgen aufstehen um ${d.tomorrow.wake}`); w.addSpacer(6) }
-  if (family !== "small" && (d.allDay || []).length) { text(w, "Ganztägig: " + d.allDay.join(" · "), sans(11, "medium"), C.mint); w.addSpacer(4) }
+  highlight(w, d, events)
+  w.addSpacer(big ? 10 : 7)
+  if (allDay.length && big) { text(w, "Ganztägig · " + allDay.join(" · "), sans(11, "medium"), C.mint); w.addSpacer(6) }
 
-  if (family === "medium") {
-    // Zwei Spalten: links Termine, rechts Fristen.
+  // Zeilenbudget, damit alles lesbar bleibt und die Fläche gefüllt wird.
+  const budget = big ? 12 - (allDay.length ? 1 : 0) : 5
+  const eventCount = Math.min(events.length, big ? Math.max(3, budget - Math.min(deadlines.length, 4) - (tomorrow.length ? 2 : 0)) : 3)
+  const deadlineCount = Math.min(deadlines.length, big ? Math.max(2, budget - Math.max(eventCount, 1) - (tomorrow.length ? 2 : 0)) : 2)
+
+  if (!big) {
+    // Mittel: links Termine, rechts Fristen.
     const cols = w.addStack(); cols.topAlignContent(); cols.spacing = 12
-    const left = cols.addStack(); left.layoutVertically(); left.spacing = 5; left.size = new Size(150, 0)
-    if (events.length) events.slice(0, limits.e).forEach(e => event(left, e, family))
-    else text(left, "Keine Termine mehr", sans(12), C.muted)
-    if (events.length > limits.e) text(left, `+${events.length - limits.e} weitere`, sans(10), C.muted)
+    const left = cols.addStack(); left.layoutVertically(); left.spacing = 5
+    sectionHead(left, "Termine", events.length)
+    if (events.length) events.slice(0, eventCount).forEach(e => eventRow(left, e, 12))
+    else empty(left, "Keine mehr heute")
     const right = cols.addStack(); right.layoutVertically(); right.spacing = 5
-    section(right, "Fristen")
-    if (deadlines.length) deadlines.slice(0, limits.f).forEach(f => deadline(right, f, d.day))
-    else text(right, "Nichts fällig", sans(12), C.muted)
-    const rest = deadlines.length - limits.f + (d.more ? d.more.deadlines : 0)
-    if (rest > 0) text(right, `+${rest} weitere`, sans(10), C.muted)
-  } else {
-    const list = w.addStack(); list.layoutVertically(); list.spacing = family === "large" ? 7 : 5
-    if (events.length) events.slice(0, limits.e).forEach(e => event(list, e, family))
-    else text(list, "Keine Termine mehr heute", sans(12), C.muted)
-    if (family === "large") {
-      w.addSpacer(10)
-      const f = w.addStack(); f.layoutVertically(); f.spacing = 6
-      section(f, "Fristen")
-      if (deadlines.length) deadlines.slice(0, limits.f).forEach(x => deadline(f, x, d.day))
-      else text(f, "Nichts fällig heute und morgen", sans(12), C.muted)
-      if (d.tomorrow && d.tomorrow.count) {
-        w.addSpacer(10); section(w, "Morgen"); w.addSpacer(3)
-        text(w, `${d.tomorrow.count} ${d.tomorrow.count === 1 ? "Termin" : "Termine"}${d.tomorrow.first ? " · ab " + d.tomorrow.first.start + " " + d.tomorrow.first.title : ""}${d.tomorrow.wake ? " · aufstehen " + d.tomorrow.wake : ""}`, sans(11), C.muted, 2)
-      }
-    } else if (deadlines.length) {
-      w.addSpacer(5)
-      const due = deadlines.filter(x => x.overdue || x.today).length
-      text(w, due ? `${due} ${due === 1 ? "Frist" : "Fristen"} heute fällig` : `${deadlines.length} Frist${deadlines.length === 1 ? "" : "en"} bis morgen`, sans(10, "bold"), due ? C.red : C.muted)
-    }
+    sectionHead(right, "Fristen", deadlines.length + (d.more ? d.more.deadlines : 0))
+    if (deadlines.length) deadlines.slice(0, deadlineCount).forEach(f => deadlineRow(right, f, d.day))
+    else empty(right, "Nichts fällig")
+    w.addSpacer(); return w
+  }
+
+  const list = w.addStack(); list.layoutVertically(); list.spacing = 6
+  sectionHead(list, "Termine heute", events.length)
+  if (events.length) events.slice(0, eventCount).forEach(e => eventRow(list, e))
+  else empty(list, "Keine Termine mehr heute")
+  if (events.length > eventCount) text(list, `+ ${events.length - eventCount} weitere`, sans(10), C.muted)
+  w.addSpacer(10)
+  const due = w.addStack(); due.layoutVertically(); due.spacing = 6
+  sectionHead(due, "Fristen bis morgen", deadlines.length + (d.more ? d.more.deadlines : 0))
+  if (deadlines.length) deadlines.slice(0, deadlineCount).forEach(f => deadlineRow(due, f, d.day))
+  else empty(due, "Nichts fällig")
+  const rest = deadlines.length - deadlineCount + (d.more ? d.more.deadlines : 0)
+  if (rest > 0) text(due, `+ ${rest} weitere`, sans(10), C.muted)
+  if (tomorrow.length || (d.tomorrow && d.tomorrow.wake)) {
+    w.addSpacer(10)
+    const next = w.addStack(); next.layoutVertically(); next.spacing = 4
+    sectionHead(next, "Morgen" + (d.tomorrow.wake ? " · aufstehen " + d.tomorrow.wake : ""), 0)
+    const line = next.addStack(); line.spacing = 12
+    tomorrow.slice(0, 2).forEach(e => { const item = line.addStack(); item.centerAlignContent(); item.spacing = 5
+      text(item, e.start, mono(10), C.muted); text(item, e.title, sans(11.5, "medium"), C.ink) })
+    if (!tomorrow.length) empty(next, "Noch keine Termine")
   }
   w.addSpacer()
   return w
@@ -151,11 +216,12 @@ async function build(family) {
 let stop = false
 if (!config.runsInWidget) { const choice = await maybeReset(); stop = choice === 1 || choice === -1 }
 if (!stop) {
-  const family = config.widgetFamily || "medium"
+  const family = config.widgetFamily || "large"
   const widget = await build(family)
   if (config.runsInWidget) Script.setWidget(widget)
   else if (family === "small") await widget.presentSmall()
-  else if (family === "large") await widget.presentLarge()
-  else await widget.presentMedium()
+  else if (family === "medium") await widget.presentMedium()
+  else await widget.presentLarge()
+  if (Keychain.contains(KEY)) await selfUpdate(Keychain.get(KEY))
 }
 Script.complete()

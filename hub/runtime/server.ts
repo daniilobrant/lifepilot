@@ -813,7 +813,7 @@ async function decideTripFromChat(offer: string, approved: boolean): Promise<{ m
 
 /** Daten fürs Widget (Scriptable): Termine von heute (eigene und Google, auch ganztägige), nächster Weg, Fristen bis morgen,
  * Wetter und Ausblick auf morgen. Nur Titel und Zeiten; Orte bleiben auf dem Mac. Wetter höchstens einmal pro Stunde abgefragt. */
-let widgetWeather: { key: string, value: { min: number, max: number, rain: number | null, now: number | null } | null } | undefined
+let widgetWeather: { key: string, value: { min: number, max: number, rain: number | null, now: number | null, snow: boolean } | null } | undefined
 async function widgetData(now = new Date()) {
   const today = dateInBerlin(now), tomorrow = shiftDay(today, 1)
   const clock = (iso: string) => clockOf(new Date(iso).toISOString())
@@ -835,7 +835,7 @@ async function widgetData(now = new Date()) {
   const place = personalProfile(store).fields.location, key = today + ':' + now.getUTCHours()
   if (!acceptance && outfitLocation(place) && widgetWeather?.key !== key) {
     const found = await fetchOutfitWeather(place, today).catch(() => null)
-    widgetWeather = { key, value: found ? { min: Math.round(found.min), max: Math.round(found.max), rain: found.rain ?? null, now: found.current !== undefined ? Math.round(found.current) : null } : null }
+    widgetWeather = { key, value: found ? { min: Math.round(found.min), max: Math.round(found.max), rain: found.rain ?? null, now: found.current !== undefined ? Math.round(found.current) : null, snow: Boolean(found.snow && found.snow > 0) } : null }
   }
   const later = on(tomorrow)
   return {
@@ -843,7 +843,10 @@ async function widgetData(now = new Date()) {
     weather: widgetWeather?.key === key ? widgetWeather.value : null,
     leave: next ? { at: clockOf(next.leave), to: cut(next.to, 30), title: cut(next.title), start: clockOf(next.start) } : null,
     events, allDay: allDay.slice(0, 3), deadlines, more: { deadlines: Math.max(0, open.length - deadlines.length) },
-    tomorrow: { count: later.length, first: later[0] ? { start: clock(later[0].start), title: cut(later[0].title) } : null, wake: overview.tomorrow.wake ? clockOf(overview.tomorrow.wake) : '' },
+    tomorrow: { count: later.length, first: later[0] ? { start: clock(later[0].start), title: cut(later[0].title) } : null, wake: overview.tomorrow.wake ? clockOf(overview.tomorrow.wake) : '',
+      events: later.slice(0, 4).map(entry => ({ start: clock(entry.start), end: entry.end ? clock(entry.end) : '', title: cut(entry.title), category: entry.category ?? null })) },
+    // Nur der Vorname für die Begrüßung.
+    name: cut(personalProfile(store).fields.name.split(/\s+/u)[0] ?? '', 30), hour: Number(clockOf(now.toISOString()).slice(0, 2)),
   }
 }
 
