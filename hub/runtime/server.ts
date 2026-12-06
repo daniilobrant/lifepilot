@@ -364,7 +364,7 @@ const macCalendar = new MacCalendar(macCalendarBridge(join(root, 'dist/LifePilot
 const macEventCache = new Map<string, { at: number, events: Awaited<ReturnType<MacCalendar['events']>> }>()
 let macCalendarDenied = 0
 async function macEvents(from: string, through: string) {
-  if (acceptance || Date.now() - macCalendarDenied < 10 * 60_000) return []
+  if (acceptance || Date.now() - macCalendarDenied < 2 * 60_000) return []
   const key = from + '|' + through, hit = macEventCache.get(key)
   if (hit && Date.now() - hit.at < 5 * 60_000) return hit.events
   const found: Awaited<ReturnType<MacCalendar['events']>> = []
