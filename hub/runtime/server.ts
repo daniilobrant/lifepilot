@@ -70,7 +70,7 @@ import { MacCalendar, macCalendarBridge } from '../connectors/mac-calendar.ts'
 import { analyzeCodexImage } from '../adapters/codex-image.ts'
 import { runCodex } from '../adapters/codex.ts'
 import { claudeAvailable, modelProvider, setModelProvider } from '../adapters/claude.ts'
-import { agentDirectory } from './agent-directory.ts'
+import { agentDirectory, type DirectoryEvent } from './agent-directory.ts'
 import { analyseMessage } from './message-analysis.ts'
 import { berlinInstant } from '../../agents/lifepilot/tools/validate.ts'
 import type { TaskPatch, Step } from './workspace.ts'
@@ -343,6 +343,23 @@ function calendarSources() {
     ...(statuses.some(item => item.service === 'calendar' && item.connected) ? [undefined] : []),
     ...(target && target !== 'pending' && statuses.some(item => item.service === 'calendar-test' && item.connected) ? [target] : []),
   ]
+}
+
+/** Google-Termine der nächsten acht Wochen fürs Chat-Verzeichnis: nur Titel und Zeit, ohne Ort. Von LifePilot selbst
+ * eingetragene Termine fehlen, weil sie schon als eigene Termine im Verzeichnis stehen. Höchstens sechs Sekunden Wartezeit. */
+async function chatGoogleEvents(): Promise<DirectoryEvent[]> {
+  const sources = calendarSources()
+  if (!sources.length) return []
+  const sent = new Set(store.db.prepare(`SELECT event_id FROM google_appointment_sync WHERE event_id IS NOT NULL
+    UNION SELECT event_id FROM trip_google_events WHERE event_id IS NOT NULL`).all().map(row => String(row.event_id)))
+  const first = dateInBerlin()
+  const calls = Array.from({ length: 8 }, (_, week) => sources.map(calendar => google.calendarRange(berlinInstant(shiftDay(first, week * 7) + 'T00:00'),
+    berlinInstant(shiftDay(first, week * 7 + 7) + 'T00:00'), calendar))).flat()
+  const settled = await Promise.race([Promise.allSettled(calls), new Promise<[]>(done => setTimeout(() => done([]), 6000).unref())])
+  const found = new Map<string, DirectoryEvent>()
+  for (const item of settled) if (item.status === 'fulfilled') for (const event of item.value.events)
+    if (!sent.has(event.id)) found.set(event.id, { title: event.title, start: event.start, end: event.end, allDay: event.allDay })
+  return [...found.values()]
 }
 
 /** Termine mit Uhrzeit für den Tagesplan: eigene Termine und Google-Termine samt Ort (bleibt auf dem Mac). */
@@ -649,7 +666,7 @@ async function work() {
     }:null
     const recurring=projectFromChat(store,next.payload)??seriesFromChat(next.payload)??taskBoardFromChat(next.payload)
     const model=recurring ? {result:recurring,error:null,metrics:offlineMetrics} : cloudModel ?
-      await runCodex({...next.payload,directory:agentDirectory(store,latest,dateInBerlin(),next.payload.messages.map(message=>message.input)),analyse:analyseMessage(latest,next.payload.messages.at(-1)?.referenceDay??dateInBerlin())},controller.signal) : {result:fallback,error:null,metrics:offlineMetrics}
+      await runCodex({...next.payload,directory:agentDirectory(store,latest,dateInBerlin(),next.payload.messages.map(message=>message.input),await chatGoogleEvents().catch(()=>[])),analyse:analyseMessage(latest,next.payload.messages.at(-1)?.referenceDay??dateInBerlin())},controller.signal) : {result:fallback,error:null,metrics:offlineMetrics}
     const result=model.result??fallback
     const {error,metrics}=model
     if (!stopping) {

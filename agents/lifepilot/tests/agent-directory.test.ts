@@ -39,3 +39,17 @@ test('A new task with link belongs to that appointment and is reminded at its st
     assert.ok(store.db.prepare("SELECT 1 FROM schedule WHERE task_id=? AND kind='reminder' AND at='2099-11-26T13:00:00.000Z'").get(task.id))
   }finally{store.db.close()}
 })
+
+test('Google appointments reach the directory with title and time only, past ones drop out',()=>{
+  const store=new Store(':memory:','private')
+  try{
+    const directory=agentDirectory(store,'Wann ist das Fussballspiel?','2099-12-06',[],[
+      {title:'Fußballspiel',start:'2099-12-06T15:00:00+01:00',end:'2099-12-06T17:00:00+01:00',allDay:false},
+      {title:'Skiurlaub',start:'2099-12-20',end:'2099-12-23',allDay:true},
+      {title:'Gestern',start:'2099-12-05T10:00:00+01:00',end:'2099-12-05T11:00:00+01:00',allDay:false},
+    ])
+    assert.deepEqual(directory.googleKalender,['Fußballspiel · So 2099-12-06 15:00–17:00','Skiurlaub · So 2099-12-20 bis 2099-12-22 ganztägig'])
+    assert.equal(directory.treffer[0]?.titel,'Fußballspiel')
+    assert.ok(!JSON.stringify(directory).includes('location'))
+  }finally{store.db.close()}
+})

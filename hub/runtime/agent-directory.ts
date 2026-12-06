@@ -59,8 +59,19 @@ const weekday=(day:string)=>new Intl.DateTimeFormat('de-DE',{timeZone:'UTC',week
 const safe=<T>(read:()=>T,fallback:T)=>{try{return read()}catch{return fallback}}
 
 type Entry={area:string,id:string,title:string,line:string,detail?:unknown}
+/** Google-Termin fürs Verzeichnis: nur Titel und Zeit; Ort, Teilnehmer und Beschreibung bleiben auf dem Mac. */
+export type DirectoryEvent={title:string,start:string,end:string,allDay:boolean}
 
-export function agentDirectory(store:Store,message:string,today=dateInBerlin(),recent:string[]=[]){
+function googleLine(event:DirectoryEvent){
+  if(event.allDay){
+    const last=shiftDay(event.end.slice(0,10),-1)
+    return {day:event.start.slice(0,10),text:weekday(event.start.slice(0,10))+' '+event.start.slice(0,10)+(last>event.start.slice(0,10)?' bis '+last:'')+' ganztägig'}
+  }
+  const day=dateInBerlin(new Date(event.start))
+  return {day,text:weekday(day)+' '+day+' '+time(event.start)+'–'+time(event.end)}
+}
+
+export function agentDirectory(store:Store,message:string,today=dateInBerlin(),recent:string[]=[],google:DirectoryEvent[]=[]){
   const until=shiftDay(today,56)
   const entries:Entry[]=[]
   const tasks=store.workspace.list().filter(task=>task.status==='open')
@@ -80,6 +91,11 @@ export function agentDirectory(store:Store,message:string,today=dateInBerlin(),r
         detail:{frist:task.due_date,prioritaet:task.priority,kategorie:task.category,beschreibung:task.detail||null,teilaufgaben:task.steps.map(step=>step.title).slice(0,8)}})
     }
   }
+  const googleEntries=google.map(event=>({event,...safe(()=>googleLine(event),{day:'',text:''})}))
+    .filter(item=>item.day&&item.day<=until&&(item.event.allDay?shiftDay(item.event.end.slice(0,10),-1)>=today:dateInBerlin(new Date(item.event.end))>=today))
+    .sort((a,b)=>a.event.start.localeCompare(b.event.start)).slice(0,80)
+  googleEntries.forEach((item,index)=>entries.push({area:'google',id:'google-'+index,title:item.event.title,line:item.event.title+' · '+item.text,
+    detail:{quelle:'Google-Kalender',termin:item.text}}))
   for(const project of safe(()=>listProjects(store,today),[])){
     if(project.status!=='active')continue
     const open=project.steps.filter(step=>!step.completed)
@@ -114,7 +130,10 @@ export function agentDirectory(store:Store,message:string,today=dateInBerlin(),r
   return {
     hinweis:'Verzeichnis deiner Daten (nur Namen, Daten und IDs). Nutze es, um Bezüge zu erkennen und Namen aus Diktat oder Tippfehlern zu berichtigen.',
     heute:today,
-    termine:grouped('termin',40),aufgaben:grouped('aufgabe',40),projekte:grouped('projekt',15),
+    termine:grouped('termin',40),
+    googleKalender:entries.filter(entry=>entry.area==='google').map(entry=>entry.line),
+    hinweisKalender:'termine sind in LifePilot angelegt, googleKalender stammt aus dem Google-Kalender (nur lesend, ohne ID). Beide zählen bei Fragen wie „Was steht heute an?“.',
+    aufgaben:grouped('aufgabe',40),projekte:grouped('projekt',15),
     abos:grouped('abo',20),fixkosten:grouped('fixkosten',15),bestellungen:grouped('bestellung',10),bewerbungen:grouped('bewerbung',15),reisen:grouped('reise',6),
     vorrat:{kategorien:count(grocery.stock.map(item=>item.category)),knapp:grocery.stock.filter(item=>item.status!=='stocked').map(item=>item.name).slice(0,20),
       einkaufsliste:grocery.shopping.map(item=>item.name).slice(0,30)},

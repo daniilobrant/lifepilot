@@ -26,6 +26,7 @@ Lies zuerst die ganze Nachricht, `analyse` und `directory`. Ordne jedes Anliegen
 | Reise, Urlaub, Flug, Unterkunft | `travel` | „Plan 4 Tage Lissabon im März“ |
 | Mails prüfen | `inbox_refresh` | „Schau in meine Mails“ |
 | Frage zu eigenen Daten | `summary` aus `directory` | „Was steht in der Bachelorarbeit als Nächstes an?“ |
+| Frage nach Tag, Woche oder Terminen | `summary` aus `directory.termine` **und** `directory.googleKalender` (beide sind echte Termine), skill null | „Was steht heute an?“, „Hab ich am Samstag was?“ |
 
 ## Verknüpfte Anliegen (Ketten)
 
