@@ -179,6 +179,8 @@ mobile.connect({
     if (!text.trim()) throw new Problem(422, 'Die Datei enthält keinen lesbaren Text.')
     return { text }
   },
+  // Widget am Home-Bildschirm: das Wichtigste von heute, ohne Orte, Adressen oder Notizen.
+  widget: () => widgetData(),
   // Siri: „Wann muss ich los?“ als ein kurzer Satz, ohne Orte oder Adressen.
   speak: async () => {
     const overview = await dayOverview(), now = new Date(), next = upcoming(overview.today, now)[0]
@@ -809,6 +811,42 @@ async function decideTripFromChat(offer: string, approved: boolean): Promise<{ m
   return answer
 }
 
+/** Daten fürs Widget (Scriptable): Termine von heute (eigene und Google, auch ganztägige), nächster Weg, Fristen bis morgen,
+ * Wetter und Ausblick auf morgen. Nur Titel und Zeiten; Orte bleiben auf dem Mac. Wetter höchstens einmal pro Stunde abgefragt. */
+let widgetWeather: { key: string, value: { min: number, max: number, rain: number | null, now: number | null } | null } | undefined
+async function widgetData(now = new Date()) {
+  const today = dateInBerlin(now), tomorrow = shiftDay(today, 1)
+  const clock = (iso: string) => clockOf(new Date(iso).toISOString())
+  const cut = (text: string, limit = 60) => String(text ?? '').replace(/[\u0000-\u001f\u007f]/gu, ' ').trim().slice(0, limit)
+  const overview = await dayOverview(now)
+  const on = (day: string) => overview.entries.filter(entry => dateInBerlin(new Date(entry.start)) === day).sort((a, b) => a.start.localeCompare(b.start))
+  const seen = new Set<string>()
+  const events = on(today).filter(entry => { const key = entry.start + '|' + entry.title.toLowerCase(); if (seen.has(key)) return false; seen.add(key); return true }).filter(entry => Date.parse(entry.end ?? entry.start) > now.valueOf() - 5 * 60_000).slice(0, 8).map(entry => ({
+    start: clock(entry.start), end: entry.end ? clock(entry.end) : '', title: cut(entry.title), now: Date.parse(entry.start) <= now.valueOf(), category: entry.category ?? null }))
+  const allDay: string[] = []
+  if (!acceptance) {
+    const range = await Promise.allSettled(calendarSources().map(calendar => google.calendarRange(berlinInstant(today + 'T00:00'), berlinInstant(tomorrow + 'T00:00'), calendar)))
+    for (const item of range) if (item.status === 'fulfilled') for (const event of item.value.events) if (event.allDay && !allDay.includes(cut(event.title))) allDay.push(cut(event.title))
+  }
+  const open = taskBoard(store, today).filter(item => !item.completed && item.due_date && item.due_date <= tomorrow)
+    .sort((a, b) => (a.due_date ?? '').localeCompare(b.due_date ?? ''))
+  const deadlines = open.slice(0, 6).map(item => ({ title: cut(item.title), day: item.due_date!, overdue: item.due_date! < today, today: item.due_date === today }))
+  const next = upcoming(overview.today, now)[0]
+  const place = personalProfile(store).fields.location, key = today + ':' + now.getUTCHours()
+  if (!acceptance && outfitLocation(place) && widgetWeather?.key !== key) {
+    const found = await fetchOutfitWeather(place, today).catch(() => null)
+    widgetWeather = { key, value: found ? { min: Math.round(found.min), max: Math.round(found.max), rain: found.rain ?? null, now: found.current !== undefined ? Math.round(found.current) : null } : null }
+  }
+  const later = on(tomorrow)
+  return {
+    v: 1, day: today, updated: clockOf(now.toISOString()), incomplete: overview.incomplete,
+    weather: widgetWeather?.key === key ? widgetWeather.value : null,
+    leave: next ? { at: clockOf(next.leave), to: cut(next.to, 30), title: cut(next.title), start: clockOf(next.start) } : null,
+    events, allDay: allDay.slice(0, 3), deadlines, more: { deadlines: Math.max(0, open.length - deadlines.length) },
+    tomorrow: { count: later.length, first: later[0] ? { start: clock(later[0].start), title: cut(later[0].title) } : null, wake: overview.tomorrow.wake ? clockOf(overview.tomorrow.wake) : '' },
+  }
+}
+
 /** Am iPhone begonnener Auftrag ist fertig: kurze Mitteilung ohne Inhalt, falls Mitteilungen gekoppelt sind. */
 async function notifyPhoneChat(id: string) {
   try {
@@ -1101,14 +1139,14 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     // Schlüssel und Einrichtung gibt es nur in der angemeldeten Oberfläche, nicht über Adapter oder Chat.
     if (client !== 'ui') throw new Problem(403, 'Nur in der LifePilot-Oberfläche.')
     if (method === 'GET') return reply(res, 200, mobile.status())
-    const input = await body(req, ['action','host','areas','code','confirm','auto','shortcut','push','id','choice'])
+    const input = await body(req, ['action','host','areas','code','confirm','auto','shortcut','widget','push','id','choice'])
     confirmLocalChange(input.confirm)
     if (input.action === 'key') return reply(res, 200, { key: mobile.pairing() })
     if (input.action === 'shortcut-url') return reply(res, 200, { url: mobile.shortcutUrl() })
     if (input.action === 'setup') mobile.setup(input.host)
     else if (input.action === 'update') await mobile.update(input.areas, phoneExtras)
     else if (input.action === 'lock') await mobile.setLock(input.areas, input.code)
-    else if (input.action === 'options') mobile.setOptions({ auto: input.auto, shortcut: input.shortcut, push: input.push })
+    else if (input.action === 'options') { mobile.setOptions({ auto: input.auto, shortcut: input.shortcut, widget: input.widget, push: input.push }); if (typeof input.widget === 'boolean') await mobile.update(mobile.status().areas, phoneExtras) }
     else if (input.action === 'push-test') { if (!await mobile.push({ title: 'LifePilot', body: 'Mitteilungen ans iPhone funktionieren.' })) throw new Problem(409, 'Das iPhone ist noch nicht für Mitteilungen gekoppelt.') }
     else if (input.action === 'resolve') mobile.resolve(input.id, input.choice)
     else if (input.action === 'disable') mobile.disable()

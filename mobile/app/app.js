@@ -498,7 +498,7 @@ function sheet(){
   if(!html)state.sheet=null
   $('sheet').hidden=!html;$('sheet').innerHTML=html?`<div class="panel">${html}</div>`:''
 }
-const APP_VERSION='1.7 · App 21'
+const APP_VERSION='1.7 · App 22'
 function settings(){
   const pref=(name,fallback)=>localStorage.getItem(name)||fallback
   const seg_=(name,options,value)=>`<div class="seg">${options.map(([v,n])=>`<button data-pref="${name}" data-value="${v}" aria-pressed="${value===v}">${n}</button>`).join('')}</div>`
@@ -526,11 +526,20 @@ function settings(){
     parts.safe=['Sicherheit',data?.lock?.areas?.length?(codeKey?'Bereiche offen':'Bereiche gesperrt'):'Verschlüsselt auf dem iPhone',()=>section('Schutz',`<div class="card">${lockLine}${codeKey?action('lock','Wieder sperren','Gesperrte Bereiche sofort schließen'):''}</div><p class="note">Der Stand liegt verschlüsselt auf dem iPhone. Schutz bieten Face ID bzw. der Code deines iPhones.</p>`)
       +section('Gerät',`<div class="card">${action('repair','Neu koppeln','Mit einem neuen Schlüssel vom Mac verbinden')}${action('wipe','Daten vom iPhone löschen','Entfernt Stand, Schlüssel und wartende Änderungen','risky')}</div>`)]
   }
+  // Widget für den Home-Bildschirm über die kostenlose App Scriptable; die Adresse mit Schlüssel landet dort im Schlüsselbund.
+  if(data)parts.widget=['Widget',data.widget?'Bereit zum Einrichten':'Am Mac aus',()=>data.widget?section('Widget „Heute“',`<div class="card pad"><ol class="steps">
+      <li>Lade die kostenlose App <b>Scriptable</b> aus dem App Store.</li>
+      <li>Tippe hier auf <b>Skript kopieren</b>. In Scriptable oben rechts <b>+</b>, einfügen, oben den Namen <b>LifePilot</b> eingeben und auf <b>Fertig</b> tippen.</li>
+      <li>Tippe hier auf <b>Widget-Adresse kopieren</b> und starte danach das Skript in Scriptable einmal. Es legt die Adresse sicher im Schlüsselbund ab und zeigt eine Vorschau.</li>
+      <li>Home-Bildschirm lange drücken → <b>Bearbeiten</b> → <b>Widget hinzufügen</b> → <b>Scriptable</b>, Größe wählen (mittel oder groß empfohlen). Widget antippen → bei <b>Script</b> „LifePilot“ wählen.</li></ol></div>
+      <div class="row2"><button class="primary" data-act="widget-script">Skript kopieren</button><button class="secondary" data-act="widget-url">Widget-Adresse kopieren</button></div>
+      <p class="note">Das Widget zeigt Termine und Fristen von heute, den nächsten Weg und das Wetter, hell oder dunkel wie dein iPhone. Es kann nichts ändern und zeigt keine Orte. Die Adresse funktioniert nur über Tailscale; schaltest du das Widget am Mac aus oder koppelst neu, ist sie ungültig.</p>`)
+      :section('Widget „Heute“',`<div class="card">${line('Am Mac ausgeschaltet','Einschalten am Mac unter Einstellungen → iPhone → Abgleich und Siri → „Widget für den Home-Bildschirm“.')}</div>`)]
   parts.about=['Über',APP_VERSION,()=>section('LifePilot',`<div class="card">${line('Version',APP_VERSION)}${key?line('Mac',esc(location.host)):''}</div>`)]
   if(page&&parts[page])return[parts[page][0],'',parts[page][2]()]
   const entry=id=>`<button class="row" data-go="settings:${id}"><span class="t"><b>${parts[id][0]}</b><small>${esc(parts[id][1])}</small></span><span class="next">${icon('chevron',16)}</span></button>`
   const group=(title,ids)=>{const have=ids.filter(id=>parts[id]);return have.length?section(title,`<div class="card">${have.map(entry).join('')}</div>`):''}
-  return['Einstellungen','',group('Verbindung',['conn','push'])+group('App',['look','chat'])+group('Schutz & Info',['safe','about'])]
+  return['Einstellungen','',group('Verbindung',['conn','push'])+group('App',['look','chat','widget'])+group('Schutz & Info',['safe','about'])]
 }
 const dark=matchMedia('(prefers-color-scheme: dark)')
 function applyTheme(){const set=localStorage.getItem('theme');document.documentElement.dataset.theme=set==='light'||set==='dark'?set:dark.matches?'dark':'light';document.documentElement.dataset.size=localStorage.getItem('size')==='large'?'large':'normal'}
@@ -581,6 +590,8 @@ document.addEventListener('click',async e=>{
   if(d.act==='update')return update(false)
   if(d.act==='push')return enablePush().catch(()=>say('Mitteilungen konnten nicht eingeschaltet werden.'))
   if(d.act==='push-test')return fetch('/push-test',{method:'POST',signal:AbortSignal.timeout(15_000),headers:{'content-type':'application/json','x-lifepilot-write':data.write},body:'{}'}).then(r=>say(r.ok?'Testmitteilung gesendet. Sie kommt in wenigen Sekunden.':'Der Mac konnte keine Mitteilung senden.',true),()=>say('Mac nicht erreichbar.',true))
+  if(d.act==='widget-script')return fetch('/lifepilot-widget.js',{cache:'no-store'}).then(r=>r.ok?r.text():Promise.reject()).then(t=>navigator.clipboard.writeText(t)).then(()=>say('Skript kopiert. Jetzt in Scriptable einfügen.',true),()=>say('Kopieren ging nicht. Ist der Mac erreichbar?'))
+  if(d.act==='widget-url'){if(!data?.widget)return;return navigator.clipboard.writeText(data.widget).then(()=>say('Adresse kopiert. Jetzt das Skript in Scriptable einmal starten.',true),()=>say('Kopieren ging nicht.'))}
   if(d.act==='repair'){state.sheet='pair:';return sheet()}
   if(d.act==='unlock'){const pin=$('pin').value;if(!pin)return;say('Wird geprüft …');if(await unlock(pin)){say('');return render(true)}say('Der Code stimmt nicht.');return}
   if(d.act==='lock'){lockAgain();say('Wieder gesperrt.',true);return render()}

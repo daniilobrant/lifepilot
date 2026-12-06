@@ -19,13 +19,16 @@ import { phoneChatRequest, type PhoneChatRequest } from './phone-chat.ts'
 type Config = { key: string, host: string, areas: Area[], updated: string, incomplete: string[], lock?: { areas: Area[], salt: string, key: string },
   /** Automatisch aktualisieren (Standard an) und Siri-Kurzbefehl (Standard aus). */
   auto?: boolean, shortcut?: boolean,
+  /** Widget für den Home-Bildschirm (Scriptable, Standard aus): eigene, nur lesende Adresse mit eigenem Schlüssel. */
+  widget?: boolean,
   /** Mitteilungen ans iPhone (Standard aus): eigenes VAPID-Schlüsselpaar und das Abo des iPhones. */
   push?: { keys: PushKeys, subscription?: PushSubscription, enabled: boolean } }
 export type MobileStatus = { enabled: boolean, serving: boolean, host: string, areas: Area[], updated: string, incomplete: string[], locked: Area[],
-  auto: boolean, shortcut: boolean, push: { enabled: boolean, connected: boolean }, conflicts: { id: string, at: string, title: string, phone: string, mac: string }[] }
+  auto: boolean, shortcut: boolean, widget: boolean, push: { enabled: boolean, connected: boolean }, conflicts: { id: string, at: string, title: string, phone: string, mac: string }[] }
 /** Was der Mac dem iPhone-Server zuliefert: Aufträge an Pilot anlegen, ihren Stand lesen und die Siri-Antwort formulieren. */
 export type ReceiptScan = { cents: number | null, date: string | null, rows: string[] }
 export type MobileHooks = { ask?: (text: string) => string, answers?: (asks: NonNullable<SyncMemory['asks']>) => PhoneAsk[], speak?: () => Promise<string>,
+  widget?: () => Promise<unknown>,
   /** Kassenbon-Foto lokal auswerten (Texterkennung auf dem Mac, ohne Cloud). */
   receipt?: (photo: Buffer) => Promise<ReceiptScan>,
   /** Sprachnachricht für den Pilot-Chat lokal auf dem Mac in Text umwandeln (Apple-Spracherkennung, ohne Cloud). */
@@ -34,10 +37,12 @@ export type MobileHooks = { ask?: (text: string) => string, answers?: (asks: Non
   /** Pilot-Chat vom iPhone; `own` sind die Aufträge, die das iPhone selbst begonnen hat. */
   chat?: (request: PhoneChatRequest, own: string[]) => Promise<{ started?: string } & Record<string, unknown>> }
 const fresh = (config: Config, next: Partial<Config>): Config => ({ key: config.key, host: config.host, areas: config.areas, updated: config.updated, incomplete: config.incomplete,
-  ...(config.lock && { lock: config.lock }), ...(config.auto === false && { auto: false }), ...(config.shortcut && { shortcut: true }), ...(config.push && { push: config.push }), ...next })
+  ...(config.lock && { lock: config.lock }), ...(config.auto === false && { auto: false }), ...(config.shortcut && { shortcut: true }), ...(config.widget && { widget: true }), ...(config.push && { push: config.push }), ...next })
 
 const files: Record<string, [string, string]> = { '/': ['index.html', 'text/html; charset=utf-8'], '/app.js': ['app.js', 'text/javascript; charset=utf-8'], '/app.css': ['app.css', 'text/css; charset=utf-8'],
-  '/sw.js': ['sw.js', 'text/javascript; charset=utf-8'], '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json'], '/icon.svg': ['icon.svg', 'image/svg+xml'], '/icon.png': ['icon.png', 'image/png'] }
+  '/sw.js': ['sw.js', 'text/javascript; charset=utf-8'], '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json'], '/icon.svg': ['icon.svg', 'image/svg+xml'], '/icon.png': ['icon.png', 'image/png'],
+  // Skript fürs Widget in Scriptable: ohne Schlüssel, als Text zum Kopieren (wird nie als Skript der App geladen).
+  '/lifepilot-widget.js': ['lifepilot-widget.js', 'text/plain; charset=utf-8'] }
 const policy = "default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; base-uri 'none'; connect-src 'self'; frame-ancestors 'none'; form-action 'none'"
 
 export function phoneHost(value: unknown) {
@@ -60,6 +65,7 @@ const lockOf = (config: Config): Lock | undefined => config.lock?.areas.length
 // Schreibnachweis: lässt sich nur aus dem Schlüssel ableiten und liegt für das Handy im verschlüsselten Stand.
 const writeToken = (key: string) => createHmac('sha256', Buffer.from(key, 'base64url')).update('lifepilot-phone-write').digest('base64url')
 // Eigener Schlüssel nur für den Siri-Kurzbefehl; er erlaubt weder Lesen des Stands noch Schreiben.
+const widgetToken = (key: string) => createHmac('sha256', Buffer.from(key, 'base64url')).update('lifepilot-phone-widget').digest('base64url').slice(0, 32)
 const shortcutToken = (key: string) => createHmac('sha256', Buffer.from(key, 'base64url')).update('lifepilot-phone-shortcut').digest('base64url').slice(0, 32)
 const tag = (bytes: Uint8Array) => '"' + createHash('sha256').update(bytes).digest('base64url').slice(0, 22) + '"'
 
@@ -136,7 +142,7 @@ export class Mobile {
     const config = this.config()
     const conflicts = config ? (this.memory().conflicts ?? []).map(({ id, at, title, phone, mac }) => ({ id, at, title, phone, mac })) : []
     return { enabled: Boolean(config), serving: Boolean(this.server?.listening), host: config?.host ?? '', areas: config?.areas ?? areas.filter(area => area !== 'pilot'), updated: config?.updated ?? '',
-      incomplete: config?.incomplete ?? [], locked: config?.lock?.areas ?? [], auto: config?.auto !== false, shortcut: Boolean(config?.shortcut),
+      incomplete: config?.incomplete ?? [], locked: config?.lock?.areas ?? [], auto: config?.auto !== false, shortcut: Boolean(config?.shortcut), widget: Boolean(config?.widget),
       push: { enabled: Boolean(config?.push?.enabled), connected: Boolean(config?.push?.enabled && config.push.subscription) }, conflicts }
   }
   setup(host: unknown) {
@@ -194,6 +200,8 @@ export class Mobile {
       const snapshot = buildSnapshot(this.store(), chosen, new Date(), { ...extras, write: writeToken(config.key), separatePictures: separate })
       // Öffentlicher VAPID-Schlüssel, damit das iPhone Mitteilungen abonnieren kann (nur wenn am Mac eingeschaltet).
       if (config.push?.enabled) snapshot.push = { key: config.push.keys.publicKey, connected: Boolean(config.push.subscription) }
+      // Widget-Adresse für die Einrichtung am iPhone (liegt nur im verschlüsselten Stand).
+      if (config.widget) snapshot.widget = `https://${config.host}/widget?t=${widgetToken(config.key)}`
       this.write('data.bin', await sealSnapshot(snapshot, keyBytes(config.key), lockOf(config)))
       if (separate) await this.writePictures(extras.pictures ?? {}, config)
       else rmSync(join(this.folder, 'pictures.bin'), { force: true })
@@ -224,17 +232,18 @@ export class Mobile {
     return true
   }
   private lastChange = { value: -1, at: 0 }
-  setOptions(options: { auto?: unknown, shortcut?: unknown, push?: unknown }) {
+  setOptions(options: { auto?: unknown, shortcut?: unknown, widget?: unknown, push?: unknown }) {
     const config = this.required()
     // Ausschalten verwirft Schlüssel und Abo; beim erneuten Einschalten koppelt das iPhone neu.
     const push = options.push === true ? config.push?.enabled ? config.push : { keys: pushKeys(), enabled: true } : options.push === false ? undefined : config.push
     const { push: _old, ...rest } = config
     this.write('config.json', JSON.stringify(fresh(rest, {
-      ...(typeof options.auto === 'boolean' && { auto: options.auto }), ...(typeof options.shortcut === 'boolean' && { shortcut: options.shortcut }), ...(push && { push }) })))
+      ...(typeof options.auto === 'boolean' && { auto: options.auto }), ...(typeof options.shortcut === 'boolean' && { shortcut: options.shortcut }), ...(typeof options.widget === 'boolean' && { widget: options.widget }), ...(push && { push }) })))
     // Ausdrücklich ausgeschaltete Optionen dürfen nicht über `fresh` zurückkommen.
     const saved = this.required()
     if (options.auto === true) delete saved.auto
     if (options.shortcut === false) delete saved.shortcut
+    if (options.widget === false) delete saved.widget
     this.write('config.json', JSON.stringify(saved))
   }
   /** Mitteilung ans iPhone, falls eingeschaltet und gekoppelt. Ein abgelaufenes Abo wird entfernt. */
@@ -260,6 +269,11 @@ export class Mobile {
     return this.push({ title: 'Pilot', body, open: 'chat' }, send)
   }
   /** Adresse für den Siri-Kurzbefehl (nur in der Mac-Oberfläche sichtbar). */
+  widgetUrl() {
+    const config = this.required()
+    if (!config.widget) throw new Problem(409, 'Schalte das Widget zuerst ein.')
+    return `https://${config.host}/widget?t=${widgetToken(config.key)}`
+  }
   shortcutUrl() {
     const config = this.required()
     if (!config.shortcut) throw new Problem(409, 'Schalte den Kurzbefehl zuerst ein.')
@@ -414,6 +428,12 @@ export class Mobile {
           if (req.headers['if-none-match'] === etag) { res.writeHead(304, { etag, 'cache-control': 'no-cache' }); return res.end() }
           res.writeHead(200, { 'content-type': 'application/octet-stream', etag, 'cache-control': 'no-cache', 'content-security-policy': policy, 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' })
           return res.end(bytes)
+        }
+        if (path === '/widget') {
+          // Nur wenn am Mac eingeschaltet und mit dem eigenen Widget-Schlüssel; liefert nur Titel, Zeiten und Fristen von heute, nie Orte.
+          const given = Buffer.from(new URL(req.url ?? '/', 'http://x').searchParams.get('t') ?? ''), expected = Buffer.from(widgetToken(config.key))
+          if (!config.widget || !this.hooks.widget || given.length !== expected.length || !timingSafeEqual(given, expected)) return send(403, 'text/plain; charset=utf-8', 'Nicht erlaubt.')
+          return send(200, 'application/json; charset=utf-8', JSON.stringify(await this.hooks.widget()))
         }
         if (path === '/siri') {
           // Nur wenn am Mac eingeschaltet und mit dem eigenen Kurzbefehl-Schlüssel; Antwort ist ein kurzer Satz ohne Orte.
