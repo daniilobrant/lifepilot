@@ -1,10 +1,12 @@
+// Abteilungen und Reihenfolge wie in gängigen Einkaufslisten-Apps (etwa Bring!), jeweils mit eigenem Symbol.
 export const groceryCategories = [
-  ['produce','Obst & Gemüse','🥦'], ['herbs','Frische Kräuter','🌿'], ['bakery','Brot & Gebäck','🥖'], ['dairy','Milch & Käse','🧀'],
-  ['meat','Fleisch & Fisch','🥩'], ['breakfast','Frühstück & Aufstriche','🍯'],
-  ['oil','Öle & Essig','🫒'], ['sauce','Soßen & Würzmittel','🧂'], ['pantry','Zutaten & Gewürze','🍝'], ['canned','Konserven & Hülsenfrüchte','🥫'], ['baking','Backen & Süßen','🧁'], ['frozen','Tiefkühl & Fertiggerichte','❄️'],
-  ['plant','Pflanzliche Alternativen','🌱'], ['snacks','Snacks & Süßwaren','🍫'], ['drinks','Getränke','🥤'], ['home','Haushalt & Reinigung','🧼'],
-  ['paper','Papier, Folien & Beutel','🧻'], ['dental','Zahnpflege','🪥'], ['care','Körperpflege & Gesundheit','🧴'], ['pets','Tierbedarf','🐾'], ['other','Sonstiges','📦'],
+  ['produce','Obst & Gemüse','🥦'], ['bakery','Brot & Gebäck','🥖'], ['dairy','Milch & Käse','🧀'], ['meat','Fleisch & Fisch','🥩'],
+  ['pantry','Zutaten & Gewürze','🧂'], ['frozen','Fertig- & Tiefkühlprodukte','🧊'], ['grains','Getreideprodukte','🌾'], ['snacks','Snacks & Süßwaren','🍫'],
+  ['drinks','Getränke','🥤'], ['home','Haushalt','🧽'], ['care','Pflege & Gesundheit','🧴'], ['pets','Tierbedarf','🐾'], ['garden','Baumarkt & Garten','🪴'],
+  ['other','Eigene Artikel','📝'],
 ] as const
+/** Frühere Abteilungen (bis 1.7.1) und wohin sie gehören. */
+export const legacyGroceryCategories: Record<string, string> = { herbs: 'produce', breakfast: 'grains', oil: 'pantry', sauce: 'pantry', baking: 'pantry', canned: 'pantry', plant: 'dairy', paper: 'home', dental: 'care' }
 export const locations = { fridge:'Kühlschrank', freezer:'Gefrierfach', pantry:'Speisekammer', home:'Haushalt & Bad' } as const
 export const stockStates = { stocked:'Vorrätig',low:'Wird knapp',empty:'Leer' } as const
 export type GroceryCategory = typeof groceryCategories[number][0]

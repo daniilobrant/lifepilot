@@ -139,10 +139,10 @@ test('Grocery suggestions fix capitalization and familiar typos while the migrat
     assert.equal(canonicalGroceryName('gukre'),'Gurke')
     assert.equal(canonicalGroceryName('krapsel'),'Rapsöl')
     assert.equal(groceryCategory('Frischer Ingwer'),'produce')
-    assert.equal(groceryCategory('Honig'),'breakfast')
-    assert.equal(groceryCategory('Rapsöl'),'oil')
-    assert.equal(groceryCategory('Sojasoße'),'sauce')
-    assert.equal(groceryCategory('Zahnpasta'),'dental')
+    assert.equal(groceryCategory('Honig'),'pantry')
+    assert.equal(groceryCategory('Rapsöl'),'pantry')
+    assert.equal(groceryCategory('Sojasoße'),'pantry')
+    assert.equal(groceryCategory('Zahnpasta'),'care')
     for (const [id,name] of [['one','gurke'],['two','Sojasauce']]) {
       store.db.prepare('INSERT INTO grocery_shopping (id,key,data) VALUES (?,?,?)')
         .run(id,name.toLowerCase(),JSON.stringify({name,category:'other',quantity:'2 Stück',note:''}))
@@ -150,7 +150,7 @@ test('Grocery suggestions fix capitalization and familiar typos while the migrat
     refreshLegacyGroceryCatalog(store)
     putGrocery(store,'shopping',{name:'gukre'})
     assert.deepEqual(groceryOverview(store).shopping.map(item=>[item.name,item.category,item.quantity]),[
-      ['Gurke','produce','2 Stück'],['Sojasoße','sauce','2 Stück'],
+      ['Gurke','produce','2 Stück'],['Sojasoße','pantry','2 Stück'],
     ])
   } finally {store.db.close()}
 })

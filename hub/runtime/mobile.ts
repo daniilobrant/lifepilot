@@ -106,6 +106,7 @@ async function readBody(req: IncomingMessage) {
 export class Mobile {
   private server: Server | undefined
   private busy = false
+  private collecting = false
   private readonly folder: string
   private readonly app: string
   private readonly store: () => Store
@@ -186,11 +187,14 @@ export class Mobile {
   async update(selected: unknown, collect: (areas: Area[]) => Promise<Extras>) {
     const chosen = phoneAreas(selected)
     this.required()
+    if (this.busy || this.collecting) throw new Problem(409, 'Eine Aktualisierung läuft bereits.')
+    // Externe Daten (Kalender, Mails) zuerst und ohne Sperre holen: das dauert, und Änderungen vom iPhone sollen solange nicht warten.
+    this.collecting = true
+    let extras: Extras, changes: number
+    try { changes = this.changes(); extras = await collect(chosen) } finally { this.collecting = false }
     if (this.busy) throw new Problem(409, 'Eine Aktualisierung läuft bereits.')
     this.busy = true
     try {
-      const changes = this.changes()
-      const extras = await collect(chosen)
       const config = this.required()
       // Bilder kommen in eine eigene Datei, die das iPhone nur bei Änderungen neu lädt. Sind Bestellungen per Code gesperrt,
       // bleiben sie im gesperrten Teil des Stands.
@@ -223,7 +227,7 @@ export class Mobile {
    */
   async auto(collect: (areas: Area[]) => Promise<Extras>, now = Date.now()) {
     const config = this.config()
-    if (!config || config.auto === false || !config.updated || this.busy) return false
+    if (!config || config.auto === false || !config.updated || this.busy || this.collecting) return false
     const changes = this.changes()
     if (changes !== this.lastChange.value) this.lastChange = { value: changes, at: now }
     const pending = changes !== this.built.changes, quiet = now - this.lastChange.at >= 20_000
@@ -363,6 +367,8 @@ export class Mobile {
   private async sync(req: IncomingMessage, config: Config) {
     this.allowed(req, config, 'application/json')
     const ops = phoneOps((await readBody(req)).ops)
+    // Läuft gerade das Schreiben des Stands, kurz warten statt abzulehnen (das dauert nur einen Augenblick).
+    for (let waited = 0; this.busy && waited < 15_000; waited += 100) await new Promise(done => setTimeout(done, 100))
     if (this.busy) throw new Problem(409, 'Der Mac aktualisiert gerade. Versuche es gleich erneut.')
     this.busy = true
     try {

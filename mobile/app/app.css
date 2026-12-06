@@ -203,3 +203,10 @@ ol.steps{margin:0;padding:6px 0 6px 20px;display:grid;gap:8px;font-size:.88rem;l
 /* Feiertage: nur Markierung in eigener Farbe */
 :root{--holiday-marker:#7b6243}:root[data-theme=dark]{--holiday-marker:#C9A66B}@media(prefers-color-scheme:dark){:root:not([data-theme]){--holiday-marker:#C9A66B}}
 .bar[data-c=holiday]{background:var(--holiday-marker)}.row.holiday b{color:var(--holiday-marker)}
+
+/* iOS-Safari gibt Datums- und Zeitfeldern eine feste Mindestbreite: hier dürfen sie schrumpfen, damit nichts überlappt oder hinausragt. */
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;box-sizing:border-box;text-align:left}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0}
+.pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pair label,.form label{min-width:0}.pair input{width:100%}
+.adder input[type=date]{flex:0 0 7.4rem;width:7.4rem;max-width:7.4rem;padding-inline:8px;font-size:.88rem}
+.adder input:first-child{min-width:0;width:0}

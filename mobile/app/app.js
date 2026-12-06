@@ -6,7 +6,9 @@ const $=id=>document.getElementById(id)
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const icon=(n,s=20)=>`<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${P[n]}"/></svg>`
 
-const groups=[['produce','Obst & Gemüse','🥦'],['herbs','Frische Kräuter','🌿'],['bakery','Brot & Gebäck','🥖'],['dairy','Milch & Käse','🧀'],['meat','Fleisch & Fisch','🥩'],['breakfast','Frühstück & Aufstriche','🍯'],['oil','Öle & Essig','🫒'],['sauce','Soßen & Würzmittel','🧂'],['pantry','Zutaten & Gewürze','🍝'],['canned','Konserven & Hülsenfrüchte','🥫'],['baking','Backen & Süßen','🧁'],['plant','Pflanzliche Alternativen','🌱'],['snacks','Snacks & Süßwaren','🍫'],['drinks','Getränke','🥤'],['home','Haushalt & Reinigung','🧼'],['paper','Papier, Folien & Beutel','🧻'],['dental','Zahnpflege','🪥'],['care','Körperpflege & Gesundheit','🧴'],['pets','Tierbedarf','🐾'],['other','Sonstiges','📦']]
+// Abteilungen und Reihenfolge wie in Einkaufslisten-Apps (etwa Bring!). Unbekannte (frühere) Abteilungen landen bei „Eigene Artikel“.
+const groups=[['produce','Obst & Gemüse','🥦'],['bakery','Brot & Gebäck','🥖'],['dairy','Milch & Käse','🧀'],['meat','Fleisch & Fisch','🥩'],['pantry','Zutaten & Gewürze','🧂'],['frozen','Fertig- & Tiefkühlprodukte','🧊'],['grains','Getreideprodukte','🌾'],['snacks','Snacks & Süßwaren','🍫'],['drinks','Getränke','🥤'],['home','Haushalt','🧽'],['care','Pflege & Gesundheit','🧴'],['pets','Tierbedarf','🐾'],['garden','Baumarkt & Garten','🪴'],['other','Eigene Artikel','📝']]
+const catOf=i=>groups.some(g=>g[0]===i.category)?i.category:'other'
 const places={fridge:'Kühlschrank',freezer:'Gefrierfach',pantry:'Speisekammer',home:'Haushalt & Bad'}
 const stockStates={stocked:'Vorrätig',low:'Wird knapp',empty:'Leer'}
 // Mengen wie am Mac: Zahl plus Einheit zum Auswählen; die Einheit wird aus dem Artikelnamen vorgeschlagen.
@@ -89,7 +91,9 @@ async function send(){
   if(!data?.write)return'Der Mac nimmt noch keine Änderungen an. Aktualisiere dort einmal den iPhone-Stand.'
   const batch=ops.slice(0,100)
   const res=await fetch('/sync',{signal:AbortSignal.timeout(15_000),method:'POST',headers:{'content-type':'application/json','x-lifepilot-write':data.write},body:JSON.stringify({ops:batch})})
-  if(!res.ok)return res.status===409?'Der Mac aktualisiert gerade. Die Änderungen werden gleich erneut gesendet.':'Der Mac hat die Änderungen nicht angenommen. Sie bleiben auf dem Handy.'
+  // Mac kurz beschäftigt: still in wenigen Sekunden erneut senden, ohne dass du etwas tippen musst.
+  if(res.status===409){clearTimeout(retry_);retry_=setTimeout(()=>void update(true),4000);return''}
+  if(!res.ok)return'Der Mac hat die Änderungen nicht angenommen. Sie bleiben auf dem Handy.'
   const result=await res.json(),sent=new Set(batch.map(o=>o.op))
   ops=ops.filter(o=>!sent.has(o.op));await put('ops',ops)
   const clash=result.conflicts?` ${plural(result.conflicts,'Änderung wartet','Änderungen warten')} am Mac auf deine Entscheidung, weil der Eintrag dort inzwischen geändert wurde.`:''
@@ -132,6 +136,7 @@ async function pictures(){
 const picture=v=>String(v||'').startsWith('pic:')?pics[v.slice(4)]||'':v||''
 // Automatischer Abgleich: Änderungen gehen kurz nach dem Antippen an den Mac; solange die App offen ist, holt sie jede Minute den Stand.
 let soon_
+let retry_=0
 const sendSoon=()=>{clearTimeout(soon_);soon_=setTimeout(()=>void update(true),1500)}
 // Solange die App offen ist: alle 30 Sekunden abgleichen, ohne Verbindung alle 8 Sekunden neu versuchen. So greift es auch,
 // wenn das VPN erst nach dem Öffnen verbindet. Nur geänderte Daten werden geladen.
@@ -341,10 +346,10 @@ shop:()=>{const s=shop(),tab=at('shop')
   let html=''
   if(tab===0){
     const bought=s.list.filter(i=>i.checked)
-    html=adder('shop','Neuer Artikel')+(groups.map(([id,name,emoji])=>{const hit=s.list.filter(i=>(i.category||'other')===id);return hit.length?section(`${emoji} ${name}`,card(hit.map(i=>`<div class="row${i.checked?' done':''}">${check(i.checked,`data-check="${esc(i.id)}"`,i.name)}<button class="open" data-sheet="list:${esc(i.id)}">${inner(i.name,i.note,esc(i.quantity))}</button></div>`))):''}).join('')||empty('Die Einkaufsliste ist leer.'))+
+    html=adder('shop','Neuer Artikel')+(groups.map(([id,name,emoji])=>{const hit=s.list.filter(i=>catOf(i)===id);return hit.length?section(`${emoji} ${name}`,card(hit.map(i=>`<div class="row${i.checked?' done':''}">${check(i.checked,`data-check="${esc(i.id)}"`,i.name)}<button class="open" data-sheet="list:${esc(i.id)}">${inner((i.emoji?i.emoji+'  ':'')+i.name,i.note,esc(i.quantity))}</button></div>`))):''}).join('')||empty('Die Einkaufsliste ist leer.'))+
       `<div class="dock"><button class="primary" data-act="checkout"${bought.length?'':' disabled'}>Einkauf beenden${bought.length?` · ${bought.length}`:''}</button></div>`
   }else if(tab===1){
-    html=adder('stock','Neuer Vorrat')+(Object.entries(places).map(([id,name])=>{const hit=s.stock.filter(i=>i.location===id).sort((a,b)=>a.name.localeCompare(b.name,'de'));return hit.length?section(name,card(hit.map(i=>`<button class="row" data-sheet="stock:${esc(i.id)}">${inner(i.name,i.expiry?'haltbar bis '+short(i.expiry):'',`${esc(i.quantity)}${i.status!=='stocked'?pill(stockStates[i.status],'warn'):''}`)}<span class="next">${icon('edit',15)}</span></button>`))):''}).join('')||empty('Noch kein Vorrat.'))
+    html=adder('stock','Neuer Vorrat')+(Object.entries(places).map(([id,name])=>{const hit=s.stock.filter(i=>i.location===id).sort((a,b)=>a.name.localeCompare(b.name,'de'));return hit.length?section(name,card(hit.map(i=>`<button class="row" data-sheet="stock:${esc(i.id)}">${inner((i.emoji?i.emoji+'  ':'')+i.name,i.expiry?'haltbar bis '+short(i.expiry):'',`${esc(i.quantity)}${i.status!=='stocked'?pill(stockStates[i.status],'warn'):''}`)}<span class="next">${icon('edit',15)}</span></button>`))):''}).join('')||empty('Noch kein Vorrat.'))
   }else html=`<button class="secondary" data-sheet="newrecipe:">${icon('plus',17)} Neues Rezept</button>`+card(s.recipes.map(r=>row(r.title,[r.servings?plural(r.servings,'Portion','Portionen'):'',plural(r.ingredients.length,'Zutat','Zutaten')].filter(Boolean).join(' · '),'',undefined,'recipe:'+r.id)),'Noch keine Rezepte.')
   return['Einkauf',tab===1?plural(s.stock.length,'Artikel im Vorrat','Artikel im Vorrat'):tab===2?plural(s.recipes.length,'Rezept','Rezepte'):`${s.list.filter(i=>!i.checked).length} offen`,seg(['Liste','Vorrat','Rezepte'],'shop')+waiting()+html]},
 recipe:()=>{const r=shop().recipes.find(i=>i.id===state.id);if(!r)return['Rezept','',empty('Dieses Rezept gibt es nicht mehr.')]
@@ -500,7 +505,7 @@ function sheet(){
   if(!html)state.sheet=null
   $('sheet').hidden=!html;$('sheet').innerHTML=html?`<div class="panel">${html}</div>`:''
 }
-const APP_VERSION='1.7 · App 26'
+const APP_VERSION='1.7 · App 28'
 function settings(){
   const pref=(name,fallback)=>localStorage.getItem(name)||fallback
   const seg_=(name,options,value)=>`<div class="seg">${options.map(([v,n])=>`<button data-pref="${name}" data-value="${v}" aria-pressed="${value===v}">${n}</button>`).join('')}</div>`

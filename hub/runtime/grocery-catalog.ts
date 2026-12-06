@@ -1,4 +1,4 @@
-import type { GroceryCategory } from './grocery-types.ts'
+import { groceryCategories, type GroceryCategory } from './grocery-types.ts'
 
 export const groceryCatalog = [
   'Gurke','Salatgurke','Paprika','Rote Paprika','Chili','Frühlingszwiebeln','Lauchzwiebeln','Paprikapulver','Karotte','Knoblauch','Frischer Ingwer','Ingwer','Tomaten',
@@ -28,6 +28,18 @@ export const groceryCatalog = [
 
 /** Weitere Alltagsartikel, damit die Schnellsuche möglichst viel direkt erkennt. */
 const moreCatalog = [
+  // Getreideprodukte
+  'Cornflakes','Granola','Porridge','Dinkelflocken','Polenta','Grieß','Hirse','Risottoreis','Milchreis','Vollkornreis','Makkaroni',
+  // Fertig- & Tiefkühlprodukte
+  'Pommes','Kroketten','Rahmspinat','Tiefkühlgemüse','Tiefkühlbeeren','Eis','Fertigsuppe','Maultaschen','Ravioli (Dose)',
+  // Baumarkt & Garten
+  'Blumenerde','Dünger','Blumen','Saatgut','Grillkohle','Anzünder','Batterien','Glühbirne','Kerzen','Teelichter','Klebeband','Schrauben','Dübel','Streusalz','Gartenschlauch',
+  // Pflege & Gesundheit
+  'Spülung','Gesichtscreme','Handcreme','Lippenpflege','Wattestäbchen','Tampons','Binden','Kondome','Vitamintabletten','Nasenspray','Halstabletten','Desinfektionsmittel','Haargel',
+  // Tierbedarf
+  'Leckerli','Kauknochen','Kotbeutel','Vogelfutter','Fischfutter','Nagerfutter',
+  // Haushalt
+  'Servietten','Entkalker','Putztücher','Staubsaugerbeutel','Wäscheklammern',
   // Obst und Gemüse
   'Kürbis','Hokkaido-Kürbis','Spargel','Grüner Spargel','Fenchel','Kohlrabi','Rosenkohl','Grünkohl','Chinakohl','Spitzkohl','Pak Choi','Mangold','Rote Bete','Pastinaken','Petersilienwurzel','Schalotten','Porree','Knollensellerie','Staudensellerie','Mini-Gurken','Cherrytomaten','Strauchtomaten','Romatomaten','Snackpaprika','Spitzpaprika','Jalapeños','Peperoni','Edamame','Zuckerschoten','Brechbohnen','Grüne Bohnen','Maiskolben','Auberginen','Okra','Artischocken','Oliven','Kapern','Frische Minze','Salbei','Lorbeerblätter','Zitronengras','Zitronenmelisse','Kresse','Sprossen','Babyspinat','Eichblattsalat','Romanasalat','Endivien','Radicchio','Chicorée','Wassermelone','Honigmelone','Kiwi','Pfirsiche','Nektarinen','Pflaumen','Kirschen','Aprikosen','Feigen','Datteln','Granatapfel','Passionsfrucht','Papaya','Litschi','Kokosnuss','Grapefruit','Mandarinen','Clementinen','Johannisbeeren','Brombeeren','Rhabarber','Rosinen','Cranberrys','Trockenfrüchte','Kokosraspeln',
   // Fleisch, Fisch, Ersatzprodukte
@@ -146,27 +158,52 @@ export function canonicalGroceryName(value:string,correctTypos=true) {
 }
 
 const rules: [GroceryCategory,RegExp][] = [
-  ['herbs',/basilikum|krapao|koriander|schnittlauch|petersilie|\bdill\b|minze|rosmarin|thymian|salbei|zitronengras/u],
-  ['canned',/(?:\(dose\)|dose)|kidneybohnen|weisse bohnen|kichererbs|linsen|kokosmilch|gehackte tomaten|thunfisch|mais/u],
-  ['baking',/backpulver|hefe|vanillezucker|puderzucker|kakao|speisestarke|paniermehl|^zucker$|mehl/u],
-  ['pets',/katzenstreu|tierfutter|hundefutter|katzenfutter|hundekeks/u],
-  ['paper',/toilettenpapier|kuchenrolle|taschentuch|backpapier|alufolie|gefrierbeutel|mullbeutel/u],
-  ['frozen',/tiefkuhl|tiefgefroren|gefrier|^tk\b|pizza|fertiggericht/u],
-  ['home',/spulmittel|schwamm|waschmittel|reiniger|mullbeutel|kuchenrolle|toilettenpapier/u],
-  ['dental',/zahnpasta|zahnburste|zahnseide|mundspulung/u],
-  ['plant',/tofu|tempeh|veganes hack|seitan/u],
-  ['care',/zahnpasta|zahnburste|duschgel|shampoo|taschentuch|deodorant|seife/u],
-  ['drinks',/wasser|kaffee|^tee|saft|bier|haferdrink|hafermilch|getrank|cola/u],
-  ['bakery',/brot|brotchen|toast|wraps?|baguette|croissant/u],
-  ['meat',/hackfleisch|hahnchen|lachs|fisch|rind|schwein|wurst|wurstchen|speck|bacon|aufschnitt|schinken|salami|pute|garnele|shrimp|steak|schnitzel|mortadella|chorizo/u],
-  ['dairy',/milch|joghurt|yogurt|quark|butter|kase|mozzarella|parmesan|gouda|emmentaler|^ei(?:er)?$|sahne|schmand|creme fraiche|skyr|feta|mascarpone|halloumi/u],
-  ['breakfast',/honig|marmelad|konfitur|musli|porridge|aufstrich/u],
-  ['oil',/essig|olivenol|rapsol|sonnenblumenol|sesamol|^speiseol/u],
-  ['sauce',/sauce|sosse|ketchup|senf|mayonnaise|sojasos|tabasco|sriracha|pesto|bruhe|balsamico/u],
-  ['pantry',/passiert|tomatenmark|nudel|spaghetti|pasta|reis|mehl|olivenol|linsen|haferflock|gewurz|pfeffer|paprikapulver|^salz|zucker|essig|bohnen|kichererbs|pesto|couscous|bulgur/u],
-  ['snacks',/nuss|nusse|schokolade|chips|riegel|keks|mandel|gummib/u],
-  ['produce',/apfel|banane|tomat|zwiebel|knoblauch|salat|gurke|lauchzwiebel|paprika|zucchini|sellerie|kartoff|karotte|mohre|brokkoli|spinat|zitrone|avocado|birne|beere|orange|pilz|champignon|ingwer|chili|zucchini|aubergine|lauch|kohl|radieschen|rucola|feldsalat|mango|ananas|trauben|limette|mais/u],
+  ['pets',/katzenstreu|tierfutter|hundefutter|katzenfutter|hundekeks|leckerli|kauknochen|vogelfutter|fischfutter|nagerfutter|kotbeutel/u],
+  ['garden',/blumenerde|pflanzerde|dunger|blumen|saatgut|samen|grillkohle|anzunder|batterie|gluhbirne|leuchtmittel|lampe|kerze|klebeband|schraube|nagel|dubel|werkzeug|gartenschlauch|pflanzen|holzkohle|streusalz|farbe|pinsel/u],
+  ['care',/zahnpasta|zahnburste|zahnseide|mundspulung|duschgel|shampoo|spulung|deodorant|deo\b|seife|creme|lotion|rasier|wattepad|wattestabchen|pflaster|ibuprofen|paracetamol|tabletten|vitamin|kontaktlinsen|tampons|binden|sonnencreme|lippenpflege|nagelschere|haargel|haarspray|kondom|desinfektion|nasenspray|halstabletten/u],
+  ['home',/toilettenpapier|kuchenrolle|taschentuch|backpapier|alufolie|gefrierbeutel|mullbeutel|frischhaltefolie|spulmittel|schwamm|waschmittel|reiniger|weichspuler|spulmaschinentab|entkalker|lappen|putztuch|handtuchpapier|servietten|staubsaugerbeutel|wascheklammer|zewa/u],
+  ['frozen',/tiefkuhl|tiefgefroren|^tk\b|pizza|fertiggericht|lasagne fertig|pommes|kroketten|rahmspinat|fischstabchen|^eis\b|speiseeis|eiscreme|tortellini|ravioli|maultaschen|gnocchi|suppe|dosensuppe|eintopf|ravioli dose|fertigsuppe/u],
+  ['grains',/nudel|spaghetti|pasta|penne|fusilli|farfalle|tagliatelle|rigatoni|makkaroni|lasagneplatten|reis\b|basmati|jasmin|risotto|haferflock|musli|porridge|cornflakes|granola|couscous|bulgur|quinoa|polenta|grieß|griess|hirse|amaranth|spatzle|knodel/u],
+  ['drinks',/wasser|kaffee|^tee|tee\b|saft|bier|wein|sekt|haferdrink|hafermilch|getrank|cola|limo|schorle|eistee|energy|smoothie|kakao trink|sirup/u],
+  ['bakery',/brot|brotchen|toast|wrap|baguette|croissant|brezel|bagel|ciabatta|fladenbrot|pita|naan|brioche|zwieback|knackebrot|semmel|kuchen|muffin|donut/u],
+  ['meat',/hackfleisch|hahnchen|lachs|fisch|rind|schwein|wurst|wurstchen|speck|bacon|aufschnitt|schinken|salami|pute|garnele|shrimp|steak|schnitzel|mortadella|chorizo|thunfisch|forelle|kabeljau|hering|filet|gulasch|kasseler|lamm|ente|leberkase/u],
+  ['dairy',/milch|joghurt|yogurt|quark|butter|kase|mozzarella|parmesan|gouda|emmentaler|^ei(?:er)?$|eier|sahne|schmand|creme fraiche|skyr|feta|mascarpone|halloumi|kefir|pudding|margarine|camembert|brie|ricotta|tofu|tempeh|seitan|veganes|sojadrink|mandeldrink/u],
+  ['snacks',/nuss|nusse|schokolade|chips|riegel|keks|mandel|gummib|popcorn|bonbon|lakritz|cracker|salzstangen|praline|nutella|erdnussflips|weingummi/u],
+  ['produce',/apfel|banane|tomat|zwiebel|knoblauch|salat|gurke|lauchzwiebel|paprika|zucchini|sellerie|kartoff|karotte|mohre|brokkoli|spinat|zitrone|limette|avocado|birne|beere|orange|mandarine|pilz|champignon|ingwer|chili|kohl|lauch|porree|kurbis|spargel|fenchel|kohlrabi|rote bete|radieschen|rettich|aubergine|mango|ananas|melone|traube|kiwi|pfirsich|nektarine|pflaume|kirsche|feige|granatapfel|basilikum|krapao|koriander|schnittlauch|petersilie|\bdill\b|minze|rosmarin|thymian|salbei|zitronengras|rucola|feldsalat|mais|erbsen|bohnen grun|grune bohnen|suskartoffel|pastinake|schalotte/u],
+  ['pantry',/passiert|tomatenmark|gehackte tomaten|mehl|olivenol|rapsol|sonnenblumenol|sesamol|speiseol|\bol\b|essig|balsamico|linsen|kichererbs|bohnen|kidney|kokosmilch|gewurz|pfeffer|paprikapulver|^salz|zucker|backpulver|hefe|vanille|kakao|speisestarke|paniermehl|bruhe|sauce|sosse|ketchup|senf|mayonnaise|sojasos|tabasco|sriracha|pesto|honig|marmelad|konfitur|aufstrich|curry|kurkuma|zimt|oregano|muskat|kreuzkummel|chiliflocken|erdnussbutter|ahornsirup|agavendicksaft|dose|konserve|oliven|kapern|gurken glas/u],
 ]
+
+/** Eigenes Symbol je Artikel (wie in Einkaufslisten-Apps); sonst das Symbol der Abteilung. */
+const emojis: [RegExp,string][] = [
+  [/apfelsaft/u,'🧃'],[/apfel/u,'🍎'],[/banane/u,'🍌'],[/birne/u,'🍐'],[/zitrone/u,'🍋'],[/limette/u,'🍋'],[/orange|mandarine/u,'🍊'],[/erdbeer/u,'🍓'],[/heidelbeer|blaubeer/u,'🫐'],
+  [/traube/u,'🍇'],[/kirsche/u,'🍒'],[/pfirsich|nektarine/u,'🍑'],[/mango/u,'🥭'],[/ananas/u,'🍍'],[/melone/u,'🍉'],[/kiwi/u,'🥝'],[/kokos/u,'🥥'],[/avocado/u,'🥑'],
+  [/tomatenmark|passiert|gehackte tomaten/u,'🥫'],[/tomate/u,'🍅'],[/aubergine/u,'🍆'],[/kartoff|pommes|kroketten/u,'🥔'],[/suskartoffel/u,'🍠'],[/karotte|mohre/u,'🥕'],[/mais/u,'🌽'],
+  [/chili/u,'🌶️'],[/paprikapulver/u,'🧂'],[/paprika/u,'🫑'],[/gurke/u,'🥒'],[/salat|rucola|spinat/u,'🥬'],[/brokkoli|kohl/u,'🥦'],[/knoblauch/u,'🧄'],[/zwiebel|schalotte|lauch|porree/u,'🧅'],
+  [/pilz|champignon/u,'🍄'],[/erbsen|bohnen|linsen|kichererbs|kidney/u,'🫘'],[/ingwer/u,'🫚'],[/basilikum|koriander|petersilie|schnittlauch|dill|minze|rosmarin|thymian|salbei|krapao/u,'🌿'],
+  [/croissant/u,'🥐'],[/baguette|ciabatta/u,'🥖'],[/brezel/u,'🥨'],[/bagel/u,'🥯'],[/toast|brot|brotchen|semmel/u,'🍞'],[/wrap|tortilla|fladen|pita|naan/u,'🫓'],[/kuchen|muffin|donut/u,'🧁'],
+  [/haferdrink|hafermilch|sojadrink|mandeldrink/u,'🥛'],[/milch/u,'🥛'],[/butter|margarine/u,'🧈'],[/kase|gouda|emmentaler|mozzarella|parmesan|feta|camembert|brie|halloumi|ricotta/u,'🧀'],
+  [/^ei|eier/u,'🥚'],[/joghurt|quark|skyr|kefir/u,'🥣'],[/sahne|schmand|creme fraiche|mascarpone/u,'🥛'],[/pudding/u,'🍮'],[/tofu|tempeh|seitan/u,'🌱'],
+  [/garnele|shrimp/u,'🦐'],[/lachs|fisch|thunfisch|forelle|kabeljau|hering/u,'🐟'],[/speck|bacon/u,'🥓'],[/hahnchen|pute|ente/u,'🍗'],[/wurst|wurstchen|salami|schinken|aufschnitt|chorizo|mortadella|leberkase/u,'🥩'],[/hack|rind|steak|schwein|schnitzel|gulasch|lamm|filet/u,'🥩'],
+  [/nudel|spaghetti|pasta|penne|fusilli|farfalle|tagliatelle|rigatoni|makkaroni|lasagne/u,'🍝'],[/reis\b|basmati|jasmin|risotto/u,'🍚'],[/haferflock|musli|porridge|granola/u,'🥣'],[/cornflakes/u,'🥣'],
+  [/couscous|bulgur|quinoa|polenta|griess|hirse/u,'🌾'],[/pizza/u,'🍕'],[/suppe|eintopf/u,'🍲'],[/eis\b|eiscreme/u,'🍨'],[/tortellini|ravioli|maultaschen|gnocchi/u,'🥟'],
+  [/mehl/u,'🌾'],[/zucker|suss/u,'🍬'],[/salz/u,'🧂'],[/pfeffer|gewurz|curry|kurkuma|zimt|oregano|muskat|kreuzkummel/u,'🧂'],[/honig/u,'🍯'],[/marmelad|konfitur|aufstrich|nutella/u,'🍯'],
+  [/olivenol|rapsol|sonnenblumenol|sesamol|\bol\b/u,'🫒'],[/oliven/u,'🫒'],[/essig|balsamico/u,'🍶'],[/ketchup/u,'🍅'],[/senf/u,'🌭'],[/mayonnaise|sauce|sosse|pesto|sriracha|tabasco|sojasos/u,'🥫'],
+  [/backpulver|hefe|vanille|speisestarke|paniermehl/u,'🧁'],[/kakao/u,'🍫'],[/schokolade|praline/u,'🍫'],[/chips|erdnussflips|salzstangen|cracker/u,'🥨'],[/popcorn/u,'🍿'],[/keks|riegel/u,'🍪'],
+  [/gummib|bonbon|lakritz|weingummi/u,'🍬'],[/nuss|nusse|mandel|erdnuss/u,'🥜'],
+  [/kaffee/u,'☕'],[/tee/u,'🍵'],[/bier/u,'🍺'],[/sekt/u,'🍾'],[/wein/u,'🍷'],[/saft|smoothie/u,'🧃'],[/cola|limo|energy|eistee|schorle/u,'🥤'],[/wasser/u,'💧'],
+  [/toilettenpapier|kuchenrolle|taschentuch|zewa|servietten|handtuchpapier/u,'🧻'],[/spulmittel|spulmaschinentab|reiniger|entkalker/u,'🧴'],[/waschmittel|weichspuler/u,'🧺'],[/schwamm|lappen|putztuch/u,'🧽'],
+  [/mullbeutel|gefrierbeutel/u,'🗑️'],[/alufolie|frischhaltefolie|backpapier/u,'📜'],
+  [/zahnpasta|zahnburste|zahnseide|mundspulung/u,'🪥'],[/shampoo|duschgel|seife|lotion|creme|spulung/u,'🧴'],[/rasier/u,'🪒'],[/pflaster/u,'🩹'],[/tabletten|ibuprofen|paracetamol|vitamin|nasenspray/u,'💊'],
+  [/deodorant|deo\b/u,'🧴'],[/kontaktlinsen/u,'👁️'],
+  [/hundefutter|hundekeks|kauknochen|kotbeutel/u,'🐶'],[/katzenfutter|katzenstreu/u,'🐱'],[/vogelfutter/u,'🐦'],[/fischfutter/u,'🐠'],
+  [/blumenerde|pflanzerde|dunger|pflanzen|saatgut|samen/u,'🪴'],[/blumen/u,'💐'],[/batterie/u,'🔋'],[/gluhbirne|leuchtmittel|lampe/u,'💡'],[/kerze/u,'🕯️'],[/grillkohle|holzkohle|anzunder/u,'🔥'],
+  [/klebeband|schraube|nagel|dubel|werkzeug/u,'🔧'],
+]
+export function groceryEmoji(name:string, category?:string) {
+  const key=grocerySearchKey(name)
+  return emojis.find(([pattern])=>pattern.test(key))?.[1] ?? groceryCategoryIcon(category ?? groceryCategory(name))
+}
+function groceryCategoryIcon(category:string) { return groceryCategories.find(([id])=>id===category)?.[2] ?? '🛒' }
 
 export function groceryCategory(name:string) {
   const key=grocerySearchKey(name)

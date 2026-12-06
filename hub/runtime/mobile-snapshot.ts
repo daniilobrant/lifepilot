@@ -1,4 +1,5 @@
 // Handy-Stand: eine schmale Kopie der lokalen Daten. Nur die hier aufgezählten Felder verlassen die Datenbank.
+import { groceryEmoji } from './grocery-catalog.ts'
 import { scrubSecrets, maskContact } from './model-redact.ts'
 import type { Store } from './store.ts'
 import { taskBoard } from './tasks-board.ts'
@@ -38,8 +39,8 @@ const shiftMonth = (month: string, by: number) => { const [y, m] = month.split('
 function shopSection(store: Store) {
   const { shopping, stock } = groceryOverview(store)
   return {
-    list: shopping.map(i => ({ id: i.id, name: text(i.name, 90), quantity: text(i.quantity, 50), category: String(i.category ?? 'other'), note: text(i.note, 120), checked: i.checked })),
-    stock: stock.map(i => ({ id: i.id, name: text(i.name, 90), quantity: text(i.quantity, 50), category: String(i.category ?? 'other'), location: String(i.location), status: String(i.status), expiry: String(i.expiry ?? '') })),
+    list: shopping.map(i => ({ id: i.id, name: text(i.name, 90), emoji: groceryEmoji(i.name, i.category), quantity: text(i.quantity, 50), category: String(i.category ?? 'other'), note: text(i.note, 120), checked: i.checked })),
+    stock: stock.map(i => ({ id: i.id, name: text(i.name, 90), emoji: groceryEmoji(i.name, i.category), quantity: text(i.quantity, 50), category: String(i.category ?? 'other'), location: String(i.location), status: String(i.status), expiry: String(i.expiry ?? '') })),
     recipes: listRecipes(store).slice(0, 60).map(r => ({ id: r.id, title: text(r.title, 160), servings: r.servings ?? 0, url: link(r.sourceUrl),
       ingredients: r.ingredients.map((i, n) => ({ name: text(i.name, 90), quantity: text(i.quantity, 50), have: Boolean(r.ingredientChecks[n]) })),
       steps: r.steps.map((s, n) => ({ text: text(s, 600), done: Boolean(r.stepChecks[n]) })) })),

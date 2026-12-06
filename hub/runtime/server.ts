@@ -89,6 +89,7 @@ import { listReplies, replyById, decideReply, saveSuggestions, replyContract, re
 import { loadUni, saveUni, minimalOverview, reportedTotal, uniContract, uniPrompt, readExtraction } from './uni.ts'
 import { runStructuredCodex } from '../adapters/codex.ts'
 import { applicationHistory, deleteApplication, applicationOverview, denyApplicationSource, saveApplication, scanApplicationMails } from './applications.ts'
+import { importCalendar, importedKeys, type ExternalItem } from './calendar-import.ts'
 import { recognizeDocument, uploadApplicationImage, uploadChatDocument } from '../connectors/application-ocr.ts'
 import { finishAppointmentChange, googleLifePilotCalendar, queueAppointmentChange, syncApprovedAppointment } from './google-appointment.ts'
 import { refreshInbox, planRefreshedInbox, readInboxFeed } from './refresh-inbox.ts'
@@ -362,23 +363,60 @@ const macCalendar = new MacCalendar(macCalendarBridge(join(root, 'dist/LifePilot
 /** Termine aus der Kalender-App des Macs (nur lesend, nur Titel und Zeit), in Abschnitten bis acht Tage und fünf Minuten zwischengespeichert.
  * Ohne Freigabe oder ohne Kalenderhilfe bleibt die Liste leer. */
 const macEventCache = new Map<string, { at: number, events: Awaited<ReturnType<MacCalendar['events']>> }>()
-let macCalendarDenied = 0
+let macCalendarDenied = 0, macEventsComplete = true
 async function macEvents(from: string, through: string) {
+  macEventsComplete = false
   if (acceptance || Date.now() - macCalendarDenied < 2 * 60_000) return []
   const key = from + '|' + through, hit = macEventCache.get(key)
-  if (hit && Date.now() - hit.at < 5 * 60_000) return hit.events
+  if (hit && Date.now() - hit.at < 5 * 60_000) { macEventsComplete = true; return hit.events }
+  let failed = false
   const found: Awaited<ReturnType<MacCalendar['events']>> = []
   for (let start = Date.parse(from); start < Date.parse(through); start += 7 * 86_400_000) {
     const end = Math.min(Date.parse(through), start + 7 * 86_400_000)
     try { found.push(...(await macCalendar.events(new Date(start).toISOString(), new Date(end).toISOString())).filter(event => !event.holiday)) }
-    catch (error) { if (error instanceof Problem && (error.status === 403 || error.status === 503)) { macCalendarDenied = Date.now(); return [] } }
+    catch (error) { failed = true; if (error instanceof Problem && (error.status === 403 || error.status === 503)) { macCalendarDenied = Date.now(); return [] } }
   }
+  macEventsComplete = !failed
+  if (failed) return found
   if (macEventCache.size > 20) macEventCache.clear()
   macEventCache.set(key, { at: Date.now(), events: found })
   return found
 }
 /** Gleicher Termin aus Google und Mac-Kalender (etwa ein in macOS eingebundenes Google-Konto) zählt nur einmal. */
 const sameEvent = (title: string, start: string) => title.trim().toLocaleLowerCase('de-DE') + '|' + new Date(start).toISOString().slice(0, 16)
+/** Google- und Mac-Termine als eigene, bearbeitbare LifePilot-Termine übernehmen (gestern bis in 60 Tagen), höchstens alle 5 Minuten.
+ * Änderungen in LifePilot gehen nie zurück an Google oder den Mac. */
+let calendarImportAt = 0, calendarImporting: Promise<void> | undefined
+async function runCalendarImport(force = false) {
+  if (acceptance || nightbot || audit || stopping) return
+  if (calendarImporting) return calendarImporting
+  if (!force && Date.now() - calendarImportAt < 5 * 60_000) return
+  calendarImportAt = Date.now()
+  calendarImporting = (async () => {
+    const first = shiftDay(dateInBerlin(), -1), from = berlinInstant(first + 'T00:00'), through = berlinInstant(shiftDay(first, 61) + 'T00:00')
+    const sent = new Set(store.db.prepare(`SELECT event_id FROM google_appointment_sync WHERE event_id IS NOT NULL
+      UNION SELECT event_id FROM trip_google_events WHERE event_id IS NOT NULL`).all().map(row => String(row.event_id)))
+    const items: ExternalItem[] = []
+    let complete = true
+    for (let offset = 0; offset < 61; offset += 7) {
+      const start = berlinInstant(shiftDay(first, offset) + 'T00:00'), end = berlinInstant(shiftDay(first, Math.min(61, offset + 7)) + 'T00:00')
+      for (const item of await Promise.allSettled(calendarSources().map(calendar => google.calendarRange(start, end, calendar)))) {
+        if (item.status === 'rejected' || item.value.limited) { complete = false; if (item.status === 'rejected') continue }
+        for (const event of item.value.events) if (!sent.has(event.id)) items.push({ source: 'google', id: event.id, title: event.title, start: event.start, end: event.end, allDay: event.allDay, ...(event.location && { location: event.location }) })
+      }
+    }
+    for (const event of await macEvents(from, through)) items.push({ source: 'mac', id: event.id, title: event.title, allDay: event.allDay,
+      start: event.allDay ? dateInBerlin(new Date(event.start)) : event.start, end: event.allDay ? shiftDay(dateInBerlin(new Date(event.end)), 1) : event.end, ...(event.location && { location: event.location }) })
+    // Nur wenn Google vollständig gelesen wurde, dürfen verschwundene Termine entfernt werden; sonst bleibt alles stehen.
+    importCalendar(store, items, from, through, new Date(), complete && macEventsComplete)
+  })().catch(() => console.warn('Der Kalenderabgleich ist fehlgeschlagen.')).finally(() => { calendarImporting = undefined })
+  return calendarImporting
+}
+/** Fremder Termin schon in LifePilot vertreten (übernommen, entfernt oder als eigener Termin vorhanden)? */
+function alreadyImported(keys: Set<string>, source: 'g' | 'm', id: string, allDay: boolean, start: string) {
+  return allDay ? keys.has(source + ':' + id + '#' + (start.length === 10 ? start : dateInBerlin(new Date(start)))) : keys.has(source + ':' + id)
+}
+
 /** Ergänzt Google-Termine um Termine aus dem Mac-Kalender, ohne Doppelte (gleicher Titel und Beginn wie ein Google- oder LifePilot-Termin). */
 async function addMacEvents<T extends { title: string, start: string, allDay?: boolean }>(found: Map<string, T>, from: string, through: string) {
   // Doppelte aus mehreren Google-Kalendern zuerst entfernen.
@@ -386,7 +424,10 @@ async function addMacEvents<T extends { title: string, start: string, allDay?: b
   for (const [id, event] of found) { const key = event.allDay ? event.title.trim().toLocaleLowerCase('de-DE') + '|' + event.start.slice(0, 10) : sameEvent(event.title, event.start); if (seen.has(key)) found.delete(id); else seen.add(key) }
   for (const row of store.db.prepare(`SELECT t.title, s.at FROM schedule s JOIN tasks t ON t.id=s.task_id WHERE s.kind='slot' AND s.state<>'dismissed' AND s.at>=? AND s.at<?`).all(from, through) as { title: string, at: string }[])
     seen.add(sameEvent(row.title, row.at))
+  const keys = importedKeys(store)
+  for (const [id, event] of found) if (alreadyImported(keys, 'g', id, Boolean(event.allDay), event.start)) found.delete(id)
   for (const event of await macEvents(from, through)) {
+    if (alreadyImported(keys, 'm', event.id, event.allDay, event.start)) continue
     const allDay = event.allDay, start = allDay ? dateInBerlin(new Date(event.start)) : event.start
     const end = allDay ? shiftDay(dateInBerlin(new Date(event.end)), 1) : event.end
     const key = allDay ? event.title.trim().toLocaleLowerCase('de-DE') + '|' + start.slice(0, 10) : sameEvent(event.title, event.start)
@@ -468,21 +509,23 @@ async function chatGoogleEvents(): Promise<{ events: DirectoryEvent[], status: G
     berlinInstant(shiftDay(first, week * 7 + 7) + 'T00:00'), calendar))).flat()
   const settled = await Promise.race([Promise.allSettled(calls), new Promise<null>(done => setTimeout(() => done(null), 6000).unref())])
   if (!settled) return { events: [], status: 'unvollständig' }
-  const found = new Map<string, DirectoryEvent>()
+  const found = new Map<string, DirectoryEvent>(), keys = importedKeys(store)
   let partial = false
   for (const item of settled) {
     if (item.status !== 'fulfilled') { partial = true; continue }
     if (item.value.limited) partial = true
-    for (const event of item.value.events) if (!sent.has(event.id)) found.set(event.id, { title: event.title, start: event.start, end: event.end, allDay: event.allDay })
+    for (const event of item.value.events) if (!sent.has(event.id) && !alreadyImported(keys, 'g', event.id, event.allDay, event.start)) found.set(event.id, { title: event.title, start: event.start, end: event.end, allDay: event.allDay })
   }
   const seen = new Set([...found.values()].map(event => sameEvent(event.title, event.start)))
   for (const event of await macEvents(berlinInstant(first + 'T00:00'), berlinInstant(shiftDay(first, 56) + 'T00:00')))
-    if (!seen.has(sameEvent(event.title, event.start))) { seen.add(sameEvent(event.title, event.start)); found.set(event.id, { title: event.title, start: event.allDay ? dateInBerlin(new Date(event.start)) : event.start, end: event.allDay ? dateInBerlin(new Date(event.end)) : event.end, allDay: event.allDay }) }
+    if (!alreadyImported(keys, 'm', event.id, event.allDay, event.start) && !seen.has(sameEvent(event.title, event.start))) { seen.add(sameEvent(event.title, event.start)); found.set(event.id, { title: event.title, start: event.allDay ? dateInBerlin(new Date(event.start)) : event.start, end: event.allDay ? dateInBerlin(new Date(event.end)) : event.end, allDay: event.allDay }) }
   return { events: [...found.values()], status: partial ? 'unvollständig' : 'vollständig' }
 }
 
 /** Termine mit Uhrzeit für den Tagesplan: eigene Termine und Google-Termine samt Ort (bleibt auf dem Mac). */
 async function planEntries(first: string, days: number): Promise<{ entries: PlanEntry[], incomplete: boolean }> {
+  await runCalendarImport()
+  const keys = importedKeys(store)
   const from = berlinInstant(first + 'T00:00'), through = berlinInstant(shiftDay(first, days) + 'T00:00')
   const found = new Map<string, PlanEntry>()
   let incomplete = false
@@ -492,11 +535,11 @@ async function planEntries(first: string, days: number): Promise<{ entries: Plan
   for (const item of await Promise.allSettled(calls)) {
     if (item.status === 'rejected') { incomplete = true; continue }
     if (item.value.limited) incomplete = true
-    for (const event of item.value.events) if (!event.allDay) found.set(event.id, { title: event.title, start: event.start, end: event.end, location: event.location })
+    for (const event of item.value.events) if (!event.allDay && !alreadyImported(keys, 'g', event.id, false, event.start)) found.set(event.id, { title: event.title, start: event.start, end: event.end, location: event.location })
   }
   const local = localAppointments(store, from, through)
   const seen = new Set([...local, ...found.values()].map(entry => sameEvent(entry.title, entry.start)))
-  for (const event of await macEvents(from, through)) if (!event.allDay && !seen.has(sameEvent(event.title, event.start))) { seen.add(sameEvent(event.title, event.start)); found.set(event.id, { title: event.title, start: event.start, end: event.end, location: event.location }) }
+  for (const event of await macEvents(from, through)) if (!event.allDay && !alreadyImported(keys, 'm', event.id, false, event.start) && !seen.has(sameEvent(event.title, event.start))) { seen.add(sameEvent(event.title, event.start)); found.set(event.id, { title: event.title, start: event.start, end: event.end, location: event.location }) }
   return { entries: [...local, ...found.values()], incomplete }
 }
 
@@ -571,6 +614,7 @@ async function phoneExtras(areas: Area[]): Promise<Extras> {
     } catch (error) { if (!(error instanceof Problem)) throw error }
   }
   if (areas.includes('calendar') && !acceptance) {
+    await runCalendarImport()
     const sources = calendarSources()
     const sent = new Set(store.db.prepare(`SELECT event_id FROM google_appointment_sync WHERE event_id IS NOT NULL
       UNION SELECT event_id FROM trip_google_events WHERE event_id IS NOT NULL`).all().map(row => String(row.event_id)))
@@ -2271,6 +2315,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     if (path === '/api/tasks') return reply(res, 200, store.workspace.list())
     if (path === '/api/schedule') return reply(res, 200, store.workspace.schedule())
     if (path === '/api/calendar-grid') {
+      await runCalendarImport()
       const start = url.searchParams.get('start')
       const days = Number(url.searchParams.get('days'))
       if (!isDate(start) || !Number.isInteger(days) || days < 1 || days > 56) throw new Problem(400, 'Ungültiger Kalenderzeitraum.')
@@ -2520,6 +2565,7 @@ server.listen(port, '127.0.0.1', () => {
     try { mobile.start() } catch { console.error('Der iPhone-Zugriff konnte nicht starten.') }
     setInterval(() => void sendBriefings(), 30_000).unref()
     setInterval(() => void sendReturnReminders(), 60_000).unref()
+    setInterval(() => void runCalendarImport(), 10 * 60_000).unref()
     // iPhone-Kopie automatisch aktuell halten (nicht im Test- oder Prüfprofil).
     if (!acceptance && !audit && !nightbot) setInterval(() => void mobile.auto(phoneExtras).catch(() => undefined), 30_000).unref()
     console.log(`LifePilot ${version} wartet lokal auf ${origin}`)

@@ -139,9 +139,13 @@ export const clockOf = berlinClock
 
 /** Termine aus LifePilot selbst (nicht Arbeitszeiten an Aufgaben, die meist zu Hause stattfinden). */
 export function localAppointments(store: Store, fromUtc: string, toUtc: string): PlanEntry[] {
-  return store.db.prepare(`SELECT t.title, t.category, s.at, s.ends_at FROM schedule s JOIN tasks t ON t.id=s.task_id
+  // Übernommene Termine bringen ihren Ort mit (nur für die lokale Losgehzeit).
+  return store.db.prepare(`SELECT t.title, t.category, s.at, s.ends_at,
+    (SELECT location FROM calendar_imports ci WHERE ci.task_id=t.id AND ci.location IS NOT NULL AND ci.location<>'' LIMIT 1) AS location
+    FROM schedule s JOIN tasks t ON t.id=s.task_id
     WHERE s.kind='slot' AND s.state!='dismissed' AND t.kind='appointment' AND t.status='open' AND s.at>=? AND s.at<?`).all(fromUtc, toUtc)
-    .map(row => ({ title: String(row.title), start: String(row.at), end: row.ends_at ? String(row.ends_at) : null, category: row.category ? String(row.category) : null }))
+    .map(row => ({ title: String(row.title), start: String(row.at), end: row.ends_at ? String(row.ends_at) : null, category: row.category ? String(row.category) : null,
+      ...(row.location ? { location: String(row.location) } : {}) }))
 }
 
 export type BriefingFacts = { plan: DayPlan, events: number, deadlines: string[], weather?: { min: number, max: number, rain?: number } | null, week?: WeekReview | null }

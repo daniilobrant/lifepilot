@@ -8,14 +8,14 @@ import type { Store } from './store.ts'
 import { dateInBerlin, isDate } from './values.ts'
 import {recipeStockKey, covers, measured, recipeStockStatus, ingredientStock, hasRecipeQuantity, stockedIngredients, scaleRecipeIngredients, validRecipeServings, legacyRecipeServings} from './recipe-portions.ts'
 import { saveFinance } from './finance.ts'
-import { groceryCategories, locations, stockStates, type GroceryInput, type StockItem, type ShoppingItem,
+import { groceryCategories, legacyGroceryCategories, locations, stockStates, type GroceryInput, type StockItem, type ShoppingItem,
   type GroceryOverview, type GroceryPlan, type GroceryAnswer, type GroceryCategory, type SavedRecipe, type RecipeChoice, type RecipePreference, type RecipeSource } from './grocery-types.ts'
 
 export { groceryKey } from './grocery-catalog.ts'
 export { groceryCategory } from './grocery-catalog.ts'
 function defaultLocation(category:GroceryCategory) {
-  return category==='frozen'?'freezer':category==='home'||category==='paper'||category==='dental'||category==='care'||category==='pets'?'home':
-    category==='dairy'||category==='meat'||category==='plant'||category==='produce'?'fridge':'pantry'
+  return category==='frozen'?'freezer':category==='home'||category==='care'||category==='pets'||category==='garden'?'home':
+    category==='dairy'||category==='meat'||category==='produce'?'fridge':'pantry'
 }
 function text(value:unknown,length:number) {
   if(value==null) return ''
@@ -46,9 +46,9 @@ export function refreshLegacyGroceryCatalog(store:Store) {
       const current=JSON.parse(String(row.data))
       const name=canonicalGroceryName(current.name,false)
       const suggested=groceryCategory(name)
-      const category=current.category==='other' || current.category==='pantry' && ['oil','sauce','breakfast'].includes(suggested) ||
-        current.category==='home' && suggested==='paper' || current.category==='care' && suggested==='dental'
-        ? suggested :current.category
+      // Frühere Abteilungen auf die heutigen umstellen; Nudeln, Reis und Flocken wandern zu „Getreideprodukte“.
+      const mapped=legacyGroceryCategories[current.category]??current.category
+      const category=!groceryCategories.some(([id])=>id===mapped) || mapped==='other' && suggested!=='other' || mapped==='pantry' && suggested==='grains' ? suggested : mapped
       if (name!==current.name || category!==current.category) update.run(JSON.stringify({...current,name,category}),row.id)
       const canonical=groceryKey(name)
       if (name!==current.name && canonical!==row.key && !hasKey.get(canonical)) rekey.run(canonical,row.id)

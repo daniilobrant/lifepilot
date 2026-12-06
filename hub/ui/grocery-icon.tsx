@@ -1,4 +1,4 @@
-import { grocerySearchKey } from '../runtime/grocery-catalog.ts'
+import { groceryEmoji, grocerySearchKey } from '../runtime/grocery-catalog.ts'
 
 const products: [RegExp,string][] = [
   [/gurke/u,'🥒'], [/karotte|mohre/u,'🥕'], [/knoblauch/u,'🧄'], [/zwiebel/u,'🧅'], [/ingwer/u,'🫚'],
@@ -36,5 +36,7 @@ export function GroceryIcon({name,fallback}:{name:string,fallback:string}) {
       <path d="M13 4h6M10 19h12v5H10" fill="none" stroke="#f4e3ba" strokeWidth="2"/>
     </svg>
   }
-  return <span className="grocery-item-icon" aria-hidden="true">{products.find(([pattern])=>pattern.test(product))?.[1]??fallback}</span>
+  // Eigenes Symbol je Artikel aus dem gemeinsamen Katalog (gleich am iPhone), sonst das der Abteilung.
+  const own=groceryEmoji(name)
+  return <span className="grocery-item-icon" aria-hidden="true">{products.find(([pattern])=>pattern.test(product))?.[1]??(own!=='🛒'?own:fallback)}</span>
 }
