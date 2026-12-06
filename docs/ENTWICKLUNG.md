@@ -316,6 +316,15 @@ Schwerpunkte: Dunkler Modus, Farbtoken, Überschneidungen, Terminlisten, wichtig
 - **Nachgebessert:** Der Chat schloss sich nach ein paar Sekunden, weil er alle sechs Sekunden neu gezeichnet wurde. Die iOS-Spracherkennung hängt in Home-Bildschirm-Apps; ersetzt durch Aufnahme und Erkennung am Mac. Das Stoppen der Aufnahme wartete auf eine Meldung, die iOS nicht immer schickt. Eine Installation brach nachts einen laufenden Auftrag ab; Neustarts warten jetzt. Die Fristen-Automatik überschrieb eine früher eingetragene Frist; behoben und wiederhergestellt. Zwei Tests nutzten denselben Port.
 - **Ergebnis:** Version 1.7.2 mit 419 Tests.
 
+#### Erinnerungen, Mitteilungen nach Wahl und Ort & Weg (Version 1.7.3)
+
+*Claude Code* · Ein eigener Bereich für alles, was man nicht vergessen darf, und ein iPhone, das sich einstellen lässt wie der Mac.
+
+- **Mein Auftrag:** Erinnerungen getrennt von Aufgaben, aufgebaut wie Apple Erinnerungen, mit Push, im Kalender mit eigenem Symbol und mit Retouren, Abos und Kalender verbunden. Aufgaben immer mit Frist. Im Chat Erinnerungen anlegen, auch als Serie, mit gezielten Rückfragen und Knöpfen. Am iPhone Mitteilungen je Art wählen und das ganze Profil bearbeiten, auch offline. Zu jedem Termin den Ort übernehmen oder suchen, mit Startpunkt und Weg.
+- **Vorgehen:** Eigene Tabelle für Erinnerungen mit Hinweis 1 und 2; Retouren- und Kündigungsfristen werden aus ihren Bereichen abgeleitet. Die Mitteilungen laufen über eine Schleife am Mac, jede Art abschaltbar, mit Ruhezeit. Der Chat erkennt „Erinner mich …“ lokal ohne Modell. Profil und Planung gehen über dieselbe Warteschlange wie andere iPhone-Änderungen, feldweise mit Konfliktschutz. Orte sucht der Mac wie in der Planung.
+- **Nachgebessert:** Die nächtliche Aufräumung von macOS löschte ältere Dateien im temporären Arbeitsordner; der Stand wurde aus Git wiederhergestellt und der Arbeitsordner aus dem temporären Bereich verlegt. Nach den Screenshots: Abstände in Karten, Kalenderzeilen im Monat, Ortssuche und Häkchen am iPhone.
+- **Ergebnis:** Version 1.7.3 mit 437 Tests.
+
 ## Wie ich die Assistenten gebrieft habe
 
 | Muster | Beschreibung |

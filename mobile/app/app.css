@@ -259,3 +259,12 @@ details.more summary .count{font-style:normal;font-size:.75rem;padding:1px 7px;b
 .placebox{margin-top:12px}.placebox summary{display:flex;align-items:center;gap:6px}
 .placebox .adder{margin:8px 0}.placebox .hits{display:flex;flex-direction:column}.placebox .hits .row{min-height:48px;padding:8px 0}
 .placebox a.button{display:grid;place-items:center;min-height:44px;border-radius:12px;text-decoration:none;color:var(--ink)}
+.mcell .rchip{border-left:0}
+#sheet .tickline,.profileform .tickline,form .tickline{flex-direction:row;justify-content:flex-start;align-items:center;text-align:left;gap:10px}
+#sheet .tickline input,form .tickline input{flex:none;width:22px;height:22px;margin:0}
+#sheet details.more>label,#sheet details.more>.pair{margin-top:10px}
+.placesearch{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:8px 0}.placesearch input{width:100%;min-width:0}.placesearch button{width:auto;padding:0 16px}
+#sheet form.placesearch{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}#sheet form.placesearch button{min-height:48px;width:auto;padding:0 18px;margin:0}
+.profileform h2{margin:22px 4px 8px}.profileform h2:first-child{margin-top:4px}
+.profileform .card.pad{padding:14px 16px 4px}
+form.card.pad .note,.card.pad .pair+.note{margin-top:10px}

@@ -534,7 +534,7 @@ const placeOf=e=>{const o=ops.findLast(x=>x.type==='place.set'&&x.ref===e.id);if
   const base=e.place||{};return{...base,label:o.place?.label||base.label,origin:o.origin||base.origin||'home',mode:o.mode||base.mode||'transit',other:o.originPlace?.label||base.other||'',minutes:o.place?null:base.minutes,from:origins[o.origin||base.origin||'home']}}
 function placeBox(e){
   const p=placeOf(e),hits=placeFor===e.id&&placeHits.length?`<div class="hits">${placeHits.map((h,n)=>`<button type="button" class="row" data-place-hit="${n}"><span class="t"><b>${esc(h.label)}</b><small>${esc(h.detail)}</small></span></button>`).join('')}</div>`:''
-  const search=(target,label)=>`<form data-form="place-search" data-id="${esc(e.id)}" data-target="${target}" class="adder"><input name="q" placeholder="${label}" aria-label="${label}" autocomplete="off"><button aria-label="Suchen">${icon('chevron')}</button></form>${placeFor===e.id&&placeTarget===target?hits:''}`
+  const search=(target,label)=>`<form data-form="place-search" data-id="${esc(e.id)}" data-target="${target}" class="placesearch"><input name="q" type="search" enterkeyhint="search" placeholder="${label}" aria-label="${label}" autocomplete="off"><button class="secondary">Suchen</button></form>${placeFor===e.id&&placeTarget===target?hits:''}`
   const maps=p?`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(p.label)}&travelmode=${({transit:'transit',car:'driving',bike:'bicycling',foot:'walking'})[p.mode||'transit']}`:''
   return`<details class="more placebox"${p||e.calendarPlace?' open':''}><summary>${icon('pin',16)} Ort &amp; Weg${p?' · '+esc(p.label.split(',')[0]):''}</summary>
     ${p?`<p class="quote">📍 ${esc(p.label)}</p><p class="note">${p.minutes?`ca. ${p.minutes} Min. ${esc(travelModes[p.mode]||'')} ab ${esc(p.from||origins[p.origin]||'Zuhause')}`:'Wegzeit kommt nach dem Abgleich mit dem Mac.'}</p>
@@ -589,7 +589,7 @@ function sheet(){
         <div class="pair"><label>Tag<input name="due" type="date" required value="${esc(r?.due||today())}"></label><label>Uhrzeit<input name="time" type="time" value="${esc(r?.time||'')}"></label></div>
         <p class="note">Ohne Uhrzeit kommt die Mitteilung um 9 Uhr.</p>
         <details class="more"${r&&(r.alert1||r.alert2||r.repeat!=='none')?' open':''}><summary>Hinweise &amp; Wiederholung</summary>
-          <label>Hinweis 1${alertSel('alert1',r?r.alert1:null)}</label><label>Hinweis 2${alertSel('alert2',r?r.alert2:null)}</label>
+          <div class="pair"><label>Hinweis 1${alertSel('alert1',r?r.alert1:null)}</label><label>Hinweis 2${alertSel('alert2',r?r.alert2:null)}</label></div>
           <label>Wiederholen${sel('repeat',Object.entries(remRepeats),r?.repeat||'none')}</label></details>
         <details class="more"${r?.note?' open':''}><summary>Weitere Angaben</summary>
           <label>Liste${sel('kind',[...(r?[]:[['','Automatisch erkennen']]),...Object.entries(remKinds).map(([k,[n,i]])=>[k,i+' '+n])],r?.kind||id||'')}</label>

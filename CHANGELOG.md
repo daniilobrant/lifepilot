@@ -2,6 +2,17 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.7.3 · 7. Dezember 2026
+
+- **Erinnerungen (neuer Bereich):** wie Apple Erinnerungen, getrennt von Aufgaben. Vier Listen (💊 Gesundheit, 🎓 Uni & Prüfungen, 📄 Verträge & Geld, 📦 Bestellungen & Alltag), am Titel erkannt. Formular vorne nur mit Titel, Tag und Uhrzeit; aufklappbar Hinweis 1 und 2, Wiederholen, Liste, Frist und Notiz. Gruppen Überfällig, Heute, Morgen, Nächste 7 Tage und Später, am Mac und am iPhone.
+- **Alles verbunden:** Rückgabefristen aus dem Bestellungstracker werden zur Erinnerung „Retoure abgeben“ (statt eines Kalendertermins), Kündigungsfristen aus Finanzen & Abos zu „Abo kündigen?“; beide erledigen sich von selbst. Kalendereinträge wie „Tablette nehmen“ aus Google oder dem Mac-Kalender werden Erinnerungen statt Termine.
+- **Kalender:** Erinnerungen als schmale violette Zeile mit 🔔 oben am Tag (kein Zeitblock), eigene Farbe in der Legende; Startseite „Heute nicht vergessen“; Widget v5 mit „Nicht vergessen“.
+- **Pilot-Chat:** „Erinner mich morgen um 9 an …“ legt die Erinnerung direkt an, einmalig oder als Serie („jeden Montag um 7 Uhr …“). Fehlt Tag oder Uhrzeit, fragt Pilot gezielt nach, mit passenden Antwortknöpfen; bei Tabletten und Ähnlichem fragt er „Einmalig oder als Serie?“.
+- **Mitteilungen je Art:** Erinnerungen (je Liste), Nachfassen, Morgen- und Vorabendbriefing, Zeit zum Losgehen, Termine 15 Minuten vorher, fällige Aufgaben, Bestellungen (Versand, Zustellung), Posteingang und Pilot-Chat, jeweils am iPhone und am Mac ein- und ausschaltbar, dazu eine Ruhezeit. Antippen öffnet den passenden Bereich.
+- **Aufgaben:** heißen nur noch „Aufgaben“ und haben immer eine Frist (Vorschlag: in einer Woche), sortiert nach Frist.
+- **Ort & Weg je Termin:** Ort aus dem Kalender übernehmen oder suchen (Name, Adresse oder Google-Maps-Link), Startpunkt Zuhause, Arbeit, Hochschule, Sport oder ein anderer gesuchter Ort, Verkehrsmittel wählbar; daraus Wegzeit, Losgehzeit und Route in Google Maps. Am Mac und am iPhone in einem aufklappbaren Bereich.
+- **iPhone-Einstellungen:** neu sortiert nach Persönlich, Mitteilungen, App, Verbindung sowie Schutz & Info. Profil komplett und Planung (Briefingzeiten, Wochenrhythmus) wie am Mac bearbeitbar. Ohne Verbindung werden Änderungen vorgemerkt und beim nächsten Abgleich feldweise übertragen; hat der Mac dasselbe Feld inzwischen anders geändert, entscheidest du am Mac.
+
 ## v1.7.2 · 6. Dezember 2026
 
 - **iPhone: alles bearbeiten wie am Mac:** Aufgaben, Termine (abschließen, umbenennen, entfernen), Einkauf und Vorrat mit Menge, Einheit und Kategorie, Reisen, Projekte, Bewerbungen, Bestellungen und Ausgaben lassen sich am iPhone ändern; offline gesammelt und beim nächsten Abgleich übernommen. Die Einstellungen sind nach Verbindung, App sowie Schutz & Info sortiert.

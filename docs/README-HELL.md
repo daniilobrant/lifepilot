@@ -1,4 +1,4 @@
-# LifePilot 1.7.2
+# LifePilot 1.7.3
 
 <p align="center"><strong>Ansicht wählen:</strong>&nbsp; <a href="../README.md">🌙 Dunkler Modus</a> &nbsp;·&nbsp; ☀️ <strong>Heller Modus</strong> (diese Seite)</p>
 
@@ -77,19 +77,39 @@ Pilot kennt ein kompaktes Verzeichnis deiner Daten und ordnet jede Nachricht dem
 </tr>
 </table>
 
-### 4. Aufgaben & Fristen
+### 4. Aufgaben
 
-<a href="../docs/screenshots/03-aufgaben.png"><img src="../docs/screenshots/03-aufgaben.png" alt="Aufgaben und Fristen in Uni, Privat und Arbeit"></a>
+<a href="../docs/screenshots/03-aufgaben.png"><img src="../docs/screenshots/03-aufgaben.png" alt="Aufgaben in Uni, Privat und Arbeit, jede mit Frist"></a>
 
-Aufgaben und Abgaben aus Projekten, Bewerbungen, Bestellungen und eigenen Einträgen in drei Spalten Uni, Privat und Arbeit, mit Priorität, Datum und Quelle. Lange Titel brechen sauber um; Abhaken geht direkt im Board.
+Aufgaben aus Projekten, Bewerbungen, Reisen und eigenen Einträgen in drei Spalten Uni, Privat und Arbeit. Jede Aufgabe hat eine Frist (neue Aufgaben schlagen eine Woche vor), sortiert nach Frist, mit Priorität und Quelle; ältere Aufgaben ohne Frist zeigen „Frist setzen“. Rückgabe- und Kündigungsfristen stehen jetzt unter Erinnerungen.
 
-### 5. Posteingang
+### 5. Erinnerungen
+
+<a href="../docs/screenshots/32-erinnerungen.png"><img src="../docs/screenshots/32-erinnerungen.png" alt="Erinnerungen nach Überfällig, Heute, Morgen, Nächste 7 Tage und Später"></a>
+
+Für Dinge, die man nicht vergessen darf, aber nicht als Termin im Kalender haben will: Tablette nehmen, Prüfungsanmeldung, Abo kündigen, Retoure abgeben. Aufgebaut wie Apple Erinnerungen.
+
+- **Vier Listen**, am Titel automatisch erkannt: 💊 Gesundheit, 🎓 Uni & Prüfungen, 📄 Verträge & Geld, 📦 Bestellungen & Alltag.
+- **Einfaches Formular:** vorne nur Titel, Tag und Uhrzeit. Aufklappbar: Hinweis 1 und Hinweis 2 (5 Minuten bis 1 Woche vorher), Wiederholen (täglich, wöchentlich, monatlich), Liste, Frist und Notiz.
+- **Alles verbunden:** Rückgabefristen aus dem Bestellungstracker („Retoure abgeben · Shop“) und Kündigungsfristen aus Finanzen & Abos erscheinen automatisch und erledigen sich, wenn die Retoure abgegeben oder das Abo beendet ist. Einträge wie „Tablette nehmen“ aus dem Google- oder Mac-Kalender werden Erinnerungen statt Termine.
+- **Im Kalender** als schmale violette Zeile mit 🔔 oben am Tag, ohne Zeitblock und ohne freie Zeit zu blockieren; auf der Startseite unter „Heute nicht vergessen“ und im Widget.
+- **Pilot-Chat:** „Erinner mich morgen um 9 an die Prüfungsanmeldung“ legt sie direkt an, auch als Serie („jeden Montag um 7 Uhr Müll rausbringen“). Fehlt Tag oder Uhrzeit, fragt Pilot gezielt nach, mit Knöpfen wie „Morgen“ oder „Um 09:00 Uhr“.
+- **Mitteilungen ans iPhone:** zur Uhrzeit (ohne Uhrzeit um 9 Uhr), zu Hinweis 1 und 2 (Fristen anfangs 3 Tage und 1 Tag vorher), einmal Nachfassen nach 2 Stunden und gesammelt im Morgenbriefing.
+
+<table>
+<tr>
+<td width="50%" valign="top"><strong>Neue Erinnerung</strong><br>Titel, Tag, Uhrzeit; Hinweise und Wiederholung aufklappbar.<br><a href="../docs/screenshots/32b-erinnerung-neu.png"><img src="../docs/screenshots/32b-erinnerung-neu.png" alt="Formular Neue Erinnerung mit Hinweis 1 und 2"></a></td>
+<td width="50%" valign="top"><strong>Ort &amp; Weg im Termin</strong><br>Ort aus dem Kalender übernehmen oder suchen (Name, Adresse, Google-Maps-Link), Startpunkt Zuhause, Arbeit oder ein anderer Ort.<br><a href="../docs/screenshots/33-ort-und-weg.png"><img src="../docs/screenshots/33-ort-und-weg.png" alt="Termin mit aufgeklapptem Bereich Ort und Weg"></a></td>
+</tr>
+</table>
+
+### 6. Posteingang
 
 <a href="../docs/screenshots/05-posteingang.png"><img src="../docs/screenshots/05-posteingang.png" alt="Posteingang mit wichtigen Nachrichten und Kategorien"></a>
 
 Relevante Nachrichten der letzten sieben Tage, per Klick nach Kategorie gefiltert, mit Begründung, warum sie wichtig sind, und Vorschlägen für Folgeaktionen. Falsche Zuordnungen lassen sich per Stift korrigieren.
 
-### 6. News
+### 7. News
 
 <table>
 <tr>
@@ -98,7 +118,7 @@ Relevante Nachrichten der letzten sieben Tage, per Klick nach Kategorie gefilter
 </tr>
 </table>
 
-### 7. Projekte und Unirechner
+### 8. Projekte und Unirechner
 
 <a href="../docs/screenshots/04-projekte.png"><img src="../docs/screenshots/04-projekte.png" alt="Projekte im Reiter Uni mit Phasen und Fortschritt"></a>
 
@@ -118,7 +138,7 @@ Projekte in den Reitern Uni, Arbeit und Privat plus Archiv, mit Phasen, Checkpoi
 </tr>
 </table>
 
-### 8. Bewerbungen
+### 9. Bewerbungen
 
 <a href="../docs/screenshots/11-bewerbungen.png"><img src="../docs/screenshots/11-bewerbungen.png" alt="Bewerbungstracker nach Status"></a>
 
@@ -131,7 +151,7 @@ Bewerbungen nach Status, Gespräche als Termine, Vorschläge aus Mails, dazu Ste
 </tr>
 </table>
 
-### 9. Urlaubsplaner
+### 10. Urlaubsplaner
 
 <a href="../docs/screenshots/08-reise.png"><img src="../docs/screenshots/08-reise.png" alt="Reiseplan Lissabon mit Tagesplan"></a>
 
@@ -144,7 +164,7 @@ Reisevorschau für Städte, Regionen und Inseln, freie Reisezeiträume, Anreise,
 </tr>
 </table>
 
-### 10. Finanzen & Abos
+### 11. Finanzen & Abos
 
 <a href="../docs/screenshots/07-finanzen.png"><img src="../docs/screenshots/07-finanzen.png" alt="Monatsübersicht mit Einnahmen, Ausgaben und Abos"></a>
 
@@ -164,7 +184,7 @@ Monatsübersicht mit festem Einkommen als Grundlage, Fixkosten, Abos, Sparplan u
 </tr>
 </table>
 
-### 11. Vorrat & Einkauf
+### 12. Vorrat & Einkauf
 
 <a href="../docs/screenshots/10-einkauf.png"><img src="../docs/screenshots/10-einkauf.png" alt="Einkaufsliste nach Warengruppen"></a>
 
@@ -184,7 +204,7 @@ Einkaufsliste nach Warengruppen mit Schnellsuche über 400 Artikel, Vorrat mit L
 </tr>
 </table>
 
-### 12. Outfit-Assistent
+### 13. Outfit-Assistent
 
 <a href="../docs/screenshots/16-styling.png"><img src="../docs/screenshots/16-styling.png" alt="Styling-Studio mit Outfit-Vorschlag"></a>
 
@@ -211,7 +231,7 @@ Outfits nach Anlass, Tageszeit und Wetter aus dem eigenen Kleiderschrank, mit Ba
 </tr>
 </table>
 
-### 13. Bestellungstracker
+### 14. Bestellungstracker
 
 <a href="../docs/screenshots/06-bestellungen.png"><img src="../docs/screenshots/06-bestellungen.png" alt="Bestellungen mit Lieferstatus und Artikeln"></a>
 
@@ -221,13 +241,13 @@ Lieferstatus, Rückgabefristen und Entscheidungen je Artikel, Erstattungen und �
 - **Rückgabefrist automatisch:** aus einer Frist in der Mail, aus der Rückgabedauer im Mailtext („30 Tage Rückgaberecht“), aus der üblichen Regel großer Shops oder einmal per Websuche nur mit dem Shopnamen, jeweils ab dem Lieferdatum. Unter der Frist steht, woher sie kommt; sie lässt sich jederzeit ändern, eigene Eingaben bleiben.
 - **Frist in den Kalender:** Mit einem Haken trägt LifePilot drei Tage vor Fristende „Retoure abgeben · Shop“ in den Kalender ein und schickt an dem Tag eine Mitteilung aufs iPhone. Ist alles zurückgegeben oder behalten, verschwindet der Termin von selbst.
 
-### 14. Skills
+### 15. Skills
 
 <a href="../docs/screenshots/12-skills.png"><img src="../docs/screenshots/12-skills.png" alt="Übersicht der Skills"></a>
 
 Alle Pilot-Skills und Abläufe mit Modell, sortiert wie die linke Leiste. [Liste der Skills](../docs/SKILLS.md)
 
-### 15. Einstellungen
+### 16. Einstellungen
 
 <a href="../docs/screenshots/13-einstellungen.png"><img src="../docs/screenshots/13-einstellungen.png" alt="Profil der fiktiven Testperson"></a>
 
@@ -247,8 +267,9 @@ LifePilot fürs iPhone: eine verschlüsselte Kopie deiner Daten, die der Mac auf
 ### Was die App kann
 
 - **Start:** „Unterwegs“ mit Losgehzeit und Bus- und Bahnverbindung, nächster Termin, heute fällige Fristen, überfällige und kommende Aufgaben; sonntags Wochenrückblick und Ausblick.
-- **Kalender:** Tag, Woche und Monat; an Terminen steht „los 14:30“. Eigene Termine abschließen, umbenennen oder entfernen; Google-Termine über „Mit Pilot ändern“.
-- **Aufgaben:** Uni, Privat und Arbeit zum Umschalten; anlegen, Datum ändern, abhaken.
+- **Kalender:** Tag, Woche und Monat; an Terminen steht „los 14:30“. Eigene Termine abschließen, umbenennen oder entfernen; Google-Termine über „Mit Pilot ändern“. Unter „Ort & Weg“ Ort suchen (Name, Adresse oder Google-Maps-Link), Startpunkt und Verkehrsmittel wählen.
+- **Aufgaben:** Uni, Privat und Arbeit zum Umschalten; anlegen mit Frist, Frist ändern, abhaken.
+- **Erinnerungen:** unter Mehr und auf der Startseite („Nicht vergessen“), mit denselben vier Listen, Hinweis 1 und 2 und Wiederholung wie am Mac; im Kalender als violette Zeile mit 🔔. Antippen einer Mitteilung öffnet sie direkt.
 - **News:** das zuletzt erstellte Briefing mit Quellen.
 - **Mehr:** Urlaubsplaner, Projekte, Bewerbungen, Posteingang, Einkauf, Bestellungen mit Produktbildern und Finanzen mit Ausgaben und Depot, alles bearbeitbar wie am Mac, nur kompakter.
 - **Einkauf und Vorrat:** Menge mit Einheit zum Auswählen (aus „Knoblauch“ wird „Stück“), Kategorie, Mindesthaltbarkeit, „Einkauf beenden“ wandert in den Vorrat.
@@ -257,7 +278,15 @@ LifePilot fürs iPhone: eine verschlüsselte Kopie deiner Daten, die der Mac auf
 - **Widget „Heute“:** für den Home-Bildschirm oder die Heute-Ansicht, siehe unten.
 - **Offline:** Änderungen warten und gehen automatisch an den Mac, sobald er erreichbar ist. Der Abgleich läuft unsichtbar im Hintergrund; eine neue App-Version lädt sich beim Öffnen selbst.
 - **Code-Sperre:** einzelne Bereiche nur mit Code lesbar, am Mac wählbar.
-- **Bedienung:** vom linken Rand zurück, seitlich wischen für Reiter; jeder Tab behält seinen Verlauf. Einstellungen nach Verbindung, App sowie Schutz & Info sortiert.
+- **Bedienung:** vom linken Rand zurück, seitlich wischen für Reiter; jeder Tab behält seinen Verlauf. Einstellungen nach Persönlich (Profil und Planung wie am Mac), Mitteilungen (je Art ein- und ausschaltbar, Ruhezeit), App, Verbindung sowie Schutz & Info sortiert. Änderungen gehen sofort an den Mac oder, ohne Verbindung, beim nächsten Abgleich.
+
+<table>
+<tr><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p17-erinnerungen.png"><img src="../docs/screenshots/p17-erinnerungen.png" alt="iPhone Erinnerungen" width="260"></a><br><sub><strong>Erinnerungen</strong><br>vier Listen, Abhaken, Serien</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p18-erinnerung-neu.png"><img src="../docs/screenshots/p18-erinnerung-neu.png" alt="iPhone neue Erinnerung" width="260"></a><br><sub><strong>Neue Erinnerung</strong><br>Hinweis 1 und 2, Wiederholen</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p19-ort-und-weg.png"><img src="../docs/screenshots/p19-ort-und-weg.png" alt="iPhone Termin mit Ort und Weg" width="260"></a><br><sub><strong>Ort &amp; Weg</strong><br>suchen oder Maps-Link</sub></td></tr>
+</table>
+
+<table>
+<tr><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p20-mitteilungen.png"><img src="../docs/screenshots/p20-mitteilungen.png" alt="iPhone Mitteilungen je Art" width="260"></a><br><sub><strong>Mitteilungen</strong><br>je Art, mit Ruhezeit</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p21-profil.png"><img src="../docs/screenshots/p21-profil.png" alt="iPhone Profil bearbeiten" width="260"></a><br><sub><strong>Profil</strong><br>alle Angaben wie am Mac</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p12-einstellungen.png"><img src="../docs/screenshots/p12-einstellungen.png" alt="iPhone Einstellungen" width="260"></a><br><sub><strong>Einstellungen</strong><br>nach Kategorien sortiert</sub></td></tr>
+</table>
 
 <table>
 <tr><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p14-chat.png"><img src="../docs/screenshots/p14-chat.png" alt="iPhone Pilot-Chat mit Antwortknöpfen" width="260"></a><br><sub><strong>Pilot-Chat</strong><br>Startfragen, Anhang, Foto, Sprache</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p15-aufnahme.png"><img src="../docs/screenshots/p15-aufnahme.png" alt="iPhone Sprachnachricht mit Wellenform" width="260"></a><br><sub><strong>Sprachnachricht</strong><br>Aufnahmeleiste mit Wellenform</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p16-termin.png"><img src="../docs/screenshots/p16-termin.png" alt="iPhone Termin bearbeiten" width="260"></a><br><sub><strong>Termin</strong><br>abschließen, umbenennen, Pilot</sub></td></tr>
@@ -355,7 +384,7 @@ Fehlen die Xcode Command Line Tools, installiere sie mit **xcode-select --instal
     ./bin/lifepilot --acceptance start
     ./bin/lifepilot --acceptance open
 
-Öffne **Projekte**, lege ein fiktives Projekt mit Unterpunkten an und setze für einen Punkt eine Frist. Die Frist erscheint in **Aufgaben & Fristen**. Probiere danach eine erfundene Frage als Pilot-Entwurf aus. Das Testprofil speichert seine Daten getrennt und sperrt externe Modellaufrufe und den Cloud-Reiseguide. Lokale Planung und Reisevorschauen stehen im Testprofil zur Verfügung. Verwende dort ausschließlich fiktive Daten.
+Öffne **Projekte**, lege ein fiktives Projekt mit Unterpunkten an und setze für einen Punkt eine Frist. Die Frist erscheint in **Aufgaben**. Probiere danach eine erfundene Frage als Pilot-Entwurf aus. Das Testprofil speichert seine Daten getrennt und sperrt externe Modellaufrufe und den Cloud-Reiseguide. Lokale Planung und Reisevorschauen stehen im Testprofil zur Verfügung. Verwende dort ausschließlich fiktive Daten.
 
     ./bin/lifepilot --acceptance stop
 

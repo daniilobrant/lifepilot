@@ -2751,3 +2751,14 @@ button.primary[aria-pressed],button[aria-pressed="true"],button.active{border-ra
 .event-place .place-hits small { color: var(--muted); }
 .event-place .event-place-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .event-place .event-place-travel { font-weight: 650; color: var(--free-ink); }
+/* Feinschliff nach Screenshot-Prüfung. */
+.reminders-groups { display: block; columns: 2 340px; column-gap: 14px; }
+.reminder-group { break-inside: avoid; margin: 0 0 14px; padding: 14px 16px 6px; }
+.reminders-today { padding: 16px 20px; margin-bottom: 16px; }
+.reminders-today .editor-title { margin-bottom: 10px; }
+.reminders-today .editor-title h2 { font-size: 1.05rem; margin: 0; }
+.reminder-line { border-radius: 6px !important; min-height: 0; }
+.reminder-band.compact .reminder-line { border-radius: 4px !important; padding: 2px 5px; line-height: 1.25; }
+.reminder-band.compact .reminder-line small { font-weight: 600; }
+button.board-chip.board-soon { background: var(--soft-amber); color: var(--soft-amber-ink); border-radius: 999px; padding: 2px 9px; font-weight: 600; }
+.reminder-band.compact .reminder-line { border-left: 0; }

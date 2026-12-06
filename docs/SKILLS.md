@@ -7,7 +7,8 @@ Als Skill zählt, was der Pilot im Chat als Skill nutzt (Ordner `agents/lifepilo
 | Skill | Zuständigkeit |
 | --- | --- |
 | [Alltag](../agents/lifepilot/skills/alltag/SKILL.md) | Pilot-Aufträge, Rückfragen, Aufgaben, Erinnerungen, Smart Planning (spart den Wochenrhythmus samt Fahrzeiten aus) und Deadline Guardian |
-| [Kalenderplanung](../agents/lifepilot/skills/calendar-planning/SKILL.md) | Termine, Zeitfenster, Serien und Kalenderänderungen |
+| [Kalenderplanung](../agents/lifepilot/skills/calendar-planning/SKILL.md) | Termine, Zeitfenster, Serien und Kalenderänderungen; Ort & Weg je Termin (Suche, Google-Maps-Link, Startpunkt) |
+| Erinnerungen (Hub, ab 1.7.3) | „Erinner mich …“ im Chat, einmalig oder als Serie; fehlt Tag oder Uhrzeit, fragt Pilot mit Antwortknöpfen nach. Vier Listen (Gesundheit, Uni & Prüfungen, Verträge & Geld, Bestellungen & Alltag), Hinweis 1 und 2, Mitteilungen ans iPhone; Retouren-Fristen, Kündigungsfristen von Abos und Kalendereinträge wie „Tablette nehmen“ werden automatisch Erinnerungen |
 | [Mail-Posteingang](../agents/lifepilot/skills/mail-inbox/SKILL.md) | Relevanz, Labels und Vorschläge; nur die neueste Nachricht einer Kette zählt; Teams-, Zoom- und Outlook-Einladungen mit Datum aus dem Kalenderteil und Beitritts-Link |
 | Antwortvorschläge (Hub, ab 1.5.6) | „Wartet auf Antwort“: persönliche Mails, deren neueste Nachricht fragt; drei Entwürfe auf Knopfdruck, nur mit Betreff, Anrede und neuester Nachricht ohne Kontaktdaten |
 | [Mail-Tiefenprüfung](../agents/lifepilot/skills/mail-tiefenpruefung/SKILL.md) | Absender, Betreff, Vorschau und bei Bedarf Nachrichtentext einordnen |

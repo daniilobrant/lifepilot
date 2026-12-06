@@ -1944,10 +1944,11 @@ function App() {
                 ['Kochassistent','chef','Schlägt Rezepte aus deinem Vorrat vor und zeigt fehlende Zutaten.','Rezeptidee anfragen',()=>openDraft('Was kann ich heute aus meinem Vorrat kochen?')],
                 ['Outfit-Assistent','shirt','Kombiniert Kleidungsstücke und Düfte passend zum Anlass.','Styling-Studio',()=>navigate('Outfit-Assistent')],
                 ['Bestellungstracker','parcel','Verfolgt Lieferungen, Retouren und Erstattungen aus deinen Mails.','Bestellungen',()=>navigate('Bestellungstracker')],
+                ['Erinnerungen','bell','Erinnert pünktlich an Tabletten, Anmeldungen, Abos und Retouren, auch per Mitteilung; Pilot legt sie aus „Erinner mich …“ an.','Erinnerungen',()=>navigate('Erinnerungen')],
               ] as const)
               // Reihenfolge wie die linke Leiste.
               const groups: Array<[string, string[]]> = [
-                ['Übersicht', ['Kalenderplanung','Smart Planning','Deadline Guardian','E-Mail-Manager','Antwortvorschläge','Mail-Tiefenprüfung','News-Briefing','Wetter & Feiertage']],
+                ['Übersicht', ['Kalenderplanung','Erinnerungen','Smart Planning','Deadline Guardian','E-Mail-Manager','Antwortvorschläge','Mail-Tiefenprüfung','News-Briefing','Wetter & Feiertage']],
                 ['Planen', ['Projektplaner','Unirechner','Bewerbungsmanager','Stellensuche','Urlaubsplaner']],
                 ['Persönlich', ['Finanzen & Abos','Abo-Prüfung','PayPal-Zahlungen','Depot & Sparplan','Vorrat & Einkauf','Kochassistent','Outfit-Assistent','Bestellungstracker']],
               ]
