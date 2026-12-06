@@ -9,6 +9,16 @@ const icon=(n,s=20)=>`<svg aria-hidden="true" width="${s}" height="${s}" viewBox
 const groups=[['produce','Obst & Gemüse','🥦'],['herbs','Frische Kräuter','🌿'],['bakery','Brot & Gebäck','🥖'],['dairy','Milch & Käse','🧀'],['meat','Fleisch & Fisch','🥩'],['breakfast','Frühstück & Aufstriche','🍯'],['oil','Öle & Essig','🫒'],['sauce','Soßen & Würzmittel','🧂'],['pantry','Zutaten & Gewürze','🍝'],['canned','Konserven & Hülsenfrüchte','🥫'],['baking','Backen & Süßen','🧁'],['plant','Pflanzliche Alternativen','🌱'],['snacks','Snacks & Süßwaren','🍫'],['drinks','Getränke','🥤'],['home','Haushalt & Reinigung','🧼'],['paper','Papier, Folien & Beutel','🧻'],['dental','Zahnpflege','🪥'],['care','Körperpflege & Gesundheit','🧴'],['pets','Tierbedarf','🐾'],['other','Sonstiges','📦']]
 const places={fridge:'Kühlschrank',freezer:'Gefrierfach',pantry:'Speisekammer',home:'Haushalt & Bad'}
 const stockStates={stocked:'Vorrätig',low:'Wird knapp',empty:'Leer'}
+// Mengen wie am Mac: Zahl plus Einheit zum Auswählen; die Einheit wird aus dem Artikelnamen vorgeschlagen.
+const units=['Stück','g','kg','ml','l']
+const unitGuess=n=>{const k=String(n||'').toLocaleLowerCase('de-DE');return /milch|wasser|saft|\b(?:ö|o)l\b|öl$|essig|sauce|soße|sahne|drink|cola|limo|bier|wein|shampoo|duschgel|spülmittel|waschmittel|reiniger/.test(k)?'ml'
+  :/kartoffeln?$/.test(k)?'kg':/hack|fleisch|hähnchen|pute|rind|schwein|käse|gouda|mozzarella|feta|nudel|spaghetti|pasta|reis|mehl|zucker|butter|joghurt|quark|skyr|kaffee|tee\b|beeren|spinat|pilz|champignon|lachs|fisch|schinken|speck|tofu|schokolade|chips|kräuter|basilikum|petersilie|gewürz|salz|pfeffer|paprikapulver|brot\b|toast|linsen|bohnen|haferflocken|müsli|honig|marmelade/.test(k)?'g':'Stück'}
+const splitQty=q=>{const v=String(q||'').trim(),m=v.match(/^(\d+(?:[.,]\d+)?|½|¼|¾)\s*(Stück|Stk\.?|g|kg|ml|l)?$/i);if(!v)return{amount:'',unit:'',free:''}
+  return m?{amount:m[1],unit:m[2]?units.find(u=>u.toLowerCase()===m[2].toLowerCase().replace(/^stk\.?$/,'stück'))||'Stück':'Stück',free:''}:{amount:'',unit:'',free:v}}
+const qtyField=(q,name)=>{const p=splitQty(q),unit=p.unit||unitGuess(name);return p.free?`<label>Menge<input name="quantity" value="${esc(p.free)}" maxlength="50" autocomplete="off"></label>`
+  :`<div class="pair"><label>Menge<input name="amount" inputmode="decimal" maxlength="8" value="${esc(p.amount)}" placeholder="–" autocomplete="off"></label><label>Einheit<select name="unit">${units.map(u=>`<option${u===unit?' selected':''}>${u}</option>`).join('')}</select></label></div>`}
+const qtyOf=f=>f.quantity!==undefined?String(f.quantity).trim():String(f.amount||'').trim()?String(f.amount).trim().replace('.',',')+' '+(f.unit||'Stück'):''
+const catSelect=value=>`<label>Kategorie<select name="category"><option value="">Automatisch</option>${groups.map(([id,name])=>`<option value="${id}"${value===id?' selected':''}>${name}</option>`).join('')}</select></label>`
 const areaNames={uni:'Uni',privat:'Privat',arbeit:'Arbeit'}
 const areaColor={uni:'university',privat:'leisure',arbeit:'work'}
 const priorities={high:'Hoch',medium:'Mittel',low:'Niedrig'}
@@ -136,12 +146,12 @@ function shop(){
   for(const o of ops){
     const inList=view.list.find(i=>i.id===o.id),inStock=view.stock.find(i=>i.id===o.id),recipe=view.recipes.find(i=>i.id===o.id)
     if(o.type==='shop.add'){const found=view.list.find(i=>lower(i.name)===lower(o.name));if(found){if(o.quantity)found.quantity=o.quantity}else view.list.push({id:o.id,name:o.name,quantity:o.quantity||'',category:'other',note:'',checked:false})}
-    if(o.type==='shop.edit'&&inList)inList.quantity=o.quantity
+    if(o.type==='shop.edit'&&inList)Object.assign(inList,{quantity:o.quantity},o.name?{name:o.name}:{},o.category?{category:o.category}:{})
     if(o.type==='shop.check'&&inList)inList.checked=o.checked
     if(o.type==='shop.remove')view.list=view.list.filter(i=>i.id!==o.id)
     if(o.type==='shop.checkout'){view.list.filter(i=>o.ids.includes(i.id)).forEach(toStock);view.list=view.list.filter(i=>!o.ids.includes(i.id))}
-    if(o.type==='stock.add'){const found=view.stock.find(i=>lower(i.name)===lower(o.name));if(found){found.status='stocked';if(o.quantity)found.quantity=o.quantity}else view.stock.push({id:o.id,name:o.name,quantity:o.quantity||'',category:'other',location:o.location,status:'stocked'})}
-    if(o.type==='stock.edit'&&inStock)Object.assign(inStock,{quantity:o.quantity,status:o.status,location:o.location})
+    if(o.type==='stock.add'){const found=view.stock.find(i=>lower(i.name)===lower(o.name));if(found){found.status='stocked';if(o.quantity)found.quantity=o.quantity}else view.stock.push({id:o.id,name:o.name,quantity:o.quantity||'',category:'other',location:o.location||'pantry',status:'stocked'})}
+    if(o.type==='stock.edit'&&inStock)Object.assign(inStock,{quantity:o.quantity,status:o.status,location:o.location},o.name?{name:o.name}:{},o.category?{category:o.category}:{},o.expiry?{expiry:o.expiry}:{})
     if(o.type==='stock.remove')view.stock=view.stock.filter(i=>i.id!==o.id)
     if(o.type==='recipe.add')view.recipes.unshift({id:o.id,title:o.title,servings:o.servings,url:'',ingredients:o.ingredients.map(i=>({...i,have:false})),steps:o.steps.map(text=>({text,done:false}))})
     if(o.type==='recipe.check'&&recipe){const entry=recipe[o.part][o.index];if(entry)entry[o.part==='steps'?'done':'have']=o.checked}
@@ -257,7 +267,15 @@ const section=(title,html)=>`<h2>${esc(title)}</h2>${html}`
 const clockNow=()=>new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})
 const planOf=day=>[data.day?.today,data.day?.tomorrow].find(p=>p&&p.day===day)
 const leaveFor=e=>e.start?planOf(e.day)?.departures.find(d=>!d.later&&d.start===e.start&&d.title===e.title):null
-const event=e=>{const leave=leaveFor(e);return row(e.title,e.start?`${e.start}${e.end?'–'+e.end:''}${leave?' · '+leave.minutes+' Min. Weg':''}`:'ganztägig',leave?pill('los '+leave.leave,'good'):'',e.category)}
+// Termine antippen: eigene abschließen, umbenennen oder entfernen; Google-Termine ändert Pilot im Chat.
+const event=e=>{const leave=leaveFor(e),small=e.start?`${e.start}${e.end?'–'+e.end:''}${leave?' · '+leave.minutes+' Min. Weg':''}`:'ganztägig',end=leave?pill('los '+leave.leave,'good'):''
+  const key=e.id||'g|'+[e.day,e.start,e.title].join('|')
+  return can('calendar')||can('pilot')?`<button class="row" data-sheet="ev:${esc(key)}">${inner(e.title,small,end,e.category)}<span class="next">${icon('chevron',16)}</span></button>`:row(e.title,small,end,e.category)}
+/** Kalender mit den noch nicht abgeglichenen Änderungen vom iPhone. */
+function calView(){
+  let list=(data.calendar||[]).map(e=>({...e}))
+  for(const o of ops)if(o.type==='event.edit'){const e=list.find(x=>x.id===o.ref);if(!e)continue;if(o.title)e.title=o.title;if(o.status==='done'||o.status==='archived')list=list.filter(x=>x!==e)}
+  return list}
 const steps=(d,k)=>d.steps?.length?fold('route:'+k+d.start,'Verbindung mit Bus und Bahn','',`<ol class="steps">${d.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`):''
 function going(){
   const day=today(),now=clockNow(),evening=now>='17:00',plan=planOf(day),next=planOf(shift(day,1)),rows=[]
@@ -280,7 +298,7 @@ const dueRow=t=>tick('task|'+t.id,t.title,[t.due?(days(t.due)<0?until(t.due):sho
 const openTasks=()=>tasksView().filter(t=>!taskDone(t.id))
 
 const pages={
-start:()=>{const now=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}),day=today(),events=data.calendar||[]
+start:()=>{const now=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}),day=today(),events=calView()
   const next=events.find(e=>e.day>day||(e.day===day&&(!e.start||(e.end||e.start)>=now)))
   const mine=events.filter(e=>e.day===day&&e!==next&&(!e.start||(e.end||e.start)>=now))
   let html=next?`<button class="hero" data-go="cal"><span>Nächster Termin</span><b>${esc(next.title)}</b><span>${esc(next.day===day?'Heute':fmt(next.day))}${next.start?' · '+esc(next.start):''}</span></button>`:''
@@ -299,7 +317,7 @@ start:()=>{const now=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minut
   if(quick.length)html+=section('Kurz notiert',card(quick))
   return['Heute',fmt(day,{weekday:'long',day:'numeric',month:'long'}),html]},
 cal:()=>{if(!data.calendar)return['Kalender','',empty('Der Kalender ist am Mac nicht für das iPhone ausgewählt.')]
-  const events=data.calendar,day=state.day||data.today,monday=shift(day,-((new Date(day+'T12:00:00Z').getUTCDay()+6)%7)),week=[0,1,2,3,4,5,6].map(i=>shift(monday,i))
+  const events=calView(),day=state.day||data.today,monday=shift(day,-((new Date(day+'T12:00:00Z').getUTCDay()+6)%7)),week=[0,1,2,3,4,5,6].map(i=>shift(monday,i))
   const grouped=list=>[...new Set(list.map(e=>e.day))].map(d=>section(fmt(d),card(list.filter(e=>e.day===d).map(event)))).join('')||empty('Keine Termine.')
   const strip=`<div class="seg"><button data-move="-7">‹ Woche</button><button data-move="0">Heute</button><button data-move="7">Woche ›</button></div><div class="week">${week.map(d=>`<button data-day="${d}" aria-pressed="${d===day}">${esc(fmt(d,{weekday:'short'}))}<b>${Number(d.slice(8))}</b></button>`).join('')}</div>`
   const propose=can('calendar')?`<button class="secondary" data-sheet="event:${day}">${icon('plus',17)} Termin vorschlagen</button>`:''
@@ -313,10 +331,10 @@ tasks:()=>{if(!data.tasks)return['Aufgaben','',empty('Aufgaben & Fristen sind am
 news:()=>{const n=data.news?.items||[],names=[...new Set(n.map(x=>x.category))],pick=names[at()-1]
   return['News',data.news?.created?'Briefing vom '+new Date(data.news.created).toLocaleDateString('de-DE'):'Kein Briefing',seg(['Alle',...names.map(x=>esc(x[0].toUpperCase()+x.slice(1)))])+card(n.filter(x=>!pick||x.category===pick).map(x=>fold('news:'+x.headline,x.headline,x.source,`<p>${esc(x.summary)}</p><p>${esc(x.details)}</p>${x.url?`<p><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Quelle öffnen</a></p>`:''}`)))]},
 more:()=>{const tile=(p,i,n,s)=>`<button class="tile" data-go="${p}"><i>${icon(i)}</i><b>${n}</b><small>${esc(isLocked(pageArea[p])?'mit Code':s)}</small></button>`,have=(k,x)=>data[k]||isLocked(k)?x:''
-  return['Mehr','Alle weiteren Bereiche',`<h2>Planen</h2><div class="tiles">${have('travel',tile('travel','plane','Urlaubsplaner',plural(data.travel?.length,'Reise','Reisen')))}${have('projects',tile('projects','folder','Projekte',`${data.projects?.length} aktiv`))}${have('jobs',tile('jobs','briefcase','Bewerbungen',`${data.jobs?.length} gesamt`))}${have('inbox',tile('inbox','inbox','Posteingang',`${data.inbox?.length} wichtig`))}</div><h2>Persönlich</h2><div class="tiles">${have('shop',tile('shop','basket','Einkauf',`${data.shop?shop().list.length:0} auf der Liste`))}${have('orders',tile('orders','parcel','Bestellungen',`${data.orders?.length} gesamt`))}${have('money',tile('money','wallet','Finanzen','mit Depot'))}${have('pilot',tile('pilot','spark','Pilot',`${data.pilot?.length||0} Aufträge`))}${tile('settings','gear','Einstellungen','Aktualisieren, Darstellung')}</div>`]},
+  return['Mehr','Alle weiteren Bereiche',`<h2>Planen</h2><div class="tiles">${have('travel',tile('travel','plane','Urlaubsplaner',plural(data.travel?.length,'Reise','Reisen')))}${have('projects',tile('projects','folder','Projekte',`${data.projects?.length} aktiv`))}${have('jobs',tile('jobs','briefcase','Bewerbungen',`${data.jobs?.length} gesamt`))}${have('inbox',tile('inbox','inbox','Posteingang',`${data.inbox?.length} wichtig`))}</div><h2>Persönlich</h2><div class="tiles">${have('shop',tile('shop','basket','Einkauf',`${data.shop?shop().list.length:0} auf der Liste`))}${have('orders',tile('orders','parcel','Bestellungen',`${data.orders?.length} gesamt`))}${have('money',tile('money','wallet','Finanzen','mit Depot'))}${can('pilot')?`<button class="tile" data-act="chat"><i>${icon('leaf')}</i><b>Pilot-Chat</b><small>${offline?'Mac nicht erreichbar':'Schreiben oder sprechen'}</small></button>`:''}${tile('settings','gear','Einstellungen','Aktualisieren, Darstellung')}</div>`]},
 
 shop:()=>{const s=shop(),tab=at('shop')
-  const adder=(kind,name)=>`<form class="adder" data-form="${kind}"><input name="name" placeholder="${name}" aria-label="${name}" maxlength="90" autocomplete="off"><input name="quantity" placeholder="Menge" aria-label="Menge" maxlength="50" autocomplete="off"><button aria-label="Hinzufügen">${icon('plus')}</button></form>`
+  const adder=(kind,name)=>`<form class="adder grocery" data-form="${kind}"><input name="name" placeholder="${name}" aria-label="${name}" maxlength="90" autocomplete="off"><input name="amount" class="amount" inputmode="decimal" placeholder="Menge" aria-label="Menge" maxlength="8" autocomplete="off"><select name="unit" class="unit" aria-label="Einheit">${units.map(u=>`<option>${u}</option>`).join('')}</select><button aria-label="Hinzufügen">${icon('plus')}</button></form>`
   let html=''
   if(tab===0){
     const bought=s.list.filter(i=>i.checked)
@@ -439,8 +457,8 @@ function sheet(){
   let html=''
   const head=title=>`<div class="head"><b>${esc(title)}</b><button type="button" data-act="close">Abbrechen</button></div>`
   const quantity=value=>`<label>Menge<input name="quantity" value="${esc(value)}" maxlength="50" autocomplete="off"></label>`
-  if(kind==='list'&&item)html=`<form data-form="list-edit" data-id="${esc(id)}">${head(item.name)}${quantity(item.quantity)}<button class="primary">Speichern</button><button type="button" class="danger" data-act="drop">Von der Liste entfernen</button></form>`
-  if(kind==='stock'&&item)html=`<form data-form="stock-edit" data-id="${esc(id)}">${head(item.name)}${quantity(item.quantity)}<fieldset><legend>Bestand</legend><div class="choice">${Object.entries(stockStates).map(([v,n])=>`<label><input type="radio" name="status" value="${v}"${item.status===v?' checked':''}><span>${n}</span></label>`).join('')}</div></fieldset><label>Lagerort<select name="location">${Object.entries(places).map(([v,n])=>`<option value="${v}"${item.location===v?' selected':''}>${n}</option>`).join('')}</select></label><button class="primary">Speichern</button><button type="button" class="secondary" data-act="restock">Auf die Einkaufsliste</button><button type="button" class="danger" data-act="drop">Aus dem Vorrat entfernen</button></form>`
+  if(kind==='list'&&item)html=`<form data-form="list-edit" data-id="${esc(id)}">${head('Artikel bearbeiten')}<label>Name<input name="name" value="${esc(item.name)}" maxlength="90" required></label>${qtyField(item.quantity,item.name)}${catSelect(item.category&&item.category!=='other'?item.category:'')}<button class="primary">Speichern</button><button type="button" class="danger" data-act="drop">Von der Liste entfernen</button></form>`
+  if(kind==='stock'&&item)html=`<form data-form="stock-edit" data-id="${esc(id)}">${head('Vorrat bearbeiten')}<label>Name<input name="name" value="${esc(item.name)}" maxlength="90" required></label>${qtyField(item.quantity,item.name)}<fieldset><legend>Bestand</legend><div class="choice">${Object.entries(stockStates).map(([v,n])=>`<label><input type="radio" name="status" value="${v}"${item.status===v?' checked':''}><span>${n}</span></label>`).join('')}</div></fieldset><label>Lagerort<select name="location">${Object.entries(places).map(([v,n])=>`<option value="${v}"${item.location===v?' selected':''}>${n}</option>`).join('')}</select></label><details class="more"><summary>Weitere Angaben</summary>${catSelect(item.category&&item.category!=='other'?item.category:'')}<label>Haltbar bis (MHD)<input name="expiry" type="date" value="${esc(item.expiry||'')}"></label></details><button class="primary">Speichern</button><button type="button" class="secondary" data-act="restock">Auf die Einkaufsliste</button><button type="button" class="danger" data-act="drop">Aus dem Vorrat entfernen</button></form>`
   if(kind==='newrecipe')html=`<form data-form="recipe">${head('Neues Rezept')}<label>Name<input name="title" maxlength="120" required></label><label>Portionen<input name="servings" type="number" min="1" max="24" value="2" inputmode="numeric" required></label><label>Zutaten, eine je Zeile<textarea name="ingredients" rows="5" placeholder="200 g Nudeln&#10;2 Eier" required></textarea></label><label>Zubereitung, ein Schritt je Zeile<textarea name="steps" rows="4" required></textarea></label><p class="error" id="sheet-error" hidden></p><button class="primary">Rezept speichern</button></form>`
   const sel=(name,options,value)=>`<select name="${name}">${options.map(([v,n])=>`<option value="${esc(v)}"${v===value?' selected':''}>${esc(n)}</option>`).join('')}</select>`
   if(kind==='task'&&data){
@@ -452,6 +470,13 @@ function sheet(){
   if(kind==='money'&&data?.money){const [mid,month]=id.split('|'),e=moneyView().months.flatMap(x=>x.entries).find(x=>x.id===mid&&x.month===month)
     if(e)html=`<form data-form="money-edit" data-id="${esc(id)}">${head(e.title)}<label>Betrag in €<input name="amount" inputmode="decimal" value="${esc((e.cents/100).toFixed(2).replace('.',','))}" required></label><label>Bezeichnung<input name="title" maxlength="120" value="${esc(e.title)}"></label><details class="more"><summary>Weitere Angaben</summary>${e.kind==='expense'?`<label>Kategorie${sel('category',spendKinds.map(k=>[k,k]),spendKinds.includes(e.category)?e.category:'Sonstiges')}</label>`:''}${e.date?`<label>Datum<input name="date" type="date" value="${esc(e.date)}"></label>`:''}<p class="note">${esc(kinds[e.kind]||'')}${e.yearly?' · jährlich, anteilig je Monat':''}${e.kind!=='expense'?' · Löschen beendet den Eintrag ab diesem Monat.':''}</p></details><p class="error" id="sheet-error" hidden></p><button class="primary">Speichern</button><button type="button" class="danger" data-act="money-drop">Löschen</button></form>`}
   if(kind==='pair')html=`<form data-form="pair">${head('Neu koppeln')}<p class="note">Kopiere am Mac unter Einstellungen → iPhone → „iPhone koppeln“ den Schlüssel und füge ihn hier ein. Die bisherigen Daten auf diesem iPhone werden ersetzt.</p><input class="key" name="code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Schlüssel vom Mac" required><button class="primary">Koppeln</button></form>`
+  if(kind==='ev'&&data){
+    const e=calView().find(x=>(x.id||'g|'+[x.day,x.start,x.title].join('|'))===id)
+    const when=e?`${fmt(e.day,{weekday:'long',day:'numeric',month:'long'})}${e.start?' · '+e.start+(e.end?'–'+e.end:''):' · ganztägig'}`:''
+    const chatBtn=can('pilot')&&e?`<button type="button" class="secondary" data-act="ev-chat">${icon('leaf',16)} Mit Pilot ändern</button>`:''
+    if(e&&e.id&&can('calendar'))html=`<form data-form="ev-edit" data-id="${esc(e.id)}">${head('Termin')}<p class="quote">${esc(when)}</p><label>Titel<input name="title" value="${esc(e.title)}" maxlength="120" required></label><button class="primary">Speichern</button><div class="row2"><button type="button" class="secondary" data-act="ev-done">Abschließen</button><button type="button" class="danger" data-act="ev-drop">Entfernen</button></div>${chatBtn}<p class="note">Uhrzeit oder Tag verschiebst du am einfachsten mit Pilot.</p></form>`
+    else if(e)html=`<div class="form">${head(e.title)}<p class="quote">${esc(when)}</p>${chatBtn||''}<p class="note">${e.id?'Diesen Termin änderst du mit Pilot.':'Google-Termin: Verschieben, umbenennen oder löschen geht über Pilot.'}</p></div>`
+  }
   if(kind==='event')html=`<form data-form="event">${head('Termin vorschlagen')}<label>Was<input name="title" maxlength="120" required></label><label>Tag<input name="day" type="date" value="${esc(id||today())}" required></label><div class="pair"><label>Von<input name="start" type="time"></label><label>Bis<input name="end" type="time"></label></div><p class="note">Pilot schlägt den Termin am Mac vor; eingetragen wird er erst nach deinem OK dort. Ohne Uhrzeit ganztägig.</p><button class="primary">Vorschlagen</button></form>`
   if(kind==='spend')html=`<form data-form="spend">${head('Ausgabe erfassen')}<label>Betrag in €<input name="amount" inputmode="decimal" placeholder="12,50" required></label><label>Wofür<input name="title" maxlength="120" placeholder="Mittagessen"></label><label>Kategorie${sel('category',spendKinds.map(k=>[k,k]),'Sonstiges')}</label><label>Datum<input name="date" type="date" value="${today()}" required></label><p class="error" id="sheet-error" hidden></p><button class="primary">Speichern</button></form>`
   if((kind==='act'||kind==='dtitle')&&data){
@@ -475,31 +500,32 @@ function settings(){
   const line=(title,small,end='')=>`<div class="row"><span class="t"><b>${title}</b>${small?`<small>${small}</small>`:''}</span>${end?`<span class="end">${end}</span>`:''}</div>`
   const action=(act,title,small,tone='')=>`<button class="row${tone?' '+tone:''}" data-act="${act}"><span class="t"><b>${title}</b>${small?`<small>${small}</small>`:''}</span><span class="next">${icon('chevron',16)}</span></button>`
   const toggle=(name,title,small)=>`<label class="row switchrow"><span class="t"><b>${title}</b>${small?`<small>${small}</small>`:''}</span><input type="checkbox" class="switch" data-toggle="${name}"${localStorage.getItem(name)==='on'?' checked':''}></label>`
-  const html=[]
-  if(key){
-    const state_=loading?'Gleicht ab …':offline?'Nicht erreichbar':data?'Verbunden':'Noch kein Stand'
-    html.push(section('Verbindung zum Mac',`<div class="card">${line('Mac',data?`Stand ${esc(stamp())}`:'',`<span class="state ${offline?'off':'on'}">${state_}</span>`)}${ops.length?line(plural(ops.length,'Änderung wartet','Änderungen warten'),'Gehen automatisch raus, sobald der Mac erreichbar ist.'):''}${data?.incomplete?.length?line('Unvollständig',esc(data.incomplete.join(', '))):''}</div>
-      <button class="secondary" data-act="update"${loading?' disabled':''}>${loading?'Wird abgeglichen …':'Jetzt abgleichen'}</button><p class="note">LifePilot gleicht automatisch im Hintergrund ab, solange die App offen ist und Tailscale verbunden ist.</p>`))
-  }
-  if(data){
-    const allowed='Notification' in window?Notification.permission:'unsupported',paired=Boolean(data.push?.connected&&localStorage.getItem('push')==='on')
-    html.push(section('Mitteilungen',data.push?.key?`<div class="card">${line('Briefing aufs iPhone','Morgens und abends: Fristen, Aufstehzeit, Losgehzeit. Ende-zu-Ende verschlüsselt.',`<span class="state ${paired&&allowed==='granted'?'on':'off'}">${paired&&allowed==='granted'?'Ein':allowed==='denied'?'Blockiert':'Aus'}</span>`)}</div>
+  // Übersicht mit Kategorien; jede Kategorie öffnet eine eigene Seite (Zurück führt zur Übersicht).
+  const page=state.id,parts={}
+  const state_=loading?'Gleicht ab …':offline?'Nicht erreichbar':data?'Verbunden':'Noch kein Stand'
+  const allowed='Notification' in window?Notification.permission:'unsupported',paired=Boolean(data?.push?.connected&&localStorage.getItem('push')==='on')
+  const pushState=!data?.push?.key?'Am Mac aus':paired&&allowed==='granted'?'Ein':allowed==='denied'?'Blockiert':'Aus'
+  if(key)parts.conn=['Verbindung zum Mac',`${state_}${data?' · '+stamp():''}`,()=>section('Mac',`<div class="card">${line('Mac',data?`Stand ${esc(stamp())}`:'',`<span class="state ${offline?'off':'on'}">${state_}</span>`)}${ops.length?line(plural(ops.length,'Änderung wartet','Änderungen warten'),'Gehen automatisch raus, sobald der Mac erreichbar ist.'):''}${data?.incomplete?.length?line('Unvollständig',esc(data.incomplete.join(', '))):''}${line('Adresse',esc(location.host))}</div>
+      <button class="secondary" data-act="update"${loading?' disabled':''}>${loading?'Wird abgeglichen …':'Jetzt abgleichen'}</button><p class="note">LifePilot gleicht automatisch im Hintergrund ab, solange die App offen ist und Tailscale verbunden ist.</p>`)
+    +(data?.areas?.length?section('Vom Mac freigegeben',`<div class="card pad"><p class="chips">${data.areas.map(a=>`<span class="pill">${esc(areaLabels[a]||a)}</span>`).join('')}</p><p class="small">Welche Bereiche aufs iPhone kommen und was du hier ändern darfst, wählst du am Mac unter Einstellungen → iPhone.</p></div>`):'')]
+  if(data)parts.push=['Mitteilungen',pushState,()=>section('Briefing aufs iPhone',data.push?.key?`<div class="card">${line('Mitteilungen','Morgens und abends: Fristen, Aufstehzeit, Losgehzeit. Ende-zu-Ende verschlüsselt.',`<span class="state ${pushState==='Ein'?'on':'off'}">${pushState}</span>`)}</div>
       ${allowed==='denied'?'<p class="note">Mitteilungen sind am iPhone blockiert. Erlauben unter iPhone-Einstellungen → Mitteilungen → LifePilot.</p>':''}
       <div class="row2"><button class="${paired?'secondary':'primary'}" data-act="push">${paired?'Neu koppeln':'Einschalten'}</button>${paired?'<button class="secondary" data-act="push-test">Testmitteilung</button>':''}</div>`
-      :`<div class="card">${line('Am Mac ausgeschaltet','Einschalten am Mac unter Einstellungen → iPhone → Abgleich und Siri, dann hier koppeln.')}</div>`))
-  }
-  html.push(section('Darstellung',`${seg_('theme',[['auto','Automatisch'],['light','Hell'],['dark','Dunkel']],pref('theme','auto'))}${seg_('size',[['normal','Normale Schrift'],['large','Große Schrift']],pref('size','normal'))}`))
-  if(data){
-    html.push(section('Beim Öffnen',`<p class="label">Erste Seite</p>${seg_('home',[['start','Start'],['cal','Kalender'],['tasks','Aufgaben']],pref('home','start'))}<p class="label">Aufgaben zuerst in</p>${seg_('area',[['0','Uni'],['1','Privat'],['2','Arbeit']],pref('area','0'))}`))
-    if(can('pilot'))html.push(section('Pilot-Chat',`<div class="card">${toggle('autosend','Diktat direkt senden','Nach dem Sprechen geht die Nachricht ohne weiteres Antippen an Pilot.')}${line('Spracheingabe','Über die Spracherkennung von iOS (Apple-Diktat).')}</div>`))
-    if(data.areas?.length)html.push(section('Vom Mac freigegeben',`<div class="card pad"><p class="chips">${data.areas.map(a=>`<span class="pill">${esc(areaLabels[a]||a)}</span>`).join('')}</p><p class="small">Welche Bereiche aufs iPhone kommen und was du hier ändern darfst, wählst du am Mac unter Einstellungen → iPhone.</p></div>`))
-  }
+      :`<div class="card">${line('Am Mac ausgeschaltet','Einschalten am Mac unter Einstellungen → iPhone → Abgleich und Siri, dann hier koppeln.')}</div>`)]
+  const themeName={auto:'Automatisch',light:'Hell',dark:'Dunkel'}[pref('theme','auto')]
+  parts.look=['Darstellung & Start',`${themeName} · ${pref('size','normal')==='large'?'große Schrift':'normale Schrift'}`,()=>section('Erscheinungsbild',`${seg_('theme',[['auto','Automatisch'],['light','Hell'],['dark','Dunkel']],pref('theme','auto'))}${seg_('size',[['normal','Normale Schrift'],['large','Große Schrift']],pref('size','normal'))}`)
+    +(data?section('Beim Öffnen',`<p class="label">Erste Seite</p>${seg_('home',[['start','Start'],['cal','Kalender'],['tasks','Aufgaben']],pref('home','start'))}<p class="label">Aufgaben zuerst in</p>${seg_('area',[['0','Uni'],['1','Privat'],['2','Arbeit']],pref('area','0'))}`):'')]
+  if(data&&can('pilot'))parts.chat=['Pilot-Chat',localStorage.getItem('autosend')==='on'?'Sprachnachricht direkt senden':'Sprachnachricht zuerst prüfen',()=>section('Sprachnachricht',`<div class="card">${toggle('autosend','Direkt senden','Nach der Aufnahme geht der erkannte Text ohne weiteres Antippen an Pilot.')}${line('Spracherkennung','Die Aufnahme wird am Mac mit Apples Spracherkennung lokal in Text umgewandelt und danach gelöscht.')}</div><p class="note">Ohne Verbindung zum Mac ist der Chat nicht verfügbar. Alles andere funktioniert weiter.</p>`)]
   if(key){
     const lockLine=data?.lock?.areas?.length?line('Code-Sperre',data.lock.areas.map(a=>areaLabels[a]).join(', '),`<span class="state ${codeKey?'off':'on'}">${codeKey?'Offen':'Gesperrt'}</span>`):line('Code-Sperre','Keine Bereiche gesperrt. Festlegen am Mac unter Einstellungen → iPhone.')
-    html.push(section('Sicherheit',`<div class="card">${lockLine}${codeKey?action('lock','Wieder sperren','Gesperrte Bereiche sofort schließen'):''}${action('repair','Neu koppeln','Mit einem neuen Schlüssel vom Mac verbinden')}${action('wipe','Daten vom iPhone löschen','Entfernt Stand, Schlüssel und wartende Änderungen','risky')}</div><p class="note">Der Stand liegt verschlüsselt auf dem iPhone. Schutz bieten Face ID bzw. der Code deines iPhones.</p>`))
+    parts.safe=['Sicherheit',data?.lock?.areas?.length?(codeKey?'Bereiche offen':'Bereiche gesperrt'):'Verschlüsselt auf dem iPhone',()=>section('Schutz',`<div class="card">${lockLine}${codeKey?action('lock','Wieder sperren','Gesperrte Bereiche sofort schließen'):''}</div><p class="note">Der Stand liegt verschlüsselt auf dem iPhone. Schutz bieten Face ID bzw. der Code deines iPhones.</p>`)
+      +section('Gerät',`<div class="card">${action('repair','Neu koppeln','Mit einem neuen Schlüssel vom Mac verbinden')}${action('wipe','Daten vom iPhone löschen','Entfernt Stand, Schlüssel und wartende Änderungen','risky')}</div>`)]
   }
-  html.push(section('Über',`<div class="card">${line('LifePilot',APP_VERSION)}${key?line('Mac',esc(location.host)):''}</div>`))
-  return['Einstellungen','',html.join('')]
+  parts.about=['Über',APP_VERSION,()=>section('LifePilot',`<div class="card">${line('Version',APP_VERSION)}${key?line('Mac',esc(location.host)):''}</div>`)]
+  if(page&&parts[page])return[parts[page][0],'',parts[page][2]()]
+  const entry=id=>`<button class="row" data-go="settings:${id}"><span class="t"><b>${parts[id][0]}</b><small>${esc(parts[id][1])}</small></span><span class="next">${icon('chevron',16)}</span></button>`
+  const group=(title,ids)=>{const have=ids.filter(id=>parts[id]);return have.length?section(title,`<div class="card">${have.map(entry).join('')}</div>`):''}
+  return['Einstellungen','',group('Verbindung',['conn','push'])+group('App',['look','chat'])+group('Schutz & Info',['safe','about'])]
 }
 const dark=matchMedia('(prefers-color-scheme: dark)')
 function applyTheme(){const set=localStorage.getItem('theme');document.documentElement.dataset.theme=set==='light'||set==='dark'?set:dark.matches?'dark':'light';document.documentElement.dataset.size=localStorage.getItem('size')==='large'?'large':'normal'}
@@ -592,15 +618,22 @@ document.addEventListener('click',async e=>{
   else if(d.act==='task-drop'){const id=state.sheet.split(/:(.*)/)[1],t=tasksView().find(x=>x.id===id);if(!t||!confirm('Diese Aufgabe entfernen?'))return;await queue(String(id).startsWith('new-')?{type:'task.remove',ref:id,rev:0}:{type:'task.remove',ref:id,rev:t.rev});state.sheet=null}
   else if(d.act==='money-drop'){const [id,month]=state.sheet.split(/:(.*)/)[1].split('|'),e=data.money.months.flatMap(x=>x.entries).find(x=>x.id===id&&x.month===month);if(!e||!confirm(`„${e.title}“ löschen?`))return;await queue({type:'money.remove',id,rev:e.rev,month});state.sheet=null}
   else if(d.act==='act-drop'){const [tripId,ref]=state.sheet.split(/:(.*)/)[1].split('|'),t=data.travel.find(x=>x.id===tripId);if(!confirm('Diesen Tagespunkt entfernen?'))return;await queue({type:'trip.remove',trip:tripId,rev:t.rev,items:[ref]});state.sheet=null}
+  else if(d.act==='ev-done'||d.act==='ev-drop'){const id=state.sheet.split(/:(.*)/)[1],e=calView().find(x=>x.id===id);if(!e)return
+    if(d.act==='ev-drop'&&!confirm(`„${e.title}“ entfernen?`))return
+    await queue({type:'event.edit',ref:e.id,rev:e.rev,status:d.act==='ev-done'?'done':'archived'});state.sheet=null;say(d.act==='ev-done'?'Termin abgeschlossen.':'Termin entfernt.',true)}
+  else if(d.act==='ev-chat'){const id=state.sheet.split(/:(.*)/)[1],e=calView().find(x=>(x.id||'g|'+[x.day,x.start,x.title].join('|'))===id);state.sheet=null;sheet()
+    if(e){openChat();const box=document.querySelector('#chat textarea');if(box){box.value=`Termin „${e.title}“ am ${fmt(e.day)}${e.start?' um '+e.start:''}: `;box.focus()}}return}
+  else if(d.act==='chat'){openChat();return}
   else if(d.act==='wipe'){if(!confirm('Alle Daten auf diesem Gerät löschen?'))return;await clear();data=key=null;ops=[];pics={};etag=picTag='';state.page='start';state.stack=[];say('Gelöscht.')}
   render()})
 document.addEventListener('submit',async e=>{
   e.preventDefault()
   const form=e.target,f=Object.fromEntries(new FormData(form)),kind=form.dataset.form,id=form.dataset.id,text=v=>String(v??'').trim()
-  if(kind==='shop'||kind==='stock'){if(!text(f.name))return;await queue({type:kind+'.add',id:fresh(),name:text(f.name),quantity:text(f.quantity),...(kind==='stock'&&{location:'pantry'})});document.activeElement?.blur()}
+  if(kind==='shop'||kind==='stock'){if(!text(f.name))return;await queue({type:kind+'.add',id:fresh(),name:text(f.name),quantity:qtyOf(f)});document.activeElement?.blur()}
   // Bei Mengen schickt das iPhone mit, was es zuletzt gesehen hat; hat der Mac sie inzwischen selbst geändert, entscheidest du dort.
-  if(kind==='list-edit')await queue({type:'shop.edit',id,quantity:text(f.quantity),was:shop().list.find(i=>i.id===id)?.quantity??''})
-  if(kind==='stock-edit')await queue({type:'stock.edit',id,quantity:text(f.quantity),status:f.status,location:f.location,was:shop().stock.find(i=>i.id===id)?.quantity??''})
+  if(kind==='list-edit')await queue({type:'shop.edit',id,quantity:qtyOf(f),...(text(f.name)&&{name:text(f.name)}),...(f.category&&{category:f.category}),was:shop().list.find(i=>i.id===id)?.quantity??''})
+  if(kind==='stock-edit')await queue({type:'stock.edit',id,quantity:qtyOf(f),status:f.status,location:f.location,...(text(f.name)&&{name:text(f.name)}),...(f.category&&{category:f.category}),...(text(f.expiry)&&{expiry:text(f.expiry)}),was:shop().stock.find(i=>i.id===id)?.quantity??''})
+  if(kind==='ev-edit'){const e=calView().find(x=>x.id===id);if(!e||!text(f.title))return;if(text(f.title)!==e.title)await queue({type:'event.edit',ref:id,rev:e.rev,title:text(f.title)})}
   if(kind==='task-new'){if(!text(f.title))return;await queue({type:'task.add',id:fresh(),title:text(f.title),area:form.dataset.area,due:text(f.due)});document.activeElement?.blur()}
   if(kind==='task-edit'){const t=tasksView().find(x=>x.id===id);if(!t||!text(f.title))return;await queue({type:'task.edit',ref:id,rev:t.rev,title:text(f.title),due:text(f.due),area:f.area})}
   if(kind==='event'){if(!text(f.title)||!text(f.day))return;await queue({type:'event.add',title:text(f.title),day:text(f.day),start:text(f.start),end:text(f.end)});say('Gesendet: Pilot schlägt den Termin am Mac vor.',true)}
@@ -633,6 +666,9 @@ async function shrink(file){
   c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);c.getContext('2d').drawImage(img,0,0,c.width,c.height)
   return new Promise(ok=>c.toBlob(ok,'image/jpeg',0.85))
 }
+// Beim Tippen des Artikelnamens die passende Einheit vorschlagen, solange sie nicht selbst gewählt wurde.
+document.addEventListener('input',e=>{const f=e.target.form;if(!f?.classList.contains('grocery')||e.target.name!=='name'||f.unit.dataset.chosen)return;f.unit.value=unitGuess(e.target.value)})
+document.addEventListener('change',e=>{if(e.target.name==='unit'&&e.target.form?.classList.contains('grocery'))e.target.dataset.chosen='1'})
 document.addEventListener('change',e=>{if(e.target.dataset?.toggle)localStorage.setItem(e.target.dataset.toggle,e.target.checked?'on':'off')})
 document.addEventListener('change',async e=>{
   if(!e.target.matches?.('[data-receipt]'))return
@@ -703,7 +739,17 @@ async function refreshChat(){
 function openChat(){chat.open=true;$('chat').hidden=false;document.body.classList.add('chatting');drawChat();void refreshChat()}
 function closeChat(){chat.open=false;clearTimeout(chat.timer);stopListening();$('chat').hidden=true;document.body.classList.remove('chatting')}
 const bubble=m=>`<div class="msg ${m.who}">${m.lines.map(l=>`<p>${esc(l)}</p>`).join('')}</div>`
+const lastSaid=v=>[...(v?.messages||[])].reverse().find(m=>m.who==='du')?.lines.join('\n')||''
+/** Das Chatfenster wird einmal aufgebaut; danach ändern sich nur Verlauf und Knöpfe. So bleiben Text und Tastatur beim Aktualisieren erhalten. */
+function chatFrame(){
+  if($('chat').querySelector('.chat-log'))return
+  $('chat').innerHTML=`<div class="chat-head"><button class="round" data-chat="close" aria-label="Chat schließen">${icon('close',18)}</button><b>Pilot</b><button class="link" data-chat="new" hidden>Neuer Chat</button></div>
+    <div class="chat-log" id="chatlog"></div>
+    <form class="chat-input" data-form="chat"><textarea name="text" rows="1" maxlength="4000" aria-label="Nachricht an Pilot"></textarea><span class="chat-tools"></span></form>`
+  chat.body=''
+}
 function drawChat(){
+  chatFrame()
   const v=chat.view,away=chat.error==='offline'
   const body=away?`<div class="chat-away">${icon('leaf',30)}<b>Mac nicht erreichbar</b><span>Der Pilot-Chat läuft über deinen Mac. Schalte Tailscale ein oder wecke den Mac. Alles andere in LifePilot funktioniert weiter und wird später abgeglichen.</span><button class="secondary" data-chat="retry">Erneut versuchen</button></div>`
     :!v?`<div class="chat-hello">${icon('leaf',30)}<b>Was soll Pilot erledigen?</b><div class="chips">${['Was steht heute an?','Setz Milch auf die Einkaufsliste','Welche Fristen kommen?','Plan mir morgen Zeit für die Hausarbeit'].map(t=>`<button data-chat="say" data-text="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>`
@@ -711,16 +757,18 @@ function drawChat(){
       +(v.questions.length?`<div class="msg pilot">${v.questions.map(q=>`<p>${esc(q)}</p>`).join('')}</div>`:'')
       +(v.choices.length?`<div class="chips">${v.choices.map(c=>`<button data-chat="say" data-text="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:'')
       +(v.mac?`<p class="chat-note">${esc(v.mac)}</p>`:'')
-      +(chat.overlap?`<div class="chat-card warn"><b>Überschneidung</b>${chat.overlap.conflicts.map(c=>`<p>${esc(c.title)} · ${esc(c.at.replace('T',' '))}</p>`).join('')}${chat.overlap.incomplete?'<p>Der Google-Kalender war nicht vollständig lesbar.</p>':''}<div class="row2"><button class="primary" data-chat="overlap">Trotzdem eintragen</button><button class="secondary" data-chat="deny">Nein</button></div></div>`
+      +(chat.overlap?`<div class="chat-card warn"><b>Überschneidung</b>${chat.overlap.conflicts.map(c=>`<p>${esc(c.title)} · ${esc(c.at.replace('T',' '))}</p>`).join('')}${chat.overlap.incomplete?'<p>Der Google-Kalender war nicht vollständig lesbar.</p>':''}<div class="row2"><button class="primary" data-chat="overlap">Trotzdem eintragen</button><button class="secondary" data-chat="deny">Nicht eintragen</button></div></div>`
         :v.approval?`<div class="chat-card"><b>${esc(v.approval.question)}</b><div class="row2"><button class="primary" data-chat="approve">${esc(v.approval.yes)}</button>${v.approval.google?'<button class="secondary" data-chat="google">Auch in Google</button>':''}<button class="secondary" data-chat="deny">Nein</button></div></div>`:'')
-      +(v.error?`<p class="chat-note bad">${esc(v.error)}</p>`:'')+(chat.error&&!away?`<p class="chat-note bad">${esc(chat.error)}</p>`:'')
-  const speech=window.SpeechRecognition||window.webkitSpeechRecognition
-  $('chat').innerHTML=`<div class="chat-head"><button class="round" data-chat="close" aria-label="Chat schließen">${icon('close',18)}</button><b>Pilot</b><button class="link" data-chat="new"${v?'':' hidden'}>Neuer Chat</button></div>
-    <div class="chat-log" id="chatlog">${body}</div>
-    <form class="chat-input" data-form="chat"><textarea name="text" rows="1" maxlength="4000" placeholder="${away?'Mac nicht erreichbar':'Nachricht an Pilot'}" aria-label="Nachricht an Pilot"${away?' disabled':''}></textarea>
-    ${speech?`<button type="button" class="round mic${chat.listening?' on':''}" data-chat="mic" aria-label="Sprechen"${away?' disabled':''}>${icon(chat.listening?'stop':'mic',18)}</button>`:''}
-    ${v?.busy?`<button type="button" class="round send" data-chat="cancel" aria-label="Abbrechen">${icon('stop',16)}</button>`:`<button class="round send" aria-label="Senden"${away||chat.busy?' disabled':''}>${icon('send',18)}</button>`}</form>`
-  const log=$('chatlog');if(log)log.scrollTop=log.scrollHeight
+      +(v.error?`<p class="chat-note bad">${esc(v.error)}</p>${lastSaid(v)?'<div class="chips"><button data-chat="again">Erneut senden</button></div>':''}`:'')
+  const note=chat.error&&!away?`<p class="chat-note bad">${esc(chat.error)}</p>`:''
+  const log=$('chatlog')
+  if(body+note!==chat.body){const bottom=log.scrollHeight-log.scrollTop-log.clientHeight<80||!chat.body;log.innerHTML=body+note;chat.body=body+note;if(bottom)log.scrollTop=log.scrollHeight}
+  $('chat').querySelector('[data-chat=new]').hidden=!v
+  const box=$('chat').querySelector('textarea')
+  box.disabled=away||chat.dictating;box.placeholder=away?'Mac nicht erreichbar':chat.recording?'Aufnahme läuft … zum Beenden ■ tippen':chat.dictating?'Wird am Mac in Text umgewandelt …':'Nachricht an Pilot'
+  const tools=(window.MediaRecorder&&navigator.mediaDevices?.getUserMedia?`<button type="button" class="round mic${chat.recording?' on':''}" data-chat="mic" aria-label="${chat.recording?'Aufnahme beenden':'Sprachnachricht'}"${away||chat.dictating?' disabled':''}>${icon(chat.recording?'stop':'mic',18)}</button>`:'')
+    +(v?.busy?`<button type="button" class="round send" data-chat="cancel" aria-label="Abbrechen">${icon('stop',16)}</button>`:`<button class="round send" aria-label="Senden"${away||chat.busy||chat.recording?' disabled':''}>${icon('send',18)}</button>`)
+  const slot=$('chat').querySelector('.chat-tools');if(slot.dataset.html!==tools){slot.innerHTML=tools;slot.dataset.html=tools}
 }
 async function chatSend(text){
   text=String(text||'').trim();if(!text||chat.busy)return
@@ -742,16 +790,53 @@ async function chatDecide(decision,google=false,token){
   catch(e){chat.error=e.status?e.message:'offline'}
   chat.busy=false;drawChat();void refreshChat()
 }
-function stopListening(){try{chat.recognition?.stop()}catch{}chat.listening=false}
-function listen(){
-  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Speech)return
-  if(chat.listening){stopListening();return drawChat()}
-  const box=document.querySelector('#chat textarea'),before=box.value?box.value.trim()+' ':''
-  const r=new Speech();r.lang='de-DE';r.interimResults=true;r.continuous=false
-  r.onresult=e=>{box.value=before+[...e.results].map(x=>x[0].transcript).join('')}
-  r.onend=()=>{chat.listening=false;const text=box.value;if(localStorage.getItem('autosend')==='on'&&text.trim()){drawChat();return void chatSend(text)}drawChat();document.querySelector('#chat textarea').value=text}
-  r.onerror=()=>{chat.listening=false;drawChat();say('Die Spracheingabe ist nicht verfügbar. Nutze das Mikrofon der Tastatur.',true)}
-  chat.recognition=r;chat.listening=true;drawChat();document.querySelector('#chat textarea').value=box.value;r.start()
+// Sprachnachricht: Aufnahme am iPhone (MP4), Umwandlung in Text lokal am Mac mit Apples Spracherkennung.
+// Die iOS-Spracherkennung im Browser hängt in Home-Bildschirm-Apps; die Aufnahme funktioniert dort zuverlässig.
+// Die Aufnahme wird hier in einfaches WAV (16 kHz, mono) umgewandelt; das liest die Spracherkennung am Mac sicher.
+async function toWav(blob){
+  const raw=await blob.arrayBuffer(),Ctx=window.AudioContext||window.webkitAudioContext,ctx=new Ctx()
+  let audio;try{audio=await ctx.decodeAudioData(raw.slice(0))}finally{ctx.close?.()}
+  const rate=16000,length=Math.max(1,Math.ceil(audio.duration*rate)),off=new OfflineAudioContext(1,length,rate),src=off.createBufferSource()
+  src.buffer=audio;src.connect(off.destination);src.start();const pcm=(await off.startRendering()).getChannelData(0)
+  const out=new DataView(new ArrayBuffer(44+pcm.length*2)),txt=(o,t)=>[...t].forEach((c,i)=>out.setUint8(o+i,c.charCodeAt(0)))
+  txt(0,'RIFF');out.setUint32(4,36+pcm.length*2,true);txt(8,'WAVE');txt(12,'fmt ');out.setUint32(16,16,true);out.setUint16(20,1,true);out.setUint16(22,1,true)
+  out.setUint32(24,rate,true);out.setUint32(28,rate*2,true);out.setUint16(32,2,true);out.setUint16(34,16,true);txt(36,'data');out.setUint32(40,pcm.length*2,true)
+  for(let i=0;i<pcm.length;i++)out.setInt16(44+i*2,Math.max(-1,Math.min(1,pcm[i]))*0x7fff,true)
+  return new Blob([out.buffer],{type:'audio/wav'})
+}
+function stopListening(discard=true){
+  const r=chat.recorder;if(!r)return
+  chat.discard=discard;clearTimeout(chat.limit)
+  try{if(r.state!=='inactive')r.stop()}catch{}
+  chat.recording=false
+}
+async function record(){
+  if(chat.recording){stopListening(false);return drawChat()}
+  let stream
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
+  catch{chat.error='Kein Zugriff aufs Mikrofon. Erlaube es unter iPhone-Einstellungen → Safari → Mikrofon (oder in der App beim Nachfragen).';return drawChat()}
+  const type=['audio/mp4','audio/mp4;codecs=mp4a.40.2','audio/webm;codecs=opus','audio/webm'].find(t=>MediaRecorder.isTypeSupported?.(t))
+  const parts=[],r=type?new MediaRecorder(stream,{mimeType:type}):new MediaRecorder(stream)
+  r.ondataavailable=e=>{if(e.data?.size)parts.push(e.data)}
+  r.onstop=async()=>{
+    stream.getTracks().forEach(t=>t.stop());chat.recorder=null;chat.recording=false
+    if(chat.discard||!parts.length)return drawChat()
+    chat.dictating=true;chat.error='';drawChat()
+    try{
+      const res=await fetch('/dictation',{method:'POST',signal:AbortSignal.timeout(100_000),headers:{'content-type':'audio/wav','x-lifepilot-write':data.write},body:await toWav(new Blob(parts,{type:r.mimeType||'audio/mp4'}))})
+      const answer=await res.json().catch(()=>({}))
+      if(!res.ok)throw Object.assign(new Error(answer.error||'Die Aufnahme konnte nicht umgewandelt werden.'),{status:res.status})
+      const box=$('chat').querySelector('textarea'),said=String(answer.text||'').trim()
+      chat.dictating=false
+      if(!said){chat.error='Es wurde nichts erkannt. Sprich etwas näher am iPhone.';return drawChat()}
+      box.value=(box.value.trim()?box.value.trim()+' ':'')+said
+      if(localStorage.getItem('autosend')==='on'){const text=box.value;box.value='';drawChat();return void chatSend(text)}
+    }catch(e){chat.error=e.status?e.message:'Der Mac ist gerade nicht erreichbar.'}
+    chat.dictating=false;drawChat()
+  }
+  chat.recorder=r;chat.discard=false;chat.recording=true;chat.error=''
+  r.start();drawChat()
+  chat.limit=setTimeout(()=>{if(chat.recording){stopListening(false);drawChat()}},90_000)
 }
 function chatClick(b){
   const a=b.dataset.chat
@@ -763,10 +848,11 @@ function chatClick(b){
   if(a==='google')return chatDecide('approve',true)
   if(a==='deny'){chat.overlap=null;return chatDecide('deny')}
   if(a==='overlap')return chatDecide('approve',chat.overlap?.google,chat.overlap?.token)
-  if(a==='mic')return listen()
+  if(a==='mic')return record()
+  if(a==='again'){const text=lastSaid(chat.view);chat.current='';chat.view=null;localStorage.removeItem('chat');return chatSend(text)}
   if(a==='cancel'&&chat.view)return chatApi({op:'cancel',run:chat.view.id}).then(x=>{chat.view=x.run;drawChat()},()=>{})
 }
-document.addEventListener('submit',e=>{if(e.target.dataset?.form!=='chat')return;e.preventDefault();e.stopImmediatePropagation();const box=e.target.querySelector('textarea'),text=box.value;box.value='';stopListening();void chatSend(text)},true)
+document.addEventListener('submit',e=>{if(e.target.dataset?.form!=='chat')return;e.preventDefault();e.stopImmediatePropagation();const box=e.target.querySelector('textarea'),text=box.value;box.value='';void chatSend(text)},true)
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&e.target.matches?.('#chat textarea')){e.preventDefault();e.target.form.requestSubmit()}})
 
 const started=Date.now()

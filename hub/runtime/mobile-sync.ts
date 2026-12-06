@@ -29,7 +29,7 @@ type Op = Record<string, unknown>
 
 const known = ['shop.add', 'shop.edit', 'shop.check', 'shop.remove', 'shop.checkout', 'stock.add', 'stock.edit', 'stock.remove', 'recipe.add', 'recipe.check',
   'recipe.servings', 'recipe.remove', 'task.check', 'task.add', 'task.edit', 'task.remove', 'trip.check', 'trip.move', 'trip.remove', 'trip.title',
-  'money.add', 'money.receipt', 'money.edit', 'money.remove', 'event.add', 'pilot.ask', 'order.decide', 'job.edit', 'job.add', 'project.step', 'project.add']
+  'money.add', 'money.receipt', 'money.edit', 'money.remove', 'event.add', 'event.edit', 'pilot.ask', 'order.decide', 'job.edit', 'job.add', 'project.step', 'project.add']
 /** Welcher freigegebene Bereich eine Änderung erlaubt. */
 const areaOf = (type: string): Area => type.startsWith('task.') ? 'tasks' : type.startsWith('trip.') ? 'travel' : type.startsWith('money.') ? 'money'
   : type.startsWith('event.') ? 'calendar' : type.startsWith('pilot.') ? 'pilot' : type.startsWith('order.') ? 'orders' : type.startsWith('job.') ? 'jobs'
@@ -129,8 +129,8 @@ function apply(store: Store, op: Op, memory: SyncMemory, hooks: SyncHooks, force
       throw new Clash(item.name, `Menge ${String(op.quantity) || '–'}`, `Menge ${item.quantity || '–'}`)
   }
   switch (op.type) {
-    case 'shop.add': return remember(putGrocery(store, 'shopping', optional('name', 'quantity')))
-    case 'shop.edit': { const id = ref(op.id), item = row('shopping', id); quantityClash(item); return void putGrocery(store, 'shopping', { ...item, ...optional('quantity') }, id) }
+    case 'shop.add': return remember(putGrocery(store, 'shopping', optional('name', 'quantity', 'category')))
+    case 'shop.edit': { const id = ref(op.id), item = row('shopping', id); quantityClash(item); return void putGrocery(store, 'shopping', { ...item, ...optional('quantity', 'category', 'name') }, id) }
     case 'shop.check': return void checkGrocery(store, ref(op.id), op.checked === true)
     case 'shop.remove': return void removeGrocery(store, 'shopping', ref(op.id))
     case 'shop.checkout': {
@@ -146,11 +146,11 @@ function apply(store: Store, op: Op, memory: SyncMemory, hooks: SyncHooks, force
       return
     }
     case 'stock.add': {
-      const input = optional('name', 'quantity', 'location')
+      const input = optional('name', 'quantity', 'location', 'category', 'status', 'expiry')
       const existing = groceryOverview(store).stock.find(item => groceryKey(item.name) === groceryKey(String(input.name ?? '')))
       return remember(putGrocery(store, 'stock', existing ? { ...existing, ...input, name: existing.name, quantity: input.quantity || existing.quantity, status: 'stocked' } : input))
     }
-    case 'stock.edit': { const id = ref(op.id), item = row('stock', id); quantityClash(item); return void putGrocery(store, 'stock', { ...item, ...optional('quantity', 'status', 'location') }, id) }
+    case 'stock.edit': { const id = ref(op.id), item = row('stock', id); quantityClash(item); return void putGrocery(store, 'stock', { ...item, ...optional('quantity', 'status', 'location', 'category', 'expiry', 'name') }, id) }
     case 'stock.remove': return void removeGrocery(store, 'stock', ref(op.id))
     case 'recipe.add': return remember(saveRecipe(store, { title: op.title, ingredients: op.ingredients, steps: op.steps, servings: op.servings, baseServings: op.servings }))
     case 'recipe.check': return void checkRecipe(store, ref(op.id), op.part === 'steps' ? 'steps' : 'ingredients', Number(op.index), op.checked === true)
@@ -267,6 +267,17 @@ function apply(store: Store, op: Op, memory: SyncMemory, hooks: SyncHooks, force
       if (!Number.isSafeInteger(cents) || cents < 1) throw new Problem(400, 'Ungültiger Betrag.')
       const saved = saveFinance(store, { ...draft, title: line(op.title, 120) || draft.title, cents, ...(day(op.date) && draft.date ? { date: day(op.date) } : {}), ...(line(op.category, 80) && { category: line(op.category, 80) }) }, month, { id, revision: Number(row.revision) })
       return advance(memory, name, Number(row.revision), saved.id === id ? saved.revision : Number(row.revision))
+    }
+    case 'event.edit': {
+      // Nur eigene LifePilot-Termine: abschließen, umbenennen oder entfernen. Google-Termine ändert Pilot im Chat.
+      const id = ref(op.ref), current = store.workspace.get(id), name = 'event:' + id
+      if (current.kind !== 'appointment' || current.status === 'archived') throw new Problem(404, 'Der Termin ist am Mac nicht mehr vorhanden.')
+      const title = line(op.title, 120), status = op.status === 'done' || op.status === 'archived' || op.status === 'open' ? op.status : undefined
+      if (!title && !status) throw new Problem(400, 'Keine Änderung.')
+      const describe = status === 'archived' ? 'Termin entfernen' : status === 'done' ? 'Termin abschließen' : `Titel „${title}“`
+      if (!force && !fits(memory, name, revision(op.rev), current.revision)) throw new Clash(current.title, describe, 'Der Termin wurde am Mac inzwischen geändert.')
+      const saved = store.workspace.update(id, current.revision, { ...(title && { title }), ...(status && { status }) }, 'iphone')
+      return advance(memory, name, current.revision, status === 'archived' ? current.revision : saved.revision)
     }
     case 'event.add': case 'pilot.ask': {
       if (!hooks.ask) throw new Problem(423, 'Pilot ist am Mac gerade nicht verfügbar.')

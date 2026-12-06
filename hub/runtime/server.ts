@@ -143,6 +143,8 @@ mobile.connect({
     const scan = await scanGroceries(photo, true, false, false)
     return { cents: scan.totalCents ?? null, date: scan.date ?? null, rows: scan.rows.map(row => row.name).slice(0, 30) }
   },
+  // Sprachnachricht vom iPhone: dieselbe lokale Apple-Spracherkennung wie am Mac, die Aufnahme wird danach gelöscht.
+  dictate: audio => transcribeDictation(audio),
   // Siri: „Wann muss ich los?“ als ein kurzer Satz, ohne Orte oder Adressen.
   speak: async () => {
     const overview = await dayOverview(), now = new Date(), next = upcoming(overview.today, now)[0]

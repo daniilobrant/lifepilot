@@ -181,3 +181,7 @@ html[data-size=large] body{zoom:1.12}
 .mini{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.mini button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 12px;font:inherit;font-size:.85rem;min-height:36px}
 .inline{display:grid;gap:8px;margin-bottom:10px}.inline label{display:grid;gap:4px;font-size:.85rem;color:var(--muted)}
 details.more{border-top:1px solid var(--line);padding-top:8px}details.more summary{color:var(--mint);font-weight:600;padding:8px 0;cursor:pointer}details.more[open] summary{margin-bottom:6px}
+
+/* Hinzufügen mit Menge und Einheit */
+.adder.grocery input.amount{flex:0 0 5.4rem;min-width:0;text-align:center;padding-inline:6px}.adder.grocery select.unit{flex:0 0 4.8rem;min-width:0;padding-inline:8px}
+.chat-tools{display:contents}

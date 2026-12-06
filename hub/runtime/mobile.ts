@@ -28,6 +28,8 @@ export type ReceiptScan = { cents: number | null, date: string | null, rows: str
 export type MobileHooks = { ask?: (text: string) => string, answers?: (asks: NonNullable<SyncMemory['asks']>) => PhoneAsk[], speak?: () => Promise<string>,
   /** Kassenbon-Foto lokal auswerten (Texterkennung auf dem Mac, ohne Cloud). */
   receipt?: (photo: Buffer) => Promise<ReceiptScan>,
+  /** Sprachnachricht für den Pilot-Chat lokal auf dem Mac in Text umwandeln (Apple-Spracherkennung, ohne Cloud). */
+  dictate?: (audio: Buffer) => Promise<{ text: string }>,
   /** Pilot-Chat vom iPhone; `own` sind die Aufträge, die das iPhone selbst begonnen hat. */
   chat?: (request: PhoneChatRequest, own: string[]) => Promise<{ started?: string } & Record<string, unknown>> }
 const fresh = (config: Config, next: Partial<Config>): Config => ({ key: config.key, host: config.host, areas: config.areas, updated: config.updated, incomplete: config.incomplete,
@@ -292,6 +294,18 @@ export class Mobile {
     const digest = createHash('sha256').update(photo).digest('hex').slice(0, 32)
     return { ...scan, operation: [digest.slice(0, 8), digest.slice(8, 12), digest.slice(12, 16), digest.slice(16, 20), digest.slice(20)].join('-') }
   }
+  /** Sprachnachricht (WAV, 16 kHz mono): nur mit freigegebenem Pilot-Chat; die Aufnahme wird nur umgewandelt, nicht gespeichert. */
+  private async dictation(req: IncomingMessage, config: Config) {
+    this.allowed(req, config, 'audio/wav')
+    if (!config.areas.includes('pilot')) throw new Problem(403, 'Der Pilot-Chat ist am Mac nicht für das iPhone freigegeben.')
+    if (!this.hooks.dictate) throw new Problem(423, 'Die Spracherkennung ist am Mac nicht verfügbar.')
+    const chunks: Buffer[] = []
+    let size = 0
+    for await (const chunk of req) { size += (chunk as Buffer).length; if (size > 6 * 1024 * 1024) throw new Problem(413, 'Die Aufnahme ist zu lang.'); chunks.push(chunk as Buffer) }
+    const audio = Buffer.concat(chunks)
+    if (audio.length < 200 || audio.toString('ascii', 0, 4) !== 'RIFF' || audio.toString('ascii', 8, 12) !== 'WAVE') throw new Problem(415, 'Das ist keine WAV-Aufnahme.')
+    return this.hooks.dictate(audio)
+  }
   /** Pilot-Chat: nur mit freigegebenem Bereich „Pilot“, nur eigene Aufträge des iPhones. */
   private async chat(req: IncomingMessage, config: Config) {
     this.allowed(req, config, 'application/json')
@@ -324,6 +338,15 @@ export class Mobile {
         const changed = config.areas.filter(area => (writableAreas.includes(area) || area === 'projects') && area !== 'calendar')
         const renewed = buildSnapshot(this.store(), changed, new Date(), { asks: changed.includes('pilot') ? this.asks() : [] })
         for (const area of changed) snapshot[area] = renewed[area]
+        // Eigene Termine (abgeschlossen, umbenannt, entfernt) sofort nachziehen; Google-Termine bleiben bis zur nächsten Aktualisierung.
+        if (Array.isArray(snapshot.calendar)) {
+          const tasks = new Map(this.store().workspace.list().filter(task => task.kind === 'appointment').map(task => [task.id, task]))
+          snapshot.calendar = (snapshot.calendar as { id?: string, title: string, rev?: number }[]).flatMap(entry => {
+            if (!entry.id) return [entry]
+            const task = tasks.get(entry.id)
+            return task && task.status === 'open' ? [{ ...entry, title: task.title.slice(0, 120), rev: task.revision }] : []
+          })
+        }
         // Bilderverweise der Bestellungen bleiben unverändert (Bestellungen werden hier nicht neu erzeugt).
         this.write('data.bin', await sealSnapshot(snapshot, keyBytes(config.key), lockOf(config)))
       }
@@ -354,6 +377,7 @@ export class Mobile {
           return send(200, 'application/json', '{"ok":true}')
         }
         if (req.method === 'POST' && path === '/push') return send(200, 'application/json', JSON.stringify(await this.subscribe(req, config)))
+        if (req.method === 'POST' && path === '/dictation') return send(200, 'application/json', JSON.stringify(await this.dictation(req, config)))
         if (req.method === 'POST' && path === '/receipt') return send(200, 'application/json', JSON.stringify(await this.receipt(req, config)))
         if (req.method !== 'GET') return send(405, 'text/plain', 'Nicht erlaubt.')
         if (path === '/data.bin' || path === '/pictures.bin') {

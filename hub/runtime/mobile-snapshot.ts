@@ -55,12 +55,13 @@ export function buildSnapshot(store: Store, selected: readonly Area[], now = new
   if ((['shop', 'tasks', 'travel', 'money', 'calendar', 'pilot'] as Area[]).some(want) && extras.write) data.write = extras.write
 
   if (want('calendar')) {
-    const slots = rows(`select t.title,t.category,s.at,s.ends_at from schedule s join tasks t on t.id=s.task_id
+    // Eigene LifePilot-Termine tragen Kennung und Stand, damit das iPhone sie abschließen, umbenennen oder entfernen kann.
+    const slots = rows(`select t.id,t.revision,t.title,t.category,s.at,s.ends_at from schedule s join tasks t on t.id=s.task_id
       where s.kind='slot' and t.kind='appointment' and t.status='open'`)
-      .map(r => ({ title: text(r.title, 120), category: String(r.category ?? ''), day: berlinDay(new Date(String(r.at))), start: berlinTime(String(r.at)), end: r.ends_at ? berlinTime(String(r.ends_at)) : '' }))
-    const whole = rows(`select title,category,due_date from tasks t where kind='appointment' and status='open' and due_date is not null
+      .map(r => ({ id: String(r.id), rev: Number(r.revision), title: text(r.title, 120), category: String(r.category ?? ''), day: berlinDay(new Date(String(r.at))), start: berlinTime(String(r.at)), end: r.ends_at ? berlinTime(String(r.ends_at)) : '' }))
+    const whole = rows(`select id,revision,title,category,due_date from tasks t where kind='appointment' and status='open' and due_date is not null
       and not exists (select 1 from schedule s where s.task_id=t.id and s.kind='slot')`)
-      .map(r => ({ title: text(r.title, 120), category: String(r.category ?? ''), day: String(r.due_date), start: '', end: '' }))
+      .map(r => ({ id: String(r.id), rev: Number(r.revision), title: text(r.title, 120), category: String(r.category ?? ''), day: String(r.due_date), start: '', end: '' }))
     // Google-Termine: nur Titel und Zeit. Ganztägige Termine enden bei Google am Folgetag.
     const external = (extras.events ?? []).flatMap(e => {
       const title = text(e.title, 120)

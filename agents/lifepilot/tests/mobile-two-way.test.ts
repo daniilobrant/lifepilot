@@ -273,3 +273,60 @@ test('Bestellungen vom iPhone: angekommen, behalten, zurückschicken, abgegeben'
   assert.deepEqual(after.items.map(item => item.decision), ['kept', 'returned'])
   assert.deepEqual(applyPhoneOps(store, [op({ type: 'order.decide', order: order.id, item: shirt.id, action: 'weg' })], mem).skipped, ['Ungültige Bestellaktion.'])
 })
+
+test('Termine vom iPhone: eigene abschließen, umbenennen und entfernen; Konflikt bei Änderung am Mac', () => {
+  const store = new Store(':memory:', 'private'), mem = memory()
+  const a = store.workspace.add(null, { kind: 'appointment', title: 'Zahnarzt', detail: '', date: '2026-12-10' }, 'ui')
+  const b = store.workspace.add(null, { kind: 'appointment', title: 'Lerngruppe', detail: '', date: '2026-12-11' }, 'ui')
+  assert.equal(applyPhoneOps(store, [op({ type: 'event.edit', ref: a.id, rev: a.revision, title: 'Zahnarzt Kontrolle' }), op({ type: 'event.edit', ref: a.id, rev: a.revision, status: 'done' })], mem).applied, 2)
+  assert.equal(store.workspace.get(a.id).title, 'Zahnarzt Kontrolle')
+  assert.equal(store.workspace.get(a.id).status, 'done')
+  store.workspace.update(b.id, b.revision, { title: 'Lerngruppe Statistik' }, 'ui')
+  const result = applyPhoneOps(store, [op({ type: 'event.edit', ref: b.id, rev: b.revision, status: 'archived' })], mem)
+  assert.equal(result.conflicts, 1)
+  assert.equal(store.workspace.get(b.id).status, 'open')
+  const task = store.workspace.add(null, { kind: 'task', title: 'Keine Termin-Aufgabe', detail: '', date: null }, 'ui')
+  assert.deepEqual(applyPhoneOps(store, [op({ type: 'event.edit', ref: task.id, rev: task.revision, status: 'done' })], mem).skipped, ['Der Termin ist am Mac nicht mehr vorhanden.'])
+  assert.deepEqual(applyPhoneOps(store, [op({ type: 'event.edit', ref: a.id, rev: 0, status: 'done' })], mem, ['shop']).skipped, ['Dieser Bereich ist nicht für das iPhone freigegeben.'])
+})
+
+test('Einkauf vom iPhone: Menge mit Einheit, Kategorie, Lagerort und MHD wie am Mac', () => {
+  const store = new Store(':memory:', 'private'), mem = memory()
+  applyPhoneOps(store, [op({ type: 'shop.add', id: 'new-k1', name: 'Knoblauch', quantity: '2 Stück', category: 'produce' }),
+    op({ type: 'stock.add', id: 'new-s1', name: 'Milch', quantity: '1 l' })], mem)
+  const list = groceryOverview(store).shopping.find(item => item.name === 'Knoblauch')!
+  assert.equal(list.quantity, '2 Stück'); assert.equal(list.category, 'produce')
+  const milk = groceryOverview(store).stock.find(item => item.name === 'Milch')!
+  applyPhoneOps(store, [op({ type: 'stock.edit', id: milk.id, quantity: '500 ml', status: 'low', location: 'fridge', category: 'dairy', expiry: '2026-12-20', was: milk.quantity })], mem)
+  const after = groceryOverview(store).stock.find(item => item.id === milk.id)!
+  assert.deepEqual([after.quantity, after.status, after.location, after.category, after.expiry], ['500 ml', 'low', 'fridge', 'dairy', '2026-12-20'])
+})
+
+test('iPhone-Server: Sprachnachricht nur als WAV, mit Schreibnachweis und freigegebenem Pilot-Chat', async t => {
+  const store = new Store(':memory:', 'private')
+  const folder = mkdtempSync(join(tmpdir(), 'lp-dictation-')), port = 45397
+  const mobile = new Mobile(folder, new URL('../../../', import.meta.url).pathname, port, () => store)
+  t.after(() => { mobile.disable(); rmSync(folder, { recursive: true, force: true }) })
+  const heard: number[] = []
+  mobile.connect({ dictate: async audio => { heard.push(audio.length); return { text: 'Setz Milch auf die Liste' } } })
+  mobile.setup('mac.beispiel.ts.net')
+  await mobile.update(['shop'], async () => ({}))
+  await new Promise(resolve => setTimeout(resolve, 100))
+  const write = createHmac('sha256', Buffer.from(mobile.pairing(), 'base64url')).update('lifepilot-phone-write').digest('base64url')
+  const post = (body: Buffer, type = 'audio/wav', token = write) => new Promise<{ status: number, body: string }>((resolve, reject) => {
+    const req = request({ host: '127.0.0.1', port, path: '/dictation', method: 'POST', headers: { host: 'mac.beispiel.ts.net', 'content-type': type, 'x-lifepilot-write': token } }, res => {
+      let text = ''; res.setEncoding('utf8'); res.on('data', chunk => text += chunk); res.on('end', () => resolve({ status: res.statusCode ?? 0, body: text }))
+    })
+    req.on('error', reject); req.end(body)
+  })
+  const mp4 = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WAVEfmt '), Buffer.alloc(800, 1)])
+  assert.equal((await post(mp4)).status, 403, 'Pilot-Chat nicht freigegeben')
+  await mobile.update(['shop', 'pilot'], async () => ({}))
+  assert.equal((await post(mp4, 'audio/wav', 'falsch')).status, 403)
+  assert.equal((await post(mp4, 'image/jpeg')).status, 415)
+  assert.equal((await post(Buffer.alloc(800, 1))).status, 415)
+  const answer = await post(mp4)
+  assert.equal(answer.status, 200)
+  assert.equal(JSON.parse(answer.body).text, 'Setz Milch auf die Liste')
+  assert.deepEqual(heard, [mp4.length])
+})
