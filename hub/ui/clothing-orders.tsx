@@ -65,7 +65,7 @@ function OrderCard({order,api,onChanged,onTask}:{
     setBusy(true);setError('');setNotice('')
     try{await action()}catch(reason){setError(errorText(reason))}finally{setBusy(false)}
   }
-  function change(action:string,item?:string,value?:string){
+  function change(action:string,item?:string,value?:string|boolean){
     void perform(async()=>await onChanged(await api<ClothingOrderView>('/clothing-orders/change',{order:order.id,item,action,value,confirm:true})))
   }
   return <details className="order-card card" open={open} onToggle={event=>setOpen(event.currentTarget.open)}>
@@ -124,6 +124,9 @@ function OrderCard({order,api,onChanged,onTask}:{
       }}>
         <label>Rückgabefrist<DateInput  name="deadline" required defaultValue={order.deadline??''}/></label>
         <button type="submit" disabled={busy}>Frist speichern</button>
+        {order.deadline ? <label className="order-reminder"><input type="checkbox" checked={Boolean(order.reminder)} disabled={busy}
+          onChange={event=>change('reminder',undefined,event.target.checked)}/>
+          <span>Frist in den Kalender eintragen<small>{order.reminder&&order.reminderDay?'Termin „Retoure abgeben“ am '+day(order.reminderDay)+', mit Mitteilung aufs iPhone. Verschwindet, sobald alles zurückgegeben oder behalten ist.':'Drei Tage vor Fristende als Termin „Retoure abgeben“, mit Mitteilung aufs iPhone.'}</small></span></label> : null}
         {order.deadlineNote ? <small className="order-deadline-note">{order.deadlineSource==='policy'||order.deadlineSource==='mail'?'Automatisch ermittelt: ':''}{order.deadlineNote} Du kannst die Frist jederzeit ändern.</small>:null}
         {order.taskId ? <button type="button" className="quiet" onClick={()=>onTask(order.taskId!)}>Retourenaufgabe öffnen</button>:null}
       </form>:null}

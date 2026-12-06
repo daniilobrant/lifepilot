@@ -2667,3 +2667,9 @@ button.primary[aria-pressed],button[aria-pressed="true"],button.active{border-ra
 
 .travel-choices-more > summary { cursor:pointer; font-weight:650; color:var(--ink); padding:.3rem 0; }
 .travel-choices-more > summary small { color:var(--muted); font-weight:400; margin-left:.3rem; }
+/* Rückgabefrist: Herkunft und Kalendereintrag in eigener Zeile */
+.order-date-form .order-deadline-note { flex-basis:100%; color:var(--muted); }
+.order-date-form .order-reminder { flex-basis:100%; display:flex; gap:.6rem; align-items:flex-start; cursor:pointer; }
+.order-date-form .order-reminder input { width:auto; margin-top:.2rem; }
+.order-date-form .order-reminder span { display:grid; gap:.15rem; }
+.order-date-form .order-reminder small { color:var(--muted); }

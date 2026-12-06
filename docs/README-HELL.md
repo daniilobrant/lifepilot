@@ -219,6 +219,7 @@ Lieferstatus, Rückgabefristen und Entscheidungen je Artikel, Erstattungen und �
 
 - **Behalten, zurückschicken oder „Behalten, nicht für mich“:** Für jemand anderen Bestelltes wird gebucht, kommt aber nicht in deinen Kleiderschrank. „Doch in meinen Kleiderschrank“ macht es rückgängig.
 - **Rückgabefrist automatisch:** aus einer Frist in der Mail, aus der Rückgabedauer im Mailtext („30 Tage Rückgaberecht“), aus der üblichen Regel großer Shops oder einmal per Websuche nur mit dem Shopnamen, jeweils ab dem Lieferdatum. Unter der Frist steht, woher sie kommt; sie lässt sich jederzeit ändern, eigene Eingaben bleiben.
+- **Frist in den Kalender:** Mit einem Haken trägt LifePilot drei Tage vor Fristende „Retoure abgeben · Shop“ in den Kalender ein und schickt an dem Tag eine Mitteilung aufs iPhone. Ist alles zurückgegeben oder behalten, verschwindet der Termin von selbst.
 
 ### 14. Skills
 

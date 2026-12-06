@@ -18,7 +18,7 @@ export { areas, areaNames, type Area } from './mobile-areas.ts'
 export type ExternalEvent = { title: string, start: string, end: string, allDay: boolean, location?: string }
 export type PhoneMail = { from: string, subject: string, preview?: string, at?: string | null }
 export type PhoneAsk = { text: string, at: string, state: string, answer: string }
-export type Extras = { events?: ExternalEvent[], mails?: PhoneMail[], incomplete?: string[], pictures?: Record<string, string>, write?: string, asks?: PhoneAsk[],
+export type Extras = { events?: ExternalEvent[], holidays?: { date: string, name: string }[], mails?: PhoneMail[], incomplete?: string[], pictures?: Record<string, string>, write?: string, asks?: PhoneAsk[],
   /** Bilder liegen in einer eigenen Datei; im Stand steht dann nur ein Verweis. */
   separatePictures?: boolean,
   plans?: { today: DayPlan, tomorrow: DayPlan, week: WeekReview } }
@@ -69,7 +69,9 @@ export function buildSnapshot(store: Store, selected: readonly Area[], now = new
       const first = e.start.slice(0, 10), days = Math.min(31, Math.max(1, Math.round((Date.parse(e.end.slice(0, 10)) - Date.parse(first)) / 86_400_000)))
       return Array.from({ length: days }, (_, i) => ({ title, category: '', day: shift(first, i), start: '', end: '' }))
     })
-    data.calendar = [...slots, ...whole, ...external].filter(e => e.day >= from && e.day <= until).sort((a, b) => (a.day + a.start).localeCompare(b.day + b.start))
+    // Feiertage im eigenen Bundesland: nur als Markierung, kein Termin.
+    const holidays = (extras.holidays ?? []).map(h => ({ title: text(h.name, 80), category: 'holiday', day: h.date, start: '', end: '', holiday: true }))
+    data.calendar = [...holidays, ...slots, ...whole, ...external].filter(e => e.day >= from && e.day <= until).sort((a, b) => (a.day + a.start).localeCompare(b.day + b.start))
     // Wann muss ich los? Nur Uhrzeiten und Ziel (Uni, Arbeit, Sport); Adressen und Orte bleiben auf dem Mac.
     if (extras.plans) {
       const day = (plan: DayPlan) => ({ day: plan.day, wake: plan.wake ? berlinTime(plan.wake) : '', first: plan.first ? { title: text(plan.first.title, 120), start: berlinTime(plan.first.start) } : null,
@@ -110,7 +112,7 @@ export function buildSnapshot(store: Store, selected: readonly Area[], now = new
     id: p.id, rev: p.revision, title: text(p.title, 160), area: p.area, priority: p.priority, date: p.date ?? '', approx: text(p.approxLabel, 60), timeframe: p.timeframe, description: text(p.description, 600),
     steps: p.steps.map(s => ({ id: s.id, title: text(s.title, 160), phase: text(s.phase, 60), done: Boolean(s.completed), date: s.date ?? '', approx: text(s.approxLabel, 60) })) }))
   if (want('orders')) data.orders = clothingOrders(store).map(o => ({ id: o.id, merchant: text(o.merchant, 80), reference: code(o.reference), status: o.status,
-    ordered: o.orderedOn ?? '', shipped: o.shippedOn ?? '', delivered: o.deliveredOn ?? '', estimated: o.estimatedOn ?? '', deadline: o.deadline ?? '', deadlineNote: text(o.deadlineNote ?? '', 200), cancelled: o.cancelledOn ?? '',
+    ordered: o.orderedOn ?? '', shipped: o.shippedOn ?? '', delivered: o.deliveredOn ?? '', estimated: o.estimatedOn ?? '', deadline: o.deadline ?? '', deadlineNote: text(o.deadlineNote ?? '', 200), reminder: Boolean(o.reminder), reminderDay: o.reminderDay ?? '', cancelled: o.cancelledOn ?? '',
     total: o.totals.purchase, refund: o.totals.refund, refundOn: o.totals.refundOn ?? '', tracking: o.tracking.map(code).filter(Boolean).slice(0, 5),
     items: o.items.map(i => ({ id: i.id, name: text(i.draft.name, 120), brand: text(i.draft.brand, 60), color: text(i.draft.color, 60), size: text(i.draft.size, 30),
       cents: i.draft.cents ?? null, arrived: i.arrived, decision: i.decision, forOther: Boolean(i.forOther), picture: extras.pictures?.[i.id] ? (extras.separatePictures ? 'pic:' + i.id : extras.pictures[i.id]) : '' })) }))

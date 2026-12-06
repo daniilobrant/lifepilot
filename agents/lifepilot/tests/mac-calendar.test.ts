@@ -57,14 +57,15 @@ test('Mac-Kalender lesen: nur Titel und Zeiten, ungültige Einträge fallen weg,
     assert.equal((request as { operation: string }).operation, 'events')
     return { ok: true, events: [
       { id: '1', title: 'Mit Anto Weihnachtsmarkt', start: '2026-12-06T19:00:00.000Z', end: '2026-12-06T20:00:00.000Z', allDay: false, location: 'geheim' },
-      { id: '2', title: 'Nikolaus', start: '2026-12-05T23:00:00.000Z', end: '2026-12-06T22:59:59.000Z', allDay: true },
+      { id: '2', title: 'Nikolaus', start: '2026-12-05T23:00:00.000Z', end: '2026-12-06T22:59:59.000Z', allDay: true, calendar: 'Feiertage in Deutschland' },
       { id: '3', title: '', start: 'kaputt', end: 'x' },
     ] }
   })
   const events = await calendar.events('2026-12-06T00:00:00.000Z', '2026-12-07T00:00:00.000Z')
   assert.deepEqual(events.map(event => event.title), ['Mit Anto Weihnachtsmarkt', 'Nikolaus'])
-  assert.ok(!JSON.stringify(events).includes('geheim'))
-  assert.equal(events[1].allDay, true)
+  // Der Ort bleibt für die lokale Losgehzeit erhalten; Feiertagskalender werden markiert.
+  assert.equal(events[0].location, 'geheim')
+  assert.equal(events[1].allDay, true); assert.equal(events[1].holiday, true); assert.equal(events[0].holiday, undefined)
   const repeated = await new MacCalendar(async () => ({ ok: true, events: [{ id: '7', title: 'Tablette', start: '2026-12-06T20:30:00.000Z', end: '2026-12-06T20:35:00.000Z' }, { id: '7', title: 'Tablette', start: '2026-12-07T20:30:00.000Z', end: '2026-12-07T20:35:00.000Z' }] })).events('2026-12-06T00:00:00.000Z', '2026-12-08T00:00:00.000Z')
   assert.notEqual(repeated[0].id, repeated[1].id)
   const denied = new MacCalendar(async () => ({ ok: false, error: 'permission' }))

@@ -17,7 +17,7 @@ import { exchangeRate } from './currency.ts'
 import { researchFragrance, normalizedFragranceQuery } from './fragrance-research.ts'
 import type { FragranceDraft } from './wardrobe-extras-types.ts'
 import type { WardrobeDraft } from './outfit-types.ts'
-import { bookOrderFinance,clothingOrders, changeClothingOrder, clothingPhotoTargets,orderItemPhoto,ordersNeedingPolicy,scanClothingOrders, updateClothingTask, updateReturnDeadline } from './clothing-orders.ts'
+import { bookOrderFinance,clothingOrders, changeClothingOrder, clothingPhotoTargets,dueReturnReminders,markReminderSent,orderItemPhoto,ordersNeedingPolicy,scanClothingOrders, updateClothingTask, updateReturnDeadline } from './clothing-orders.ts'
 import { policyChecked, savePolicy } from './return-policies.ts'
 import { transcribeDictation, maxDictationBytes } from '../connectors/local-dictation.ts'
 import { validRecipeServings } from './recipe-portions.ts'
@@ -66,8 +66,8 @@ import { join } from 'node:path'
 import { acceptance, audit, chatMode, cloudModel, data, fixtures, host, MAX_INPUT, MODEL_MS, nightbot, origin, port, Problem, root, secretPath, probeSecretPath, version } from './settings.ts'
 import { Store, type Channel } from './store.ts'
 import { connectors } from '../connectors/catalog.ts'
-import { GoogleConnector, googleService } from '../connectors/google.ts'
-import { MacCalendar, macCalendarBridge } from '../connectors/mac-calendar.ts'
+import { GoogleConnector, googleService, type GoogleEvent } from '../connectors/google.ts'
+import { MacCalendar, holidayCalendar, macCalendarBridge } from '../connectors/mac-calendar.ts'
 import { analyzeCodexImage } from '../adapters/codex-image.ts'
 import { runCodex } from '../adapters/codex.ts'
 import { claudeAvailable, modelProvider, setModelProvider } from '../adapters/claude.ts'
@@ -370,7 +370,7 @@ async function macEvents(from: string, through: string) {
   const found: Awaited<ReturnType<MacCalendar['events']>> = []
   for (let start = Date.parse(from); start < Date.parse(through); start += 7 * 86_400_000) {
     const end = Math.min(Date.parse(through), start + 7 * 86_400_000)
-    try { found.push(...await macCalendar.events(new Date(start).toISOString(), new Date(end).toISOString())) }
+    try { found.push(...(await macCalendar.events(new Date(start).toISOString(), new Date(end).toISOString())).filter(event => !event.holiday)) }
     catch (error) { if (error instanceof Problem && (error.status === 403 || error.status === 503)) { macCalendarDenied = Date.now(); return [] } }
   }
   if (macEventCache.size > 20) macEventCache.clear()
@@ -379,6 +379,22 @@ async function macEvents(from: string, through: string) {
 }
 /** Gleicher Termin aus Google und Mac-Kalender (etwa ein in macOS eingebundenes Google-Konto) zählt nur einmal. */
 const sameEvent = (title: string, start: string) => title.trim().toLocaleLowerCase('de-DE') + '|' + new Date(start).toISOString().slice(0, 16)
+/** Ergänzt Google-Termine um Termine aus dem Mac-Kalender, ohne Doppelte (gleicher Titel und Beginn wie ein Google- oder LifePilot-Termin). */
+async function addMacEvents<T extends { title: string, start: string, allDay?: boolean }>(found: Map<string, T>, from: string, through: string) {
+  // Doppelte aus mehreren Google-Kalendern zuerst entfernen.
+  const seen = new Set<string>()
+  for (const [id, event] of found) { const key = event.allDay ? event.title.trim().toLocaleLowerCase('de-DE') + '|' + event.start.slice(0, 10) : sameEvent(event.title, event.start); if (seen.has(key)) found.delete(id); else seen.add(key) }
+  for (const row of store.db.prepare(`SELECT t.title, s.at FROM schedule s JOIN tasks t ON t.id=s.task_id WHERE s.kind='slot' AND s.state<>'dismissed' AND s.at>=? AND s.at<?`).all(from, through) as { title: string, at: string }[])
+    seen.add(sameEvent(row.title, row.at))
+  for (const event of await macEvents(from, through)) {
+    const allDay = event.allDay, start = allDay ? dateInBerlin(new Date(event.start)) : event.start
+    const end = allDay ? shiftDay(dateInBerlin(new Date(event.end)), 1) : event.end
+    const key = allDay ? event.title.trim().toLocaleLowerCase('de-DE') + '|' + start.slice(0, 10) : sameEvent(event.title, event.start)
+    if (seen.has(key)) continue
+    seen.add(key); found.set(event.id, { id: event.id, title: event.title, start, end, allDay } as unknown as T)
+  }
+  return found
+}
 const sessionCookie = audit ? 'lifepilot_audit_session' : acceptance ? 'lifepilot_test_session' : nightbot ? 'lifepilot_nightbot_session' : 'lifepilot_session'
 type Session = { expires: number, principal: 'owner' | 'trinity-probe' }
 const tickets = new Map<string, Session>()
@@ -426,7 +442,8 @@ let otherCalendars: { at: number, ids: string[] } = { at: 0, ids: [] }
 function refreshOtherCalendars() {
   if (acceptance || Date.now() - otherCalendars.at < 30 * 60_000 || !google.status().some(item => item.service === 'calendar' && item.connected)) return
   otherCalendars = { ...otherCalendars, at: Date.now() }
-  void google.calendarList().then(list => { otherCalendars = { at: Date.now(), ids: list.slice(0, 12).map(item => 'read:' + item.id) } }, () => undefined)
+  // Feiertagskalender bleiben draußen: Feiertage markiert LifePilot selbst (Bundesland aus dem Profil).
+  void google.calendarList().then(list => { otherCalendars = { at: Date.now(), ids: list.filter(item => !holidayCalendar.test(item.name) && !/#holiday@group/u.test(item.id)).slice(0, 12).map(item => 'read:' + item.id) } }, () => undefined)
 }
 function calendarSources() {
   if (acceptance) return []
@@ -479,7 +496,7 @@ async function planEntries(first: string, days: number): Promise<{ entries: Plan
   }
   const local = localAppointments(store, from, through)
   const seen = new Set([...local, ...found.values()].map(entry => sameEvent(entry.title, entry.start)))
-  for (const event of await macEvents(from, through)) if (!event.allDay && !seen.has(sameEvent(event.title, event.start))) { seen.add(sameEvent(event.title, event.start)); found.set(event.id, { title: event.title, start: event.start, end: event.end }) }
+  for (const event of await macEvents(from, through)) if (!event.allDay && !seen.has(sameEvent(event.title, event.start))) { seen.add(sameEvent(event.title, event.start)); found.set(event.id, { title: event.title, start: event.start, end: event.end, location: event.location }) }
   return { entries: [...local, ...found.values()], incomplete }
 }
 
@@ -568,6 +585,11 @@ async function phoneExtras(areas: Area[]): Promise<Extras> {
         for (const event of item.value.events) if (!sent.has(event.id)) found.set(event.id, event)
       }
     }
+    // Feiertage im Bundesland aus dem Profil (nur Markierung).
+    const region = holidayRegion(personalProfile(store).fields.location)
+    if (region) extras.holidays = travelDays(first, shiftDay(first, 104)).flatMap(date => { const name = publicHoliday(date, region); return name ? [{ date, name }] : [] })
+    // Mac-Kalender für die nächsten sechs Wochen (und die letzten Tage), ohne Doppelte.
+    await addMacEvents(found, berlinInstant(shiftDay(dateInBerlin(), -2) + 'T00:00'), berlinInstant(shiftDay(dateInBerlin(), 42) + 'T00:00'))
     extras.events = [...found.values()]
     if (partial) extras.incomplete!.push('Google-Kalender')
   }
@@ -877,6 +899,7 @@ async function widgetData(now = new Date()) {
   return {
     v: 1, day: today, updated: clockOf(now.toISOString()), incomplete: overview.incomplete,
     weather: widgetWeather?.key === key ? widgetWeather.value : null,
+    holiday: (() => { const region = holidayRegion(personalProfile(store).fields.location); return region ? publicHoliday(today, region) ?? null : null })(),
     leave: next ? { at: clockOf(next.leave), to: cut(next.to, 30), title: cut(next.title), start: clockOf(next.start) } : null,
     events, allDay: allDay.slice(0, 3), deadlines, more: { deadlines: Math.max(0, open.length - deadlines.length) },
     tomorrow: { count: later.length, first: later[0] ? { start: clock(later[0].start), title: cut(later[0].title) } : null, wake: overview.tomorrow.wake ? clockOf(overview.tomorrow.wake) : '',
@@ -884,6 +907,24 @@ async function widgetData(now = new Date()) {
     // Nur der Vorname für die Begrüßung.
     name: cut(personalProfile(store).fields.name.split(/\s+/u)[0] ?? '', 30), hour: Number(clockOf(now.toISOString()).slice(0, 2)),
   }
+}
+
+/** Rückgabe-Erinnerung: am Erinnerungstag ab 9 Uhr einmal als Mitteilung ans iPhone und auf dem Mac (nur Shop und Frist). */
+let remindingReturns = false
+async function sendReturnReminders(now = new Date()) {
+  if (acceptance || nightbot || audit || stopping || remindingReturns || clockOf(now.toISOString()) < '09:00') return
+  remindingReturns = true
+  try {
+    const today = dateInBerlin(now)
+    for (const due of dueReturnReminders(store, today)) {
+      const until = due.deadline.split('-').reverse().slice(0, 2).join('.') + '.'
+      const body = `${due.merchant}: Rückgabefrist endet am ${until} Bitte die Retoure in den nächsten Tagen abgeben.`
+      markReminderSent(store, due.id, today)
+      await mobile.push({ title: 'Retoure abgeben', body }).catch(() => console.warn('Die Retouren-Mitteilung konnte nicht gesendet werden.'))
+      if (planningSettings(store).routine.notify) await notifyMac('Retoure abgeben', due.merchant, 'Rückgabefrist endet am ' + until).catch(() => undefined)
+    }
+  } catch { console.warn('Die Retouren-Erinnerungen konnten nicht geprüft werden.') }
+  finally { remindingReturns = false }
 }
 
 /** Am iPhone begonnener Auftrag ist fertig: kurze Mitteilung ohne Inhalt, falls Mitteilungen gekoppelt sind. */
@@ -2247,12 +2288,18 @@ async function route(req: IncomingMessage, res: ServerResponse) {
         ...(statuses.some(item => item.service === 'calendar' && item.connected) ? [undefined] : []),
         ...(target && target !== 'pending' && statuses.some(item => item.service === 'calendar-test' && item.connected) ? [target] : []),
       ]
-      const external = await Promise.allSettled(sources.map(calendar => google.calendarRange(from, through, calendar)))
+      const external = await Promise.allSettled([...sources, ...(acceptance ? [] : calendarSources().filter(source => source?.startsWith('read:')))].map(calendar => google.calendarRange(from, through, calendar)))
       const sent = new Set((store.db.prepare(`SELECT event_id FROM google_appointment_sync WHERE event_id IS NOT NULL AND slot_id IN
         (SELECT id FROM schedule WHERE state='pending' AND at>=? AND at<?)`).all(from, through)).map(row => row.event_id))
       for (const row of store.db.prepare('SELECT event_id FROM trip_google_events WHERE event_id IS NOT NULL').all()) sent.add(row.event_id)
-      return reply(res, 200, { ...local, holidays, external: external.flatMap(item => item.status === 'fulfilled'
-        ? item.value.events.filter(event => !sent.has(event.id)) : []),
+      // Google (Haupt- und weitere Kalender) plus Mac-Kalender, jeder Termin nur einmal.
+      const merged = new Map<string, GoogleEvent>(), seen = new Set<string>()
+      for (const item of external) if (item.status === 'fulfilled') for (const event of item.value.events) {
+        const key = event.allDay ? event.title.toLocaleLowerCase('de-DE') + '|' + event.start : sameEvent(event.title, event.start)
+        if (!sent.has(event.id) && !seen.has(key)) { seen.add(key); merged.set(event.id, event) }
+      }
+      if (!acceptance) await addMacEvents(merged, from, through)
+      return reply(res, 200, { ...local, holidays, external: [...merged.values()],
         calendarIncomplete: external.some(item => item.status === 'rejected' || item.value.limited) })
     }
     if (path === '/api/free-windows') return reply(res, 200, availability(store.workspace, {
@@ -2472,6 +2519,7 @@ server.listen(port, '127.0.0.1', () => {
     }, 350)
     try { mobile.start() } catch { console.error('Der iPhone-Zugriff konnte nicht starten.') }
     setInterval(() => void sendBriefings(), 30_000).unref()
+    setInterval(() => void sendReturnReminders(), 60_000).unref()
     // iPhone-Kopie automatisch aktuell halten (nicht im Test- oder Prüfprofil).
     if (!acceptance && !audit && !nightbot) setInterval(() => void mobile.auto(phoneExtras).catch(() => undefined), 30_000).unref()
     console.log(`LifePilot ${version} wartet lokal auf ${origin}`)

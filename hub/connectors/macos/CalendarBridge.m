@@ -50,7 +50,7 @@ static void busy(EKEventStore *store, NSDictionary *input) {
     if (truncated) fail(@"range");
     finish(@{@"ok": @YES, @"busy": answer});
 }
-// Nur lesend: Termine aller Mac-Kalender mit Titel (gekürzt), Beginn, Ende und ganztägig. Keine Orte, Notizen oder Teilnehmer.
+// Nur lesend: Termine aller Mac-Kalender mit Titel (gekürzt), Beginn, Ende, ganztägig und Ort (bleibt auf dem Mac). Keine Notizen oder Teilnehmer.
 static void events(EKEventStore *store, NSDictionary *input) {
     NSDate *start = [dateParser dateFromString:text(input, @"start", 32) ?: @""];
     NSDate *end = [dateParser dateFromString:text(input, @"end", 32) ?: @""];
@@ -64,9 +64,12 @@ static void events(EKEventStore *store, NSDictionary *input) {
         if (answer.count >= 400) { truncated = YES; *stop = YES; return; }
         NSString *title = event.title.length ? event.title : @"Termin ohne Titel";
         if (title.length > 120) title = [title substringToIndex:120];
+        NSString *place = event.location.length ? event.location : @"";
+        if (place.length > 200) place = [place substringToIndex:200];
         [answer addObject:@{@"id": [NSString stringWithFormat:@"%lu", (unsigned long)[(event.eventIdentifier ?: title) hash]],
                             @"title": title, @"start": [dateParser stringFromDate:event.startDate],
-                            @"end": [dateParser stringFromDate:event.endDate], @"allDay": @(event.allDay)}];
+                            @"end": [dateParser stringFromDate:event.endDate], @"allDay": @(event.allDay), @"location": place,
+                            @"calendar": event.calendar.title ?: @""}];
     }];
     if (truncated) fail(@"range");
     finish(@{@"ok": @YES, @"events": answer});

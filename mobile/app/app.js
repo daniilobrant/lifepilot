@@ -213,6 +213,7 @@ function ordersView(){
   for(const o of ops.filter(x=>x.type==='order.decide')){const order=list.find(x=>x.id===o.order);if(!order)continue
     if(o.action==='received')order.items.forEach(i=>{i.arrived=true})
     else if(o.action==='deadline'){order.deadline=o.value;order.deadlineNote=''}
+    else if(o.action==='reminder'){order.reminder=o.value===true}
     else{const item=order.items.find(i=>i.id===o.item);if(item){item.decision=o.action==='kept_other'?'kept':o.action;item.forOther=o.action==='kept_other'}}}
   return list
 }
@@ -269,7 +270,8 @@ const clockNow=()=>new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:
 const planOf=day=>[data.day?.today,data.day?.tomorrow].find(p=>p&&p.day===day)
 const leaveFor=e=>e.start?planOf(e.day)?.departures.find(d=>!d.later&&d.start===e.start&&d.title===e.title):null
 // Termine antippen: eigene abschließen, umbenennen oder entfernen; Google-Termine ändert Pilot im Chat.
-const event=e=>{const leave=leaveFor(e),small=e.start?`${e.start}${e.end?'–'+e.end:''}${leave?' · '+leave.minutes+' Min. Weg':''}`:'ganztägig',end=leave?pill('los '+leave.leave,'good'):''
+const event=e=>{if(e.holiday)return `<div class="row holiday"><span class="bar" data-c="holiday"></span><span class="t"><b>${esc(e.title)}</b><small>Feiertag</small></span></div>`
+  const leave=leaveFor(e),small=e.start?`${e.start}${e.end?'–'+e.end:''}${leave?' · '+leave.minutes+' Min. Weg':''}`:'ganztägig',end=leave?pill('los '+leave.leave,'good'):''
   const key=e.id||'g|'+[e.day,e.start,e.title].join('|')
   return can('calendar')||can('pilot')?`<button class="row" data-sheet="ev:${esc(key)}">${inner(e.title,small,end,e.category)}<span class="next">${icon('chevron',16)}</span></button>`:row(e.title,small,end,e.category)}
 /** Kalender mit den noch nicht abgeglichenen Änderungen vom iPhone. */
@@ -398,7 +400,7 @@ order:()=>{const o=(data.orders?ordersView():[]).find(x=>x.id===state.id);if(!o)
     :i.decision==='kept'?`<span class="mini">${i.forOther?`<button data-order="${esc(i.id)}" data-action="kept">In meinen Kleiderschrank</button>`:`<button data-order="${esc(i.id)}" data-action="kept_other">Nicht für mich</button>`}<button data-order="${esc(i.id)}" data-action="return">Doch zurückschicken</button></span>`:''
   const arrive=edit&&o.items.some(i=>!i.arrived)?`<button class="secondary" data-order="" data-action="received">Ist angekommen</button>`:''
   // Rückgabefrist: automatisch aus Mail und Shopregeln ermittelt, hier jederzeit änderbar.
-  const due=edit&&(o.deadline||o.deadlineNote||o.items.some(i=>i.decision==='pending'||i.decision==='return'))?section('Rückgabefrist',`<form class="card pad inline" data-form="order-deadline"><label>Rückgabe bis<input type="date" name="day" value="${esc(o.deadline||'')}" required></label>${o.deadlineNote?`<p class="note">Automatisch ermittelt: ${esc(o.deadlineNote)}</p>`:''}<button class="secondary">Frist speichern</button></form>`):''
+  const due=edit&&(o.deadline||o.deadlineNote||o.items.some(i=>i.decision==='pending'||i.decision==='return'))?section('Rückgabefrist',`<form class="card pad inline" data-form="order-deadline"><label>Rückgabe bis<input type="date" name="day" value="${esc(o.deadline||'')}" required></label>${o.deadlineNote?`<p class="note">Automatisch ermittelt: ${esc(o.deadlineNote)}</p>`:''}<button class="secondary">Frist speichern</button>${o.deadline?`<label class="row switchrow"><span class="t"><b>In den Kalender eintragen</b><small>${o.reminder&&o.reminderDay?'Termin „Retoure abgeben“ am '+esc(short(o.reminderDay))+', mit Mitteilung. Verschwindet, sobald alles erledigt ist.':'Drei Tage vor Fristende als Termin, mit Mitteilung aufs iPhone.'}</small></span><input type="checkbox" class="switch" data-order-reminder${o.reminder?' checked':''}></label>`:''}</form>`):''
   const way=[['Bestellt',o.ordered],['Versendet',o.shipped],[o.delivered||!o.estimated?'Zugestellt':'Erwartet',o.delivered||o.estimated],['Rückgabe bis',o.deadline],['Storniert',o.cancelled]].filter(x=>x[1])
   const facts=[['Summe',o.total!=null?euro(o.total):''],['Erstattung',o.refund?euro(o.refund)+(o.refundOn?' am '+short(o.refundOn):''):''],['Bestellnummer',o.reference],...o.tracking.map(t=>['Sendungsnummer',t])].filter(x=>x[1])
   return[o.merchant,stages[o.status]||'',`<div class="card pad"><ol class="way">${way.map(([n,d],i)=>`<li${(n==='Erwartet'||n==='Rückgabe bis')?' class="open"':''}><b>${n}</b><span>${esc(fmt(d,{weekday:'short',day:'numeric',month:'short'}))}</span></li>`).join('')}</ol></div>`+
@@ -498,7 +500,7 @@ function sheet(){
   if(!html)state.sheet=null
   $('sheet').hidden=!html;$('sheet').innerHTML=html?`<div class="panel">${html}</div>`:''
 }
-const APP_VERSION='1.7 · App 24'
+const APP_VERSION='1.7 · App 26'
 function settings(){
   const pref=(name,fallback)=>localStorage.getItem(name)||fallback
   const seg_=(name,options,value)=>`<div class="seg">${options.map(([v,n])=>`<button data-pref="${name}" data-value="${v}" aria-pressed="${value===v}">${n}</button>`).join('')}</div>`
@@ -687,6 +689,8 @@ async function shrink(file){
 document.addEventListener('input',e=>{const f=e.target.form;if(!f?.classList.contains('grocery')||e.target.name!=='name'||f.unit.dataset.chosen)return;f.unit.value=unitGuess(e.target.value)})
 document.addEventListener('change',e=>{if(e.target.name==='unit'&&e.target.form?.classList.contains('grocery'))e.target.dataset.chosen='1'})
 document.addEventListener('change',e=>{if(e.target.dataset?.toggle)localStorage.setItem(e.target.dataset.toggle,e.target.checked?'on':'off')})
+// Rückgabefrist als Termin „Retoure abgeben“ drei Tage vorher (am Mac angelegt, mit Mitteilung).
+document.addEventListener('change',async e=>{if(!e.target.matches?.('[data-order-reminder]'))return;const o=data.orders?.find(x=>x.id===state.id);if(!o)return;await queue({type:'order.decide',order:o.id,action:'reminder',value:e.target.checked});say(e.target.checked?'Frist kommt in den Kalender.':'Kalendereintrag entfernt.',true);render()})
 document.addEventListener('change',async e=>{
   if(!e.target.matches?.('[data-receipt]'))return
   const file=e.target.files?.[0];e.target.value='';if(!file)return

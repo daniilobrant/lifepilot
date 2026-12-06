@@ -215,9 +215,10 @@ function apply(store: Store, op: Op, memory: SyncMemory, hooks: SyncHooks, force
       return
     }
     case 'order.decide': {
-      const action = ['received', 'kept', 'kept_other', 'return', 'returned', 'deadline'].includes(String(op.action)) ? String(op.action) : ''
+      const action = ['received', 'kept', 'kept_other', 'return', 'returned', 'deadline', 'reminder'].includes(String(op.action)) ? String(op.action) : ''
       if (!action) throw new Problem(400, 'Ungültige Bestellaktion.')
       // Rückgabefrist am iPhone ändern: gilt danach als selbst eingetragen.
+      if (action === 'reminder') return void changeClothingOrder(store, ref(op.order), 'reminder', undefined, op.value === true)
       if (action === 'deadline') { if (!day(op.value)) throw new Problem(400, 'Ungültige Rückgabefrist.'); return void changeClothingOrder(store, ref(op.order), 'deadline', undefined, day(op.value)) }
       return void changeClothingOrder(store, ref(op.order), action, action === 'received' ? undefined : word(op.item))
     }
