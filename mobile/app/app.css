@@ -195,3 +195,5 @@ details.more{border-top:1px solid var(--line);padding-top:8px}details.more summa
 .chat-input .round.tool{background:transparent;border-color:transparent;color:var(--muted);width:36px;min-width:36px}
 .chat-attach{display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--muted);padding:6px 4px 0}.chat-attach span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chat-attach button{border:0;background:none;color:var(--muted);padding:6px;display:grid;place-items:center}
+.chat-card.trip .was{text-decoration:line-through;color:var(--muted);font-size:.9rem}.chat-card.trip .neu{font-size:.9rem}
+.chat-list{margin:0;padding-left:18px;display:grid;gap:4px;font-size:.9rem}

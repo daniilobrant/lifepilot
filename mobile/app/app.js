@@ -493,7 +493,7 @@ function sheet(){
   if(!html)state.sheet=null
   $('sheet').hidden=!html;$('sheet').innerHTML=html?`<div class="panel">${html}</div>`:''
 }
-const APP_VERSION='1.7 · App 18'
+const APP_VERSION='1.7 · App 19'
 function settings(){
   const pref=(name,fallback)=>localStorage.getItem(name)||fallback
   const seg_=(name,options,value)=>`<div class="seg">${options.map(([v,n])=>`<button data-pref="${name}" data-value="${v}" aria-pressed="${value===v}">${n}</button>`).join('')}</div>`
@@ -762,6 +762,7 @@ function drawChat(){
       +(v.choices.length?`<div class="chips">${v.choices.map(c=>`<button data-chat="say" data-text="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:'')
       +(v.mac?`<p class="chat-note">${esc(v.mac)}</p>`:'')
       +(v.action==='inbox'?`<div class="chat-card"><b>E-Mails jetzt am Mac abrufen?</b><div class="row2"><button class="primary" data-chat="inbox"${chat.busy?' disabled':''}>${chat.busy?'Läuft …':'Durchlauf starten'}</button></div></div>`:'')
+      +(v.action==='trip'?tripCard(v):'')
       +(chat.info?`<p class="chat-note">${esc(chat.info)}</p>`:'')
       +(chat.overlap?`<div class="chat-card warn"><b>Überschneidung</b>${chat.overlap.conflicts.map(c=>`<p>${esc(c.title)} · ${esc(c.at.replace('T',' '))}</p>`).join('')}${chat.overlap.incomplete?'<p>Der Google-Kalender war nicht vollständig lesbar.</p>':''}<div class="row2"><button class="primary" data-chat="overlap">Trotzdem eintragen</button><button class="secondary" data-chat="deny">Nicht eintragen</button></div></div>`
         :v.approval?`<div class="chat-card"><b>${esc(v.approval.question)}</b><div class="row2"><button class="primary" data-chat="approve">${esc(v.approval.yes)}</button>${v.approval.google?'<button class="secondary" data-chat="google">Auch in Google</button>':''}<button class="secondary" data-chat="deny">Nein</button></div></div>`:'')
@@ -782,6 +783,35 @@ function drawChat(){
     +(window.MediaRecorder&&navigator.mediaDevices?.getUserMedia?`<button type="button" class="round mic" data-chat="mic" aria-label="Sprachnachricht"${off?' disabled':''}>${icon('mic',18)}</button>`:'')
     +(v?.busy?`<button type="button" class="round send" data-chat="cancel" aria-label="Abbrechen">${icon('stop',16)}</button>`:`<button class="round send" aria-label="Senden"${off?' disabled':''}>${icon('send',18)}</button>`)
   const slot=$('chat').querySelector('.chat-tools');if(slot.dataset.html!==tools){slot.innerHTML=tools;slot.dataset.html=tools}
+}
+// Reiseänderung wie am Mac: Vorschlag am Mac holen, mit Ja/Nein bestätigen.
+const dm=d=>d?d.slice(8,10)+'.'+d.slice(5,7)+'.':''
+function tripCard(v){
+  const key=v.id+':'+v.turn,t=chat.trip?.key===key?chat.trip:null
+  if(!t){if(!chat.tripLoading){chat.tripLoading=key;void loadTrip(v)}return '<div class="chat-card"><b>Änderung wird vorbereitet …</b></div>'}
+  const r=t.result
+  if(r.message)return `<p class="chat-note">${esc(r.message)}</p>`
+  if(r.choices)return `<div class="chat-card"><b>Welche Reise meinst du?</b><div class="chips">${r.choices.map(c=>`<button data-chat="trip-pick" data-trip="${esc(c.id)}">${esc(c.destination)} · ${dm(c.start)}</button>`).join('')}</div></div>`
+  const o=r.offer,list=a=>`<ul class="chat-list">${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`
+  const many=(o.activities||[o.activity]).length>1
+  const what=o.action==='remove'?`${many?'Diese Tagespunkte':'Diesen Tagespunkt'} vom ${dm(o.from)} löschen?`+list(o.activities)
+    :o.action==='edit'?`Am ${dm(o.from)} so ändern?`+(o.changes||[]).map(c=>`<p class="was">${esc(c.before)}</p><p class="neu">${esc(c.after)}</p>`).join('')
+    :o.title?`Den Tag ${dm(o.to)} in „${esc(o.title)}“ umbenennen?`
+    :`${many?'Diese Tagespunkte':'Diesen Tagespunkt'} vom ${dm(o.from)} auf den ${dm(o.to)}${o.period?' ('+esc(o.period)+')':''} legen?`+list(o.activities||[o.activity])
+  return `<div class="chat-card trip">${o.note?`<p class="chat-note">${esc(o.note)}</p>`:''}<b>${what.split('<')[0]}</b>${what.slice(what.split('<')[0].length)}<div class="row2"><button class="primary" data-chat="trip-yes" data-offer="${esc(o.id)}"${chat.busy?' disabled':''}>Ja, ändern</button><button class="secondary" data-chat="trip-no" data-offer="${esc(o.id)}"${chat.busy?' disabled':''}>Nein</button></div></div>`
+}
+async function loadTrip(v,trip){
+  const key=v.id+':'+v.turn
+  try{const x=await chatApi({op:'trip',run:v.id,...(trip&&{trip})},120_000);chat.trip={key,result:x.trip}}
+  catch(e){chat.trip={key,result:{message:e.status?e.message:'Der Mac ist gerade nicht erreichbar.'}}}
+  chat.tripLoading='';drawChat()
+}
+async function tripDecide(offer,approved){
+  const v=chat.view;if(!v||chat.busy)return
+  chat.busy=true;drawChat()
+  try{const x=await chatApi({op:'tripDecide',run:v.id,offer,approved},120_000);chat.trip={key:v.id+':'+v.turn,result:{message:x.trip.message}};if(approved)void update(true)}
+  catch(e){chat.error=e.status?e.message:'offline'}
+  chat.busy=false;drawChat()
 }
 async function chatSend(text){
   text=String(text||'').trim();if(!text||chat.busy)return
@@ -919,6 +949,8 @@ function chatClick(b){
   if(a==='overlap')return chatDecide('approve',chat.overlap?.google,chat.overlap?.token)
   if(a==='mic')return record()
   if(a==='rec-cancel')return finishRecording(true)
+  if(a==='trip-yes'||a==='trip-no')return tripDecide(b.dataset.offer,a==='trip-yes')
+  if(a==='trip-pick'&&chat.view){chat.trip=null;chat.tripLoading=chat.view.id+':'+chat.view.turn;drawChat();return loadTrip(chat.view,b.dataset.trip)}
   if(a==='file'||a==='photo')return $('chat').querySelector(`[data-chatfile=${a==='file'?'doc':'photo'}]`).click()
   if(a==='unattach'){chat.note=null;return drawChat()}
   if(a==='inbox'&&chat.view&&!chat.busy){chat.busy=true;drawChat();return chatApi({op:'inbox',run:chat.view.id},150_000).then(x=>{chat.view=x.run;chat.info=x.note||'';chat.error='';void update(true)},e=>{chat.error=e.status?e.message:'offline'}).finally(()=>{chat.busy=false;drawChat()})}

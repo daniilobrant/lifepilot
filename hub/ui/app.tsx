@@ -2055,6 +2055,9 @@ function App() {
           disabled={skillBusy} onClick={() => void executeChatSkill(focus)}>Offene Fristen anzeigen</button> : null}
         {focus && ['review','accepted'].includes(focus.state) && focus.result?.skill === 'smart_planning' && focus.result.skillData && (snapshot?.acceptance || skillResult?.error) ? <button type="button" className="primary"
           disabled={skillBusy} onClick={() => void executeChatSkill(focus)}>Freie Zeitfenster berechnen</button> : null}
+        {focus && !currentTripChange && !skillBusy && ['review','accepted'].includes(focus.state) && focus.result?.skill==='travel' && !focus.result.questions.length &&
+          focus.result.skillData && 'intent' in focus.result.skillData && focus.result.skillData.intent==='change' ? <button type="button" className="primary"
+          onClick={()=>void executeChatSkill(focus)}>Änderung anzeigen</button> : null}
         {focus && currentTripChange ? <div className="approval" aria-live="polite">
           {'offer' in currentTripChange ? <>
             {currentTripChange.offer.note ? <p className="hint">{currentTripChange.offer.note}</p> : null}

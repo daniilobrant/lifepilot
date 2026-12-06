@@ -133,3 +133,15 @@ test('Anhang im iPhone-Chat: geprüfte Textquelle, nur für einen neuen Auftrag'
   assert.throws(() => phoneChatRequest({ op: 'send', text: 'x', note, run: '11111111-2222-4333-8444-555555555555', turn: 0 }))
   assert.throws(() => phoneChatRequest({ op: 'send', text: 'x', note: { name: 'a.txt', text: 'y'.repeat(9000) } }))
 })
+
+test('Reiseänderung am iPhone: Ja/Nein statt „am Mac“, nur gültige Anfragen', () => {
+  const base = { id: '11111111-2222-4333-8444-555555555555', state: 'accepted', turn: 3, input: 'x', created_at: '2026-12-06T10:00:00Z', followups: [], approvals: [] }
+  const change = phoneRun({ ...base, result: { skill: 'travel', tasks: [], questions: [], summary: 'Am 15.12. La Orotava ersetzen.',
+    skillData: { intent: 'change', destination: 'Teneriffa', start: '2026-12-15', detail: 'Ändern: Orotava | Icod einplanen' } } } as never, 'Codex', false)
+  assert.equal(change.action, 'trip'); assert.equal(change.mac, '')
+  const offer = '22222222-3333-4444-8555-666666666666'
+  assert.deepEqual(phoneChatRequest({ op: 'tripDecide', run: base.id, offer, approved: true }), { op: 'tripDecide', run: base.id, offer, approved: true })
+  assert.throws(() => phoneChatRequest({ op: 'tripDecide', run: base.id, offer, approved: 'ja' }))
+  assert.deepEqual(phoneChatRequest({ op: 'trip', run: base.id }), { op: 'trip', run: base.id })
+  assert.throws(() => phoneChatRequest({ op: 'trip', run: base.id, trip: 'x' }))
+})

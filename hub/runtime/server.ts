@@ -39,7 +39,7 @@ import { reviewSubscriptions } from './subscription-review.ts'
 import { startDepotNews } from './depot-news.ts'
 import { depotState, imageFormat, importHoldings, recognizeDepot, removeHolding, removeSnapshot, saveHolding, searchInstruments, searchQuery, startRefresh } from './depot.ts'
 import { newsState, savePreferences, startNews } from './news.ts'
-import { previewTripChange, decideTripChange } from './trip-chat-change.ts'
+import { previewTripChange, decideTripChange, tripOfferRun } from './trip-chat-change.ts'
 import { trips, trip, previewTrip, chatTripPreview, generateTripPreview, saveTrip, changeTrip, tripDateChange, readTripPreview, removeSavedTrip } from './trips.ts'
 import { travelWindows } from './trip-windows.ts'
 import { tripCalendarTitle } from './trip-types.ts'
@@ -133,6 +133,15 @@ mobile.connect({
     if (request.op === 'view') return { runs: request.runs.filter(key => own.includes(key)).flatMap(key => { try { return [show(key)] } catch { return [] } }) }
     if (request.op === 'list') return { runs: own.slice(-15).reverse().flatMap(key => { try { return [show(key)] } catch { return [] } }) }
     if (request.op === 'cancel') { store.cancel(mine(request.run), 'ui'); syncWorker(); return { run: show(request.run) } }
+    // Reiseänderung wie am Mac: Vorschlag holen (Ja/Nein oder Reise wählen) und entscheiden; nur für eigene Aufträge.
+    if (request.op === 'trip') {
+      const view = store.present(store.run(mine(request.run)))
+      return { run: show(request.run), trip: await previewTripChange(store, request.run, view.turn, request.trip, cloudModel ? rewriteActivities : undefined) }
+    }
+    if (request.op === 'tripDecide') {
+      if (tripOfferRun(request.offer) !== mine(request.run)) throw new Problem(410, 'Die Bestätigung ist abgelaufen. Lass die Änderung neu vorschlagen.')
+      return { run: show(request.run), trip: await decideTripFromChat(request.offer, request.approved) }
+    }
     // Vorgeschlagener E-Mail-Durchlauf: derselbe Abruf wie der Knopf am Mac, nur für einen eigenen Auftrag, der ihn vorschlägt.
     if (request.op === 'inbox') {
       const view = store.present(store.run(mine(request.run)))
@@ -749,6 +758,27 @@ async function work() {
   }
 }
 
+/** Reiseänderung aus dem Chat übernehmen oder ablehnen (Mac und iPhone). Betroffene Tage bekommen passende Titel;
+ * schlägt das fehl, bleibt die Änderung trotzdem bestehen. */
+async function decideTripFromChat(offer: string, approved: boolean): Promise<{ message: string, tripId?: string }> {
+  const decided = decideTripChange(store, offer, approved)
+  if (!('retitle' in decided) || !decided.retitle || !decided.tripId) return decided
+  const { retitle, ...answer } = decided
+  try {
+    const saved = trip(store, decided.tripId)
+    const days = saved.days.filter(day => retitle.dates.includes(day.date))
+    const { titles, texts } = cloudModel ? await refreshDays(saved.draft.destination, saved.draft.stay, days, retitle.target, retitle.keyword, retitle.moved) :
+      { titles: fallbackTitles(days, retitle.target, retitle.keyword), texts: [] }
+    const fresh = trip(store, decided.tripId)
+    const renamed = titles.filter(entry => days.find(day => day.date === entry.date)?.title !== entry.title)
+    if (fresh.revision === saved.revision && (renamed.length || texts.length)) {
+      changeTrip(store, saved.id, saved.revision, { kind: 'texts', titles: renamed, items: texts })
+      return { ...answer, message: answer.message.replace(/\.$/u, '') + (texts.length ? ', Texte und Tagestitel aktualisiert.' : ', Tagestitel aktualisiert.') }
+    }
+  } catch { /* Titel bleiben unverändert */ }
+  return answer
+}
+
 /** Am iPhone begonnener Auftrag ist fertig: kurze Mitteilung ohne Inhalt, falls Mitteilungen gekoppelt sind. */
 async function notifyPhoneChat(id: string) {
   try {
@@ -1133,23 +1163,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
       const { offer, approved, confirm } = await body(req,['offer','approved','confirm'])
       confirmLocalChange(confirm)
       if (typeof approved!=='boolean') throw new Problem(400,'Wähle Ja oder Nein.')
-      const decided=decideTripChange(store,id(offer),approved)
-      if (!('retitle' in decided) || !decided.retitle || !decided.tripId) return reply(res,200,decided)
-      const {retitle,...answer}=decided
-      // Betroffene Tage bekommen passende Titel; schlägt das fehl, bleibt die Verschiebung trotzdem bestehen.
-      try {
-        const saved=trip(store,decided.tripId)
-        const days=saved.days.filter(day=>retitle.dates.includes(day.date))
-        const {titles,texts}=cloudModel ? await refreshDays(saved.draft.destination,saved.draft.stay,days,retitle.target,retitle.keyword,retitle.moved) :
-          {titles:fallbackTitles(days,retitle.target,retitle.keyword),texts:[]}
-        const fresh=trip(store,decided.tripId)
-        const renamed=titles.filter(entry=>days.find(day=>day.date===entry.date)?.title!==entry.title)
-        if (fresh.revision===saved.revision && (renamed.length || texts.length)) {
-          changeTrip(store,saved.id,saved.revision,{kind:'texts',titles:renamed,items:texts})
-          return reply(res,200,{...answer,message:answer.message.replace(/\.$/u,'')+(texts.length ? ', Texte und Tagestitel aktualisiert.' : ', Tagestitel aktualisiert.')})
-        }
-      } catch { /* Titel bleiben unverändert */ }
-      return reply(res,200,answer)
+      return reply(res,200,await decideTripFromChat(id(offer),approved))
     }
     if (path === '/api/trips/chat-preview') {
       const { run, turn, confirm } = await body(req,['run','turn','confirm'])

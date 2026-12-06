@@ -182,6 +182,8 @@ function view(store:Store,run:string) {
   return typeof input==='string' ? input.slice(0,500) : ''
 }
 
+/** Zu welchem Chat-Auftrag ein offener Änderungsvorschlag gehört (für die Prüfung am iPhone). */
+export function tripOfferRun(key:string) { const entry=pending.get(key); return entry && entry.expires>Date.now() ? entry.run : undefined }
 export function decideTripChange(store:Store,key:string,approved:boolean) {
   const action=pending.get(key)
   if (!action || action.expires<=Date.now()) throw new Problem(410,'Die Bestätigung ist abgelaufen. Lass die Änderung neu vorschlagen.')

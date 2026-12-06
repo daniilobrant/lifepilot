@@ -13,7 +13,7 @@ type SeriesView = { operation: 'create' | 'delete', definition: { title: string,
   blocks: { date: string }[], skipped: { date: string, name: string }[], conflicts: { date: string, title: string }[] }
 export type PhoneMessage = { who: 'du' | 'pilot', lines: string[] }
 export type PhoneRun = { id: string, state: string, turn: number, at: string, messages: PhoneMessage[], questions: string[], choices: string[],
-  approval: { id: string, kind: 'model' | 'adopt', question: string, yes: string, google: boolean } | null, error: string, busy: boolean, mac: string, action: 'inbox' | null }
+  approval: { id: string, kind: 'model' | 'adopt', question: string, yes: string, google: boolean } | null, error: string, busy: boolean, mac: string, action: 'inbox' | 'trip' | null }
 
 const proposalNames: Record<string, string> = { rename: 'Titel ändern', description: 'Beschreibung ändern', category: 'Kategorie ändern', archive: 'Eintrag entfernen',
   deadline: 'Frist ändern', priority: 'Priorität ändern', complete: 'Aufgabe abschließen', plan: 'Zeitblock planen', reschedule: 'Zeitblock verschieben',
@@ -108,10 +108,12 @@ export function phoneRun(view: View, modelName: string, googleReady: boolean): P
   const lines = busy ? [] : [...resultLines(view.result), ...planLines(view.result), ...seriesLines(view.seriesChange), ...groceryLines(view.groceryChange), ...changeLines(view)]
   if (lines.length) messages.push({ who: 'pilot', lines })
   const skill = view.result?.skill ?? ''
-  const mac = !busy && skill && Object.hasOwn(macOnly, skill) && view.result?.skillData && !view.result.questions.length ? macOnly[skill] : ''
+  const change = (view.result?.skillData as { intent?: string } | null)?.intent === 'change'
+  const mac = !busy && skill && Object.hasOwn(macOnly, skill) && view.result?.skillData && !view.result.questions.length && !change ? macOnly[skill] : ''
   return {
     id: view.id, state: view.state, turn: view.turn, at: view.created_at, messages, busy, mac,
-    action: !busy && skill === 'inbox_refresh' && view.state === 'review' ? 'inbox' : null,
+    action: !busy && skill === 'inbox_refresh' && view.state === 'review' ? 'inbox'
+      : !busy && skill === 'travel' && ['review', 'accepted'].includes(view.state) && !view.result?.questions.length && (view.result?.skillData as { intent?: string } | null)?.intent === 'change' ? 'trip' : null,
     questions: busy ? [] : (view.result?.questions ?? []).map(q => clean(q, 300)).slice(0, 4),
     choices: busy ? [] : [...new Set([...(view.result?.choices ?? []), ...(view.groceryChange?.askAll ? [view.groceryChange.askAll] : [])].map(c => clean(c, 80)).filter(Boolean))].slice(0, 6),
     approval: busy ? null : approvalOf(view, modelName, googleReady),
@@ -122,6 +124,7 @@ export function phoneRun(view: View, modelName: string, googleReady: boolean): P
 /** Was das iPhone an den Chat schicken darf. */
 export type PhoneChatRequest = { op: 'send', text: string, run?: string, turn?: number, note?: SourceNote } | { op: 'view', runs: string[] } | { op: 'list' }
   | { op: 'decide', run: string, approval: string, decision: 'approve' | 'deny', google?: boolean, overlapToken?: string } | { op: 'cancel', run: string } | { op: 'inbox', run: string }
+  | { op: 'trip', run: string, trip?: string } | { op: 'tripDecide', run: string, offer: string, approved: boolean }
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u
 export function phoneChatRequest(value: unknown): PhoneChatRequest {
   const input = value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {}
@@ -156,5 +159,7 @@ export function phoneChatRequest(value: unknown): PhoneChatRequest {
   }
   if (input.op === 'cancel') { const run = id(input.run); if (!run) return bad(); return { op: 'cancel', run } }
   if (input.op === 'inbox') { const run = id(input.run); if (!run) return bad(); return { op: 'inbox', run } }
+  if (input.op === 'trip') { const run = id(input.run), trip = input.trip === undefined ? undefined : id(input.trip); if (!run || trip === '') return bad(); return { op: 'trip', run, ...(trip && { trip }) } }
+  if (input.op === 'tripDecide') { const run = id(input.run), offer = id(input.offer); if (!run || !offer || typeof input.approved !== 'boolean') return bad(); return { op: 'tripDecide', run, offer, approved: input.approved } }
   return bad()
 }
