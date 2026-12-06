@@ -627,9 +627,13 @@ function CalendarOverview({ today, openTask, updateKey, mode, onCalendar, lectur
         cancellation:lectureNotices.some(row=>row.lectureCancellation?.date===date&&row.lectureCancellation.target?.google?.id===item.id),
         category: suggestCategory(item.title, '') ?? undefined,
       })) ?? []
-    const holidays:CalendarEntry[]=current?.holidays?.filter(item=>item.date===date&&!external.some(event=>event.title.toLowerCase()===item.name.toLowerCase())).map(item=>({key:'holiday:'+item.date,title:item.name,category:'holiday'}))??[]
-    return [...holidays,...local, ...external].sort((a, b) => (a.at ? Date.parse(a.at) : 0) - (b.at ? Date.parse(b.at) : 0))
+    // Feiertage sind keine Einträge: sie markieren den Tag selbst (siehe holidayOf).
+    return [...local, ...external.filter(event=>event.title.replace(/ · Google Kalender$/u,'').toLowerCase()!==holidayOf(date)?.toLowerCase())]
+      .sort((a, b) => (a.at ? Date.parse(a.at) : 0) - (b.at ? Date.parse(b.at) : 0))
   }
+  /** Feiertag im Bundesland aus dem Wohnort (Profil), nur als Markierung des Tages. */
+  function holidayOf(date:string){ return current?.holidays?.find(item=>item.date===date)?.name }
+  const HolidayBand=({date}:{date:string})=>{const name=holidayOf(date);return name?<p className="holiday-band"><span aria-hidden>◆</span> Feiertag · {name}</p>:null}
   const selectedDay = activeDay < firstDay || activeDay > lastDay ? today : activeDay
   const agenda = mode === 'week' ? entriesFor(selectedDay) : []
   const todayHasWork=Boolean(briefing?.remaining||briefing&&entriesFor(today).some(item=>
@@ -660,7 +664,7 @@ function CalendarOverview({ today, openTask, updateKey, mode, onCalendar, lectur
       </div> : <button className="quiet" onClick={onCalendar}>Kalender öffnen <span aria-hidden>→</span></button>}
     </div>
     <div className="actions calendar-legend" aria-label="Kalenderfarben">{Object.entries(categoryLabels).map(([key, label]) =>
-      <span data-category={key} key={key}>{label}</span>)}</div>
+      <span data-category={key} key={key}>{label}</span>)}{current?.holidays?<span data-category="holiday">Feiertage</span>:null}</div>
     {calendarError ? <p role="alert">{calendarError}</p> : calendarLoading||!current ? <Loading label={mode==='week'?'Briefing wird aktualisiert …':'Kalender wird geladen …'} /> : null}
     {current?.calendarIncomplete ? <p className="calendar-notice">Google-Termine sind nur teilweise verfügbar.</p> : null}
     {mode === 'week' ? <>
@@ -670,7 +674,7 @@ function CalendarOverview({ today, openTask, updateKey, mode, onCalendar, lectur
           const markers = entriesFor(date)
           return <button type="button" className="week-date" aria-pressed={date === selectedDay} aria-current={date === today ? 'date' : undefined}
             aria-label={fullDayFormat.format(new Date(date)) + (markers.length ? ', ' + markers.length + ' Einträge' : '')}
-            key={date} onClick={() => setActiveDay(date)}>
+            key={date} data-holiday={holidayOf(date)?'true':undefined} title={holidayOf(date)?'Feiertag · '+holidayOf(date):undefined} onClick={() => setActiveDay(date)}>
             <span>{day}</span><time dateTime={date}>{Number(date.slice(-2))}</time>
             <span className="week-dots" aria-hidden>{markers.slice(0, 3).map(item => <i key={item.key} data-category={item.category} />)}</span>
           </button>
@@ -680,6 +684,7 @@ function CalendarOverview({ today, openTask, updateKey, mode, onCalendar, lectur
         clock.morning?'Was steht heute an?':'Was steht heute noch an?':
         showTomorrow?'Für heute stehen keine Sachen an.':'Heute stehen keine Sachen an.'}</p>:null}
       {current ? <div className="week-agenda" aria-label={'Termine am ' + fullDayFormat.format(new Date(selectedDay))}>
+        <HolidayBand date={selectedDay}/>
         {agenda.length ? <ul>{agenda.map(item => {
           const content = <><span className="agenda-time">{item.at ? clockFormat.format(new Date(item.at)) : '–'}</span>
             <span className="agenda-marker" data-category={item.category} aria-hidden /><span>{item.title}
@@ -695,17 +700,19 @@ function CalendarOverview({ today, openTask, updateKey, mode, onCalendar, lectur
           {briefing?.tomorrowItems.map((item,index)=><li key={index}>{item}</li>)}</ul>
         {!entriesFor(tomorrow).length&&!briefing?.tomorrowItems.length?<p>Keine Einträge.</p>:null}
       </div>:null}
-    </> : dayView ? current && <CalendarDay entries={entriesFor(selectedDay)} openTask={openTask} /> : <div className="calendar-month">
+    </> : dayView ? current && <><HolidayBand date={selectedDay}/><CalendarDay entries={entriesFor(selectedDay)} openTask={openTask} /></> : <div className="calendar-month">
       {weekdays.map(day => <span className="calendar-weekday" key={day}>{day}</span>)}
       {Array.from({ length: days }, (_, offset) => {
         const date = shiftDay(firstDay, offset)
         const entries=entriesFor(date)
         const overlap=calendarLanes(entries.filter(item=>item.endsAt)).some(group=>group.lanes.length>1)
-        return <div key={date} data-today={date === today} data-outside={!date.startsWith(month.slice(0, 7))} className="calendar-day">
-          <button type="button" className="calendar-date-button quiet" aria-label={dayLabel(date)+(overlap?', mit Überschneidungen':'')}
-            title={overlap?'Überschneidungen in der Tagesansicht anzeigen':'Tagesansicht öffnen'} onClick={()=>clickDay(date)}>
+        const holiday=holidayOf(date)
+        return <div key={date} data-today={date === today} data-outside={!date.startsWith(month.slice(0, 7))} data-holiday={holiday?'true':undefined} className="calendar-day">
+          <button type="button" className="calendar-date-button quiet" aria-label={dayLabel(date)+(holiday?', Feiertag '+holiday:'')+(overlap?', mit Überschneidungen':'')}
+            title={holiday?'Feiertag · '+holiday:overlap?'Überschneidungen in der Tagesansicht anzeigen':'Tagesansicht öffnen'} onClick={()=>clickDay(date)}>
             <time dateTime={date}>{Number(date.slice(-2))}</time>{overlap?<span className="calendar-overlap-dot" aria-hidden/>:null}
           </button>
+          {holiday?<span className="holiday-name" title={'Feiertag · '+holiday}>{holiday}</span>:null}
           {entries.map(item => {
             const text = (item.at ? clockFormat.format(new Date(item.at)) + ' ' : '') + item.title + (item.cancellation?' · Ausfall vorgeschlagen':'')
             return item.taskId ? <button key={item.key} type="button" className="calendar-entry" data-category={item.category} data-cancellation={item.cancellation}

@@ -66,11 +66,15 @@ test('iPhone-App im Browser: koppeln, Aufgabe anlegen, Tagespunkt verschieben, E
 
   // Aufgabe anlegen
   await run(`document.querySelector('[data-tab=tasks]').click()`)
+  // „Neue Aufgabe“ öffnet ein Blatt wie am Mac (Bereich, Fälligkeit, Priorität, Projekt).
+  await until(`!!document.querySelector('[data-sheet^="tasknew:"]')`, 'Knopf Neue Aufgabe')
+  await run(`document.querySelector('[data-sheet^="tasknew:"]').click()`)
   await until(`!!document.querySelector('form[data-form=task-new]')`, 'Aufgabenformular')
-  await run(`(()=>{const f=document.querySelector('form[data-form=task-new]');f.title.value='Literatur besorgen';f.requestSubmit()})()`)
+  await run(`(()=>{const f=document.querySelector('form[data-form=task-new]');f.title.value='Literatur besorgen';f.querySelector('input[name=priority][value=high]').checked=true;f.requestSubmit()})()`)
   await until(`document.querySelector('#view').innerText.includes('Literatur besorgen')`, 'neue Aufgabe sichtbar')
   for (let i = 0; i < 100 && !taskBoard(store).some(item => item.title === 'Literatur besorgen'); i++) await sleep(250)
   assert.ok(taskBoard(store).some(item => item.title === 'Literatur besorgen' && item.area === 'uni'))
+  assert.equal(store.workspace.list().find(task => task.title === 'Literatur besorgen')?.priority, 'high')
 
   // Tagespunkt verschieben
   await run(`document.querySelector('[data-tab=more]').click()`)

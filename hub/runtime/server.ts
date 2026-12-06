@@ -366,7 +366,8 @@ const macEventCache = new Map<string, { at: number, events: Awaited<ReturnType<M
 let macCalendarDenied = 0, macEventsComplete = true
 async function macEvents(from: string, through: string) {
   macEventsComplete = false
-  if (acceptance || Date.now() - macCalendarDenied < 2 * 60_000) return []
+  // Nur das Hauptprofil liest den Mac-Kalender: Demo-, Test- und Prüfprofile sehen nie echte Termine.
+  if (acceptance || nightbot || audit || Date.now() - macCalendarDenied < 2 * 60_000) return []
   const key = from + '|' + through, hit = macEventCache.get(key)
   if (hit && Date.now() - hit.at < 5 * 60_000) { macEventsComplete = true; return hit.events }
   let failed = false
@@ -2197,7 +2198,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
       confirmLocalChange(confirm)
       const query = validateFreeQuery({ date: field(date, 10), start: field(start, 5), end: field(end, 5),
         days: typeof days === 'number' ? days : 0, minutes: typeof minutes === 'number' ? minutes : 0 })
-      const busy = await macCalendar.occupied(berlinInstant(query.date + 'T00:00'),
+      const busy = nightbot || audit ? [] : await macCalendar.occupied(berlinInstant(query.date + 'T00:00'),
         berlinInstant(shiftDay(query.date, query.days) + 'T00:00'))
       return reply(res, 200, availability(store.workspace, query, Date.now(), busy, planningSettings(store)))
     }

@@ -190,9 +190,9 @@ const can=area=>Boolean(data?.write&&data.areas?.includes(area))
 function tasksView(){
   let list=structuredClone(data.tasks||[])
   for(const o of ops){
-    if(o.type==='task.add')list.push({id:o.id,title:o.title,area:o.area,deadline:Boolean(o.due),priority:'medium',due:o.due||'',source:'Vom iPhone',rev:0,editable:true})
+    if(o.type==='task.add')list.push({id:o.id,title:o.title,area:o.area,deadline:Boolean(o.due),priority:o.priority||'medium',due:o.due||'',source:'Vom iPhone',rev:0,editable:true})
     const t=list.find(x=>x.id===o.ref)
-    if(o.type==='task.edit'&&t)Object.assign(t,{title:o.title||t.title,due:o.due??t.due,area:o.area||t.area})
+    if(o.type==='task.edit'&&t)Object.assign(t,{title:o.title||t.title,due:o.due??t.due,area:o.area||t.area,priority:o.priority||t.priority})
     if(o.type==='task.remove')list=list.filter(x=>x.id!==o.ref)
   }
   return list
@@ -325,15 +325,35 @@ start:()=>{const now=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minut
   if(quick.length)html+=section('Kurz notiert',card(quick))
   return['Heute',fmt(day,{weekday:'long',day:'numeric',month:'long'}),html]},
 cal:()=>{if(!data.calendar)return['Kalender','',empty('Der Kalender ist am Mac nicht für das iPhone ausgewählt.')]
-  const events=calView(),day=state.day||data.today,monday=shift(day,-((new Date(day+'T12:00:00Z').getUTCDay()+6)%7)),week=[0,1,2,3,4,5,6].map(i=>shift(monday,i))
-  const grouped=list=>[...new Set(list.map(e=>e.day))].map(d=>section(fmt(d),card(list.filter(e=>e.day===d).map(event)))).join('')||empty('Keine Termine.')
-  const strip=`<div class="seg"><button data-move="-7">‹ Woche</button><button data-move="0">Heute</button><button data-move="7">Woche ›</button></div><div class="week">${week.map(d=>`<button data-day="${d}" aria-pressed="${d===day}">${esc(fmt(d,{weekday:'short'}))}<b>${Number(d.slice(8))}</b></button>`).join('')}</div>`
+  const all=calView(),events=all.filter(e=>!e.holiday),holidays=new Map(all.filter(e=>e.holiday).map(e=>[e.day,e.title]))
+  const day=state.day||data.today,monday=shift(day,-((new Date(day+'T12:00:00Z').getUTCDay()+6)%7)),week=[0,1,2,3,4,5,6].map(i=>shift(monday,i))
+  // Punkte je Tag in der Farbe der Kategorie (Arbeit, Uni, Freizeit), höchstens drei, dazu der Feiertag als eigene Markierung.
+  const dots=d=>{const cats=[...new Set(events.filter(e=>e.day===d).map(e=>e.category||'other'))].slice(0,3);return`<span class="dots">${cats.map(c=>`<i data-c="${esc(c)}"></i>`).join('')}</span>`}
+  const dayBtn=(d,label,cls='')=>`<button class="${cls}" data-day="${d}" aria-pressed="${d===day}"${holidays.has(d)?' data-holiday title="'+esc(holidays.get(d))+'"':''}${d===data.today?' data-today':''}>${label}<b>${Number(d.slice(8))}</b>${dots(d)}</button>`
+  const holidayBand=d=>holidays.has(d)?`<p class="holiday-band">◆ Feiertag · ${esc(holidays.get(d))}</p>`:''
+  const dayList=d=>holidayBand(d)+card(events.filter(e=>e.day===d).map(event),'Keine Termine.')
   const propose=can('calendar')?`<button class="secondary" data-sheet="event:${day}">${icon('plus',17)} Termin vorschlagen</button>`:''
-  return['Kalender',fmt(day,{month:'long',year:'numeric'}),seg(['Tag','Woche','Monat'])+propose+(at()===2?grouped(events.filter(e=>e.day.startsWith(day.slice(0,7)))):strip+(at()===1?grouped(events.filter(e=>week.includes(e.day))):card(events.filter(e=>e.day===day).map(event),'Keine Termine.')))]},
+  const view=at()
+  let body
+  if(view===2){
+    // Monat: der ganze Monat als Kalender, darunter die Termine des gewählten Tages.
+    const first=day.slice(0,8)+'01',start=shift(first,-((new Date(first+'T12:00:00Z').getUTCDay()+6)%7))
+    const cells=[];for(let d=start;cells.length<42&&(cells.length<35||d.slice(0,7)===first.slice(0,7));d=shift(d,1))cells.push(d)
+    while(cells.length%7)cells.push(shift(cells[cells.length-1],1))
+    body=`<div class="seg"><button data-mmove="-1">‹ Monat</button><button data-move="0">Heute</button><button data-mmove="1">Monat ›</button></div>
+      <div class="month"><div class="mhead">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(w=>`<span>${w}</span>`).join('')}</div>${cells.map(d=>dayBtn(d,'',d.slice(0,7)!==first.slice(0,7)?'out':'')).join('')}</div>`
+      +section(fmt(day,{weekday:'long',day:'numeric',month:'long'}),dayList(day))
+  }else{
+    const strip=`<div class="seg"><button data-move="-7">‹ Woche</button><button data-move="0">Heute</button><button data-move="7">Woche ›</button></div><div class="week">${week.map(d=>dayBtn(d,esc(fmt(d,{weekday:'short'})))).join('')}</div>`
+    // Woche: genau Montag bis Sonntag, jeder Tag mit seinen Terminen. Tag: nur der gewählte Tag.
+    body=strip+(view===1?week.map(d=>{const list=events.filter(e=>e.day===d);return section(fmt(d)+(holidays.has(d)?' · '+esc(holidays.get(d)):''),list.length?card(list.map(event)):`<p class="free">frei</p>`)}).join(''):dayList(day))
+  }
+  return['Kalender',fmt(day,{month:'long',year:'numeric'}),seg(['Tag','Woche','Monat'])+propose+body]},
 tasks:()=>{if(!data.tasks)return['Aufgaben','',empty('Aufgaben & Fristen sind am Mac nicht für das iPhone ausgewählt.')]
   const ids=Object.keys(areaNames),pick=ids[at('tasks')],list=tasksView().filter(t=>t.area===pick),day=today()
   const taskRow=t=>{const on=taskDone(t.id);return`<div class="row${on?' done':''}">${bar(areaColor[t.area])}${check(on,`data-flag="task|${esc(t.id)}"`,t.title)}<button class="open" data-sheet="task:${esc(t.id)}">${inner(t.title,[t.due?(days(t.due)<0?until(t.due):short(t.due)):'',t.source].filter(Boolean).join(' · '),'')}</button></div>`}
-  const adder=can('tasks')?`<form class="adder" data-form="task-new" data-area="${pick}"><input name="title" placeholder="Neue Aufgabe in ${areaNames[pick]}" aria-label="Neue Aufgabe" maxlength="120" autocomplete="off"><input name="due" type="date" aria-label="Fällig am"><button aria-label="Hinzufügen">${icon('plus')}</button></form>`:''
+  // Neue Aufgabe wie am Mac: eigenes Blatt mit Bereich, Fälligkeit, Priorität, Projekt und Beschreibung.
+  const adder=can('tasks')?`<button class="secondary" data-sheet="tasknew:${pick}">${icon('plus',17)} Neue Aufgabe</button>`:''
   const parts=[['Überfällig',t=>t.due&&t.due<day],['Heute',t=>t.due===day],['Nächste 7 Tage',t=>t.due>day&&days(t.due)<=7],['Später',t=>t.due&&days(t.due)>7],['Ohne Datum',t=>!t.due]]
   return['Aufgaben',`${openTasks().length} offen`,seg(ids.map(id=>areaNames[id]+count(openTasks().filter(t=>t.area===id).length)),'tasks')+waiting()+adder+(list.length?parts.map(([name,fits])=>{const hit=list.filter(fits);return hit.length?section(name,card(hit.map(taskRow))):''}).join(''):empty(`In ${areaNames[pick]} ist nichts offen.`))]},
 news:()=>{const n=data.news?.items||[],names=[...new Set(n.map(x=>x.category))],pick=names[at()-1]
@@ -419,7 +439,7 @@ pilot:()=>{const asks=data.pilot||[],waitingAsks=ops.filter(o=>o.type==='pilot.a
 inbox:()=>['Posteingang','Wichtige Nachrichten',card((data.inbox||[]).map((m,n)=>m.preview?fold('mail:'+n,m.subject,m.from,`<p>${esc(m.preview)}</p>`,esc(short(m.day))):row(m.subject,m.from,esc(short(m.day)))),'Nichts Wichtiges.')],
 
 money:()=>{const m=data.money?moneyView():null;if(!m)return['Finanzen','',empty('Finanzen sind am Mac nicht für das iPhone ausgewählt.')]
-  const tab=at('money'),spend=can('money')&&tab<2?`<div class="twin"><button class="secondary" data-sheet="spend:">${icon('plus',17)} Ausgabe erfassen</button><label class="secondary file">${icon('wallet',17)} Kassenbon fotografieren<input type="file" accept="image/*" capture="environment" data-receipt></label></div>`:'',tabs_=seg(['Übersicht','Ausgaben','Depot'],'money')+spend
+  const tab=at('money'),spend=can('money')&&tab<2?`<div class="twin"><button class="secondary" data-sheet="spend:">${icon('plus',17)} Ausgabe</button><label class="secondary file">${icon('wallet',17)} Kassenbon<input type="file" accept="image/*" capture="environment" data-receipt></label></div>`:'',tabs_=seg(['Übersicht','Ausgaben','Depot'],'money')+spend
   if(tab===2)return['Finanzen','Depot',tabs_+depot(m.depot)]
   const pick=at('month'),month=m.months[pick]||m.months[0]
   const chooser=seg(m.months.map(x=>esc(monthName(x.month))),'month')
@@ -473,10 +493,22 @@ function sheet(){
   if(kind==='stock'&&item)html=`<form data-form="stock-edit" data-id="${esc(id)}">${head('Vorrat bearbeiten')}<label>Name<input name="name" value="${esc(item.name)}" maxlength="90" required></label>${qtyField(item.quantity,item.name)}<fieldset><legend>Bestand</legend><div class="choice">${Object.entries(stockStates).map(([v,n])=>`<label><input type="radio" name="status" value="${v}"${item.status===v?' checked':''}><span>${n}</span></label>`).join('')}</div></fieldset><label>Lagerort<select name="location">${Object.entries(places).map(([v,n])=>`<option value="${v}"${item.location===v?' selected':''}>${n}</option>`).join('')}</select></label><details class="more"><summary>Weitere Angaben</summary>${catSelect(item.category&&item.category!=='other'?item.category:'')}<label>Haltbar bis (MHD)<input name="expiry" type="date" value="${esc(item.expiry||'')}"></label></details><button class="primary">Speichern</button><button type="button" class="secondary" data-act="restock">Auf die Einkaufsliste</button><button type="button" class="danger" data-act="drop">Aus dem Vorrat entfernen</button></form>`
   if(kind==='newrecipe')html=`<form data-form="recipe">${head('Neues Rezept')}<label>Name<input name="title" maxlength="120" required></label><label>Portionen<input name="servings" type="number" min="1" max="24" value="2" inputmode="numeric" required></label><label>Zutaten, eine je Zeile<textarea name="ingredients" rows="5" placeholder="200 g Nudeln&#10;2 Eier" required></textarea></label><label>Zubereitung, ein Schritt je Zeile<textarea name="steps" rows="4" required></textarea></label><p class="error" id="sheet-error" hidden></p><button class="primary">Rezept speichern</button></form>`
   const sel=(name,options,value)=>`<select name="${name}">${options.map(([v,n])=>`<option value="${esc(v)}"${v===value?' selected':''}>${esc(n)}</option>`).join('')}</select>`
+  // Auswahl als Knöpfe (wie Segmente am Mac), passt auf eine Zeile.
+  const pick_=(name,options,value)=>`<div class="choice">${options.map(([v,n])=>`<label><input type="radio" name="${name}" value="${esc(v)}"${v===value?' checked':''}><span>${esc(n)}</span></label>`).join('')}</div>`
+  if(kind==='tasknew'&&data){
+    const projects=(data.projects||[])
+    html=`<form data-form="task-new">${head('Neue Aufgabe')}<label>Titel<input name="title" maxlength="120" required placeholder="Was ist zu tun?"></label>
+      <fieldset><legend>Bereich</legend>${pick_('area',Object.entries(areaNames),id||'uni')}</fieldset>
+      <label>Fällig am<input name="due" type="date"></label>
+      <fieldset><legend>Priorität</legend>${pick_('priority',[['low','Niedrig'],['medium','Mittel'],['high','Hoch']],'medium')}</fieldset>
+      ${projects.length?`<label>Projekt${sel('project',[['','Kein Projekt'],...projects.map(p=>[p.id,p.title])],'')}</label><p class="note">Mit Projekt wird die Aufgabe ein Schritt dieses Projekts.</p>`:''}
+      <details class="more"><summary>Beschreibung</summary><label>Notiz<textarea name="detail" rows="3" maxlength="500"></textarea></label></details>
+      <button class="primary">Anlegen</button></form>`
+  }
   if(kind==='task'&&data){
     const t=tasksView().find(x=>x.id===id)
     if(t&&!t.editable)html=`<div class="form">${head(t.title)}<p class="note">Projektschritte änderst du im Projekt am Mac.</p></div>`
-    else if(t)html=`<form data-form="task-edit" data-id="${esc(id)}">${head('Aufgabe ändern')}<label>Titel<input name="title" value="${esc(t.title)}" maxlength="120" required></label><label>Fällig am<input name="due" type="date" value="${esc(t.due)}"></label><label>Bereich${sel('area',Object.entries(areaNames),t.area)}</label><button class="primary">Speichern</button><button type="button" class="danger" data-act="task-drop">Aufgabe entfernen</button></form>`
+    else if(t)html=`<form data-form="task-edit" data-id="${esc(id)}">${head('Aufgabe ändern')}<label>Titel<input name="title" value="${esc(t.title)}" maxlength="120" required></label><label>Fällig am<input name="due" type="date" value="${esc(t.due)}"></label><fieldset><legend>Bereich</legend>${pick_('area',Object.entries(areaNames),t.area)}</fieldset><fieldset><legend>Priorität</legend>${pick_('priority',[['low','Niedrig'],['medium','Mittel'],['high','Hoch']],t.priority||'medium')}</fieldset><button class="primary">Speichern</button><button type="button" class="danger" data-act="task-drop">Aufgabe entfernen</button></form>`
   }
   if(kind==='job')html=`<form data-form="job-new">${head('Neue Bewerbung')}<label>Firma<input name="company" maxlength="120" required></label><label>Stelle<input name="role" maxlength="120" required></label><details class="more"><summary>Weitere Angaben</summary><label>Ort<input name="location" maxlength="120"></label><label>Beworben am<input name="applied" type="date" value="${today()}"></label></details><button class="primary">Anlegen</button></form>`
   if(kind==='money'&&data?.money){const [mid,month]=id.split('|'),e=moneyView().months.flatMap(x=>x.entries).find(x=>x.id===mid&&x.month===month)
@@ -505,7 +537,7 @@ function sheet(){
   if(!html)state.sheet=null
   $('sheet').hidden=!html;$('sheet').innerHTML=html?`<div class="panel">${html}</div>`:''
 }
-const APP_VERSION='1.7 · App 28'
+const APP_VERSION='1.7 · App 30'
 function settings(){
   const pref=(name,fallback)=>localStorage.getItem(name)||fallback
   const seg_=(name,options,value)=>`<div class="seg">${options.map(([v,n])=>`<button data-pref="${name}" data-value="${v}" aria-pressed="${value===v}">${n}</button>`).join('')}</div>`
@@ -623,8 +655,10 @@ document.addEventListener('click',async e=>{
   if(d.act==='close'){state.sheet=null;return sheet()}
   if(d.pref){if(d.pref==='theme'&&d.value==='auto')localStorage.removeItem('theme');else localStorage.setItem(d.pref,d.value);if(d.pref==='area')state.seg.tasks=Number(d.value);applyTheme()}
   else if(d.seg!==undefined){state.seg[d.segName]=Number(d.seg);if(d.segName==='tasks')localStorage.setItem('area',d.seg);state.seg[d.segName]=Number(d.seg)}
-  else if(d.day){state.day=d.day;state.seg[segKey()]=0}
+  // Im Monat bleibt die Ansicht stehen und zeigt den Tag darunter; in der Woche öffnet ein Tag die Tagesansicht.
+  else if(d.day){state.day=d.day;if(at()!==2)state.seg[segKey()]=0}
   else if(d.move!==undefined)state.day=Number(d.move)?shift(state.day||data.today,Number(d.move)):data.today
+  else if(d.mmove!==undefined){const base=state.day||data.today,[y,m]=base.split('-').map(Number),next=new Date(Date.UTC(y,m-1+Number(d.mmove),1)).toISOString().slice(0,10);state.day=next}
   else if(d.flag)await toggleTick(d.flag)
   else if(d.step!==undefined){const p=projectsView().find(x=>x.id===state.id),st=p?.steps.find(x=>x.id===d.step);if(st)await queue({type:'project.step',project:p.id,rev:data.projects.find(x=>x.id===p.id).rev,step:st.id,done:!st.done})}
   else if(d.action&&d.order!==undefined){const o=data.orders.find(x=>x.id===state.id);if(!o)return
@@ -657,8 +691,12 @@ document.addEventListener('submit',async e=>{
   if(kind==='list-edit')await queue({type:'shop.edit',id,quantity:qtyOf(f),...(text(f.name)&&{name:text(f.name)}),...(f.category&&{category:f.category}),was:shop().list.find(i=>i.id===id)?.quantity??''})
   if(kind==='stock-edit')await queue({type:'stock.edit',id,quantity:qtyOf(f),status:f.status,location:f.location,...(text(f.name)&&{name:text(f.name)}),...(f.category&&{category:f.category}),...(text(f.expiry)&&{expiry:text(f.expiry)}),was:shop().stock.find(i=>i.id===id)?.quantity??''})
   if(kind==='ev-edit'){const e=calView().find(x=>x.id===id);if(!e||!text(f.title))return;if(text(f.title)!==e.title)await queue({type:'event.edit',ref:id,rev:e.rev,title:text(f.title)})}
-  if(kind==='task-new'){if(!text(f.title))return;await queue({type:'task.add',id:fresh(),title:text(f.title),area:form.dataset.area,due:text(f.due)});document.activeElement?.blur()}
-  if(kind==='task-edit'){const t=tasksView().find(x=>x.id===id);if(!t||!text(f.title))return;await queue({type:'task.edit',ref:id,rev:t.rev,title:text(f.title),due:text(f.due),area:f.area})}
+  if(kind==='task-new'){if(!text(f.title))return
+    const p=f.project?data.projects?.find(x=>x.id===f.project):null
+    if(p)await queue({type:'project.add',project:p.id,rev:p.rev,title:text(f.title),date:text(f.due)})
+    else await queue({type:'task.add',id:fresh(),title:text(f.title),area:f.area||'uni',due:text(f.due),priority:f.priority||'medium',detail:text(f.detail)})
+    state.sheet=null;sheet();say(p?'Als Schritt in „'+p.title+'“ angelegt.':'Aufgabe angelegt.',true);return render()}
+  if(kind==='task-edit'){const t=tasksView().find(x=>x.id===id);if(!t||!text(f.title))return;await queue({type:'task.edit',ref:id,rev:t.rev,title:text(f.title),due:text(f.due),area:f.area,...(f.priority&&{priority:f.priority})})}
   if(kind==='order-deadline'){const o=data.orders?.find(x=>x.id===state.id);if(!o||!text(f.day))return;await queue({type:'order.decide',order:o.id,action:'deadline',value:text(f.day)});say('Rückgabefrist gespeichert.',true);return render()}
   if(kind==='event'){if(!text(f.title)||!text(f.day))return;await queue({type:'event.add',title:text(f.title),day:text(f.day),start:text(f.start),end:text(f.end)});say('Gesendet: Pilot schlägt den Termin am Mac vor.',true)}
   if(kind==='spend'){const cents=Math.round(parseFloat(text(f.amount).replace(/\./g,'').replace(',','.'))*100);if(!(cents>0)){$('sheet-error').textContent='Gib einen Betrag ein, z. B. 12,50.';$('sheet-error').hidden=false;return}await queue({type:'money.add',title:text(f.title)||'Ausgabe',cents,category:f.category,date:text(f.date)});say(`${euro(cents)} gespeichert.`,true)}

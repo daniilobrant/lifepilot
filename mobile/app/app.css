@@ -210,3 +210,17 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 .pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pair label,.form label{min-width:0}.pair input{width:100%}
 .adder input[type=date]{flex:0 0 7.4rem;width:7.4rem;max-width:7.4rem;padding-inline:8px;font-size:.88rem}
 .adder input:first-child{min-width:0;width:0}
+/* Kalender: Punkte in Kategoriefarben, Feiertage markiert, Monatsraster */
+.dots{display:flex;gap:3px;justify-content:center;height:6px;margin-top:4px}.dots i{width:6px;height:6px;border-radius:50%;background:var(--muted)}
+.dots i[data-c=work]{background:var(--work-marker)}.dots i[data-c=university]{background:var(--uni-marker)}.dots i[data-c=leisure]{background:var(--free-marker)}
+.week button[aria-pressed=true] .dots i{box-shadow:0 0 0 1.5px var(--on-accent)}
+.week button[data-holiday] b,.month button[data-holiday] b{color:var(--holiday-marker)}.week button[data-holiday]:not([aria-pressed=true]),.month button[data-holiday]:not([aria-pressed=true]){background:color-mix(in srgb,var(--holiday-marker) 12%,transparent)}
+.month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.month .mhead{display:contents}.month .mhead span{font-size:.72rem;color:var(--muted);padding:4px 0}
+.month button{min-height:52px;padding:6px 0 4px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--ink);display:grid;align-content:start}
+.month button b{font-size:.98rem;font-weight:650}.month button.out{opacity:.4}.month button[data-today]{border-color:var(--mint)}
+.month button[aria-pressed=true]{background:var(--mint);border-color:var(--mint)}.month button[aria-pressed=true] b{color:var(--on-accent)}.month button[aria-pressed=true] .dots i{box-shadow:0 0 0 1.5px var(--on-accent)}
+.holiday-band{margin:0 0 8px;padding:8px 12px;border-radius:12px;font-size:.85rem;font-weight:650;color:var(--holiday-marker);background:color-mix(in srgb,var(--holiday-marker) 12%,transparent)}
+.free{margin:0 4px;font-size:.82rem;color:var(--muted)}
+/* Zwei Knöpfe nebeneinander: immer einzeilig */
+.twin>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

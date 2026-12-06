@@ -97,11 +97,12 @@ function editTask(store: Store, op: Op, force: boolean, removing: boolean, memor
   if (!force && !fits(memory, name, seen, before)) throw new Clash(item.title, wanted, describe(item.title, item.due_date))
   const title = line(op.title, 120), due = op.due === undefined ? undefined : day(op.due) || null
   const area = typeof op.area === 'string' && Object.hasOwn(areaCategory, op.area) ? op.area as keyof typeof areaCategory : undefined
+  const priority: 'high' | 'medium' | 'low' | undefined = op.priority === 'high' || op.priority === 'medium' || op.priority === 'low' ? op.priority : undefined
   if (item.taskId) {
-    const patch = removing ? { status: 'archived' as const } : { ...(title && { title }), ...(due !== undefined && { due_date: due }), ...(area && { category: areaCategory[area] }) }
+    const patch = removing ? { status: 'archived' as const } : { ...(title && { title }), ...(due !== undefined && { due_date: due }), ...(area && { category: areaCategory[area] }), ...(priority && { priority: priority === 'medium' ? 'normal' as const : priority === 'high' ? 'high' as const : 'low' as const }) }
     updateClothingTask(store, item.taskId, item.revision, patch, 'ui')
   } else changeBoardSource(store, item.source_ref, item.sourceRevision ?? item.revision,
-    removing ? { dismissed: true } : { ...(title && { title }), ...(due !== undefined && { due_date: due }), ...(area && { area }) })
+    removing ? { dismissed: true } : { ...(title && { title }), ...(due !== undefined && { due_date: due }), ...(area && { area }), ...(priority && { priority }) })
   const after = removing ? undefined : taskBoard(store).find(entry => entry.source_ref === item.source_ref)
   if (after) advance(memory, name, before, itemRevision(after))
 }
@@ -167,7 +168,9 @@ function apply(store: Store, op: Op, memory: SyncMemory, hooks: SyncHooks, force
     case 'task.add': {
       const title = line(op.title, 120), area = typeof op.area === 'string' && Object.hasOwn(areaCategory, op.area) ? op.area as keyof typeof areaCategory : 'privat'
       if (!title) throw new Problem(400, 'Die Aufgabe braucht einen Titel.')
-      const made = store.workspace.add(null, { title, detail: '', date: day(op.due) || null, kind: 'task', category: areaCategory[area] }, 'ui')
+      // Priorität und Notiz wie am Mac (Board kennt hoch/mittel/niedrig, Aufgaben hoch/normal/niedrig).
+      const level = op.priority === 'high' ? 'high' : op.priority === 'low' ? 'low' : 'normal'
+      const made = store.workspace.add(null, { title, detail: line(op.detail, 500), date: day(op.due) || null, kind: 'task', category: areaCategory[area], priority: level }, 'ui')
       // Das Board kennt Aufgaben unter „task:<id>“; spätere Häkchen oder Änderungen vom iPhone treffen damit dieselbe Aufgabe.
       const temporary = word(op.id); if (temporary.startsWith('new-')) memory.ids[temporary] = 'task:' + made.id
       // Spätere Änderungen vom iPhone beziehen sich auf „Stand 0“ dieser neuen Aufgabe.

@@ -1,5 +1,5 @@
 // Hält nur die leere App offline vor. Die Daten liegen verschlüsselt in IndexedDB, nie im Cache.
-const CACHE = 'lifepilot-mobile-v28'
+const CACHE = 'lifepilot-mobile-v30'
 const SHELL = ['/', '/app.js', '/app.css', '/manifest.webmanifest', '/icon.svg', '/icon.png']
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())))
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())))
