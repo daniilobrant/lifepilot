@@ -3,6 +3,7 @@
 import { scrubSecrets } from './model-redact.ts'
 import type { Result } from '../../agents/lifepilot/tools/validate.ts'
 import { sourceNote, type SourceNote } from './source-note.ts'
+import { quickReplyFor } from './quick-replies.ts'
 
 type Approval = { id: string, action: string, state: string }
 type View = { id: string, state: string, turn: number, input: string, error?: string | null, created_at: string, result: Result | null,
@@ -13,7 +14,7 @@ type SeriesView = { operation: 'create' | 'delete', definition: { title: string,
   blocks: { date: string }[], skipped: { date: string, name: string }[], conflicts: { date: string, title: string }[] }
 export type PhoneMessage = { who: 'du' | 'pilot', lines: string[] }
 export type PhoneRun = { id: string, state: string, turn: number, at: string, messages: PhoneMessage[], questions: string[], choices: string[],
-  approval: { id: string, kind: 'model' | 'adopt', question: string, yes: string, google: boolean } | null, error: string, busy: boolean, mac: string, action: 'inbox' | 'trip' | null }
+  approval: { id: string, kind: 'model' | 'adopt', question: string, yes: string, google: boolean } | null, error: string, busy: boolean, mac: string, action: 'inbox' | 'trip' | null, range: boolean }
 
 const proposalNames: Record<string, string> = { rename: 'Titel ändern', description: 'Beschreibung ändern', category: 'Kategorie ändern', archive: 'Eintrag entfernen',
   deadline: 'Frist ändern', priority: 'Priorität ändern', complete: 'Aufgabe abschließen', plan: 'Zeitblock planen', reschedule: 'Zeitblock verschieben',
@@ -112,6 +113,8 @@ export function phoneRun(view: View, modelName: string, googleReady: boolean): P
   const mac = !busy && skill && Object.hasOwn(macOnly, skill) && view.result?.skillData && !view.result.questions.length && !change ? macOnly[skill] : ''
   return {
     id: view.id, state: view.state, turn: view.turn, at: view.created_at, messages, busy, mac,
+    // Zeitraum-Frage („Von wann bis wann …?“): am iPhone zwei Datumsfelder wie am Mac.
+    range: !busy && (view.result?.questions.length ?? 0) === 1 && quickReplyFor(view.result!.questions)?.kind === 'date-range',
     action: !busy && skill === 'inbox_refresh' && view.state === 'review' ? 'inbox'
       : !busy && skill === 'travel' && ['review', 'accepted'].includes(view.state) && !view.result?.questions.length && (view.result?.skillData as { intent?: string } | null)?.intent === 'change' ? 'trip' : null,
     questions: busy ? [] : (view.result?.questions ?? []).map(q => clean(q, 300)).slice(0, 4),

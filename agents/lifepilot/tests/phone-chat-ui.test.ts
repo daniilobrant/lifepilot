@@ -19,7 +19,7 @@ test('Pilot-Chat am iPhone: Symbol oben rechts, senden, Antwort, Bestätigen, oh
   const folder = mkdtempSync(join(tmpdir(), 'lp-chatui-')), port = await free(), debug = await free()
   const mobile = new Mobile(folder, new URL('../../../', import.meta.url).pathname, port, () => store)
   const id = '11111111-2222-4333-8444-555555555555', approval = '66666666-7777-4888-8999-aaaaaaaaaaaa'
-  let state: PhoneRun = { id, state: 'running', turn: 0, at: new Date().toISOString(), busy: true, mac: '', action: null, error: '', questions: [], choices: [], approval: null,
+  let state: PhoneRun = { id, state: 'running', turn: 0, at: new Date().toISOString(), busy: true, mac: '', action: null, range: false, error: '', questions: [], choices: [], approval: null,
     messages: [{ who: 'du', lines: ['Setz Milch auf die Einkaufsliste'] }] }
   const calls: string[] = []
   mobile.connect({ dictate: async () => ({ text: 'Setz Eier auf die Liste' }), chat: async request => {

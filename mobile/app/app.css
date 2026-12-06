@@ -197,3 +197,4 @@ details.more{border-top:1px solid var(--line);padding-top:8px}details.more summa
 .chat-attach button{border:0;background:none;color:var(--muted);padding:6px;display:grid;place-items:center}
 .chat-card.trip .was{text-decoration:line-through;color:var(--muted);font-size:.9rem}.chat-card.trip .neu{font-size:.9rem}
 .chat-list{margin:0;padding-left:18px;display:grid;gap:4px;font-size:.9rem}
+.chat-card.range label{display:grid;gap:4px;font-size:.85rem;color:var(--muted)}.chat-card.range input{font:inherit;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 8px}

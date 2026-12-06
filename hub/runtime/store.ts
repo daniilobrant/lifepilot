@@ -20,6 +20,7 @@ import { boundedDialogue, MAX_CHAT_APPROVAL_BYTES, MAX_CHAT_INPUT, type ModelMes
 import { dateInBerlin } from './values.ts'
 import { relevance, searchTerms } from './relevance.ts'
 import { sourceNote, type SourceNote } from './source-note.ts'
+import { suggestChoices } from './answer-choices.ts'
 import { directoryWords, titleMatch } from './agent-directory.ts'
 import { changeClothingOrder, clothingOrders } from './clothing-orders.ts'
 import { applicationOverview, saveApplication } from './applications.ts'
@@ -842,6 +843,8 @@ export class Store {
       try{result={...result,summary:this.describeApplication(plan)};recordWrite=true}
       catch(reason){if(!(reason instanceof Problem))throw reason;result={...result,skillData:null,summary:null,questions:[reason.message]}}
     }
+    // Rückfrage ohne Antwortvorschläge: passende Knöpfe aus Regeln und eigenen Daten ergänzen (Mac und iPhone).
+    if (result?.questions.length && !result.choices?.length) { const extra = suggestChoices(this, result); if (extra?.length) result = { ...result, choices: extra } }
     const changes = Boolean(result && (financeWrite || groceryWrite || seriesWrite || projectWrite || recordWrite || result.tasks.length || result.actions?.length))
     const review = Boolean(result && (changes || result.questions.length || result.skill === 'inbox_refresh'))
     this.db.prepare('UPDATE runs SET state=?, result=?, error=?, metrics=?, updated_at=? WHERE id=?')

@@ -493,7 +493,7 @@ function sheet(){
   if(!html)state.sheet=null
   $('sheet').hidden=!html;$('sheet').innerHTML=html?`<div class="panel">${html}</div>`:''
 }
-const APP_VERSION='1.7 · App 19'
+const APP_VERSION='1.7 · App 20'
 function settings(){
   const pref=(name,fallback)=>localStorage.getItem(name)||fallback
   const seg_=(name,options,value)=>`<div class="seg">${options.map(([v,n])=>`<button data-pref="${name}" data-value="${v}" aria-pressed="${value===v}">${n}</button>`).join('')}</div>`
@@ -760,6 +760,7 @@ function drawChat(){
     :v.messages.map(bubble).join('')+(v.busy?`<div class="msg pilot typing"><i></i><i></i><i></i></div>`:'')
       +(v.questions.length?`<div class="msg pilot">${v.questions.map(q=>`<p>${esc(q)}</p>`).join('')}</div>`:'')
       +(v.choices.length?`<div class="chips">${v.choices.map(c=>`<button data-chat="say" data-text="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:'')
+      +(v.range?`<div class="chat-card range"><div class="row2"><label>Von<input type="date" data-range="from"></label><label>Bis<input type="date" data-range="to"></label></div><button class="primary" data-chat="range">Zeitraum übernehmen</button></div>`:'')
       +(v.mac?`<p class="chat-note">${esc(v.mac)}</p>`:'')
       +(v.action==='inbox'?`<div class="chat-card"><b>E-Mails jetzt am Mac abrufen?</b><div class="row2"><button class="primary" data-chat="inbox"${chat.busy?' disabled':''}>${chat.busy?'Läuft …':'Durchlauf starten'}</button></div></div>`:'')
       +(v.action==='trip'?tripCard(v):'')
@@ -949,6 +950,7 @@ function chatClick(b){
   if(a==='overlap')return chatDecide('approve',chat.overlap?.google,chat.overlap?.token)
   if(a==='mic')return record()
   if(a==='rec-cancel')return finishRecording(true)
+  if(a==='range'){const f=$('chat').querySelector('[data-range=from]').value,t=$('chat').querySelector('[data-range=to]').value;if(!f||!t||t<f){chat.error='Wähle Anfang und Ende.';return drawChat()}return chatSend(fmt(f)+' bis '+fmt(t))}
   if(a==='trip-yes'||a==='trip-no')return tripDecide(b.dataset.offer,a==='trip-yes')
   if(a==='trip-pick'&&chat.view){chat.trip=null;chat.tripLoading=chat.view.id+':'+chat.view.turn;drawChat();return loadTrip(chat.view,b.dataset.trip)}
   if(a==='file'||a==='photo')return $('chat').querySelector(`[data-chatfile=${a==='file'?'doc':'photo'}]`).click()
