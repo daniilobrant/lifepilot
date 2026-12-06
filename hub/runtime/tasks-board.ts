@@ -2,7 +2,7 @@ import type {Store} from './store.ts'
 import type {TripPlan} from './trip-types.ts'
 import type {ProjectArea,ProjectPriority} from './project-types.ts'
 import {listProjects,projectDeadlines} from './projects.ts'
-import {bounded,dateInBerlin,isDate,shiftDay,utcNow} from './values.ts'
+import {bounded,dateInBerlin,isDate,utcNow} from './values.ts'
 import {Problem} from './settings.ts'
 import {areaCategory,taskPriorities,type BoardItem,type BoardSourcePatch} from './tasks-board-types.ts'
 
@@ -49,18 +49,7 @@ export function boardSources(store:Store):BoardItem[]{
     entries.push({source_type,source_id,title,due_date,originalDue:due_date,area,kind:'deadline',priority,
       source_ref:source_type+':'+source_id+':'+due_date,completed:false,completed_at:null,revision:0,...options})
   }
-  for(const row of store.db.prepare(`SELECT id,reference,merchant,deadline FROM clothing_orders WHERE task_id IS NULL
-    AND deadline IS NOT NULL AND cancelled_on IS NULL AND delivered_on IS NOT NULL`).all()){
-    add('order',String(row.id),'Rückgabefrist · '+String(row.merchant),String(row.deadline),'privat','medium',
-      {source_ref:'order:'+String(row.id),source_label:String(row.reference)})
-  }
-  for(const row of store.db.prepare(`SELECT id,data,month,until_month FROM finance_entries WHERE kind='subscription'`).all()){
-    const data=JSON.parse(String(row.data))
-    if(!isDate(data.renewal)||!Number.isSafeInteger(data.noticeDays))continue
-    const due=shiftDay(data.renewal,-data.noticeDays)
-    if(due.slice(0,7)<String(row.month)||(row.until_month&&due.slice(0,7)>String(row.until_month)))continue
-    add('finance',String(row.id),'Kündigungsfrist · '+String(data.title),due,'privat','medium',{notes:'Verlängerung am '+data.renewal})
-  }
+  // Rückgabe- und Kündigungsfristen sind Erinnerungen (Bereich „Erinnerungen“), keine Aufgaben mehr.
   for(const row of store.db.prepare(`SELECT id,company,role,follow_up FROM applications
     WHERE follow_up IS NOT NULL AND status IN ('applied','reply','interview','offer')`).all()){
     add('application',String(row.id),'Nachfassen · '+String(row.company),String(row.follow_up),'arbeit','medium',{notes:String(row.role)})

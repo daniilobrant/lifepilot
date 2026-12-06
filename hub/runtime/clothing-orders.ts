@@ -10,6 +10,7 @@ import type { TaskPatch } from './workspace.ts'
 import { financeMonth, saveFinance } from './finance.ts'
 import { dateInBerlin, isDate, shiftDay } from './values.ts'
 import { deadlineFrom, knownPolicy, storedPolicy, type ReturnPolicy } from './return-policies.ts'
+import { syncLinkedReminders } from './reminders.ts'
 
 type Decision = 'pending'|'kept'|'return'|'returned'
 type OrderRow = {id:string,account:string,sender:string,reference:string,merchant:string,ordered_on:string,delivered_on:string|null,
@@ -99,7 +100,7 @@ function asView(store:Store,order:OrderRow):ClothingOrderView {
   const bookings=store.db.prepare('SELECT kind FROM order_finance_entries WHERE order_id=?').all(order.id)
   const tracking=store.db.prepare('SELECT tracking FROM clothing_order_shipments WHERE order_id=? ORDER BY rowid').all(order.id)
   return {id:order.id,merchant:order.merchant,reference:order.reference,orderedOn:order.ordered_on,
-    deliveredOn:order.delivered_on,deadline:order.deadline,deadlineNote:order.deadline_note,deadlineSource:order.deadline_source,reminder:Boolean(order.reminder),reminderDay:order.reminder_task&&order.deadline?reminderDay(order.deadline):null,taskId:order.task_id,shippedOn:order.shipped_on,cancelledOn:order.cancelled_on,
+    deliveredOn:order.delivered_on,deadline:order.deadline,deadlineNote:order.deadline_note,deadlineSource:order.deadline_source,reminder:Boolean(order.reminder),reminderDay:(store.db.prepare("SELECT due_date FROM reminders WHERE source=? AND status='open'").get('order:'+order.id) as {due_date:string}|undefined)?.due_date??null,taskId:order.task_id,shippedOn:order.shipped_on,cancelledOn:order.cancelled_on,
     sourceKind:order.source_kind,status,estimatedOn:order.estimated_on,
     totals:{purchase:order.total_cents,refund:order.refund_cents,refundOn:order.refund_on,
       purchaseBooked:bookings.some(item=>item.kind==='purchase'),refundBooked:bookings.some(item=>item.kind==='refund')},
@@ -184,34 +185,15 @@ export function reminderDay(deadline:string,today=dateInBerlin()) {
   const day=shiftDay(deadline,-3)
   return day<today ? (deadline<today ? deadline : today) : day
 }
-/** Termin „Retoure abgeben“ im LifePilot-Kalender, solange eine Frist steht und noch etwas zurückgehen oder entschieden werden muss.
- * Sind alle Teile behalten oder zurückgegeben (oder ist die Erinnerung aus), verschwindet der Termin wieder. */
+/** Rückgabefrist als Erinnerung „Retoure abgeben“ (Bereich Erinnerungen, mit Hinweisen 3 Tage und 1 Tag vorher).
+ * Früher war das ein Kalendertermin; ein solcher alter Termin wird hier einmalig entfernt. */
 export function syncReturnReminder(store:Store,id:string,today=dateInBerlin()) {
   const order=loadOrder(store,id)
-  const open=orderItems(store,id).some(item=>item.decision==='return' || item.decision==='pending')
-  const existing=order.reminder_task ? (()=>{try{return store.workspace.get(order.reminder_task!)}catch{return undefined}})() : undefined
-  const active=Boolean(order.reminder && order.deadline && !order.cancelled_on && open)
-  if (!active) {
-    if (existing && existing.status!=='archived') store.workspace.update(existing.id,existing.revision,{status:'archived'},'clothing-orders')
-    if (order.reminder_task) store.db.prepare('UPDATE clothing_orders SET reminder_task=NULL,reminder_sent=NULL WHERE id=?').run(id)
-    return
+  if (order.reminder_task) {
+    try { const old=store.workspace.get(order.reminder_task); if (old.status!=='archived') store.workspace.update(old.id,old.revision,{status:'archived'},'clothing-orders') } catch { /* schon weg */ }
+    store.db.prepare('UPDATE clothing_orders SET reminder_task=NULL,reminder_sent=NULL WHERE id=?').run(id)
   }
-  const deadline=order.deadline!, day=reminderDay(deadline,today)
-  const title=('Retoure abgeben · '+order.merchant).slice(0,120)
-  const detail='Rückgabefrist bis '+deadline.split('-').reverse().join('.')+' (Bestellung '+order.reference+').'
-  const task=existing && existing.status!=='archived' ? existing : store.workspace.add(null,{title,detail,kind:'appointment',date:day,category:'leisure'},'clothing-orders')
-  if (task.title!==title || task.detail!==detail || task.due_date!==day || task.status!=='open')
-    store.workspace.update(task.id,task.revision,{title,detail,due_date:day,status:'open'},'clothing-orders')
-  if (order.reminder_task!==task.id) store.db.prepare('UPDATE clothing_orders SET reminder_task=? WHERE id=?').run(task.id,id)
-}
-/** Heute fällige Rückgabe-Erinnerungen, die noch nicht als Mitteilung verschickt wurden. */
-export function dueReturnReminders(store:Store,today=dateInBerlin()) {
-  const rows=store.db.prepare("SELECT id FROM clothing_orders WHERE reminder=1 AND reminder_task IS NOT NULL AND deadline IS NOT NULL AND cancelled_on IS NULL AND coalesce(reminder_sent,'')<>?").all(today) as {id:string}[]
-  return rows.map(row=>loadOrder(store,row.id)).filter(order=>reminderDay(order.deadline!,today)===today)
-    .map(order=>({id:order.id,merchant:order.merchant,deadline:order.deadline!}))
-}
-export function markReminderSent(store:Store,id:string,today=dateInBerlin()) {
-  store.db.prepare('UPDATE clothing_orders SET reminder_sent=? WHERE id=?').run(today,id)
+  syncLinkedReminders(store,today)
 }
 function syncReturnTask(store:Store,id:string) {
   syncReturnReminder(store,id)
@@ -382,8 +364,8 @@ export function scanClothingOrders(store:Store, mails:MailContent[], account:str
         const products=event.items.flatMap(product=>Array.from({length:product.quantity},()=>product)).slice(0,30)
         if (!products.length || occupied+products.filter(product=>product.draft.isClothing!==false).length>300) continue
         const orderId=randomUUID()
-        store.db.prepare(`INSERT INTO clothing_orders (id,account,sender,reference,merchant,ordered_on,deadline,shipped_on,total_cents,estimated_on,return_days,deadline_source,deadline_note)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(orderId,account,event.sender,event.reference,event.merchant,event.day,event.deadline,event.shipped??null,event.totalCents??null,event.estimated??null,
+        store.db.prepare(`INSERT INTO clothing_orders (id,account,sender,reference,merchant,ordered_on,deadline,shipped_on,total_cents,estimated_on,return_days,deadline_source,deadline_note,reminder)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,1)`).run(orderId,account,event.sender,event.reference,event.merchant,event.day,event.deadline,event.shipped??null,event.totalCents??null,event.estimated??null,
           event.returnDays??null,event.deadline?'mail':null,event.deadline?'Frist laut Mail von '+event.merchant+'.':null)
         const order=loadOrder(store,orderId)
         for (const product of products) {
@@ -426,6 +408,8 @@ export function changeClothingOrder(store:Store,key:string,action:unknown,itemId
     else if (action==='reminder') {
       if (typeof value!=='boolean') throw new Problem(400,'Wähle, ob die Frist in den Kalender soll.')
       store.db.prepare('UPDATE clothing_orders SET reminder=? WHERE id=?').run(value?1:0,key)
+      // Wieder eingeschaltet: eine früher entfernte Erinnerung darf neu entstehen.
+      if (value) store.db.prepare("DELETE FROM reminders WHERE source=? AND status='archived'").run('order:'+key)
     } else if (action==='deadline') {
       if (!isDate(value)) throw new Problem(400,'Gib die bestätigte Rückgabefrist ein.')
       store.db.prepare("UPDATE clothing_orders SET deadline=?,deadline_source='user',deadline_note=NULL WHERE id=?").run(value,key)

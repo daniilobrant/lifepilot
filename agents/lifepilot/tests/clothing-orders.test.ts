@@ -234,39 +234,27 @@ test('Eine früher eingetragene Frist ohne Herkunft wird nicht automatisch über
   } finally { store.db.close() }
 })
 
-test('Rückgabefrist im Kalender: Termin drei Tage vorher, eine Mitteilung, verschwindet nach Rückgabe oder Ausschalten',async()=>{
-  const { reminderDay, dueReturnReminders, markReminderSent } = await import('../../../hub/runtime/clothing-orders.ts')
-  assert.equal(reminderDay('2026-12-20','2026-12-06'),'2026-12-17')
-  assert.equal(reminderDay('2026-12-08','2026-12-06'),'2026-12-06')
+test('Rückgabefrist wird zur Erinnerung „Retoure abgeben“ mit Hinweisen, erledigt sich nach Rückgabe, abschaltbar',async()=>{
+  const { listReminders } = await import('../../../hub/runtime/reminders.ts')
   const store=new Store(':memory:')
   try {
     scanClothingOrders(store,[order,received],'account-r')
     const view=clothingOrders(store)[0]
-    const deadline=new Date(Date.parse(dateInBerlin()+'T12:00:00Z')+3*86400000).toISOString().slice(0,10)
-    changeClothingOrder(store,view.id,'deadline',undefined,deadline)
+    changeClothingOrder(store,view.id,'deadline',undefined,'2099-01-20')
+    let item=listReminders(store).find(entry=>entry.source==='order:'+view.id)!
+    assert.match(item.title,/^Retoure abgeben · /u); assert.equal(item.due_date,'2099-01-20'); assert.equal(item.kind,'errand')
+    assert.deepEqual([item.alert1,item.alert2,item.deadline],[4320,1440,true])
+    assert.equal(clothingOrders(store)[0].reminderDay,'2099-01-20')
+    // Kein Kalendertermin mehr.
+    assert.ok(!store.workspace.list().some(task=>task.title.startsWith('Retoure abgeben')))
+    changeClothingOrder(store,view.id,'deadline',undefined,'2099-01-25')
+    assert.equal(listReminders(store).find(entry=>entry.source==='order:'+view.id)!.due_date,'2099-01-25')
+    changeClothingOrder(store,view.id,'reminder',undefined,false)
+    assert.ok(!listReminders(store).some(entry=>entry.source==='order:'+view.id))
     changeClothingOrder(store,view.id,'reminder',undefined,true)
-    let now=clothingOrders(store)[0]
-    assert.equal(now.reminder,true); assert.equal(now.reminderDay,dateInBerlin())
-    const appointment=store.workspace.list().find(task=>task.title.startsWith('Retoure abgeben · '))!
-    assert.equal(appointment.kind,'appointment'); assert.equal(appointment.due_date,dateInBerlin()); assert.equal(appointment.status,'open')
-    assert.deepEqual(dueReturnReminders(store).map(item=>item.id),[view.id])
-    markReminderSent(store,view.id)
-    assert.deepEqual(dueReturnReminders(store),[])
-    // Alles entschieden und zurückgegeben: Termin verschwindet.
-    for (const item of now.items) changeClothingOrder(store,view.id,'return',item.id)
-    for (const item of clothingOrders(store)[0].items) changeClothingOrder(store,view.id,'returned',item.id)
-    assert.equal(store.workspace.get(appointment.id).status,'archived')
-    assert.equal(clothingOrders(store)[0].reminderDay,null)
+    item=listReminders(store).find(entry=>entry.source==='order:'+view.id)!
+    for (const part of clothingOrders(store)[0].items) changeClothingOrder(store,view.id,'return',part.id)
+    for (const part of clothingOrders(store)[0].items) changeClothingOrder(store,view.id,'returned',part.id)
+    assert.ok(!listReminders(store).some(entry=>entry.id===item.id))
   } finally { store.db.close() }
-  const second=new Store(':memory:')
-  try {
-    scanClothingOrders(second,[order,received],'account-s')
-    const id=clothingOrders(second)[0].id
-    changeClothingOrder(second,id,'deadline',undefined,'2099-01-20')
-    changeClothingOrder(second,id,'reminder',undefined,true)
-    const made=second.workspace.list().find(task=>task.title.startsWith('Retoure abgeben'))!
-    assert.equal(made.due_date,'2099-01-17')
-    changeClothingOrder(second,id,'reminder',undefined,false)
-    assert.equal(second.workspace.get(made.id).status,'archived')
-  } finally { second.db.close() }
 })

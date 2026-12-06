@@ -13,8 +13,9 @@ import { clothingOrders, orderItemPhoto } from './clothing-orders.ts'
 import { outfitPhoto } from './outfits.ts'
 import { areas, buildSnapshot, lockKey, openSnapshot, seal, sealSnapshot, type Area, type Extras, type Lock, type PhoneAsk } from './mobile-snapshot.ts'
 import { applyPhoneOps, phoneOps, resolveConflict, writableAreas, type SyncMemory } from './mobile-sync.ts'
-import { pushKeys, pushSubscription, sendPush, type PushKeys, type PushSubscription } from './web-push.ts'
+import { pushKeys, pushSubscription, sendPush, type PushKeys, type PushOpen, type PushSubscription } from './web-push.ts'
 import { phoneChatRequest, type PhoneChatRequest } from './phone-chat.ts'
+import { inQuiet, mergeNotify, notifyCatalog, notifyOn, waitsInQuiet, type NotifyKind, type NotifyPrefs } from './notify-prefs.ts'
 
 type Config = { key: string, host: string, areas: Area[], updated: string, incomplete: string[], lock?: { areas: Area[], salt: string, key: string },
   /** Automatisch aktualisieren (Standard an) und Siri-Kurzbefehl (Standard aus). */
@@ -22,9 +23,11 @@ type Config = { key: string, host: string, areas: Area[], updated: string, incom
   /** Widget für den Home-Bildschirm (Scriptable, Standard aus): eigene, nur lesende Adresse mit eigenem Schlüssel. */
   widget?: boolean,
   /** Mitteilungen ans iPhone (Standard aus): eigenes VAPID-Schlüsselpaar und das Abo des iPhones. */
-  push?: { keys: PushKeys, subscription?: PushSubscription, enabled: boolean } }
+  push?: { keys: PushKeys, subscription?: PushSubscription, enabled: boolean },
+  /** Welche Mitteilungsarten kommen, Ruhezeit (am iPhone und am Mac einstellbar). */
+  notify?: NotifyPrefs }
 export type MobileStatus = { enabled: boolean, serving: boolean, host: string, areas: Area[], updated: string, incomplete: string[], locked: Area[],
-  auto: boolean, shortcut: boolean, widget: boolean, push: { enabled: boolean, connected: boolean }, conflicts: { id: string, at: string, title: string, phone: string, mac: string }[] }
+  auto: boolean, shortcut: boolean, widget: boolean, push: { enabled: boolean, connected: boolean }, notify: NotifyPrefs | null, notifyCatalog: ReturnType<typeof notifyCatalog>, conflicts: { id: string, at: string, title: string, phone: string, mac: string }[] }
 /** Was der Mac dem iPhone-Server zuliefert: Aufträge an Pilot anlegen, ihren Stand lesen und die Siri-Antwort formulieren. */
 export type ReceiptScan = { cents: number | null, date: string | null, rows: string[] }
 export type MobileHooks = { ask?: (text: string) => string, answers?: (asks: NonNullable<SyncMemory['asks']>) => PhoneAsk[], speak?: () => Promise<string>,
@@ -37,7 +40,7 @@ export type MobileHooks = { ask?: (text: string) => string, answers?: (asks: Non
   /** Pilot-Chat vom iPhone; `own` sind die Aufträge, die das iPhone selbst begonnen hat. */
   chat?: (request: PhoneChatRequest, own: string[]) => Promise<{ started?: string } & Record<string, unknown>> }
 const fresh = (config: Config, next: Partial<Config>): Config => ({ key: config.key, host: config.host, areas: config.areas, updated: config.updated, incomplete: config.incomplete,
-  ...(config.lock && { lock: config.lock }), ...(config.auto === false && { auto: false }), ...(config.shortcut && { shortcut: true }), ...(config.widget && { widget: true }), ...(config.push && { push: config.push }), ...next })
+  ...(config.lock && { lock: config.lock }), ...(config.auto === false && { auto: false }), ...(config.shortcut && { shortcut: true }), ...(config.widget && { widget: true }), ...(config.push && { push: config.push }), ...(config.notify && { notify: config.notify }), ...next })
 
 const files: Record<string, [string, string]> = { '/': ['index.html', 'text/html; charset=utf-8'], '/app.js': ['app.js', 'text/javascript; charset=utf-8'], '/app.css': ['app.css', 'text/css; charset=utf-8'],
   '/sw.js': ['sw.js', 'text/javascript; charset=utf-8'], '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json'], '/icon.svg': ['icon.svg', 'image/svg+xml'], '/icon.png': ['icon.png', 'image/png'],
@@ -144,7 +147,7 @@ export class Mobile {
     const conflicts = config ? (this.memory().conflicts ?? []).map(({ id, at, title, phone, mac }) => ({ id, at, title, phone, mac })) : []
     return { enabled: Boolean(config), serving: Boolean(this.server?.listening), host: config?.host ?? '', areas: config?.areas ?? areas.filter(area => area !== 'pilot'), updated: config?.updated ?? '',
       incomplete: config?.incomplete ?? [], locked: config?.lock?.areas ?? [], auto: config?.auto !== false, shortcut: Boolean(config?.shortcut), widget: Boolean(config?.widget),
-      push: { enabled: Boolean(config?.push?.enabled), connected: Boolean(config?.push?.enabled && config.push.subscription) }, conflicts }
+      push: { enabled: Boolean(config?.push?.enabled), connected: Boolean(config?.push?.enabled && config.push.subscription) }, notify: config?.notify ?? null, notifyCatalog: notifyCatalog(), conflicts }
   }
   setup(host: unknown) {
     const target = phoneHost(host), old = this.config()
@@ -201,7 +204,7 @@ export class Mobile {
       const separate = chosen.includes('orders') && !config.lock?.areas.includes('orders')
       if (chosen.includes('orders')) extras.pictures = await thumbnails(this.store(), this.folder)
       if (chosen.includes('pilot')) extras.asks = this.asks()
-      const snapshot = buildSnapshot(this.store(), chosen, new Date(), { ...extras, write: writeToken(config.key), separatePictures: separate })
+      const snapshot = buildSnapshot(this.store(), chosen, new Date(), { ...extras, write: writeToken(config.key), separatePictures: separate, notify: config.notify ?? { kinds: {}, quiet: { on: false, from: '22:00', to: '07:00' } } })
       // Öffentlicher VAPID-Schlüssel, damit das iPhone Mitteilungen abonnieren kann (nur wenn am Mac eingeschaltet).
       if (config.push?.enabled) snapshot.push = { key: config.push.keys.publicKey, connected: Boolean(config.push.subscription) }
       // Widget-Adresse für die Einrichtung am iPhone (liegt nur im verschlüsselten Stand).
@@ -250,10 +253,24 @@ export class Mobile {
     if (options.widget === false) delete saved.widget
     this.write('config.json', JSON.stringify(saved))
   }
-  /** Mitteilung ans iPhone, falls eingeschaltet und gekoppelt. Ein abgelaufenes Abo wird entfernt. */
-  async push(message: { title: string, body: string, open?: 'chat' }, send: typeof fetch = fetch) {
+  /** Mitteilungs-Schalter ändern (vom iPhone über die Synchronisierung oder am Mac). */
+  setNotify(value: unknown) {
+    const config = this.required()
+    const notify = mergeNotify(config.notify, value)
+    this.write('config.json', JSON.stringify({ ...config, notify }))
+    return notify
+  }
+  /** Darf eine Mitteilung dieser Art jetzt raus? `wait` = in der Ruhezeit später nochmal versuchen. */
+  allows(kind: NotifyKind, at = new Date()): 'yes' | 'no' | 'wait' {
+    const config = this.config()
+    if (!config?.push?.enabled || !config.push.subscription || !notifyOn(config.notify, kind)) return 'no'
+    return waitsInQuiet(kind) && inQuiet(config.notify, at) ? 'wait' : 'yes'
+  }
+  /** Mitteilung ans iPhone, falls eingeschaltet, gekoppelt und die Art nicht abgeschaltet ist. Ein abgelaufenes Abo wird entfernt. */
+  async push(message: { title: string, body: string, open?: PushOpen }, send: typeof fetch = fetch, kind?: NotifyKind) {
     const config = this.config()
     if (!config?.push?.enabled || !config.push.subscription) return false
+    if (kind && !notifyOn(config.notify, kind)) return false
     const result = await sendPush(config.push.subscription, config.push.keys, message, send)
     if (result === 'gone') {
       const current = this.required()
@@ -270,7 +287,7 @@ export class Mobile {
     const config = this.config()
     if (!config?.areas.includes('pilot') || !(this.memory().chats ?? []).includes(id) || now - (this.chatSeen.get(id) ?? 0) < 20_000) return false
     const body = { answer: 'Pilot hat geantwortet.', question: 'Pilot hat eine Rückfrage.', approval: 'Pilot wartet auf dein OK.', failed: 'Pilot konnte den Auftrag nicht abschließen.' }[state]
-    return this.push({ title: 'Pilot', body, open: 'chat' }, send)
+    return this.push({ title: 'Pilot', body, open: 'chat' }, send, 'pilot')
   }
   /** Adresse für den Siri-Kurzbefehl (nur in der Mac-Oberfläche sichtbar). */
   widgetUrl() {
@@ -374,7 +391,7 @@ export class Mobile {
     try {
       const memory = this.memory()
       let result
-      try { result = applyPhoneOps(this.store(), ops, memory, config.areas, { ask: this.hooks.ask, stock: config.areas.includes('shop') }) } finally { this.write('sync.json', JSON.stringify(memory)) }
+      try { result = applyPhoneOps(this.store(), ops, memory, config.areas, { ask: this.hooks.ask, stock: config.areas.includes('shop'), notify: value => this.setNotify(value) }) } finally { this.write('sync.json', JSON.stringify(memory)) }
       // Nur die vom Handy veränderbaren Teile des vorhandenen Stands werden erneuert; alles andere bleibt, wie es zuletzt am Mac erzeugt wurde.
       // Der Kalender braucht Google-Daten und wird deshalb erst bei der nächsten (automatischen) Aktualisierung erneuert.
       const file = join(this.folder, 'data.bin')
@@ -383,6 +400,8 @@ export class Mobile {
         const changed = config.areas.filter(area => (writableAreas.includes(area) || area === 'projects') && area !== 'calendar')
         const renewed = buildSnapshot(this.store(), changed, new Date(), { asks: changed.includes('pilot') ? this.asks() : [] })
         for (const area of changed) snapshot[area] = renewed[area]
+        const notify = this.config()?.notify
+        if (notify) snapshot.notify = { ...notify, catalog: notifyCatalog() }
         // Eigene Termine (abgeschlossen, umbenannt, entfernt) sofort nachziehen; Google-Termine bleiben bis zur nächsten Aktualisierung.
         if (Array.isArray(snapshot.calendar)) {
           const tasks = new Map(this.store().workspace.list().filter(task => task.kind === 'appointment').map(task => [task.id, task]))

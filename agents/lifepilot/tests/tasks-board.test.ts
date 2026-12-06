@@ -39,20 +39,19 @@ test('board checklist keeps its source ID as it is edited, checked, archived and
   }finally{store.db.close()}
 })
 
-test('board bridges confirmed subscription and application dates without duplicate rows',()=>{
+test('board bridges application dates; subscription notice periods are reminders, not tasks',()=>{
   const store=new Store(':memory:','private')
   try{
     saveFinance(store,{kind:'subscription',title:'Fitness',cents:1000,renewal:'2026-12-10',noticeDays:10},'2026-11')
     saveApplication(store,{company:'Beispielfirma',role:'Werkstudent',location:'Esslingen',status:'applied',follow_up:'2026-11-30'})
     const rows=taskBoard(store,today)
-    assert.equal(rows.length,2)
-    assert.equal(new Set(rows.map(item=>item.source_ref)).size,2)
-    assert.ok(rows.some(item=>item.area==='privat'&&item.source_type==='finance'&&item.due_date==='2026-11-30'))
+    assert.equal(rows.length,1)
+    assert.ok(!rows.some(item=>item.source_type==='finance'))
     const application=rows.find(item=>item.source_type==='application')!
     changeBoardSource(store,application.source_ref,0,{completed:true})
     assert.equal(taskBoard(store,today).find(item=>item.source_ref===application.source_ref)?.completed,true)
     assert.throws(()=>changeBoardSource(store,application.source_ref,0,{completed:false}),{status:409})
-    assert.equal(taskBoard(store,'2026-12-01').length,1)
+    assert.equal(taskBoard(store,'2026-12-01').length,0)
   }finally{store.db.close()}
 })
 

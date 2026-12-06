@@ -9,7 +9,9 @@ import { mondayOf, shiftDay } from './values.ts'
 
 export type { Routine } from './planning-types.ts'
 /** Ein Termin mit Uhrzeit. Der Ort bleibt auf dem Mac und dient nur der Zuordnung zu Uni, Arbeit oder Sport. */
-export type PlanEntry = { title: string, start: string, end?: string | null, location?: string, category?: string | null }
+export type PlanEntry = { title: string, start: string, end?: string | null, location?: string, category?: string | null,
+  /** LifePilot-Termin (für den selbst gewählten Ort). */ taskId?: string,
+  /** Selbst gewählter Ort samt Wegzeit: geht vor der Zuordnung zu Uni, Arbeit oder Sport. */ place?: { label: string, minutes: number } }
 import { routeSteps, upcoming, type DayPlan, type Departure, type Transit } from './day-plan-shared.ts'
 export { routeSteps, upcoming, type DayPlan, type Departure, type Transit } from './day-plan-shared.ts'
 export type WeekReview = {
@@ -64,6 +66,12 @@ export function dayPlan(planning: PlanningValues, routine: Routine, entries: Pla
   const departures: Departure[] = []
   let there = null as { category: BlockCategory, until: number } | null
   for (const entry of timed) {
+    if (entry.place && entry.place.minutes > 0) {
+      const short = entry.place.label.split(',')[0]!.trim().slice(0, 30)
+      departures.push({ title: entry.title, start: entry.start, leave: minus(entry.start, entry.place.minutes + buffer), to: 'nach ' + short, minutes: entry.place.minutes })
+      there = null
+      continue
+    }
     const category = destination(planning, entry)
     if (!category) continue
     const start = Date.parse(entry.start)
@@ -140,15 +148,15 @@ export const clockOf = berlinClock
 /** Termine aus LifePilot selbst (nicht Arbeitszeiten an Aufgaben, die meist zu Hause stattfinden). */
 export function localAppointments(store: Store, fromUtc: string, toUtc: string): PlanEntry[] {
   // Übernommene Termine bringen ihren Ort mit (nur für die lokale Losgehzeit).
-  return store.db.prepare(`SELECT t.title, t.category, s.at, s.ends_at,
+  return store.db.prepare(`SELECT t.id, t.title, t.category, s.at, s.ends_at,
     (SELECT location FROM calendar_imports ci WHERE ci.task_id=t.id AND ci.location IS NOT NULL AND ci.location<>'' LIMIT 1) AS location
     FROM schedule s JOIN tasks t ON t.id=s.task_id
     WHERE s.kind='slot' AND s.state!='dismissed' AND t.kind='appointment' AND t.status='open' AND s.at>=? AND s.at<?`).all(fromUtc, toUtc)
-    .map(row => ({ title: String(row.title), start: String(row.at), end: row.ends_at ? String(row.ends_at) : null, category: row.category ? String(row.category) : null,
+    .map(row => ({ taskId: String(row.id), title: String(row.title), start: String(row.at), end: row.ends_at ? String(row.ends_at) : null, category: row.category ? String(row.category) : null,
       ...(row.location ? { location: String(row.location) } : {}) }))
 }
 
-export type BriefingFacts = { plan: DayPlan, events: number, deadlines: string[], weather?: { min: number, max: number, rain?: number } | null, week?: WeekReview | null }
+export type BriefingFacts = { plan: DayPlan, events: number, deadlines: string[], /** Erinnerungen des Tages (Titel mit Uhrzeit). */ reminders?: string[], weather?: { min: number, max: number, rain?: number } | null, week?: WeekReview | null }
 const list = (items: string[]) => items.length > 2 ? items.slice(0, 2).join(', ') + ' und ' + (items.length - 2) + ' weitere' : items.join(' und ')
 const count = (n: number, one: string, many: string) => n + ' ' + (n === 1 ? one : many)
 
@@ -162,6 +170,7 @@ export function briefingMessage(kind: 'morning' | 'evening', facts: BriefingFact
     if (plan.first && Date.parse(plan.first.start) > now.valueOf()) parts.push(`Erster Termin ${berlinClock(plan.first.start)} ${plan.first.title}`)
     if (facts.events > 1) parts.push(count(facts.events, 'Termin', 'Termine'))
     if (facts.deadlines.length) parts.push('Fällig: ' + list(facts.deadlines))
+    if (facts.reminders?.length) parts.push('Nicht vergessen: ' + list(facts.reminders))
     if (facts.weather) parts.push(`${Math.round(facts.weather.min)} bis ${Math.round(facts.weather.max)} °C` + (facts.weather.rain ? `, Regen ${facts.weather.rain} %` : ''))
     return { title: 'Guten Morgen', subtitle, message: parts.join(' · ') || 'Ein freier Tag.' }
   }
@@ -170,6 +179,7 @@ export function briefingMessage(kind: 'morning' | 'evening', facts: BriefingFact
   if (leave) parts.push(`Los um ${berlinClock(leave.leave)} ${leave.to} (${leave.title} um ${berlinClock(leave.start)})` + (leave.route ? ': ' + routeSteps(leave.route).filter(step => !step.endsWith('zum Ziel')).slice(0, 3).join(', ') : ''))
   else if (plan.first) parts.push(`Erster Termin ${berlinClock(plan.first.start)} ${plan.first.title}`)
   if (facts.deadlines.length) parts.push('Fällig: ' + list(facts.deadlines))
+  if (facts.reminders?.length) parts.push('Morgen nicht vergessen: ' + list(facts.reminders))
   if (facts.week) parts.push(`Nächste Woche: ${count(facts.week.next.events, 'Termin', 'Termine')}, ${count(facts.week.next.deadlines.length, 'Frist', 'Fristen')}`)
   return { title: 'Für morgen', subtitle, message: parts.join(' · ') || 'Keine Termine.' }
 }

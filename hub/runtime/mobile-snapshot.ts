@@ -13,6 +13,10 @@ import { budgetCategory, monthlyCents } from './finance-types.ts'
 import { depotState } from './depot.ts'
 import { bookingKinds, type TripPlan } from './trip-types.ts'
 import { routeSteps, type DayPlan, type WeekReview } from './day-plan.ts'
+import { listReminders, reminderKinds, syncLinkedReminders } from './reminders.ts'
+import { personalProfile } from './personal-profile.ts'
+import { planningSettings } from './planning-settings.ts'
+import { notifyCatalog, type NotifyPrefs } from './notify-prefs.ts'
 
 import { areas, type Area } from './mobile-areas.ts'
 export { areas, areaNames, type Area } from './mobile-areas.ts'
@@ -22,7 +26,9 @@ export type PhoneAsk = { text: string, at: string, state: string, answer: string
 export type Extras = { events?: ExternalEvent[], holidays?: { date: string, name: string }[], mails?: PhoneMail[], incomplete?: string[], pictures?: Record<string, string>, write?: string, asks?: PhoneAsk[],
   /** Bilder liegen in einer eigenen Datei; im Stand steht dann nur ein Verweis. */
   separatePictures?: boolean,
-  plans?: { today: DayPlan, tomorrow: DayPlan, week: WeekReview } }
+  plans?: { today: DayPlan, tomorrow: DayPlan, week: WeekReview },
+  /** Mitteilungs-Einstellungen aus der Kopplung (nur Schalter, keine Inhalte). */
+  notify?: NotifyPrefs }
 type Row = Record<string, string | number | null>
 type Json = Record<string, any>
 const text = (value: unknown, limit = 300) => maskContact(scrubSecrets(typeof value === 'string' ? value : '')).slice(0, limit)
@@ -53,7 +59,9 @@ export function buildSnapshot(store: Store, selected: readonly Area[], now = new
   const want = (area: Area) => selected.includes(area)
   const data: Json = { format: 3, created: now.toISOString(), today, areas: areas.filter(want), incomplete: extras.incomplete ?? [] }
   // Nur wenn ein veränderbarer Bereich mitkommt, erhält das Handy den Schreibnachweis.
-  if ((['shop', 'tasks', 'travel', 'money', 'calendar', 'pilot'] as Area[]).some(want) && extras.write) data.write = extras.write
+  if ((['shop', 'tasks', 'reminders', 'travel', 'money', 'calendar', 'pilot', 'profile'] as Area[]).some(want) && extras.write) data.write = extras.write
+  // Mitteilungen: welche Arten kommen (am iPhone umschaltbar), immer dabei.
+  if (extras.notify) data.notify = { ...extras.notify, catalog: notifyCatalog() }
 
   if (want('calendar')) {
     // Eigene LifePilot-Termine tragen Kennung und Stand, damit das iPhone sie abschließen, umbenennen oder entfernen kann.
@@ -77,7 +85,7 @@ export function buildSnapshot(store: Store, selected: readonly Area[], now = new
     if (extras.plans) {
       const day = (plan: DayPlan) => ({ day: plan.day, wake: plan.wake ? berlinTime(plan.wake) : '', first: plan.first ? { title: text(plan.first.title, 120), start: berlinTime(plan.first.start) } : null,
         departures: plan.departures.map(d => ({ title: text(d.title, 120), start: berlinTime(d.start), leave: berlinTime(d.leave), to: text(d.to, 20), minutes: d.minutes, later: Boolean(d.later), steps: d.route ? routeSteps(d.route).map(step => text(step, 160)) : [] })) })
-      // Aufgabentitel nur, wenn Aufgaben & Fristen ebenfalls freigegeben sind; sonst bleiben es Zahlen.
+      // Aufgabentitel nur, wenn Aufgaben ebenfalls freigegeben sind; sonst bleiben es Zahlen.
       const { week } = extras.plans, titles = want('tasks')
       data.day = { today: day(extras.plans.today), tomorrow: day(extras.plans.tomorrow) }
       data.week = { monday: week.monday, sunday: week.sunday, done: { count: week.done.count, titles: titles ? week.done.titles.map(t => text(t, 120)) : [] }, events: week.events,
@@ -85,13 +93,26 @@ export function buildSnapshot(store: Store, selected: readonly Area[], now = new
           deadlines: week.next.deadlines.map(d => ({ day: d.day, title: titles ? text(d.title, 120) : 'Frist' })), wake: week.next.wake ? berlinTime(week.next.wake) : '' } }
     }
   }
-  // Aufgaben & Fristen: dieselbe Zusammenstellung wie auf dem Mac, ohne Notizen und Bestellnummern.
+  // Aufgaben: dieselbe Zusammenstellung wie auf dem Mac, ohne Notizen und Bestellnummern.
   if (want('tasks')) data.tasks = taskBoard(store, today).filter(t => !t.completed)
     .sort((a, b) => (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999')).slice(0, 300)
     .map(t => ({ id: t.source_ref, title: text(t.title, 160), area: t.area, deadline: t.kind === 'deadline', priority: t.priority, due: t.due_date ?? '',
       // Stand, den das iPhone gesehen hat: Änderungen daran prüft der Mac auf Konflikte. Projektschritte bearbeitet nur der Mac.
       rev: t.taskId ? t.revision : t.sourceRevision ?? t.revision, editable: !t.projectId,
       source: [sourceLabels[t.source_type], t.source_type === 'project' ? text(t.source_label, 80) : ''].filter(Boolean).join(' · ') }))
+  // Erinnerungen: Titel, Tag, Uhrzeit, Hinweise, Wiederholung. Herkunft nur als Wort (Bestellung, Abo), keine Bestellnummern.
+  if (want('reminders')) {
+    syncLinkedReminders(store, today)
+    data.reminders = listReminders(store).slice(0, 300).map(r => ({ id: r.id, rev: r.revision, title: text(r.title, 120), kind: r.kind, icon: reminderKinds[r.kind][1],
+      due: r.due_date, time: r.time ?? '', alert1: r.alert1, alert2: r.alert2, repeat: r.repeat, deadline: r.deadline, note: text(r.note, 300),
+      from: r.source?.startsWith('order:') ? 'Bestellung' : r.source?.startsWith('abo:') ? 'Abo' : r.source?.startsWith('import:') ? 'Kalender' : '' }))
+  }
+  // Profil und Planung zum Bearbeiten am iPhone. Orte (Adressen, Koordinaten) bleiben auf dem Mac.
+  if (want('profile')) {
+    const profile = personalProfile(store), planning = planningSettings(store)
+    data.profile = { rev: profile.revision, fields: Object.fromEntries(Object.entries(profile.fields).map(([key, value]) => [key, text(value, 900)])),
+      planning: { rev: planning.revision, routine: planning.routine, blocks: planning.blocks.map(b => ({ ...b, title: text(b.title, 60) })) } }
+  }
   if (want('news')) {
     const briefing = json(rows('select data from news_briefing limit 1')[0]?.data)
     data.news = { created: text(briefing.created, 40), items: Object.entries((briefing.categories ?? {}) as Record<string, Json[]>)

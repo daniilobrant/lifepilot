@@ -3,6 +3,7 @@ import {researchPantryRecipes} from '../connectors/recipe-web.ts'
 import {localRecipePreference,recipeRequest} from './recipe-preferences.ts'
 import {taskBoardFromChat} from './tasks-board-chat.ts'
 import {changeBoardSource,taskBoard} from './tasks-board.ts'
+import { addReminder, completeReminder, dueReminderPushes, editReminder, listReminders, markReminderPushed, reminder, reminderAlerts, reminderDialog, reminderKinds, reminderRepeats, remindersBetween, remindersOn, removeReminder, syncLinkedReminders } from './reminders.ts'
 import type {CalendarWindow,ExternalConflicts} from './calendar-conflicts.ts'
 import {projectFromChat} from './project-chat.ts'
 import {applyProjectChange,manualProjectPlan,prepareProjectChange,prepareProjectEditor,projectOverview} from './projects.ts'
@@ -17,7 +18,7 @@ import { exchangeRate } from './currency.ts'
 import { researchFragrance, normalizedFragranceQuery } from './fragrance-research.ts'
 import type { FragranceDraft } from './wardrobe-extras-types.ts'
 import type { WardrobeDraft } from './outfit-types.ts'
-import { bookOrderFinance,clothingOrders, changeClothingOrder, clothingPhotoTargets,dueReturnReminders,markReminderSent,orderItemPhoto,ordersNeedingPolicy,scanClothingOrders, updateClothingTask, updateReturnDeadline } from './clothing-orders.ts'
+import { bookOrderFinance,clothingOrders, changeClothingOrder, clothingPhotoTargets,orderItemPhoto,ordersNeedingPolicy,scanClothingOrders, updateClothingTask, updateReturnDeadline } from './clothing-orders.ts'
 import { policyChecked, savePolicy } from './return-policies.ts'
 import { transcribeDictation, maxDictationBytes } from '../connectors/local-dictation.ts'
 import { validRecipeServings } from './recipe-portions.ts'
@@ -33,6 +34,7 @@ import { planningSettings, savePlanningSettings, knownBlocks } from './planning-
 import { suggestBlocks, type CalendarSample } from './planning-suggestions.ts'
 import type { WeekBlock } from './planning-types.ts'
 import { searchPlanningPlaces } from '../connectors/place-search.ts'
+import { eventPlace, eventPlaces, saveEventPlace } from './event-places.ts'
 import { grocerySettings, saveGrocerySettings, groceryDiets, groceryAllergies, groceryDislikes } from './grocery-settings.ts'
 import { createTripGuide, GUIDE_MS } from './trip-guide.ts'
 import { fallbackTitles, refreshDays, rewriteActivities } from './trip-titles.ts'
@@ -539,7 +541,10 @@ async function planEntries(first: string, days: number): Promise<{ entries: Plan
     if (item.value.limited) incomplete = true
     for (const event of item.value.events) if (!event.allDay && !alreadyImported(keys, 'g', event.id, false, event.start)) found.set(event.id, { title: event.title, start: event.start, end: event.end, location: event.location })
   }
-  const local = localAppointments(store, from, through)
+  // Selbst gewählte Orte mit Wegzeit gehen in den Tagesplan ein.
+  const places = eventPlaces(store, planningSettings(store))
+  const local = localAppointments(store, from, through).map(entry => { const place = entry.taskId ? places.get(entry.taskId) : undefined
+    return place?.minutes ? { ...entry, place: { label: place.label, minutes: place.minutes } } : entry })
   const seen = new Set([...local, ...found.values()].map(entry => sameEvent(entry.title, entry.start)))
   for (const event of await macEvents(from, through)) if (!event.allDay && !alreadyImported(keys, 'm', event.id, false, event.start) && !seen.has(sameEvent(event.title, event.start))) { seen.add(sameEvent(event.title, event.start)); found.set(event.id, { title: event.title, start: event.start, end: event.end, location: event.location }) }
   return { entries: [...local, ...found.values()], incomplete }
@@ -583,11 +588,13 @@ async function sendBriefings(now = new Date()) {
     const plan = due === 'morning' ? overview.today : overview.tomorrow
     const events = overview.entries.filter(entry => dateInBerlin(new Date(entry.start)) === day).length
     const deadlines = taskBoard(store, today).filter(item => !item.completed && item.due_date === day).map(item => item.title)
+    syncLinkedReminders(store, today)
+    const reminders = remindersOn(store, day, today).map(item => item.title + (item.time ? ' (' + item.time + ')' : ''))
     const place = personalProfile(store).fields.location
     const weather = due === 'morning' && outfitLocation(place) ? await fetchOutfitWeather(place, today).catch(() => null) : null
-    const text = briefingMessage(due, { plan, events, deadlines, weather, week: due === 'evening' && overview.sunday ? overview.week : null }, now)
+    const text = briefingMessage(due, { plan, events, deadlines, reminders, weather, week: due === 'evening' && overview.sunday ? overview.week : null }, now)
     if (routine.notify) await notifyMac(text.title, text.subtitle, text.message)
-    await mobile.push({ title: text.title, body: [text.subtitle, text.message].filter(Boolean).join(' · ') }).catch(() => console.warn('Die iPhone-Mitteilung konnte nicht gesendet werden.'))
+    await mobile.push({ title: text.title, body: [text.subtitle, text.message].filter(Boolean).join(' · ') }, fetch, due === 'morning' ? 'briefing_morning' : 'briefing_evening').catch(() => console.warn('Die iPhone-Mitteilung konnte nicht gesendet werden.'))
   } catch { console.warn('Das Briefing konnte nicht erstellt werden.') }
   finally { briefingBusy = false }
 }
@@ -818,6 +825,21 @@ async function work() {
   active = { id: next.id, controller }
   try {
     const latest=next.payload.messages.at(-1)?.input??''
+    // Erinnerungen im Chat: „Erinner mich morgen um 9 an …“ lokal anlegen, ohne Modell. Fehlt etwas, fragt Pilot gezielt mit Antwort-Knöpfen nach.
+    const dialog = reminderDialog(next.payload.messages.map(message => message.input), next.payload.messages.at(-1)?.referenceDay ?? dateInBerlin())
+    const source = dialog ? 'chat:' + next.id + ':' + dialog.start : ''
+    if (dialog && !store.db.prepare('SELECT 1 FROM reminders WHERE source=?').get(source)) {
+      if ('ask' in dialog) {
+        if (!stopping && !controller.signal.aborted) store.finish(next.id, { tasks: [], questions: [dialog.ask], ...(dialog.choices.length && { choices: dialog.choices }) }, null, offlineMetrics)
+        return
+      }
+      const made = addReminder(store, { ...dialog.draft, source })
+      const when = made.due_date.split('-').reverse().join('.') + (made.time ? ' um ' + made.time : ' (Mitteilung um 9 Uhr)')
+      const extra = [made.repeat !== 'none' ? reminderRepeats[made.repeat] : '', made.alert1 ? 'Hinweis ' + reminderAlerts.find(([m]) => m === made.alert1)?.[1] : ''].filter(Boolean).join(', ')
+      if (!stopping && !controller.signal.aborted) store.finish(next.id, { tasks: [], questions: [],
+        summary: `${reminderKinds[made.kind][1]} Erinnerung angelegt: „${made.title}“ ${made.repeat === 'none' ? 'am' : 'ab'} ${when}${extra ? ' · ' + extra : ''}. Unter Erinnerungen kannst du Hinweise, Wiederholung und Notiz ändern.` }, null, offlineMetrics)
+      return
+    }
     if (!acceptance) {
       const weather = await weatherFromChat(latest, personalProfile(store).fields.location,
         next.payload.messages.at(-1)?.referenceDay ?? dateInBerlin())
@@ -935,6 +957,10 @@ async function widgetData(now = new Date()) {
   const open = taskBoard(store, today).filter(item => !item.completed && item.due_date && item.due_date <= tomorrow)
     .sort((a, b) => (a.due_date ?? '').localeCompare(b.due_date ?? ''))
   const deadlines = open.slice(0, 6).map(item => ({ title: cut(item.title), day: item.due_date!, overdue: item.due_date! < today, today: item.due_date === today }))
+  // „Nicht vergessen“: heutige (und überfällige) Erinnerungen, nur Symbol, Titel und Uhrzeit.
+  syncLinkedReminders(store, today)
+  const remind = remindersOn(store, today, today)
+  const reminders = remind.slice(0, 5).map(item => ({ icon: reminderKinds[item.kind][1], title: cut(item.title), time: item.time ?? '', overdue: item.due_date < today }))
   const next = upcoming(overview.today, now)[0]
   const place = personalProfile(store).fields.location, key = today + ':' + now.getUTCHours()
   if (!acceptance && outfitLocation(place) && widgetWeather?.key !== key) {
@@ -947,7 +973,7 @@ async function widgetData(now = new Date()) {
     weather: widgetWeather?.key === key ? widgetWeather.value : null,
     holiday: (() => { const region = holidayRegion(personalProfile(store).fields.location); return region ? publicHoliday(today, region) ?? null : null })(),
     leave: next ? { at: clockOf(next.leave), to: cut(next.to, 30), title: cut(next.title), start: clockOf(next.start) } : null,
-    events, allDay: allDay.slice(0, 3), deadlines, more: { deadlines: Math.max(0, open.length - deadlines.length) },
+    events, allDay: allDay.slice(0, 3), deadlines, reminders, more: { deadlines: Math.max(0, open.length - deadlines.length), reminders: Math.max(0, remind.length - reminders.length) },
     tomorrow: { count: later.length, first: later[0] ? { start: clock(later[0].start), title: cut(later[0].title) } : null, wake: overview.tomorrow.wake ? clockOf(overview.tomorrow.wake) : '',
       events: later.slice(0, 4).map(entry => ({ start: clock(entry.start), end: entry.end ? clock(entry.end) : '', title: cut(entry.title), category: entry.category ?? null })) },
     // Nur der Vorname für die Begrüßung.
@@ -955,22 +981,85 @@ async function widgetData(now = new Date()) {
   }
 }
 
-/** Rückgabe-Erinnerung: am Erinnerungstag ab 9 Uhr einmal als Mitteilung ans iPhone und auf dem Mac (nur Shop und Frist). */
-let remindingReturns = false
-async function sendReturnReminders(now = new Date()) {
-  if (acceptance || nightbot || audit || stopping || remindingReturns || clockOf(now.toISOString()) < '09:00') return
-  remindingReturns = true
+/*
+ * Mitteilungen außer Briefing und Pilot: Erinnerungen (Zeitpunkt, Hinweis 1/2, Nachfassen), fällige Aufgaben um 9 Uhr, Zeit zum Losgehen,
+ * Termine 15 Minuten vorher, Bestellungen (Versand, Zustellung) und neue Mails mit Handlungsbedarf. Jede Art ist am iPhone abschaltbar.
+ * Gesendet wird nur ein kurzer Text (Titel, Uhrzeit). Bereits Gesendetes merkt sich `notify-state.json` (0600) bzw. die Erinnerung selbst.
+ */
+type NotifyState = { tasks?: string, orders?: Record<string, string>, inbox?: string[], leave?: string[], events?: string[], ready?: boolean }
+const notifyStateFile = () => join(data, 'notify-state.json')
+const readNotifyState = (): NotifyState => { try { return JSON.parse(readFileSync(notifyStateFile(), 'utf8')) as NotifyState } catch { return {} } }
+const writeNotifyState = (state: NotifyState) => writeFileSync(notifyStateFile(), JSON.stringify(state), { mode: 0o600 })
+let notifying = false, lastPlanCheck = 0
+async function sendNotifications(now = new Date()) {
+  if (acceptance || nightbot || audit || stopping || notifying) return
+  notifying = true
   try {
-    const today = dateInBerlin(now)
-    for (const due of dueReturnReminders(store, today)) {
-      const until = due.deadline.split('-').reverse().slice(0, 2).join('.') + '.'
-      const body = `${due.merchant}: Rückgabefrist endet am ${until} Bitte die Retoure in den nächsten Tagen abgeben.`
-      markReminderSent(store, due.id, today)
-      await mobile.push({ title: 'Retoure abgeben', body }).catch(() => console.warn('Die Retouren-Mitteilung konnte nicht gesendet werden.'))
-      if (planningSettings(store).routine.notify) await notifyMac('Retoure abgeben', due.merchant, 'Rückgabefrist endet am ' + until).catch(() => undefined)
+    const today = dateInBerlin(now), clock = clockOf(now.toISOString()), mac = planningSettings(store).routine.notify
+    // Erinnerungen
+    syncLinkedReminders(store, today)
+    for (const due of dueReminderPushes(store, now)) {
+      const item = reminder(store, due.id), kind = due.key.startsWith('nag:') ? 'rem_nag' : (`rem_${item.kind}` as const)
+      const allowed = mobile.allows(kind, now)
+      if (allowed === 'wait') continue
+      markReminderPushed(store, due.id, due.key)
+      if (allowed === 'yes') await mobile.push({ title: due.title, body: due.body, open: 'reminders' }, fetch, kind).catch(() => console.warn('Die Erinnerung konnte nicht gesendet werden.'))
+      if (mac && !due.key.startsWith('nag:')) await notifyMac(due.title, '', due.body).catch(() => undefined)
     }
-  } catch { console.warn('Die Retouren-Erinnerungen konnten nicht geprüft werden.') }
-  finally { remindingReturns = false }
+    const state = readNotifyState()
+    // Aufgaben, die heute fällig sind: einmal ab 9 Uhr.
+    if (clock >= '09:00' && state.tasks !== today && mobile.allows('tasks', now) !== 'wait') {
+      state.tasks = today
+      const open = taskBoard(store, today).filter(item => !item.completed && item.due_date && item.due_date <= today)
+      if (open.length && mobile.allows('tasks', now) === 'yes') {
+        const late = open.filter(item => item.due_date! < today).length
+        await mobile.push({ title: open.length === 1 ? 'Heute fällig' : `${open.length} Aufgaben fällig`, body: open.slice(0, 3).map(item => item.title).join(', ') + (open.length > 3 ? ' …' : '') + (late ? ` (${late} überfällig)` : ''), open: 'tasks' }, fetch, 'tasks').catch(() => undefined)
+      }
+    }
+    // Bestellungen: Versand und Zustellung. Beim ersten Lauf nur merken, nichts nachträglich melden.
+    const orders = state.orders ?? {}
+    for (const order of clothingOrders(store)) {
+      const stage = order.cancelledOn ? 'cancelled' : order.deliveredOn ? 'delivered' : order.shippedOn ? 'shipped' : 'ordered'
+      if (orders[order.id] === stage) continue
+      const allowed = state.ready ? mobile.allows('orders', now) : 'no'
+      if (allowed === 'wait') continue
+      const before = orders[order.id]; orders[order.id] = stage
+      if (allowed === 'yes' && before && (stage === 'shipped' || stage === 'delivered'))
+        await mobile.push({ title: stage === 'shipped' ? '📦 Unterwegs' : '📦 Zugestellt', body: order.merchant + (stage === 'shipped' ? ' hat deine Bestellung verschickt.' : ': Bestellung ist angekommen.'), open: 'orders' }, fetch, 'orders').catch(() => undefined)
+    }
+    state.orders = Object.fromEntries(Object.entries(orders).slice(-300))
+    // Posteingang: neue Vorschläge mit Handlungsbedarf (nur Betreff).
+    const pending = store.db.prepare("SELECT id,subject FROM inbox_proposals WHERE state='pending' ORDER BY created_at DESC LIMIT 50").all() as { id: string, subject: string }[]
+    const known = new Set(state.inbox ?? []), fresh = pending.filter(row => !known.has(String(row.id)))
+    const inboxAllowed = state.ready ? mobile.allows('inbox', now) : 'no'
+    if (inboxAllowed !== 'wait') {
+      if (inboxAllowed === 'yes' && fresh.length) await mobile.push({ title: fresh.length === 1 ? '✉️ Neue Mail' : `✉️ ${fresh.length} neue Mails`, body: fresh.slice(0, 2).map(row => String(row.subject).slice(0, 80)).join(' · '), open: 'inbox' }, fetch, 'inbox').catch(() => undefined)
+      state.inbox = [...new Set([...pending.map(row => String(row.id)), ...(state.inbox ?? [])])].slice(0, 200)
+    }
+    // Losgehen und Termine: höchstens alle 5 Minuten neu rechnen, nur wenn eingeschaltet.
+    const wantLeave = mobile.allows('leave', now) === 'yes', wantEvents = mobile.allows('events', now) === 'yes'
+    if ((wantLeave || wantEvents) && now.valueOf() - lastPlanCheck > 5 * 60_000) {
+      lastPlanCheck = now.valueOf()
+      const overview = await dayOverview(now), at = now.valueOf()
+      const leaveSent = new Set(state.leave ?? []), eventSent = new Set(state.events ?? [])
+      if (wantLeave) for (const item of overview.today.departures) {
+        const key = today + '|' + item.leave + '|' + item.title, leave = Date.parse(item.leave)
+        if (leaveSent.has(key) || at < leave - 12 * 60_000 || at > leave) continue
+        leaveSent.add(key)
+        await mobile.push({ title: `🚶 Los um ${clockOf(item.leave)}`, body: `${item.title} um ${clockOf(item.start)}${item.to ? ' · ' + item.to : ''}`, open: 'calendar' }, fetch, 'leave').catch(() => undefined)
+      }
+      if (wantEvents) for (const entry of overview.entries) {
+        const start = Date.parse(entry.start), key = entry.start + '|' + entry.title
+        if (eventSent.has(key) || at < start - 17 * 60_000 || at > start) continue
+        eventSent.add(key)
+        await mobile.push({ title: `📅 ${clockOf(entry.start)} ${entry.title}`.slice(0, 80), body: 'Beginnt in 15 Minuten.', open: 'calendar' }, fetch, 'events').catch(() => undefined)
+      }
+      state.leave = [...leaveSent].slice(-50); state.events = [...eventSent].slice(-100)
+    }
+    state.ready = true
+    writeNotifyState(state)
+  } catch { console.warn('Die Mitteilungen konnten nicht geprüft werden.') }
+  finally { notifying = false }
 }
 
 /** Am iPhone begonnener Auftrag ist fertig: kurze Mitteilung ohne Inhalt, falls Mitteilungen gekoppelt sind. */
@@ -1261,11 +1350,29 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     startNews(store,outfitLocation(place)?String(place).trim():'')
     return reply(res, 202, newsState(store))
   }
+  if (path === '/api/event-place') {
+    if (method === 'GET') return reply(res, 200, eventPlace(store, planningSettings(store), id(url.searchParams.get('task'))))
+    const input = await body(req, ['task', 'place', 'origin', 'originPlace', 'mode', 'confirm'])
+    confirmLocalChange(input.confirm)
+    return reply(res, 200, saveEventPlace(store, planningSettings(store), id(input.task), input))
+  }
+  if (path === '/api/reminders') {
+    if (method === 'GET') { syncLinkedReminders(store); return reply(res, 200, { items: listReminders(store), kinds: reminderKinds, repeats: reminderRepeats, alerts: reminderAlerts }) }
+    const input = await body(req, ['action', 'id', 'revision', 'title', 'due_date', 'time', 'kind', 'repeat', 'deadline', 'alert1', 'alert2', 'note', 'done', 'confirm'])
+    confirmLocalChange(input.confirm)
+    const values = Object.fromEntries(['title', 'due_date', 'time', 'kind', 'repeat', 'deadline', 'alert1', 'alert2', 'note'].filter(key => input[key] !== undefined).map(key => [key, input[key]]))
+    if (input.action === 'add') addReminder(store, { ...values, title: input.title, deadline: input.deadline === true })
+    else if (input.action === 'edit') editReminder(store, id(input.id), input.revision, values)
+    else if (input.action === 'done') completeReminder(store, id(input.id), input.done !== false)
+    else if (input.action === 'remove') removeReminder(store, id(input.id))
+    else throw new Problem(400, 'Ungültige Aktion.')
+    return reply(res, 200, { items: listReminders(store), kinds: reminderKinds, repeats: reminderRepeats, alerts: reminderAlerts })
+  }
   if (path === '/api/mobile') {
     // Schlüssel und Einrichtung gibt es nur in der angemeldeten Oberfläche, nicht über Adapter oder Chat.
     if (client !== 'ui') throw new Problem(403, 'Nur in der LifePilot-Oberfläche.')
     if (method === 'GET') return reply(res, 200, mobile.status())
-    const input = await body(req, ['action','host','areas','code','confirm','auto','shortcut','widget','push','id','choice'])
+    const input = await body(req, ['action','host','areas','code','confirm','auto','shortcut','widget','push','id','choice','notify'])
     confirmLocalChange(input.confirm)
     if (input.action === 'key') return reply(res, 200, { key: mobile.pairing() })
     if (input.action === 'shortcut-url') return reply(res, 200, { url: mobile.shortcutUrl() })
@@ -1274,6 +1381,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     else if (input.action === 'lock') await mobile.setLock(input.areas, input.code)
     else if (input.action === 'options') { mobile.setOptions({ auto: input.auto, shortcut: input.shortcut, widget: input.widget, push: input.push }); if (typeof input.widget === 'boolean') await mobile.update(mobile.status().areas, phoneExtras) }
     else if (input.action === 'push-test') { if (!await mobile.push({ title: 'LifePilot', body: 'Mitteilungen ans iPhone funktionieren.' })) throw new Problem(409, 'Das iPhone ist noch nicht für Mitteilungen gekoppelt.') }
+    else if (input.action === 'notify') mobile.setNotify(input.notify)
     else if (input.action === 'resolve') mobile.resolve(input.id, input.choice)
     else if (input.action === 'disable') mobile.disable()
     else throw new Problem(400, 'Ungültige iPhone-Aktion.')
@@ -2346,7 +2454,10 @@ async function route(req: IncomingMessage, res: ServerResponse) {
         if (!sent.has(event.id) && !seen.has(key)) { seen.add(key); merged.set(event.id, event) }
       }
       if (!acceptance) await addMacEvents(merged, from, through)
-      return reply(res, 200, { ...local, holidays, external: [...merged.values()],
+      syncLinkedReminders(store)
+      const reminders = remindersBetween(store, start, shiftDay(start, days - 1)).map(({ day, item }) => ({ day, id: item.id, title: item.title, kind: item.kind,
+        icon: reminderKinds[item.kind][1], time: item.time, deadline: item.deadline, repeat: item.repeat }))
+      return reply(res, 200, { ...local, holidays, reminders, external: [...merged.values()],
         calendarIncomplete: external.some(item => item.status === 'rejected' || item.value.limited) })
     }
     if (path === '/api/free-windows') return reply(res, 200, availability(store.workspace, {
@@ -2566,7 +2677,7 @@ server.listen(port, '127.0.0.1', () => {
     }, 350)
     try { mobile.start() } catch { console.error('Der iPhone-Zugriff konnte nicht starten.') }
     setInterval(() => void sendBriefings(), 30_000).unref()
-    setInterval(() => void sendReturnReminders(), 60_000).unref()
+    setInterval(() => void sendNotifications(), 60_000).unref()
     setInterval(() => void runCalendarImport(), 10 * 60_000).unref()
     // iPhone-Kopie automatisch aktuell halten (nicht im Test- oder Prüfprofil).
     if (!acceptance && !audit && !nightbot) setInterval(() => void mobile.auto(phoneExtras).catch(() => undefined), 30_000).unref()

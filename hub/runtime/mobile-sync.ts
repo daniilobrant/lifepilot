@@ -1,5 +1,5 @@
 // Rückweg vom Handy: ausschließlich die hier aufgezählten Änderungen. Alles andere wird abgewiesen.
-// Einkauf, Vorrat und Rezepte; Aufgaben und Fristen (abhaken, anlegen, ändern, entfernen); Reisen (Häkchen, Tagespunkte verschieben,
+// Einkauf, Vorrat und Rezepte; Erinnerungen; Profil und Planung (feldweise, mit Konfliktprüfung); Mitteilungs-Schalter; Aufgaben (abhaken, anlegen, ändern, entfernen); Reisen (Häkchen, Tagespunkte verschieben,
 // entfernen, Tagestitel); schnelle Ausgaben; Termine und Aufträge an Pilot (werden am Mac zu einer normalen Chat-Anfrage mit Bestätigung).
 import { acceptGroceryRows, normalizeGrocery, checkGrocery, checkRecipe, checkout, groceryOverview, groceryKey, putGrocery, removeGrocery, removeRecipe, saveRecipe, updateRecipePortions } from './grocery.ts'
 import { updateClothingTask } from './clothing-orders.ts'
@@ -14,6 +14,9 @@ import type { Store } from './store.ts'
 import { changeBoardSource, taskBoard } from './tasks-board.ts'
 import { areaCategory } from './tasks-board-types.ts'
 import { tripPeriods } from './trip-types.ts'
+import { addReminder, completeReminder, editReminder, reminder, removeReminder } from './reminders.ts'
+import { personalProfile, savePersonalProfile } from './personal-profile.ts'
+import { planningSettings, savePlanningSettings } from './planning-settings.ts'
 import { changeTrip, trip } from './trips.ts'
 
 /** Eine Änderung vom iPhone, die am Mac inzwischen anders bearbeitet wurde. Sie wartet auf deine Entscheidung. */
@@ -24,17 +27,18 @@ export type SyncMemory = { done: string[], ids: Record<string, string>, conflict
   /** Chat-Aufträge, die das iPhone selbst begonnen hat (nur diese darf es sehen und bestätigen). */
   chats?: string[] }
 export type SyncResult = { applied: number, skipped: string[], conflicts?: number }
-export type SyncHooks = { ask?: (text: string) => string, /** Artikel eines Kassenbons dürfen in den Vorrat (Einkauf freigegeben). */ stock?: boolean }
+export type SyncHooks = { ask?: (text: string) => string, /** Mitteilungs-Schalter in der Kopplung speichern. */ notify?: (value: unknown) => void, /** Artikel eines Kassenbons dürfen in den Vorrat (Einkauf freigegeben). */ stock?: boolean }
 type Op = Record<string, unknown>
 
 const known = ['shop.add', 'shop.edit', 'shop.check', 'shop.remove', 'shop.checkout', 'stock.add', 'stock.edit', 'stock.remove', 'recipe.add', 'recipe.check',
   'recipe.servings', 'recipe.remove', 'task.check', 'task.add', 'task.edit', 'task.remove', 'trip.check', 'trip.move', 'trip.remove', 'trip.title',
-  'money.add', 'money.receipt', 'money.edit', 'money.remove', 'event.add', 'event.edit', 'pilot.ask', 'order.decide', 'job.edit', 'job.add', 'project.step', 'project.add']
+  'money.add', 'money.receipt', 'money.edit', 'money.remove', 'event.add', 'event.edit', 'pilot.ask', 'order.decide', 'job.edit', 'job.add', 'project.step', 'project.add',
+  'reminder.add', 'reminder.edit', 'reminder.done', 'reminder.remove', 'profile.set', 'planning.set', 'notify.set']
 /** Welcher freigegebene Bereich eine Änderung erlaubt. */
-const areaOf = (type: string): Area => type.startsWith('task.') ? 'tasks' : type.startsWith('trip.') ? 'travel' : type.startsWith('money.') ? 'money'
+const areaOf = (type: string): Area | 'notify' => type.startsWith('notify.') ? 'notify' : type.startsWith('reminder.') ? 'reminders' : type.startsWith('profile.') || type.startsWith('planning.') ? 'profile' : type.startsWith('task.') ? 'tasks' : type.startsWith('trip.') ? 'travel' : type.startsWith('money.') ? 'money'
   : type.startsWith('event.') ? 'calendar' : type.startsWith('pilot.') ? 'pilot' : type.startsWith('order.') ? 'orders' : type.startsWith('job.') ? 'jobs'
   : type.startsWith('project.') ? 'projects' : 'shop'
-export const writableAreas: readonly Area[] = ['shop', 'tasks', 'travel', 'money', 'calendar', 'pilot', 'orders', 'jobs', 'projects']
+export const writableAreas: readonly Area[] = ['shop', 'tasks', 'reminders', 'travel', 'money', 'calendar', 'pilot', 'orders', 'jobs', 'projects', 'profile']
 const word = (value: unknown) => typeof value === 'string' && /^[A-Za-z0-9-]{1,60}$/u.test(value) ? value : ''
 const line = (value: unknown, limit: number) => typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/gu, ' ').trim().slice(0, limit) : ''
 const day = (value: unknown) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/u.test(value) ? value : ''
@@ -285,6 +289,52 @@ function apply(store: Store, op: Op, memory: SyncMemory, hooks: SyncHooks, force
       const saved = store.workspace.update(id, current.revision, { ...(title && { title }), ...(status && { status }) }, 'iphone')
       return advance(memory, name, current.revision, status === 'archived' ? current.revision : saved.revision)
     }
+    case 'reminder.add': {
+      const made = addReminder(store, { title: op.title, due_date: day(op.due) || undefined, time: clock(op.time) || null, kind: op.kind, repeat: op.repeat,
+        deadline: op.deadline === true, ...(op.alert1 !== undefined && { alert1: op.alert1 }), ...(op.alert2 !== undefined && { alert2: op.alert2 }), note: op.note })
+      remember(made)
+      return advance(memory, 'reminder:' + made.id, 0, made.revision)
+    }
+    case 'reminder.edit': {
+      const current = reminder(store, ref(op.id)), name = 'reminder:' + current.id
+      const patch = Object.fromEntries(['title', 'due_date', 'time', 'kind', 'repeat', 'deadline', 'alert1', 'alert2', 'note'].filter(key => op[key] !== undefined).map(key => [key, op[key]]))
+      if (!force && !fits(memory, name, revision(op.rev), current.revision)) throw new Clash(current.title, `„${line(op.title, 120) || current.title}“`, 'Die Erinnerung wurde am Mac inzwischen geändert.')
+      return advance(memory, name, current.revision, editReminder(store, current.id, undefined, patch).revision)
+    }
+    case 'reminder.done': {
+      const current = reminder(store, ref(op.id)), done = op.done !== false
+      if (done ? current.status === 'open' : current.status === 'done') return advance(memory, 'reminder:' + current.id, current.revision, completeReminder(store, current.id, done).revision)
+      return
+    }
+    case 'reminder.remove': return void removeReminder(store, ref(op.id))
+    case 'profile.set': {
+      // Feldweise: nur, was am iPhone geändert wurde. Hat der Mac dasselbe Feld inzwischen anders geändert, entscheidest du.
+      const changes = op.fields && typeof op.fields === 'object' && !Array.isArray(op.fields) ? op.fields as Record<string, { value?: unknown, was?: unknown }> : {}
+      const current = personalProfile(store), next: Record<string, string> = { ...current.fields }
+      for (const [key, change] of Object.entries(changes).slice(0, 30)) {
+        if (!Object.hasOwn(current.fields, key) || typeof change?.value !== 'string') throw new Problem(400, 'Prüfe deine Profilangaben.')
+        const mac = current.fields[key as keyof typeof current.fields]
+        if (!force && typeof change.was === 'string' && change.was !== mac && change.value !== mac) throw new Clash('Profil', `${key}: ${line(change.value, 60)}`, `${key}: ${line(mac, 60)}`)
+        next[key] = change.value
+      }
+      return void savePersonalProfile(store, next, current.revision)
+    }
+    case 'planning.set': {
+      const current = planningSettings(store), { revision: rev, ...values } = current
+      const routine = op.routine && typeof op.routine === 'object' ? op.routine as Record<string, unknown> : undefined
+      const was = op.was && typeof op.was === 'object' ? op.was as Record<string, unknown> : {}
+      if (!force && routine) for (const [key, value] of Object.entries(routine)) {
+        const mac = (current.routine as Record<string, unknown>)[key]
+        if (key in was && was[key] !== mac && value !== mac) throw new Clash('Planung', `${key}: ${String(value)}`, `${key}: ${String(mac)}`)
+      }
+      const blocks = Array.isArray(op.blocks) ? op.blocks : undefined
+      if (!force && blocks && revision(op.rev) !== rev && JSON.stringify(op.blocksWas) !== JSON.stringify(current.blocks)) throw new Clash('Wochenrhythmus', `${blocks.length} feste Zeiten`, 'Am Mac inzwischen geändert.')
+      return void savePlanningSettings(store, { ...values, ...(routine && { routine: { ...current.routine, ...routine } }), ...(blocks && { blocks }) }, rev)
+    }
+    case 'notify.set': {
+      if (!hooks.notify) throw new Problem(423, 'Mitteilungen lassen sich gerade nicht ändern.')
+      return void hooks.notify({ ...(op.kinds !== undefined && { kinds: op.kinds }), ...(op.quiet !== undefined && { quiet: op.quiet }) })
+    }
     case 'event.add': case 'pilot.ask': {
       if (!hooks.ask) throw new Problem(423, 'Pilot ist am Mac gerade nicht verfügbar.')
       let text = ''
@@ -308,12 +358,13 @@ export function applyPhoneOps(store: Store, ops: Op[], memory: SyncMemory, allow
     const key = String(op.op)
     if (memory.done.includes(key)) continue
     try {
-      if (!allowed.includes(areaOf(String(op.type)))) throw new Problem(403, 'Dieser Bereich ist nicht für das iPhone freigegeben.')
+      const area = areaOf(String(op.type))
+      if (area !== 'notify' && !allowed.includes(area)) throw new Problem(403, 'Dieser Bereich ist nicht für das iPhone freigegeben.')
       store.transaction(() => apply(store, op, memory, hooks, false))
       result.applied++
     } catch (error) {
       if (error instanceof Clash) {
-        memory.conflicts = [...(memory.conflicts ?? []), { id: key, at: new Date().toISOString(), area: areaOf(String(op.type)), title: error.title.slice(0, 120),
+        memory.conflicts = [...(memory.conflicts ?? []), { id: key, at: new Date().toISOString(), area: String(areaOf(String(op.type))), title: error.title.slice(0, 120),
           phone: error.phone.slice(0, 160), mac: error.mac.slice(0, 160), op }].slice(-50)
         result.conflicts = (result.conflicts ?? 0) + 1
       } else if (error instanceof Problem) result.skipped.push(error.message)
@@ -331,7 +382,8 @@ export function resolveConflict(store: Store, memory: SyncMemory, id: string, ch
   const conflict = (memory.conflicts ?? []).find(entry => entry.id === id)
   if (!conflict) throw new Problem(404, 'Dieser Konflikt ist schon entschieden.')
   if (choice === 'phone') {
-    if (!allowed.includes(areaOf(String(conflict.op.type)))) throw new Problem(403, 'Dieser Bereich ist nicht für das iPhone freigegeben.')
+    const area = areaOf(String(conflict.op.type))
+    if (area !== 'notify' && !allowed.includes(area)) throw new Problem(403, 'Dieser Bereich ist nicht für das iPhone freigegeben.')
     store.transaction(() => apply(store, conflict.op, memory, {}, true))
   }
   memory.conflicts = (memory.conflicts ?? []).filter(entry => entry.id !== id)

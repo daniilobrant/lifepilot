@@ -9,6 +9,7 @@ import type { Store } from './store.ts'
 import { suggestCategory, type Category } from './categories.ts'
 import { dateInBerlin, shiftDay } from './values.ts'
 import { trips } from './trips.ts'
+import { addReminder, looksLikeReminder } from './reminders.ts'
 
 export type ExternalItem = { source: 'google' | 'mac', id: string, title: string, start: string, end: string, allDay: boolean, location?: string }
 type ImportRow = { key: string, task_id: string, fingerprint: string, revision: number, at: string | null, ends_at: string | null, state: string, location: string | null }
@@ -45,6 +46,7 @@ function allDays(item: ExternalItem) {
  * Gleicht die Termine im Zeitraum ab. `items` sind alle Termine aus Google und dem Mac in diesem Zeitraum.
  * Gibt zurück, welche Quell-Schlüssel jetzt in LifePilot vertreten sind (für die Anzeige: diese nicht zusätzlich als fremde Termine zeigen).
  */
+const berlinClock = (iso: string) => new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
 export function importCalendar(store: Store, items: ExternalItem[], from: string, through: string, now = new Date(), complete = true) {
   const result = { created: 0, updated: 0, archived: 0 }
   store.transaction(() => {
@@ -90,6 +92,22 @@ export function importCalendar(store: Store, items: ExternalItem[], from: string
         continue
       }
       if (existing?.state === 'own') { for (const key of keys) save({ ...existing, key, fingerprint, state: 'own' }); continue }
+      // „Tablette nehmen“, „Prüfungsanmeldung“ …: wird eine Erinnerung statt eines Termins (nur die nächsten zwei Wochen, rollierend).
+      if (looksLikeReminder(item.title) && (!existing || existing.state === 'active')) {
+        const day = item.allDay ? item.start : dateInBerlin(new Date(item.start)), today = dateInBerlin(now)
+        if (day < shiftDay(today, -1) || day > shiftDay(today, 14)) { if (!existing) continue }
+        else {
+          let old; try { old = existing ? store.workspace.get(existing.task_id) : undefined } catch { old = undefined }
+          if (old && old.status === 'open' && old.revision === existing!.revision) store.workspace.update(old.id, old.revision, { status: 'archived' }, 'kalender-import')
+          if (!old || old.revision === existing!.revision) {
+            const source = 'import:' + keys[0]
+            if (!store.db.prepare('SELECT 1 FROM reminders WHERE source=?').get(source))
+              addReminder(store, { title: item.title, due_date: day, time: item.allDay ? null : berlinClock(item.start), note: item.source === 'mac' ? 'Aus dem Mac-Kalender' : 'Aus dem Google-Kalender', source }, today)
+            for (const key of keys) save({ key, task_id: '', fingerprint, revision: 0, at: null, ends_at: null, location: null, state: 'own' })
+            continue
+          }
+        }
+      }
       // Früher übernommen, inzwischen aber als eigener Eintrag vorhanden (etwa eine Reise): Übernahme zurücknehmen, solange unbearbeitet.
       if (existing?.state === 'active' && duplicateOfOwn) {
         let task; try { task = store.workspace.get(existing.task_id) } catch { task = undefined }
