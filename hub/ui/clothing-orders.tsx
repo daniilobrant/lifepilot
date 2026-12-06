@@ -94,14 +94,19 @@ function OrderCard({order,api,onChanged,onTask}:{
         <div className="order-item-info">
           <strong>{item.draft.name}{order.items.slice(0,index).some(other=>other.draft.name===item.draft.name && other.draft.size===item.draft.size && other.draft.color===item.draft.color)?' ('+(index+1)+')':''}</strong>
           <small>{[item.draft.color,item.draft.size&&'Größe '+item.draft.size,item.draft.cents && money(item.draft.cents)].filter(Boolean).join(' · ')}</small>
-          <small className="order-item-state">{cancelled?'Storniert':item.arrived?labels[item.decision]:'Ausstehend'}</small>
+          <small className="order-item-state">{cancelled?'Storniert':item.arrived?(item.forOther?'Behalten · für jemand anderen':labels[item.decision]):'Ausstehend'}</small>
         </div>
         {!cancelled && item.arrived && item.decision!=='returned' ? <div className="order-item-actions">
           {item.decision==='pending' ? <>
             <button type="button" className="primary" disabled={busy} onClick={()=>change('kept',item.id)}>
               {item.draft.isClothing===false?'Ja, behalten':'Ja, behalten und hinzufügen'}</button>
+            {item.draft.isClothing!==false ? <button type="button" disabled={busy} title="Wird gebucht, kommt aber nicht in deinen Kleiderschrank"
+              onClick={()=>change('kept_other',item.id)}>Behalten, nicht für mich</button>:null}
             <button type="button" disabled={busy} onClick={()=>change('return',item.id)}>Nein, zurückgeben</button>
           </>:null}
+          {item.decision==='kept' && item.draft.isClothing!==false ? item.forOther ?
+            <button type="button" disabled={busy} onClick={()=>change('kept',item.id)}>Doch in meinen Kleiderschrank</button> :
+            <button type="button" disabled={busy} onClick={()=>change('kept_other',item.id)}>Nicht für mich</button> : null}
           {item.decision==='kept' ? <button type="button" disabled={busy} onClick={()=>change('return',item.id)}>Doch zurückgeben</button>:null}
           {item.decision==='return' ? <>
             <button type="button" className="primary" disabled={busy} onClick={()=>change('returned',item.id)}>Retoure abgegeben</button>
@@ -114,11 +119,12 @@ function OrderCard({order,api,onChanged,onTask}:{
         await onChanged()
         setNotice(result.loaded?'Artikelbilder aktualisiert.':'Keine weiteren verifizierten Artikelbilder gefunden.')
       })}>Artikelbilder aktualisieren</button>:null}
-      {hasReturn && !cancelled ? <form key={order.deadline??'offen'} className="order-date-form" onSubmit={event=>{
+      {(hasReturn || order.deadline || order.deadlineNote || order.items.some(item=>item.decision==='pending')) && !cancelled ? <form key={order.deadline??'offen'} className="order-date-form" onSubmit={event=>{
         event.preventDefault();change('deadline',undefined,String(new FormData(event.currentTarget).get('deadline')??''))
       }}>
         <label>Rückgabefrist<DateInput  name="deadline" required defaultValue={order.deadline??''}/></label>
         <button type="submit" disabled={busy}>Frist speichern</button>
+        {order.deadlineNote ? <small className="order-deadline-note">{order.deadlineSource==='policy'||order.deadlineSource==='mail'?'Automatisch ermittelt: ':''}{order.deadlineNote} Du kannst die Frist jederzeit ändern.</small>:null}
         {order.taskId ? <button type="button" className="quiet" onClick={()=>onTask(order.taskId!)}>Retourenaufgabe öffnen</button>:null}
       </form>:null}
       {(!cancelled || order.totals.purchaseBooked || order.totals.refundOn) ? <details className="order-optional">
@@ -231,6 +237,7 @@ export function OrderApprovals({api,refreshKey,onOpen,onUpdate}:{api:Api,refresh
         <button type="button" disabled={busy} onClick={()=>void change(order.id,'received')}>Angekommen</button></div>:null}
       {pending.map(item=><div className="order-approval-row" key={item.id}><span>{item.draft.name}</span>
         <button type="button" disabled={busy} onClick={()=>void change(order.id,'kept',item.id)}>Behalten</button>
+        {item.draft.isClothing!==false ? <button type="button" disabled={busy} onClick={()=>void change(order.id,'kept_other',item.id)}>Für jemand anderen</button>:null}
         <button type="button" disabled={busy} onClick={()=>void change(order.id,'return',item.id)}>Zurücksenden</button></div>)}
       {returns.map(item=><div className="order-approval-row" key={item.id}><span>Retoure: {item.draft.name}</span>
         <button type="button" disabled={busy} onClick={()=>void change(order.id,'returned',item.id)}>Abgegeben</button></div>)}

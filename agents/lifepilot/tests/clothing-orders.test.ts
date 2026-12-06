@@ -175,3 +175,49 @@ test('Behaltene Teile werden automatisch als Ausgabe gebucht und wachsen mit wei
     assert.deepEqual(booked(),[3550])
   } finally {store.db.close()}
 })
+
+test('Behalten für jemand anderen: gebucht, aber nicht im Kleiderschrank; zurück in den eigenen Schrank geht auch',()=>{
+  const store=new Store(':memory:')
+  try {
+    scanClothingOrders(store,[order,received],'account-k')
+    const view=clothingOrders(store)[0]
+    const [shirt,pants]=view.items
+    const wardrobeNames=()=>outfitOverview(store).wardrobe.filter(item=>!item.orderState).map(item=>item.name)
+    changeClothingOrder(store,view.id,'kept_other',shirt.id)
+    changeClothingOrder(store,view.id,'kept',pants.id)
+    const after=clothingOrders(store)[0]
+    assert.equal(after.items[0].decision,'kept'); assert.equal(after.items[0].forOther,true); assert.equal(after.items[0].wardrobeId,null)
+    assert.ok(!wardrobeNames().includes(shirt.draft.name))
+    assert.ok(wardrobeNames().includes(pants.draft.name))
+    // „Doch in meinen Kleiderschrank“
+    changeClothingOrder(store,view.id,'kept',shirt.id)
+    assert.ok(wardrobeNames().includes(shirt.draft.name))
+    assert.equal(clothingOrders(store)[0].items[0].forOther,undefined)
+  } finally { store.db.close() }
+})
+
+test('Rückgabefrist: aus der Mail („30 Tage Rückgaberecht“) ab Lieferung, eigene Eingabe bleibt, bekannte Shops ohne Angabe',async()=>{
+  const { returnDaysFromText, knownPolicy, deadlineFrom } = await import('../../../hub/runtime/return-policies.ts')
+  assert.equal(returnDaysFromText('Du hast 30 Tage Rückgaberecht.'),30)
+  assert.equal(returnDaysFromText('100 Tage kostenloser Rückversand'),100)
+  assert.equal(returnDaysFromText('Rückgabe innerhalb von 14 Tagen möglich'),14)
+  assert.equal(returnDaysFromText('Lieferung in 2 Tagen'),null)
+  assert.equal(knownPolicy('zalando.de')?.days,100)
+  assert.deepEqual(deadlineFrom({days:30,basis:'delivery',source:'laut Bestellmail'},'2026-12-01',null,'Shop').deadline,null)
+  assert.equal(deadlineFrom({days:30,basis:'delivery',source:'laut Bestellmail'},'2026-12-01','2026-12-04','Shop').deadline,'2027-01-03')
+  const store=new Store(':memory:')
+  try {
+    const withPolicy=email('order2','Deine Bestellbestätigung',order.text+'\nDu hast 30 Tage Rückgaberecht ab Erhalt der Ware.')
+    scanClothingOrders(store,[withPolicy],'account-d')
+    let view=clothingOrders(store)[0]
+    assert.equal(view.deadline,null); assert.match(view.deadlineNote??'',/30 Tage ab Lieferung/u)
+    changeClothingOrder(store,view.id,'received')
+    view=clothingOrders(store)[0]
+    const today=dateInBerlin(), expected=new Date(Date.parse(today+'T12:00:00Z')+30*86400000).toISOString().slice(0,10)
+    assert.equal(view.deadline,expected); assert.equal(view.deadlineSource,'policy')
+    changeClothingOrder(store,view.id,'deadline',undefined,'2027-02-01')
+    scanClothingOrders(store,[received],'account-d')
+    view=clothingOrders(store)[0]
+    assert.equal(view.deadline,'2027-02-01'); assert.equal(view.deadlineSource,'user')
+  } finally { store.db.close() }
+})

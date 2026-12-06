@@ -9,19 +9,20 @@ import { isSportItem, type WardrobeDraft } from './outfit-types.ts'
 import type { TaskPatch } from './workspace.ts'
 import { financeMonth, saveFinance } from './finance.ts'
 import { dateInBerlin, isDate, shiftDay } from './values.ts'
+import { deadlineFrom, knownPolicy, storedPolicy, type ReturnPolicy } from './return-policies.ts'
 
 type Decision = 'pending'|'kept'|'return'|'returned'
 type OrderRow = {id:string,account:string,sender:string,reference:string,merchant:string,ordered_on:string,delivered_on:string|null,
   deadline:string|null,task_id:string|null,estimated_on:string|null,shipped_on:string|null,cancelled_on:string|null,total_cents:number|null,
-  refund_on:string|null,refund_cents:number|null,source_kind:ClothingMail['kind']}
+  refund_on:string|null,refund_cents:number|null,source_kind:ClothingMail['kind'],deadline_source:string|null,deadline_note:string|null,return_days:number|null}
 type ItemRow = {id:string,order_id:string,item_key:string,wardrobe_id:string|null,details:string,image_url:string,
-  arrived:number,decision:Decision,image_checked:number}
+  arrived:number,decision:Decision,image_checked:number,for_other:number}
 export type OrderStage='ordered'|'shipping'|'review'|'return'|'closed'|'cancelled'
 export type ClothingOrderView = {
   status:OrderStage, estimatedOn:string|null, shippedOn:string|null, cancelledOn:string|null, sourceKind:ClothingMail['kind'],
   totals:{purchase:number|null,refund:number|null,refundOn:string|null,purchaseBooked:boolean,refundBooked:boolean}, tracking:string[],
-  id:string, merchant:string, reference:string, orderedOn:string, deliveredOn:string|null, deadline:string|null, taskId:string|null,
-  items:{id:string, draft:OrderProductDraft, wardrobeId:string|null, arrived:boolean, decision:Decision, hasPhoto:boolean, canLoadPhoto:boolean, hasExpectedPhoto:boolean, hasProductPhoto?:boolean}[],
+  id:string, merchant:string, reference:string, orderedOn:string, deliveredOn:string|null, deadline:string|null, deadlineNote?:string|null, deadlineSource?:string|null, taskId:string|null,
+  items:{id:string, draft:OrderProductDraft, wardrobeId:string|null, arrived:boolean, decision:Decision, forOther?:boolean, hasPhoto:boolean, canLoadPhoto:boolean, hasExpectedPhoto:boolean, hasProductPhoto?:boolean}[],
 }
 const digest=(value:string)=>createHash('sha256').update(value).digest('hex')
 function fingerprint(product:ClothingProduct) {
@@ -86,7 +87,7 @@ function asView(store:Store,order:OrderRow):ClothingOrderView {
   const hasPhoto=store.db.prepare('SELECT 1 FROM wardrobe_items WHERE id=? AND photo IS NOT NULL')
   const items=orderItems(store,order.id).map(item=>{
       const draft=JSON.parse(item.details) as OrderProductDraft
-      return {id:item.id,draft,wardrobeId:item.wardrobe_id,arrived:Boolean(item.arrived),decision:item.decision,
+      return {id:item.id,draft,wardrobeId:item.wardrobe_id,arrived:Boolean(item.arrived),decision:item.decision,...(item.for_other ? {forOther:true} : {}),
         hasPhoto:Boolean(item.wardrobe_id && hasPhoto.get(item.wardrobe_id) || productPhoto.get(item.id)),
         hasProductPhoto:Boolean(productPhoto.get(item.id)),
         canLoadPhoto:Boolean(!item.image_checked && hasOrderPhotoSource(draft,item.image_url,order.merchant)),hasExpectedPhoto:Boolean(item.image_url)}
@@ -98,7 +99,7 @@ function asView(store:Store,order:OrderRow):ClothingOrderView {
   const bookings=store.db.prepare('SELECT kind FROM order_finance_entries WHERE order_id=?').all(order.id)
   const tracking=store.db.prepare('SELECT tracking FROM clothing_order_shipments WHERE order_id=? ORDER BY rowid').all(order.id)
   return {id:order.id,merchant:order.merchant,reference:order.reference,orderedOn:order.ordered_on,
-    deliveredOn:order.delivered_on,deadline:order.deadline,taskId:order.task_id,shippedOn:order.shipped_on,cancelledOn:order.cancelled_on,
+    deliveredOn:order.delivered_on,deadline:order.deadline,deadlineNote:order.deadline_note,deadlineSource:order.deadline_source,taskId:order.task_id,shippedOn:order.shipped_on,cancelledOn:order.cancelled_on,
     sourceKind:order.source_kind,status,estimatedOn:order.estimated_on,
     totals:{purchase:order.total_cents,refund:order.refund_cents,refundOn:order.refund_on,
       purchaseBooked:bookings.some(item=>item.kind==='purchase'),refundBooked:bookings.some(item=>item.kind==='refund')},
@@ -266,10 +267,39 @@ function applyMail(store:Store, order:OrderRow, event:ClothingMail) {
     if (shipment) store.db.prepare('UPDATE clothing_order_shipments SET received=1 WHERE account=? AND tracking=?')
       .run(order.account,event.tracking)
   }
-  if (event.deadline && (!order.deadline || event.deadline<order.deadline)) {
-    store.db.prepare('UPDATE clothing_orders SET deadline=? WHERE id=?').run(event.deadline,order.id)
+  if (event.returnDays && !order.return_days) store.db.prepare('UPDATE clothing_orders SET return_days=? WHERE id=?').run(event.returnDays,order.id)
+  if (event.deadline && order.deadline_source!=='user' && (!order.deadline || order.deadline_source!=='mail' || event.deadline<order.deadline)) {
+    store.db.prepare("UPDATE clothing_orders SET deadline=?,deadline_source='mail',deadline_note=? WHERE id=?").run(event.deadline,'Frist laut Mail von '+order.merchant+'.',order.id)
     if (order.task_id) syncReturnTask(store,order.id)
   }
+  updateReturnDeadline(store,order.id)
+}
+
+/** Rückgabefrist aus Rückgabedauer (Mail oder Shopregel) und Lieferdatum; eigene Eingabe und ausdrückliche Mailfrist bleiben. */
+export function updateReturnDeadline(store:Store,key:string,policy?:ReturnPolicy|null) {
+  const order=loadOrder(store,key)
+  if (order.cancelled_on || order.deadline_source==='user' || order.deadline_source==='mail') return false
+  const domain=shopDomain(order.sender)
+  const rule=order.return_days ? {days:order.return_days,basis:'delivery' as const,source:'laut Bestellmail'} : policy ?? storedPolicy(store,domain) ?? knownPolicy(domain)
+  if (!rule) return false
+  const {deadline,note}=deadlineFrom(rule,order.ordered_on,order.delivered_on,order.merchant)
+  if (deadline===order.deadline && note===order.deadline_note) return false
+  store.db.prepare("UPDATE clothing_orders SET deadline=?,deadline_source='policy',deadline_note=? WHERE id=?").run(deadline,note,key)
+  if (order.task_id) syncReturnTask(store,key)
+  return true
+}
+/** Offene Bestellungen ohne Rückgaberegel, für die eine Websuche nach den Shopbedingungen sinnvoll ist (je Domain einmal). */
+export function ordersNeedingPolicy(store:Store) {
+  const rows=store.db.prepare(`SELECT id,sender,merchant FROM clothing_orders WHERE cancelled_on IS NULL AND deadline_source IS NULL AND return_days IS NULL
+    AND ordered_on>=? ORDER BY ordered_on DESC LIMIT 20`).all(shiftDay(dateInBerlin(),-120)) as {id:string,sender:string,merchant:string}[]
+  const byDomain=new Map<string,{domain:string,merchant:string,orders:string[]}>()
+  for (const row of rows) {
+    const domain=shopDomain(row.sender)
+    if (knownPolicy(domain)) continue
+    const entry=byDomain.get(domain) ?? {domain,merchant:row.merchant,orders:[]}
+    entry.orders.push(row.id); byDomain.set(domain,entry)
+  }
+  return [...byDomain.values()]
 }
 
 export function scanClothingOrders(store:Store, mails:MailContent[], account:string) {
@@ -316,8 +346,9 @@ export function scanClothingOrders(store:Store, mails:MailContent[], account:str
         const products=event.items.flatMap(product=>Array.from({length:product.quantity},()=>product)).slice(0,30)
         if (!products.length || occupied+products.filter(product=>product.draft.isClothing!==false).length>300) continue
         const orderId=randomUUID()
-        store.db.prepare(`INSERT INTO clothing_orders (id,account,sender,reference,merchant,ordered_on,deadline,shipped_on,total_cents,estimated_on)
-          VALUES (?,?,?,?,?,?,?,?,?,?)`).run(orderId,account,event.sender,event.reference,event.merchant,event.day,event.deadline,event.shipped??null,event.totalCents??null,event.estimated??null)
+        store.db.prepare(`INSERT INTO clothing_orders (id,account,sender,reference,merchant,ordered_on,deadline,shipped_on,total_cents,estimated_on,return_days,deadline_source,deadline_note)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(orderId,account,event.sender,event.reference,event.merchant,event.day,event.deadline,event.shipped??null,event.totalCents??null,event.estimated??null,
+          event.returnDays??null,event.deadline?'mail':null,event.deadline?'Frist laut Mail von '+event.merchant+'.':null)
         const order=loadOrder(store,orderId)
         for (const product of products) {
           const key=fingerprint(product)
@@ -330,6 +361,7 @@ export function scanClothingOrders(store:Store, mails:MailContent[], account:str
         const events=store.db.prepare(`SELECT data FROM clothing_order_mail WHERE account=? AND sender=? AND reference=? AND day>=?
           ORDER BY day,rowid`).all(account,event.sender,event.reference,event.day)
         for (const row of events) applyMail(store,loadOrder(store,order.id),JSON.parse(String(row.data)) as ClothingMail)
+        updateReturnDeadline(store,order.id)
         changes++
       } else {
         const compact=event.items.length ? {...event,items:event.items.map(item=>({
@@ -354,23 +386,33 @@ export function changeClothingOrder(store:Store,key:string,action:unknown,itemId
   return store.transaction(()=>{
     const order=loadOrder(store,key)
     if(order.cancelled_on) throw new Problem(409,'Diese Bestellung wurde storniert.')
-    if (action==='received') markArrived(store,order,dateInBerlin())
+    if (action==='received') { markArrived(store,order,dateInBerlin()); updateReturnDeadline(store,key) }
     else if (action==='deadline') {
       if (!isDate(value)) throw new Problem(400,'Gib die bestätigte Rückgabefrist ein.')
-      store.db.prepare('UPDATE clothing_orders SET deadline=? WHERE id=?').run(value,key)
+      store.db.prepare("UPDATE clothing_orders SET deadline=?,deadline_source='user',deadline_note=NULL WHERE id=?").run(value,key)
     } else {
       const item=orderItems(store,key).find(row=>row.id===itemId)
       if (!item || !item.arrived) throw new Problem(409,'Bestätige zuerst, dass das Teil angekommen ist.')
       if (action==='returned' && item.decision!=='return' && item.decision!=='returned') {
         throw new Problem(409,'Dieses Teil ist nicht zur Rückgabe vorgemerkt.')
       }
-      if (!['kept','return','returned'].includes(String(action))) throw new Problem(400,'Wähle die Aktion für das bestellte Teil.')
+      if (!['kept','kept_other','return','returned'].includes(String(action))) throw new Problem(400,'Wähle die Aktion für das bestellte Teil.')
       if (item.decision==='returned' && action!=='returned') throw new Problem(409,'Diese Retoure wurde bereits abgegeben.')
       const details=JSON.parse(item.details) as OrderProductDraft
-      const wardrobe=item.wardrobe_id ?? (action==='kept' && details.isClothing!==false ? saveWardrobe(store,details).id:null)
-      store.db.prepare('UPDATE clothing_order_items SET decision=?,wardrobe_id=? WHERE id=?').run(String(action),wardrobe,item.id)
-      if (item.decision!==action) recordOrderActivity(store,key,dateInBerlin())
-      if (action==='kept') bookKeptItems(store,key)
+      // „Behalten für jemand anderen“: wird wie Behalten gebucht, kommt aber nicht in den Kleiderschrank.
+      const other=action==='kept_other'
+      let wardrobe=item.wardrobe_id
+      if (other && wardrobe) {
+        const inLook=store.db.prepare("SELECT 1 FROM outfit_looks, json_each(outfit_looks.result,'$.itemIds') WHERE json_each.value=? LIMIT 1").get(wardrobe)
+        store.db.prepare('UPDATE clothing_order_items SET wardrobe_id=NULL WHERE id=?').run(item.id)
+        if (!inLook) { store.db.prepare('DELETE FROM wardrobe_travel WHERE wardrobe_id=?').run(wardrobe); store.db.prepare('DELETE FROM wardrobe_items WHERE id=?').run(wardrobe) }
+        wardrobe=null
+      }
+      if (!other) wardrobe=wardrobe ?? (action==='kept' && details.isClothing!==false ? saveWardrobe(store,details).id:null)
+      const decision=other?'kept':String(action)
+      store.db.prepare('UPDATE clothing_order_items SET decision=?,wardrobe_id=?,for_other=? WHERE id=?').run(decision,wardrobe,other?1:0,item.id)
+      if (item.decision!==decision || Boolean(item.for_other)!==other) recordOrderActivity(store,key,dateInBerlin())
+      if (decision==='kept') bookKeptItems(store,key)
       if (action==='returned' && wardrobe) store.db.prepare('DELETE FROM wardrobe_travel WHERE wardrobe_id=?').run(wardrobe)
     }
     syncReturnTask(store,key)
@@ -411,7 +453,7 @@ export function updateClothingTask(store:Store,taskId:string,revision:number,pat
       }
     }
     if (patch.due_date!==undefined) {
-      store.db.prepare('UPDATE clothing_orders SET deadline=? WHERE id=?').run(patch.due_date,key)
+      store.db.prepare("UPDATE clothing_orders SET deadline=?,deadline_source='user',deadline_note=NULL WHERE id=?").run(patch.due_date,key)
     }
     syncReturnTask(store,key)
     const updated=store.workspace.get(taskId)

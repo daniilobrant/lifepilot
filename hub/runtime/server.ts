@@ -17,7 +17,8 @@ import { exchangeRate } from './currency.ts'
 import { researchFragrance, normalizedFragranceQuery } from './fragrance-research.ts'
 import type { FragranceDraft } from './wardrobe-extras-types.ts'
 import type { WardrobeDraft } from './outfit-types.ts'
-import { bookOrderFinance,clothingOrders, changeClothingOrder, clothingPhotoTargets,orderItemPhoto,scanClothingOrders, updateClothingTask } from './clothing-orders.ts'
+import { bookOrderFinance,clothingOrders, changeClothingOrder, clothingPhotoTargets,orderItemPhoto,ordersNeedingPolicy,scanClothingOrders, updateClothingTask, updateReturnDeadline } from './clothing-orders.ts'
+import { policyChecked, savePolicy } from './return-policies.ts'
 import { transcribeDictation, maxDictationBytes } from '../connectors/local-dictation.ts'
 import { validRecipeServings } from './recipe-portions.ts'
 import { acceptGroceryRows, adoptGrocery, checkout, checkGrocery, groceryAnswer, groceryIdeas, groceryOverview, normalizeGrocery, putGrocery, removeGrocery, listRecipes, saveRecipe, checkRecipe, removeRecipe, updateRecipePortions } from './grocery.ts'
@@ -297,6 +298,35 @@ async function loadClothingPhotos(order:string) {
   clothingPhotoJobs.set(order,job)
   return job
 }
+/** Rückgabefristen aller offenen Bestellungen nachziehen; unbekannte Shops einmal per Websuche nachschlagen (nur Shopname und Domain). */
+let researchingPolicies=false
+const returnPolicyContract={type:'object',additionalProperties:false,required:['days','basis','source'],properties:{
+  days:{type:['integer','null']},basis:{type:['string','null'],enum:['delivery','order',null]},source:{type:['string','null']}}}
+function refreshReturnDeadlines(){
+  for(const row of store.db.prepare("SELECT id FROM clothing_orders WHERE cancelled_on IS NULL AND ordered_on>=?").all(shiftDay(dateInBerlin(),-120)) as {id:string}[])
+    try{updateReturnDeadline(store,row.id)}catch{/* einzelne Bestellung überspringen */}
+  void researchReturnPolicies()
+}
+async function researchReturnPolicies(){
+  if(acceptance||!cloudModel||researchingPolicies||stopping) return
+  researchingPolicies=true
+  try{
+    for(const shop of ordersNeedingPolicy(store).slice(0,3)){
+      if(policyChecked(store,shop.domain)) continue
+      const prompt=`Wie lange beträgt beim Onlineshop „${shop.merchant.slice(0,60)}“ (${shop.domain}) in Deutschland die reguläre Frist für Rückgabe bzw. Rücksendung von Bestellungen? `+
+        'Suche in den offiziellen Rückgabe- oder Widerrufsbedingungen dieses Shops. Antworte mit days (Anzahl Tage), basis ("delivery", wenn die Frist ab Lieferung oder Erhalt läuft, "order", wenn ab Bestellung) '+
+        'und source (kurz, z. B. „Rückgabebedingungen auf '+shop.domain+'“). Gesetzliches Widerrufsrecht (14 Tage) nur, wenn der Shop nichts Längeres anbietet. Ist nichts eindeutig zu finden, setze days auf null.'
+      const outcome=await runStructuredCodex(prompt,returnPolicyContract,AbortSignal.timeout(120_000),raw=>raw as {days:number|null,basis:string|null,source:string|null},undefined,{web:true})
+      if(!outcome.result) continue
+      const value=outcome.result
+      const policy=Number.isInteger(value.days)&&value.days!>=7&&value.days!<=365 ?
+        {days:value.days!,basis:value.basis==='order'?'order' as const:'delivery' as const,source:String(value.source||'Rückgabebedingungen des Shops').replace(/[<>\u0000-\u001f]/gu,' ').slice(0,100)} : null
+      savePolicy(store,shop.domain,policy)
+      for(const order of shop.orders) try{updateReturnDeadline(store,order,policy)}catch{/* weiter */}
+    }
+  }catch{console.warn('Die Rückgaberegeln konnten nicht nachgeschlagen werden.')}
+  finally{researchingPolicies=false}
+}
 function queueOrderPhotos(order?:string){
   if(acceptance || stopping || clothingPhotoJobs.size>=2) return
   const target=order ?? clothingOrders(store).find(row=>!clothingPhotoJobs.has(row.id) && row.items.some(item=>item.canLoadPhoto&&!item.hasPhoto))?.id
@@ -308,7 +338,7 @@ async function runAutomaticMailSync() {
   scanningInbox=true
   try {
     const synced = await syncCategorizedMail(store,google)
-    if (synced) queueOrderPhotos()
+    if (synced) { refreshReturnDeadlines(); queueOrderPhotos() }
   }
   catch (error) {
     if (!(error instanceof Problem && error.status===503)) console.warn('LifePilot-Mailabgleich pausiert.',error instanceof Problem ? error.status : '')
@@ -1878,6 +1908,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
       const result=acceptance ? {account:'fixture',mails:clothingDemoMail,limited:false} :
         await google.searchOrderMails(from,through,typeof row?.account==='string' ? row.account : undefined)
       const changed=scanClothingOrders(store,result.mails,result.account)
+      refreshReturnDeadlines()
       queueOrderPhotos()
       return reply(res,200,{checked:result.mails.length,changed,limited:result.limited})
     } finally {scanningInbox=false}
@@ -1889,6 +1920,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
   }
   if (path==='/api/clothing-orders' && method==='GET') {
     const month=url.searchParams.get('month'), focus=url.searchParams.get('focus')
+    refreshReturnDeadlines()
     return reply(res,200,clothingOrders(store,month===null?undefined:financeMonth(month),focus===null?undefined:id(focus)))
   }
   if (path==='/api/model-provider' && method==='POST') {

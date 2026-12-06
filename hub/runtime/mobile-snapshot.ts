@@ -110,10 +110,10 @@ export function buildSnapshot(store: Store, selected: readonly Area[], now = new
     id: p.id, rev: p.revision, title: text(p.title, 160), area: p.area, priority: p.priority, date: p.date ?? '', approx: text(p.approxLabel, 60), timeframe: p.timeframe, description: text(p.description, 600),
     steps: p.steps.map(s => ({ id: s.id, title: text(s.title, 160), phase: text(s.phase, 60), done: Boolean(s.completed), date: s.date ?? '', approx: text(s.approxLabel, 60) })) }))
   if (want('orders')) data.orders = clothingOrders(store).map(o => ({ id: o.id, merchant: text(o.merchant, 80), reference: code(o.reference), status: o.status,
-    ordered: o.orderedOn ?? '', shipped: o.shippedOn ?? '', delivered: o.deliveredOn ?? '', estimated: o.estimatedOn ?? '', deadline: o.deadline ?? '', cancelled: o.cancelledOn ?? '',
+    ordered: o.orderedOn ?? '', shipped: o.shippedOn ?? '', delivered: o.deliveredOn ?? '', estimated: o.estimatedOn ?? '', deadline: o.deadline ?? '', deadlineNote: text(o.deadlineNote ?? '', 200), cancelled: o.cancelledOn ?? '',
     total: o.totals.purchase, refund: o.totals.refund, refundOn: o.totals.refundOn ?? '', tracking: o.tracking.map(code).filter(Boolean).slice(0, 5),
     items: o.items.map(i => ({ id: i.id, name: text(i.draft.name, 120), brand: text(i.draft.brand, 60), color: text(i.draft.color, 60), size: text(i.draft.size, 30),
-      cents: i.draft.cents ?? null, arrived: i.arrived, decision: i.decision, picture: extras.pictures?.[i.id] ? (extras.separatePictures ? 'pic:' + i.id : extras.pictures[i.id]) : '' })) }))
+      cents: i.draft.cents ?? null, arrived: i.arrived, decision: i.decision, forOther: Boolean(i.forOther), picture: extras.pictures?.[i.id] ? (extras.separatePictures ? 'pic:' + i.id : extras.pictures[i.id]) : '' })) }))
   // Posteingang: Absender, Betreff und ein kurzer Anfang. Ganze Mails, Anhänge und Adressen bleiben auf dem Mac.
   if (want('inbox')) data.inbox = extras.mails
     ? extras.mails.slice(0, 40).map(m => ({ from: text(m.from, 80), subject: text(m.subject, 200), preview: text(m.preview, 160), day: m.at ? berlinDay(new Date(m.at)) : '' }))

@@ -212,7 +212,8 @@ function ordersView(){
   const list=structuredClone(data.orders||[])
   for(const o of ops.filter(x=>x.type==='order.decide')){const order=list.find(x=>x.id===o.order);if(!order)continue
     if(o.action==='received')order.items.forEach(i=>{i.arrived=true})
-    else{const item=order.items.find(i=>i.id===o.item);if(item)item.decision=o.action}}
+    else if(o.action==='deadline'){order.deadline=o.value;order.deadlineNote=''}
+    else{const item=order.items.find(i=>i.id===o.item);if(item){item.decision=o.action==='kept_other'?'kept':o.action;item.forOther=o.action==='kept_other'}}}
   return list
 }
 function jobsView(){
@@ -391,13 +392,17 @@ orders:()=>{const all=data.orders?ordersView():[],active=all.filter(o=>!['closed
 order:()=>{const o=(data.orders?ordersView():[]).find(x=>x.id===state.id);if(!o)return['Bestellung','',empty('Diese Bestellung gibt es nicht mehr.')]
   const edit=can('orders')&&o.status!=='cancelled'
   // Je nach Stand: angekommen → behalten oder zurückschicken → abgegeben.
-  const acts=i=>!edit||!i.id?'':!i.arrived?'':i.decision==='pending'?`<span class="mini"><button data-order="${esc(i.id)}" data-action="kept">Behalten</button><button data-order="${esc(i.id)}" data-action="return">Zurückschicken</button></span>`
-    :i.decision==='return'?`<span class="mini"><button data-order="${esc(i.id)}" data-action="returned">Abgegeben</button></span>`:''
+  // „Für jemand anderen“: wird gebucht, kommt aber nicht in den Kleiderschrank.
+  const acts=i=>!edit||!i.id?'':!i.arrived?'':i.decision==='pending'?`<span class="mini"><button data-order="${esc(i.id)}" data-action="kept">Behalten</button><button data-order="${esc(i.id)}" data-action="kept_other">Für jemand anderen</button><button data-order="${esc(i.id)}" data-action="return">Zurückschicken</button></span>`
+    :i.decision==='return'?`<span class="mini"><button data-order="${esc(i.id)}" data-action="returned">Abgegeben</button><button data-order="${esc(i.id)}" data-action="kept">Doch behalten</button></span>`
+    :i.decision==='kept'?`<span class="mini">${i.forOther?`<button data-order="${esc(i.id)}" data-action="kept">In meinen Kleiderschrank</button>`:`<button data-order="${esc(i.id)}" data-action="kept_other">Nicht für mich</button>`}<button data-order="${esc(i.id)}" data-action="return">Doch zurückschicken</button></span>`:''
   const arrive=edit&&o.items.some(i=>!i.arrived)?`<button class="secondary" data-order="" data-action="received">Ist angekommen</button>`:''
+  // Rückgabefrist: automatisch aus Mail und Shopregeln ermittelt, hier jederzeit änderbar.
+  const due=edit&&(o.deadline||o.deadlineNote||o.items.some(i=>i.decision==='pending'||i.decision==='return'))?section('Rückgabefrist',`<form class="card pad inline" data-form="order-deadline"><label>Rückgabe bis<input type="date" name="day" value="${esc(o.deadline||'')}" required></label>${o.deadlineNote?`<p class="note">Automatisch ermittelt: ${esc(o.deadlineNote)}</p>`:''}<button class="secondary">Frist speichern</button></form>`):''
   const way=[['Bestellt',o.ordered],['Versendet',o.shipped],[o.delivered||!o.estimated?'Zugestellt':'Erwartet',o.delivered||o.estimated],['Rückgabe bis',o.deadline],['Storniert',o.cancelled]].filter(x=>x[1])
   const facts=[['Summe',o.total!=null?euro(o.total):''],['Erstattung',o.refund?euro(o.refund)+(o.refundOn?' am '+short(o.refundOn):''):''],['Bestellnummer',o.reference],...o.tracking.map(t=>['Sendungsnummer',t])].filter(x=>x[1])
   return[o.merchant,stages[o.status]||'',`<div class="card pad"><ol class="way">${way.map(([n,d],i)=>`<li${(n==='Erwartet'||n==='Rückgabe bis')?' class="open"':''}><b>${n}</b><span>${esc(fmt(d,{weekday:'short',day:'numeric',month:'short'}))}</span></li>`).join('')}</ol></div>`+
-    section(plural(o.items.length,'Artikel','Artikel'),card(o.items.map(i=>`<div class="item">${picture(i.picture)?`<img src="${esc(picture(i.picture))}" alt="${esc(i.name)}">`:`<span class="nopic">${icon('parcel',26)}</span>`}<span class="t"><b>${esc(i.name)}</b><small>${esc([i.brand,i.color,i.size&&'Größe '+i.size].filter(Boolean).join(' · '))}</small><span class="line">${i.cents!=null?`<strong>${euro(i.cents)}</strong>`:''}${pill(!i.arrived&&i.decision==='pending'?(o.status==='cancelled'?'Storniert':'Noch nicht da'):decisions[i.decision],i.decision==='kept'?'good':i.decision==='return'?'warn':'')}</span>${acts(i)}</span></div>`),'Keine Artikel erkannt.'))+arrive+
+    section(plural(o.items.length,'Artikel','Artikel'),card(o.items.map(i=>`<div class="item">${picture(i.picture)?`<img src="${esc(picture(i.picture))}" alt="${esc(i.name)}">`:`<span class="nopic">${icon('parcel',26)}</span>`}<span class="t"><b>${esc(i.name)}</b><small>${esc([i.brand,i.color,i.size&&'Größe '+i.size].filter(Boolean).join(' · '))}</small><span class="line">${i.cents!=null?`<strong>${euro(i.cents)}</strong>`:''}${pill(!i.arrived&&i.decision==='pending'?(o.status==='cancelled'?'Storniert':'Noch nicht da'):i.forOther?'Für jemand anderen':decisions[i.decision],i.decision==='kept'?'good':i.decision==='return'?'warn':'')}</span>${acts(i)}</span></div>`),'Keine Artikel erkannt.'))+arrive+due+
     (facts.length?section('Details',`<div class="card"><dl>${facts.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div>`):'')]},
 
 pilot:()=>{const asks=data.pilot||[],waitingAsks=ops.filter(o=>o.type==='pilot.ask'||o.type==='event.add')
@@ -493,7 +498,7 @@ function sheet(){
   if(!html)state.sheet=null
   $('sheet').hidden=!html;$('sheet').innerHTML=html?`<div class="panel">${html}</div>`:''
 }
-const APP_VERSION='1.7 · App 20'
+const APP_VERSION='1.7 · App 21'
 function settings(){
   const pref=(name,fallback)=>localStorage.getItem(name)||fallback
   const seg_=(name,options,value)=>`<div class="seg">${options.map(([v,n])=>`<button data-pref="${name}" data-value="${v}" aria-pressed="${value===v}">${n}</button>`).join('')}</div>`
@@ -636,6 +641,7 @@ document.addEventListener('submit',async e=>{
   if(kind==='ev-edit'){const e=calView().find(x=>x.id===id);if(!e||!text(f.title))return;if(text(f.title)!==e.title)await queue({type:'event.edit',ref:id,rev:e.rev,title:text(f.title)})}
   if(kind==='task-new'){if(!text(f.title))return;await queue({type:'task.add',id:fresh(),title:text(f.title),area:form.dataset.area,due:text(f.due)});document.activeElement?.blur()}
   if(kind==='task-edit'){const t=tasksView().find(x=>x.id===id);if(!t||!text(f.title))return;await queue({type:'task.edit',ref:id,rev:t.rev,title:text(f.title),due:text(f.due),area:f.area})}
+  if(kind==='order-deadline'){const o=data.orders?.find(x=>x.id===state.id);if(!o||!text(f.day))return;await queue({type:'order.decide',order:o.id,action:'deadline',value:text(f.day)});say('Rückgabefrist gespeichert.',true);return render()}
   if(kind==='event'){if(!text(f.title)||!text(f.day))return;await queue({type:'event.add',title:text(f.title),day:text(f.day),start:text(f.start),end:text(f.end)});say('Gesendet: Pilot schlägt den Termin am Mac vor.',true)}
   if(kind==='spend'){const cents=Math.round(parseFloat(text(f.amount).replace(/\./g,'').replace(',','.'))*100);if(!(cents>0)){$('sheet-error').textContent='Gib einen Betrag ein, z. B. 12,50.';$('sheet-error').hidden=false;return}await queue({type:'money.add',title:text(f.title)||'Ausgabe',cents,category:f.category,date:text(f.date)});say(`${euro(cents)} gespeichert.`,true)}
   if(kind==='act-move'){const [tripId,ref]=id.split('|'),t=data.travel.find(x=>x.id===tripId);await queue({type:'trip.move',trip:tripId,rev:t.rev,items:[ref],date:f.date,period:f.period})}
