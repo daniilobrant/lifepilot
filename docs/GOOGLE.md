@@ -4,7 +4,7 @@ In LifePilot unter **Einstellungen → Google Calendar und Gmail**. Im lokalen H
 
 | Dienst | Google-Berechtigung | Was LifePilot abruft |
 |---|---|---|
-| Google Calendar | `calendar.events.owned.readonly` | Bis zu 50 Termine des eigenen Hauptkalenders. |
+| Google Calendar | `calendar.events.readonly`, `calendar.calendarlist.readonly` | Nur lesend: Termine des Hauptkalenders samt Einladungen und der im Google-Kalender eingeblendeten weiteren Kalender (bis 12), je Abruf bis zu 50. Seit 1.7.2; ältere Verbindungen einmal neu verbinden. |
 | Gmail-Kopfzeilen | `gmail.metadata` | Betreff, Absender und Datum aus dem Posteingang. |
 | Gmail für Aufgaben | `gmail.readonly` | Klartext ausgewählter Nachrichten oder im Live-Modus bis zu zehn Inbox-Nachrichten pro Klick. |
 

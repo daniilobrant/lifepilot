@@ -9,7 +9,8 @@ import { classifyMail, inboxLabel, inboxLabelNames, mailCategoryNames, type Inbo
 import { isDate } from '../runtime/values.ts'
 
 export const googleScopes = {
-  calendar: 'https://www.googleapis.com/auth/calendar.events.owned.readonly',
+  // Nur lesend: Termine aller eigenen und abonnierten Kalender samt Einladungen, dazu die Liste der Kalender (seit 1.7.2).
+  calendar: 'https://www.googleapis.com/auth/calendar.events.readonly https://www.googleapis.com/auth/calendar.calendarlist.readonly',
   'calendar-write':'https://www.googleapis.com/auth/calendar.events.owned openid email',
   gmail: 'https://www.googleapis.com/auth/gmail.metadata',
   'gmail-content': 'https://www.googleapis.com/auth/gmail.readonly',
@@ -348,8 +349,24 @@ export class GoogleConnector {
     return this.calendarRange(new Date(start).toISOString(), new Date(start + days * 86_400_000).toISOString())
   }
 
+  /** Sichtbare Kalender des Kontos (ohne Hauptkalender): nur ID und Name, nur die im Google-Kalender eingeblendeten. */
+  async calendarList() {
+    const epoch = this.epochs.calendar
+    const token = await this.access('calendar')
+    this.ensureEpoch('calendar', epoch)
+    const params = new URLSearchParams({ minAccessRole: 'reader', maxResults: '50', fields: 'items(id,summary,primary,selected,hidden)' })
+    const data = await this.json('https://www.googleapis.com/calendar/v3/users/me/calendarList?' + params, { headers: { Authorization: 'Bearer ' + token } })
+    this.ensureEpoch('calendar', epoch)
+    return (Array.isArray(data.items) ? data.items.slice(0, 50) : []).map(object)
+      .filter(item => item.primary !== true && item.selected === true && item.hidden !== true && typeof item.id === 'string' && item.id.length <= 300)
+      .map(item => ({ id: String(item.id), name: display(item.summary, 120) }))
+  }
+
+  /** `calendar`: ohne Angabe der Hauptkalender, „read:<ID>“ ein weiterer eigener oder abonnierter Kalender (nur lesend), sonst der LifePilot-Kalender. */
   async calendarRange(start: string, end: string, calendar?: string) {
-    const service = calendar ? 'calendar-test' : 'calendar'
+    const other = calendar?.startsWith('read:') ? calendar.slice(5) : undefined
+    if (other !== undefined) calendar = other
+    const service = calendar && other === undefined ? 'calendar-test' : 'calendar'
     const epoch = this.epochs[service]
     const token = await this.access(service)
     this.ensureEpoch(service, epoch)

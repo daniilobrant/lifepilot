@@ -401,11 +401,20 @@ function identity(req: IncomingMessage): { channel: Channel, principal: Session[
 }
 
 /** Verbundene Google-Kalender: der Hauptkalender und, falls eingerichtet, der eigene LifePilot-Kalender. */
+// Weitere sichtbare Google-Kalender (abonniert, Familie, Feiertage …), höchstens alle 30 Minuten neu abgefragt.
+let otherCalendars: { at: number, ids: string[] } = { at: 0, ids: [] }
+function refreshOtherCalendars() {
+  if (acceptance || Date.now() - otherCalendars.at < 30 * 60_000 || !google.status().some(item => item.service === 'calendar' && item.connected)) return
+  otherCalendars = { ...otherCalendars, at: Date.now() }
+  void google.calendarList().then(list => { otherCalendars = { at: Date.now(), ids: list.slice(0, 12).map(item => 'read:' + item.id) } }, () => undefined)
+}
 function calendarSources() {
   if (acceptance) return []
+  refreshOtherCalendars()
   const statuses = google.status(), target = googleLifePilotCalendar(store)
+  const connected = statuses.some(item => item.service === 'calendar' && item.connected)
   return [
-    ...(statuses.some(item => item.service === 'calendar' && item.connected) ? [undefined] : []),
+    ...(connected ? [undefined, ...otherCalendars.ids] : []),
     ...(target && target !== 'pending' && statuses.some(item => item.service === 'calendar-test' && item.connected) ? [target] : []),
   ]
 }
