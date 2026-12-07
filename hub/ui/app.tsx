@@ -31,6 +31,7 @@ import { useEffect, useEffectEvent, useRef, useState, type FormEvent, type React
 import { createRoot } from 'react-dom/client'
 import { ProfilePanel } from './personal-profile.tsx'
 import { ReminderDialog, RemindersList, RemindersWeek } from './reminders.tsx'
+import { AppointmentForm } from './appointment-form.tsx'
 type CalendarReminder = { day: string, id: string, title: string, kind: string, icon: string, time: string | null, deadline: boolean, repeat: string }
 import { Dictation } from './dictation.tsx'
 import { OutfitAssistant } from './outfit.tsx'
@@ -594,11 +595,12 @@ function monthShift(month: string, delta: number) {
 type CalendarEntry = { key: string, title: string, at?: string, endsAt?:string, category?: string, taskId?: string, tripId?: string, cancellation?:boolean, kind?:string, source?: string }
 const fullDayFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })
 
-function CalendarOverview({ today, openTask, openTrip, onReminder, updateKey, mode, onCalendar, lectureNotices=[], briefing }: {
-  today: string, openTask: (id: string) => void, openTrip?: (id: string) => void, onReminder?: (id: string) => void, updateKey: string, mode: 'week' | 'month', onCalendar?: () => void, lectureNotices?:InboxProposal[], briefing?:{now:Date,remaining:boolean,tomorrowItems:string[]}
+function CalendarOverview({ today, openTask, openTrip, onReminder, onAppointment, updateKey, mode, onCalendar, lectureNotices=[], briefing }: {
+  today: string, openTask: (id: string) => void, openTrip?: (id: string) => void, onReminder?: (id: string) => void, onAppointment?: (day: string) => void, updateKey: string, mode: 'week' | 'month', onCalendar?: () => void, lectureNotices?:InboxProposal[], briefing?:{now:Date,remaining:boolean,tomorrowItems:string[]}
 }) {
   // Jeder Eintrag ist anklickbar: Termine und Aufgaben öffnen sich zum Bearbeiten, Reisen im Urlaubsplaner, fremde Einträge zeigen ihre Angaben.
   const [peek,setPeek]=useState<CalendarEntry>()
+  const [addOpen,setAddOpen]=useState(false)
   const openEntry=(item:CalendarEntry)=>{ if(item.taskId)openTask(item.taskId); else if(item.tripId&&openTrip)openTrip(item.tripId); else setPeek(item) }
   const currentMonth = today.slice(0, 7) + '-01'
   const [month, setMonth] = useState(currentMonth)
@@ -672,7 +674,13 @@ function CalendarOverview({ today, openTask, openTrip, onReminder, updateKey, mo
           if(dayView)clickDay(shiftDay(selectedDay,-1))
           else setMonth(value=>monthShift(value,-1))
         }}>‹</button>
-        {onReminder?<button type="button" onClick={()=>onReminder('new')} title="Neue Erinnerung">🔔 + Erinnerung</button>:null}
+        {onReminder||onAppointment?<div className="calendar-add">
+          <button type="button" className="primary calendar-plus" aria-label="Neu: Termin oder Erinnerung" aria-expanded={addOpen} title="Neu" onClick={()=>setAddOpen(value=>!value)}><Icon name="plus"/></button>
+          {addOpen?<div className="calendar-add-menu" role="menu">
+            {onAppointment?<button type="button" role="menuitem" onClick={()=>{setAddOpen(false);onAppointment(dayView?selectedDay:activeDay)}}><span aria-hidden>📅</span><span><strong>Termin</strong><small>mit Zeit, Ort, Hinweisen</small></span></button>:null}
+            {onReminder?<button type="button" role="menuitem" onClick={()=>{setAddOpen(false);onReminder('new')}}><span aria-hidden>🔔</span><span><strong>Erinnerung</strong><small>ohne Zeitblock, mit Mitteilung</small></span></button>:null}
+          </div>:null}
+        </div>:null}
         <button onClick={() => {setMonth(currentMonth);setActiveDay(today)}}>Heute</button>
         <button aria-label={dayView?'Nächster Tag':'Nächster Monat'} onClick={() => {
           if(dayView)clickDay(shiftDay(selectedDay,1))
@@ -1101,6 +1109,7 @@ function App() {
     return ()=>{current=false}
   },[page,briefingVersion])
   const [reminderEdit, setReminderEdit] = useState<string>()
+  const [appointmentDay, setAppointmentDay] = useState<string>()
   const [reminderKey, setReminderKey] = useState(0)
   const [settingsSection, setSettingsSection] = useState<'Übersicht' | 'Profil' | 'Planung' | 'iPhone' | 'Verbindungen'>(opensGoogle ? 'Verbindungen' : 'Profil')
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null)
@@ -1840,9 +1849,10 @@ function App() {
           {page === 'Kalender' ? <section className="card departure-card" aria-labelledby="departure-title"><h2 id="departure-title">Wann muss ich los?</h2>
             <DepartureNote both api={api} refreshKey={calendarUpdateKey} onSettings={openPlanning}/></section> : null}
           {page === 'Kalender' ? <CalendarOverview key={page} mode="month" today={today} openTask={openTask} openTrip={id=>{setTravelSelection(id);navigate('Urlaubsplaner')}}
-            updateKey={calendarUpdateKey+':'+reminderKey} lectureNotices={lectureNotices} onReminder={setReminderEdit} /> : null}
+            updateKey={calendarUpdateKey+':'+reminderKey} lectureNotices={lectureNotices} onReminder={setReminderEdit} onAppointment={setAppointmentDay} /> : null}
           {page === 'Kalender' ? <details className="card settings reminders-card"><summary>🔔 Alle Erinnerungen</summary>
             <RemindersList key={reminderKey} api={api} mutate={async (path,payload)=>{const value=await mutate(path,payload);setReminderKey(value=>value+1);return value}} today={today} busy={busy||!!offline}/></details> : null}
+          {appointmentDay ? <AppointmentForm api={api} day={appointmentDay} close={()=>setAppointmentDay(undefined)} saved={()=>{setReminderKey(value=>value+1);void refresh()}}/> : null}
           {reminderEdit ? <ReminderDialog key={reminderEdit} api={api} id={reminderEdit} today={today} close={()=>setReminderEdit(undefined)} changed={()=>setReminderKey(value=>value+1)}/> : null}
           {page === 'Kalender' ? <LiveInbox onLectures={setLectureNotices} onDecision={()=>{setLectureRefresh(value=>value+1);void refresh()}} batch={inboxBatch} mailRefresh={inboxFeed?.loadedAt} /> : null}
           {page === 'Kalender' ? <FreeWindowFinder key={projectWork?.title??'calendar-tools'} date={today} work={projectWork} allowMac={!snapshot.acceptance} onDraft={canChat ? openDraft : undefined} /> : null}

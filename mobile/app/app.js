@@ -313,6 +313,7 @@ function calView(){
   let list=(data.calendar||[]).map(e=>({...e}))
   // Reisen aus dem Urlaubsplaner stehen an jedem Reisetag im Kalender und öffnen die Reise.
   for(const t of data.travel||[])if(t.start&&t.end)for(let d=t.start;d<=t.end;d=shift(d,1))list.push({title:String(t.destination||'Reise').split(',')[0]+' Urlaub',category:'leisure',day:d,start:'',end:'',trip:t.id})
+  for(const o of ops)if(o.type==='event.create')list.push({title:o.title,category:o.category||'',day:o.date,start:o.allDay?'':o.start,end:o.allDay?'':o.end,pending:true})
   for(const o of ops)if(o.type==='event.edit'){const e=list.find(x=>x.id===o.ref);if(!e)continue;if(o.title)e.title=o.title;if(o.status==='done'||o.status==='archived')list=list.filter(x=>x!==e)}
   return list}
 const steps=(d,k)=>d.steps?.length?fold('route:'+k+d.start,'Verbindung mit Bus und Bahn','',`<ol class="steps">${d.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`):''
@@ -364,7 +365,7 @@ cal:()=>{if(!data.calendar)return['Kalender','',empty('Der Kalender ist am Mac n
   const dayBtn=(d,label,cls='')=>`<button class="${cls}" data-day="${d}" aria-pressed="${d===day}"${holidays.has(d)?' data-holiday title="'+esc(holidays.get(d))+'"':''}${d===data.today?' data-today':''}>${label}<b>${Number(d.slice(8))}</b>${dots(d)}</button>`
   const holidayBand=d=>holidays.has(d)?`<p class="holiday-band">◆ Feiertag · ${esc(holidays.get(d))}</p>`:''
   const dayList=d=>{const list=events.filter(e=>e.day===d);return holidayBand(d)+remBand(d)+(list.length||!remindersOn(d).length?card(list.map(event),'Keine Termine.'):'')+(data.reminders?.length?`<button class="linkish" data-go="reminders">🔔 Alle Erinnerungen</button>`:'')}
-  const propose=can('calendar')||can('reminders')?`<div class="twin">${can('calendar')?`<button class="secondary" data-sheet="event:${day}">${icon('plus',17)} Termin</button>`:''}${can('reminders')?`<button class="secondary" data-sheet="remnew:">${icon('bell',17)} Erinnerung</button>`:''}</div>`:''
+  const propose=can('calendar')||can('reminders')?`<button class="plusbtn" data-sheet="addpick:${day}" aria-label="Neu: Termin oder Erinnerung">${icon('plus',26)}</button>`:''
   const view=at()
   let body
   if(view===2){
@@ -529,7 +530,7 @@ function depot(d){
 // Eingabeblatt von unten: Artikel ändern oder ein Rezept anlegen.
 // Ort & Weg eines eigenen Termins: aus dem Kalender übernehmen oder suchen (Name, Adresse, Google-Maps-Link), Startpunkt und Verkehrsmittel.
 const origins={home:'Zuhause',work:'Arbeit',university:'Hochschule',leisure:'Sport',other:'Anderer Ort'},travelModes={transit:'Bus und Bahn',car:'Auto',bike:'Fahrrad',foot:'Zu Fuß'}
-let placeHits=[],placeFor='',placeTarget='place',placeOther=''
+let placeHits=[],placeFor='',placeTarget='place',placeOther='',apptDraft={values:{},place:null,other:null}
 const placeOf=e=>{const o=ops.findLast(x=>x.type==='place.set'&&x.ref===e.id);if(!o)return e.place||null;if(o.place===null)return null
   const base=e.place||{};return{...base,label:o.place?.label||base.label,origin:o.origin||base.origin||'home',mode:o.mode||base.mode||'transit',other:o.originPlace?.label||base.other||'',minutes:o.place?null:base.minutes,from:origins[o.origin||base.origin||'home']}}
 function placeBox(e){
@@ -599,6 +600,32 @@ function sheet(){
         ${editable?`<button class="primary">${r?'Speichern':'Hinzufügen'}</button>${r?`<div class="row2"><button type="button" class="secondary" data-act="rem-done">Erledigt</button><button type="button" class="danger" data-act="rem-drop">Löschen</button></div>`:''}`:'<p class="note">Erinnerungen änderst du am Mac.</p>'}</form>`
     }
   }
+  // „+“ im Kalender: Termin oder Erinnerung, wie am Mac.
+  if(kind==='addpick')html=`<div class="form">${head('Neu')}<div class="pick">${can('calendar')?`<button class="pickrow" data-sheet="appt:${esc(id||today())}"><span>📅</span><span><b>Termin</b><small>mit Zeit, Ort und Hinweisen</small></span></button>`:''}${can('reminders')?`<button class="pickrow" data-sheet="remnew:"><span>🔔</span><span><b>Erinnerung</b><small>ohne Zeitblock, mit Mitteilung</small></span></button>`:''}</div></div>`
+  if(kind==='appt'&&data){
+    const v=apptDraft.values,opt=(list,val)=>list.map(([k,n])=>`<option value="${esc(k)}"${String(val??'')===String(k)?' selected':''}>${esc(n)}</option>`).join('')
+    const alertOpts=[['','Keiner'],['0','Zum Zeitpunkt'],...remAlerts.map(([m,n])=>[String(m),n])]
+    const hits=target=>placeFor==='new'&&placeTarget===target&&placeHits.length?`<div class="hits">${placeHits.map((h,n)=>`<button type="button" class="row" data-place-hit="${n}"><span class="t"><b>${esc(h.label)}</b><small>${esc(h.detail)}</small></span></button>`).join('')}</div>`:''
+    const searchRow=(target,label)=>`<div class="placesearch"><input data-appt-search="${target}" type="search" enterkeyhint="search" placeholder="${label}" aria-label="${label}" autocomplete="off"><button type="button" class="secondary" data-appt-find="${target}">Suchen</button></div>${hits(target)}`
+    const allDay=v.allDay==='on',repeat=v.repeat||'none',origin=v.origin||'home'
+    html=`<form data-form="appt">${head('Neuer Termin')}
+      <label>Titel<input name="title" maxlength="120" required value="${esc(v.title||'')}" placeholder="Zum Beispiel Zahnarzt"></label>
+      ${apptDraft.place?`<p class="quote">📍 ${esc(apptDraft.place.label)} <button type="button" class="linkish inline" data-appt-clear="place">Ändern</button></p>`:`<p class="label">Ort (optional)</p>${searchRow('place','Name, Adresse oder Google-Maps-Link')}`}
+      <label class="tickline"><input type="checkbox" name="allDay"${allDay?' checked':''}><span>Ganztägig</span></label>
+      <label>Tag<input name="date" type="date" required value="${esc(v.date||id||today())}"></label>
+      ${allDay?'':`<div class="pair"><label>Beginn<input name="start" type="time" required value="${esc(v.start||'10:00')}"></label><label>Ende<input name="end" type="time" required value="${esc(v.end||'11:00')}"></label></div>`}
+      <details class="more"${repeat!=='none'||v.alert1||v.alert2?' open':''}><summary>Wiederholen &amp; Hinweise</summary>
+        <label>Wiederholen<select name="repeat">${opt([['none','Nie'],['daily','Täglich'],['weekdays','An Werktagen'],['weekly','Wöchentlich']],repeat)}</select></label>
+        ${repeat!=='none'?`<label>Endet am<input name="until" type="date" required value="${esc(v.until||shift(v.date||id||today(),90))}"></label>`:''}
+        <div class="pair"><label>Hinweis 1<select name="alert1">${opt(alertOpts,v.alert1)}</select></label><label>Hinweis 2<select name="alert2">${opt(alertOpts,v.alert2)}</select></label></div></details>
+      ${apptDraft.place?`<details class="more" open><summary>Weg</summary><div class="pair"><label>Von<select name="origin">${opt(Object.entries(origins),origin)}</select></label><label>Mit<select name="mode">${opt(Object.entries(travelModes),v.mode||'transit')}</select></label></div>
+        ${origin==='other'?(apptDraft.other?`<p class="note">Start: ${esc(apptDraft.other.label)} <button type="button" class="linkish inline" data-appt-clear="other">Ändern</button></p>`:searchRow('other','Startort suchen')):''}</details>`:''}
+      <details class="more"${v.note?' open':''}><summary>Weitere Angaben</summary>
+        <label>Kategorie<select name="category">${opt([['','Automatisch'],['work','Arbeit'],['university','Uni'],['leisure','Freizeit']],v.category)}</select></label>
+        <label>Notiz<textarea name="note" rows="2" maxlength="360">${esc(v.note||'')}</textarea></label></details>
+      <p class="error" id="sheet-error" hidden></p><button class="primary">Hinzufügen</button>
+      <p class="note">Gilt sofort in LifePilot; ohne Verbindung geht er raus, sobald der Mac erreichbar ist.</p></form>`
+  }
   if(kind==='job')html=`<form data-form="job-new">${head('Neue Bewerbung')}<label>Firma<input name="company" maxlength="120" required></label><label>Stelle<input name="role" maxlength="120" required></label><details class="more"><summary>Weitere Angaben</summary><label>Ort<input name="location" maxlength="120"></label><label>Beworben am<input name="applied" type="date" value="${today()}"></label></details><button class="primary">Anlegen</button></form>`
   if(kind==='money'&&data?.money){const [mid,month]=id.split('|'),e=moneyView().months.flatMap(x=>x.entries).find(x=>x.id===mid&&x.month===month)
     if(e)html=`<form data-form="money-edit" data-id="${esc(id)}">${head(e.title)}<label>Betrag in €<input name="amount" inputmode="decimal" value="${esc((e.cents/100).toFixed(2).replace('.',','))}" required></label><label>Bezeichnung<input name="title" maxlength="120" value="${esc(e.title)}"></label><details class="more"><summary>Weitere Angaben</summary>${e.kind==='expense'?`<label>Kategorie${sel('category',spendKinds.map(k=>[k,k]),spendKinds.includes(e.category)?e.category:'Sonstiges')}</label>`:''}${e.date?`<label>Datum<input name="date" type="date" value="${esc(e.date)}"></label>`:''}<p class="note">${esc(kinds[e.kind]||'')}${e.yearly?' · jährlich, anteilig je Monat':''}${e.kind!=='expense'?' · Löschen beendet den Eintrag ab diesem Monat.':''}</p></details><p class="error" id="sheet-error" hidden></p><button class="primary">Speichern</button><button type="button" class="danger" data-act="money-drop">Löschen</button></form>`}
@@ -626,7 +653,7 @@ function sheet(){
   if(!html)state.sheet=null
   $('sheet').hidden=!html;$('sheet').innerHTML=html?`<div class="panel">${html}</div>`:''
 }
-const APP_VERSION='1.7 · App 33'
+const APP_VERSION='1.7 · App 34'
 // Profil, Planung und Mitteilungen: Stand vom Mac plus wartende Änderungen (gehen raus, sobald der Mac erreichbar ist).
 function profileView(){const fields={...(data.profile?.fields||{})};for(const o of ops)if(o.type==='profile.set')for(const[k,c]of Object.entries(o.fields||{}))fields[k]=c.value;return fields}
 function planningView(){const p=structuredClone(data.profile?.planning||{routine:{},blocks:[]});for(const o of ops)if(o.type==='planning.set'){if(o.routine)Object.assign(p.routine,o.routine);if(o.blocks)p.blocks=o.blocks};return p}
@@ -775,7 +802,7 @@ document.addEventListener('click',async e=>{
     return render(saved?.scroll||true)
   }
   if(d.go)return go(d.go)
-  if(d.sheet!==undefined){state.sheet=d.sheet;return sheet()}
+  if(d.sheet!==undefined){if(d.sheet.startsWith('appt:'))apptDraft={values:{},place:null,other:null};state.sheet=d.sheet;return sheet()}
   if(d.act==='close'){state.sheet=null;return sheet()}
   if(d.pref){if(d.pref==='theme'&&d.value==='auto')localStorage.removeItem('theme');else localStorage.setItem(d.pref,d.value);if(d.pref==='area')state.seg.tasks=Number(d.value);applyTheme()}
   else if(d.seg!==undefined){state.seg[d.segName]=Number(d.seg);if(d.segName==='tasks')localStorage.setItem('area',d.seg);state.seg[d.segName]=Number(d.seg)}
@@ -804,6 +831,9 @@ document.addEventListener('click',async e=>{
   else if(d.act==='rem-done'||d.act==='rem-drop'){const id=state.sheet.split(/:(.*)/)[1],r=remindersView().find(x=>x.id===id);if(!r)return
     if(d.act==='rem-drop'&&!confirm(`„${r.title}“ löschen?`))return
     await queue(d.act==='rem-drop'?{type:'reminder.remove',id}:{type:'reminder.done',id,done:true});state.sheet=null;say(d.act==='rem-drop'?'Gelöscht.':'Erledigt.',true)}
+  else if(d.placeHit!==undefined&&placeFor==='new'){const h=placeHits[Number(d.placeHit)];if(!h)return;if(placeTarget==='other')apptDraft.other=h;else apptDraft.place=h;placeHits=[];placeFor='';say('');return sheet()}
+  else if(d.apptFind){const q=document.querySelector(`[data-appt-search="${d.apptFind}"]`)?.value?.trim();if(!q)return;return findPlace('new',q,d.apptFind)}
+  else if(d.apptClear){apptDraft[d.apptClear]=null;return sheet()}
   else if(d.placeHit!==undefined){const h=placeHits[Number(d.placeHit)],ref=placeFor;if(!h||!ref)return
     await queue(placeTarget==='origin'?{type:'place.set',ref,origin:'other',originPlace:h}:{type:'place.set',ref,place:h});placeHits=[];placeFor='';placeOther='';say('Ort gespeichert. Die Wegzeit rechnet der Mac.',true)}
   else if(d.placeTake){const e=calView().find(x=>x.id===d.placeTake);if(e?.calendarPlace)return findPlace(e.id,e.calendarPlace,'place')}
@@ -837,6 +867,12 @@ document.addEventListener('submit',async e=>{
     if(id){const r=remindersView().find(x=>x.id===id);if(!r)return;const now={title:r.title,due_date:r.due,time:r.time||null,repeat:r.repeat,alert1:r.alert1??null,alert2:r.alert2??null,deadline:Boolean(r.deadline),note:r.note||'',kind:r.kind}
       const changed=Object.fromEntries(Object.entries(values).filter(([k,v])=>v!==now[k]));if(Object.keys(changed).length)await queue({type:'reminder.edit',id,rev:r.rev,...changed});say('Gespeichert.',true)}
     else{const{due_date,...rest}=values;await queue({type:'reminder.add',id:fresh(),...rest,due:due_date});say('Erinnerung angelegt.',true)}}
+  if(kind==='appt'){if(!text(f.title))return
+    const alert=v=>v===''||v===undefined?null:Number(v)
+    if(apptDraft.place&&f.origin==='other'&&!apptDraft.other){$('sheet-error').textContent='Suche den Ort, von dem du losgehst.';$('sheet-error').hidden=false;return}
+    await queue({type:'event.create',id:fresh(),title:text(f.title),date:text(f.date),allDay:f.allDay==='on',start:text(f.start),end:text(f.end),repeat:f.repeat||'none',until:text(f.until),alert1:alert(f.alert1),alert2:alert(f.alert2),category:f.category||undefined,note:text(f.note),
+      ...(apptDraft.place&&{place:apptDraft.place,origin:f.origin||'home',mode:f.mode||'transit',...(f.origin==='other'&&{originPlace:apptDraft.other})})})
+    apptDraft={values:{},place:null,other:null};say(offline?'Termin vorgemerkt. Er geht an den Mac, sobald er erreichbar ist.':'Termin angelegt.',true)}
   if(kind==='place-search'){if(!text(f.q))return;return findPlace(id,text(f.q),form.dataset.target||'place')}
   if(kind==='place-route'){const e=calView().find(x=>x.id===id),p=e&&placeOf(e);if(!p)return
     if(f.origin==='other'&&!p.other){placeOther=id;placeFor=id;placeTarget='origin';placeHits=[];say('Suche jetzt den Ort, von dem du losgehst.');return sheet()}
@@ -882,6 +918,10 @@ async function shrink(file){
 // Beim Tippen des Artikelnamens die passende Einheit vorschlagen, solange sie nicht selbst gewählt wurde.
 document.addEventListener('input',e=>{const f=e.target.form;if(!f?.classList.contains('grocery')||e.target.name!=='name'||f.unit.dataset.chosen)return;f.unit.value=unitGuess(e.target.value)})
 document.addEventListener('change',e=>{if(e.target.name==='unit'&&e.target.form?.classList.contains('grocery'))e.target.dataset.chosen='1'})
+// Termin-Entwurf: Eingaben merken, damit Ortssuche und Umschalten (ganztägig, Wiederholen, Startpunkt) nichts verlieren.
+const keepAppt=e=>{const f=e.target.form;if(f?.dataset.form!=='appt')return;apptDraft.values=Object.fromEntries(new FormData(f));if(e.type==='change'&&['allDay','repeat','origin'].includes(e.target.name))sheet()}
+document.addEventListener('input',keepAppt);document.addEventListener('change',keepAppt)
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset?.apptSearch){e.preventDefault();document.querySelector(`[data-appt-find="${e.target.dataset.apptSearch}"]`)?.click()}})
 document.addEventListener('change',e=>{if(e.target.dataset?.toggle)localStorage.setItem(e.target.dataset.toggle,e.target.checked?'on':'off')})
 // Mitteilungsarten: sofort an den Mac (oder vorgemerkt, bis er erreichbar ist).
 document.addEventListener('change',async e=>{const k=e.target.dataset?.notifyKind;if(!k)return;await queue({type:'notify.set',kinds:{[k]:e.target.checked}});say(offline?'Vorgemerkt. Geht an den Mac, sobald er erreichbar ist.':'Gespeichert.',true)})

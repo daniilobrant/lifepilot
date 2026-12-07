@@ -35,6 +35,7 @@ import { suggestBlocks, type CalendarSample } from './planning-suggestions.ts'
 import type { WeekBlock } from './planning-types.ts'
 import { searchPlanningPlaces } from '../connectors/place-search.ts'
 import { eventPlace, eventPlaces, saveEventPlace } from './event-places.ts'
+import { appointmentRepeats, createAppointment, dueEventAlerts, markEventAlert } from './appointments.ts'
 import { grocerySettings, saveGrocerySettings, groceryDiets, groceryAllergies, groceryDislikes } from './grocery-settings.ts'
 import { createTripGuide, GUIDE_MS } from './trip-guide.ts'
 import { fallbackTitles, refreshDays, rewriteActivities } from './trip-titles.ts'
@@ -1014,6 +1015,13 @@ async function sendNotifications(now = new Date()) {
       if (allowed === 'yes') await mobile.push({ title: due.title, body: due.body, open: 'reminders' }, fetch, kind).catch(() => console.warn('Die Erinnerung konnte nicht gesendet werden.'))
       if (mac && !due.key.startsWith('nag:')) await notifyMac(due.title, '', due.body).catch(() => undefined)
     }
+    // Hinweis 1 und 2 zu Terminen.
+    for (const alert of dueEventAlerts(store, now)) {
+      markEventAlert(store, alert.task_id, alert.at)
+      const when = alert.start ? clockOf(alert.start) : ''
+      if (mobile.allows('event_alerts', now) === 'yes') await mobile.push({ title: ('📅 ' + alert.title).slice(0, 80), body: alert.minutes === 0 ? 'Jetzt' + (when ? ' · ' + when : '') : 'In ' + (alert.minutes >= 1440 ? Math.round(alert.minutes / 1440) + (alert.minutes >= 2880 ? ' Tagen' : ' Tag') : alert.minutes >= 60 ? alert.minutes / 60 + ' Std.' : alert.minutes + ' Min.') + (when ? ' · ' + when + ' Uhr' : ''), open: 'calendar' }, fetch, 'event_alerts').catch(() => undefined)
+      if (mac) await notifyMac('📅 ' + alert.title, '', when ? 'um ' + when + ' Uhr' : 'heute').catch(() => undefined)
+    }
     const state = readNotifyState()
     // Aufgaben, die heute fällig sind: einmal ab 9 Uhr.
     if (clock >= '09:00' && state.tasks !== today && mobile.allows('tasks', now) !== 'wait') {
@@ -1357,6 +1365,11 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     const place=personalProfile(store).fields.location
     startNews(store,outfitLocation(place)?String(place).trim():'')
     return reply(res, 202, newsState(store))
+  }
+  if (path === '/api/appointments' && method === 'POST') {
+    const input = await body(req, ['title', 'date', 'allDay', 'start', 'end', 'repeat', 'until', 'alert1', 'alert2', 'category', 'note', 'place', 'origin', 'originPlace', 'mode', 'confirm'])
+    confirmLocalChange(input.confirm)
+    return reply(res, 201, { ...createAppointment(store, input), repeats: appointmentRepeats })
   }
   if (path === '/api/event-place') {
     if (method === 'GET') return reply(res, 200, eventPlace(store, planningSettings(store), id(url.searchParams.get('task'))))

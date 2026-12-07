@@ -2,6 +2,12 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.7.5 · 7. Dezember 2026
+
+- **„+“ im Kalender:** ein Knopf statt Text, am Mac oben neben „Heute“, am iPhone unten rechts. Er fragt „Termin oder Erinnerung“.
+- **Neuer Termin wie im Apple Kalender:** Titel, Ort suchen (Name, Adresse, Google-Maps-Link), ganztägig oder Beginn und Ende, Wiederholen (täglich, an Werktagen, wöchentlich) bis zu einem Datum, Hinweis 1 und 2, Startpunkt und Verkehrsmittel, Kategorie und Notiz; Weiteres aufklappbar. Am iPhone dieselben Felder; der Termin gilt sofort, ohne Verbindung beim nächsten Abgleich.
+- **Hinweise zu Terminen** kommen als Mitteilung (eigene Art „Hinweise zu Terminen“, abschaltbar).
+
 ## v1.7.4 · 7. Dezember 2026
 
 - **Erinnerungen im Kalender statt eigenem Bereich:** eigene Kategorie 🔔 in Kalender und Legende, direkt am Tag abhaken oder antippen zum Bearbeiten (mit „Erledigt“), „🔔 + Erinnerung“ oben im Kalender, darunter „Alle Erinnerungen“ nach Listen. Am iPhone ebenso, mit „Erinnerung“ neben „Termin“.

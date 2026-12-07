@@ -1,4 +1,4 @@
-# LifePilot 1.7.4
+# LifePilot 1.7.5
 
 <p align="center"><strong>Ansicht wählen:</strong>&nbsp; 🌙 <strong>Dunkler Modus</strong> (diese Seite) &nbsp;·&nbsp; <a href="docs/README-HELL.md">☀️ Heller Modus</a></p>
 
@@ -66,6 +66,8 @@ Pilot kennt ein kompaktes Verzeichnis deiner Daten und ordnet jede Nachricht dem
 
 <a href="docs/screenshots/dunkel/02-kalender.png"><img src="docs/screenshots/dunkel/02-kalender.png" alt="Monatskalender mit Terminen nach Bereichen"></a>
 
+**Neuer Termin über das „+“** (wie im Apple Kalender): Titel, Ort (Name, Adresse oder Google-Maps-Link), ganztägig oder Beginn und Ende, Wiederholen (täglich, an Werktagen, wöchentlich, bis zu einem Datum), Hinweis 1 und 2 als Mitteilung, Startpunkt und Verkehrsmittel für den Weg, Kategorie und Notiz. Weiteres steht in aufklappbaren Bereichen. Dasselbe „+“ legt auch Erinnerungen an.
+
 - Woche und Monat, Serientermine mit Feiertagsausnahmen, Feiertage des Wohnorts, freie Zeit finden.
 - **Wann muss ich los?** für heute und morgen. Online-Termine (Teams, Zoom, Anruf) brauchen keinen Weg; bei Bus und Bahn kommt die echte Verbindung samt Fußweg, Linie und Umstieg. Ist die erste Losgehzeit vorbei, zählt der nächste Termin am selben Ort.
 - **Terminvorschläge aus Mails:** Überschneidungen werden genannt und erst nach zweiter Bestätigung eingetragen; Teams-, Zoom- und Outlook-Einladungen kommen mit Beitritts-Link.
@@ -87,7 +89,7 @@ Aufgaben aus Projekten, Bewerbungen, Reisen und eigenen Einträgen in drei Spalt
 
 <a href="docs/screenshots/dunkel/32-erinnerungen.png"><img src="docs/screenshots/dunkel/32-erinnerungen.png" alt="Erinnerungen nach Überfällig, Heute, Morgen, Nächste 7 Tage und Später"></a>
 
-Für Dinge, die man nicht vergessen darf, aber nicht als Termin haben will: Tablette nehmen, Prüfungsanmeldung, Abo kündigen, Retoure abgeben. Kein eigener Bereich, sondern eine eigene Kategorie im Kalender (🔔, violett): direkt am Tag abhaken, antippen zum Bearbeiten, „🔔 + Erinnerung“ oben im Kalender und darunter „Alle Erinnerungen“ nach Listen. Auf der Startseite stehen die Erinnerungen der nächsten sieben Tagen.
+Für Dinge, die man nicht vergessen darf, aber nicht als Termin haben will: Tablette nehmen, Prüfungsanmeldung, Abo kündigen, Retoure abgeben. Kein eigener Bereich, sondern eine eigene Kategorie im Kalender (🔔, violett): direkt am Tag abhaken, antippen zum Bearbeiten, das „+“ oben im Kalender (Auswahl Termin oder Erinnerung) und darunter „Alle Erinnerungen“ nach Listen. Auf der Startseite stehen die Erinnerungen der nächsten sieben Tagen.
 
 - **Vier Listen**, am Titel automatisch erkannt: 💊 Gesundheit, 🎓 Uni & Prüfungen, 📄 Verträge & Geld, 📦 Bestellungen & Alltag.
 - **Einfaches Formular:** vorne nur Titel, Tag und Uhrzeit. Aufklappbar: Hinweis 1 und Hinweis 2 (5 Minuten bis 1 Woche vorher), Wiederholen (täglich, wöchentlich, monatlich), Liste, Frist und Notiz.
@@ -267,9 +269,9 @@ LifePilot fürs iPhone: eine verschlüsselte Kopie deiner Daten, die der Mac auf
 ### Was die App kann
 
 - **Start:** „Unterwegs“ mit Losgehzeit und Bus- und Bahnverbindung, nächster Termin, heute fällige Fristen, überfällige und kommende Aufgaben; sonntags Wochenrückblick und Ausblick.
-- **Kalender:** Tag, Woche und Monat; an Terminen steht „los 14:30“. Eigene Termine abschließen, umbenennen oder entfernen; Google-Termine über „Mit Pilot ändern“. Unter „Ort & Weg“ Ort suchen (Name, Adresse oder Google-Maps-Link), Startpunkt und Verkehrsmittel wählen.
+- **Kalender:** Tag, Woche und Monat; an Terminen steht „los 14:30“. Das „+“ unten rechts fragt „Termin oder Erinnerung“; ein neuer Termin hat dieselben Felder wie am Mac und gilt sofort (ohne Verbindung beim nächsten Abgleich). Eigene Termine abschließen, umbenennen oder entfernen; Google-Termine über „Mit Pilot ändern“. Unter „Ort & Weg“ Ort suchen (Name, Adresse oder Google-Maps-Link), Startpunkt und Verkehrsmittel wählen.
 - **Aufgaben:** Uni, Privat und Arbeit zum Umschalten; anlegen mit Frist, Frist ändern, abhaken.
-- **Erinnerungen:** im Kalender als violette Zeile mit 🔔 und Haken, „Erinnerung“ neben „Termin“, auf der Startseite die nächsten sieben Tage; dieselben vier Listen, Hinweis 1 und 2 und Wiederholung wie am Mac. Antippen einer Mitteilung öffnet sie direkt.
+- **Erinnerungen:** im Kalender als violette Zeile mit 🔔 und Haken, über das „+“ im Kalender, auf der Startseite die nächsten sieben Tage; dieselben vier Listen, Hinweis 1 und 2 und Wiederholung wie am Mac. Antippen einer Mitteilung öffnet sie direkt.
 - **News:** das zuletzt erstellte Briefing mit Quellen.
 - **Mehr:** Urlaubsplaner, Projekte, Bewerbungen, Posteingang, Einkauf, Bestellungen mit Produktbildern und Finanzen mit Ausgaben und Depot, alles bearbeitbar wie am Mac, nur kompakter.
 - **Einkauf und Vorrat:** Menge mit Einheit zum Auswählen (aus „Knoblauch“ wird „Stück“), Kategorie, Mindesthaltbarkeit, „Einkauf beenden“ wandert in den Vorrat.

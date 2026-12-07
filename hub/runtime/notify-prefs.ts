@@ -17,7 +17,8 @@ export const notifyGroups = [
     ['briefing_morning', 'Morgenbriefing', 'Tag, Wetter, Fristen und Erinnerungen', true],
     ['briefing_evening', 'Vorabend', 'Was morgen ansteht', true],
     ['leave', 'Zeit zum Losgehen', '10 Minuten bevor du los musst', true],
-    ['events', 'Termine', '15 Minuten vor Beginn', false],
+    ['event_alerts', 'Hinweise zu Terminen', 'Hinweis 1 und 2, die du beim Termin wählst', true],
+    ['events', 'Alle Termine', '15 Minuten vor Beginn', false],
   ] },
   { title: 'Aufgaben & Bereiche', items: [
     ['tasks', 'Fällige Aufgaben', 'Morgens um 9 Uhr, was heute fällig ist', true],

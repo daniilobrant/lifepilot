@@ -13,7 +13,7 @@ async function call<T>(path:string,payload?:object):Promise<T>{
 }
 
 /** Suche nach Name, Adresse oder Google-Maps-Link (über den Mac, nur nach Klick). */
-function PlaceSearch({label,onPick}:{label:string,onPick:(hit:PlaceHit)=>void}){
+export function PlaceSearch({label,onPick}:{label:string,onPick:(hit:PlaceHit)=>void}){
   const [query,setQuery]=useState('')
   const [hits,setHits]=useState<PlaceHit[]>()
   const [error,setError]=useState('')

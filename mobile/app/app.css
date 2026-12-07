@@ -272,3 +272,11 @@ form.card.pad .note,.card.pad .pair+.note{margin-top:10px}
 .remline .remopen b{color:var(--ink);font-weight:600;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.remline .remopen em{font-style:normal;font-weight:700}
 .rcheck.small{width:22px;height:22px;flex:none;border-radius:50%;border:2px solid var(--rem);background:transparent}
 .linkish{display:block;width:100%;margin:4px 0 12px;padding:8px;background:none;border:0;color:var(--mint);font-weight:600;text-align:center}
+/* „+“ im Kalender und Auswahl Termin/Erinnerung. */
+.plusbtn{display:grid;place-items:center;width:52px;height:52px;margin:0 0 12px auto;border-radius:50%;background:var(--mint);color:var(--on-accent);box-shadow:0 6px 16px rgb(0 0 0 / .18)}
+.pick{display:grid;gap:10px}.pickrow{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card);text-align:left}
+.pickrow>span:first-child{font-size:1.6rem}.pickrow b{display:block;font-size:1.02rem}.pickrow small{display:block;color:var(--muted)}
+.linkish.inline{display:inline;width:auto;margin:0 0 0 6px;padding:0}
+#sheet div.placesearch{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:6px 0}#sheet div.placesearch input{width:100%;min-width:0}#sheet div.placesearch button{min-height:48px;width:auto;padding:0 18px;margin:0}
+#sheet .hits{display:flex;flex-direction:column;margin-bottom:8px}#sheet .hits .row{min-height:48px;padding:8px 0}
+.plusbtn{position:fixed;right:20px;bottom:calc(env(safe-area-inset-bottom) + 100px);z-index:20;margin:0}

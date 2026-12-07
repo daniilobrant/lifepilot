@@ -2790,3 +2790,22 @@ button.board-chip.board-soon { background: var(--soft-amber); color: var(--soft-
 .reminders-card[open] > summary { margin-bottom: 12px; }
 .order-approval-row { padding-left: 11px; }
 .order-approval-actions button { height: 30px; min-height: 30px; padding: 0 9px; font-size: .78rem; }
+/* „+“ im Kalender: Auswahl Termin oder Erinnerung. */
+.calendar-add { position: relative; display: inline-flex; }
+.calendar-plus { width: 38px; height: 38px; min-height: 38px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
+.calendar-plus svg { width: 20px; height: 20px; }
+.calendar-add-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; min-width: 250px; padding: 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: 0 12px 30px rgb(0 0 0 / .18); display: grid; gap: 2px; }
+.calendar-add-menu button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border: 0; border-radius: 10px; background: none; color: var(--ink); text-align: left; height: auto; min-height: 0; }
+.calendar-add-menu button:hover, .calendar-add-menu button:focus-visible { background: var(--panel); }
+.calendar-add-menu button > span:first-child { font-size: 1.3rem; }
+.calendar-add-menu strong { display: block; font-size: .95rem; }
+.calendar-add-menu small { display: block; color: var(--muted); font-size: .78rem; }
+.appointment-form .appointment-place .field-label { display: block; font-size: .8rem; font-weight: 500; color: var(--muted); margin-bottom: 6px; }
+.appointment-form .appointment-place .place-search { display: grid; gap: 8px; }
+.appointment-form .appointment-place .place-search-row { display: flex; gap: 8px; }
+.appointment-form .appointment-place .place-search-row input { flex: 1; min-width: 0; }
+.appointment-form .place-hits { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.appointment-form .place-hits button { display: flex; flex-direction: column; align-items: flex-start; width: 100%; height: auto; padding: 6px 10px; border-radius: 8px; text-align: left; }
+.appointment-form .place-hits small { color: var(--muted); }
+.appointment-chosen { margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.appointment-form .reminder-wide .place-search-row { display: flex; gap: 8px; } .appointment-form .reminder-wide .place-search-row input { flex: 1; min-width: 0; }

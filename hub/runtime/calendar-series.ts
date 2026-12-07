@@ -102,6 +102,7 @@ export function adoptSeries(store:Store,run:string,change:SeriesChange,actor:str
     detail:definition.kind==='appointment'?'Wiederkehrender Termin':'Wiederkehrende Erinnerung',category:definition.category},actor)
   store.db.prepare('INSERT INTO calendar_series VALUES (?,?)').run(task.id,JSON.stringify(definition))
   for(const block of blocks)store.workspace.addSchedule(task.id,block.end?'slot':'reminder',block.at,block.end,actor,allowOverlap)
+  return task.id
 }
 
 export function extendReminders(store:Store,clock=new Date()){

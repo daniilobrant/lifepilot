@@ -18,6 +18,7 @@ import { addReminder, completeReminder, editReminder, reminder, removeReminder }
 import { personalProfile, savePersonalProfile } from './personal-profile.ts'
 import { planningSettings, savePlanningSettings } from './planning-settings.ts'
 import { saveEventPlace } from './event-places.ts'
+import { createAppointment } from './appointments.ts'
 import { changeTrip, trip } from './trips.ts'
 
 /** Eine Änderung vom iPhone, die am Mac inzwischen anders bearbeitet wurde. Sie wartet auf deine Entscheidung. */
@@ -34,7 +35,7 @@ type Op = Record<string, unknown>
 const known = ['shop.add', 'shop.edit', 'shop.check', 'shop.remove', 'shop.checkout', 'stock.add', 'stock.edit', 'stock.remove', 'recipe.add', 'recipe.check',
   'recipe.servings', 'recipe.remove', 'task.check', 'task.add', 'task.edit', 'task.remove', 'trip.check', 'trip.move', 'trip.remove', 'trip.title',
   'money.add', 'money.receipt', 'money.edit', 'money.remove', 'event.add', 'event.edit', 'pilot.ask', 'order.decide', 'job.edit', 'job.add', 'project.step', 'project.add',
-  'reminder.add', 'reminder.edit', 'reminder.done', 'reminder.remove', 'profile.set', 'planning.set', 'notify.set', 'place.set']
+  'reminder.add', 'reminder.edit', 'reminder.done', 'reminder.remove', 'profile.set', 'planning.set', 'notify.set', 'place.set', 'event.create']
 /** Welcher freigegebene Bereich eine Änderung erlaubt. */
 const areaOf = (type: string): Area | 'notify' => type.startsWith('notify.') ? 'notify' : type.startsWith('reminder.') ? 'reminders' : type.startsWith('profile.') || type.startsWith('planning.') ? 'profile' : type.startsWith('task.') ? 'tasks' : type.startsWith('trip.') ? 'travel' : type.startsWith('money.') ? 'money'
   : type.startsWith('event.') || type.startsWith('place.') ? 'calendar' : type.startsWith('pilot.') ? 'pilot' : type.startsWith('order.') ? 'orders' : type.startsWith('job.') ? 'jobs'
@@ -332,6 +333,13 @@ function apply(store: Store, op: Op, memory: SyncMemory, hooks: SyncHooks, force
       const blocks = Array.isArray(op.blocks) ? op.blocks : undefined
       if (!force && blocks && revision(op.rev) !== rev && JSON.stringify(op.blocksWas) !== JSON.stringify(current.blocks)) throw new Clash('Wochenrhythmus', `${blocks.length} feste Zeiten`, 'Am Mac inzwischen geändert.')
       return void savePlanningSettings(store, { ...values, ...(routine && { routine: { ...current.routine, ...routine } }), ...(blocks && { blocks }) }, rev)
+    }
+    case 'event.create': {
+      // Termin direkt vom iPhone (wie am Mac): Titel, Zeit, Wiederholung, Hinweise, Ort. Gilt nur in LifePilot.
+      const made = createAppointment(store, { title: op.title, date: op.date, allDay: op.allDay === true, start: op.start, end: op.end, repeat: op.repeat, until: op.until,
+        alert1: op.alert1 ?? null, alert2: op.alert2 ?? null, category: op.category, note: op.note, place: op.place, origin: op.origin, originPlace: op.originPlace, mode: op.mode }, 'iphone')
+      const temporary = word(op.id); if (temporary.startsWith('new-')) memory.ids[temporary] = made.id
+      return
     }
     case 'place.set': {
       // Ort und Weg eines eigenen Termins (gesucht am iPhone, gespeichert am Mac).
