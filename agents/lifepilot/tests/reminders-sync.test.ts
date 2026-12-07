@@ -138,3 +138,16 @@ test('Kalenderserie „Tablette nehmen“ wird eine wöchentliche Erinnerung; Er
     assert.equal(listReminders(store).filter(item => item.source === 'macrem:9').length, 0)
   } finally { store.db.close() }
 })
+
+test('Gelöschte Kalenderserie mit Erinnerungs-Titel: übernommene Termine verschwinden auch bei unvollständigem Abruf', () => {
+  const store = new Store(':memory:', 'private')
+  try {
+    const now = new Date('2099-03-01T08:00:00Z')
+    const plain = { source: 'mac' as const, id: 'mac:7@1', title: 'Tablette nehmen', start: '2099-03-08T20:30:00.000Z', end: '2099-03-08T20:45:00.000Z', allDay: false }
+    // Frühere Fassung hatte sie als Termin übernommen:
+    const task = store.workspace.add(null, { title: 'Tablette nehmen', detail: '', date: '2099-03-08', kind: 'appointment', category: null }, 'kalender-import')
+    store.db.prepare("INSERT INTO calendar_imports (key,task_id,fingerprint,revision,at,ends_at,state,location,seen_at) VALUES (?,?,?,?,?,?,'active',NULL,'2099-03-01')").run('m:' + plain.id, task.id, 'x', task.revision, plain.start, plain.end)
+    importCalendar(store, [], '2099-03-01T00:00:00.000Z', '2099-04-01T00:00:00.000Z', now, false)
+    assert.equal(store.workspace.get(task.id).status, 'archived')
+  } finally { store.db.close() }
+})

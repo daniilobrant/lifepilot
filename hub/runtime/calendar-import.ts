@@ -95,6 +95,15 @@ export function importCalendar(store: Store, items: ExternalItem[], from: string
       syncImportedReminder(store, 'import:' + base, { title: next.title, due_date: day(next), time: next.allDay ? null : berlinClock(next.start), repeat,
         note: next.source === 'mac' ? 'Aus dem Mac-Kalender' : 'Aus dem Google-Kalender' }, today)
     }
+    // Übernommene, unbearbeitete Termine mit Erinnerungs-Titel (etwa eine inzwischen gelöschte Serie) entfernen, auch bei unvollständigem
+    // Abruf: Ihr Inhalt lebt als Erinnerung weiter; steht die Serie noch im Kalender, wird sie oben wieder zur Erinnerung.
+    for (const row of rows.values()) {
+      if (row.state !== 'active' || !row.task_id || seenReminder.has(row.key)) continue
+      let task; try { task = store.workspace.get(row.task_id) } catch { task = undefined }
+      if (!task || task.status !== 'open' || task.revision !== row.revision || !looksLikeReminder(task.title)) continue
+      store.workspace.update(task.id, task.revision, { status: 'archived' }, 'kalender-import'); result.archived++
+      save({ ...row, task_id: '', state: 'own' })
+    }
     // Gruppen gleicher Termine aus mehreren Quellen.
     const groups: { item: ExternalItem, keys: string[] }[] = []
     for (const item of [...items].filter(entry => !looksLikeReminder(entry.title)).sort((a, b) => a.start.localeCompare(b.start) || (a.source === 'google' ? -1 : 1))) {
