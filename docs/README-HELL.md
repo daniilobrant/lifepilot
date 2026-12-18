@@ -1,10 +1,10 @@
-# LifePilot 1.7.6
+# LifePilot 1.7.7
 
 <p align="center"><strong>Ansicht wählen:</strong>&nbsp; <a href="../README.md">🌙 Dunkler Modus</a> &nbsp;·&nbsp; ☀️ <strong>Heller Modus</strong> (diese Seite)</p>
 
 LifePilot ist eine lokale macOS-App für persönliche Organisation, dazu eine iPhone-App für unterwegs. Startseite, Kalender, Aufgaben und Projekte greifen auf denselben SQLite-Datenbestand zu. Pilot hilft bei Rückfragen und bereitet Änderungsvorschläge vor, die du einzeln bestätigst.
 
-[Installation](#installation) · [Funktionen am Mac](#funktionen-am-mac) · [iPhone-App](#iphone-app) · [Skills](../docs/SKILLS.md) · [Entwicklungsverlauf](../docs/ENTWICKLUNG.md) · [Sicherheit](../docs/SICHERHEIT.md) · [Sicherheitsbericht](../SECURITY_REPORT.md)
+[Installation](#installation) · [Funktionen am Mac](#funktionen-am-mac) · [iPhone-App](#iphone-app) · [Skills](../docs/SKILLS.md) · [Entwicklungsverlauf](../docs/ENTWICKLUNG.md) · [Sicherheit](../docs/SICHERHEIT.md) · [Design-Durchgang](HIG-DURCHGANG.md) · [Sicherheitsbericht](../SECURITY_REPORT.md)
 
 Alle Aufnahmen zeigen die fiktive Testperson Max Mustermann in einem getrennten Demo-Profil, im hellen Design. Namen, Mails, Beträge, Orte und Depotwerte sind erfunden. Die Produktbilder für Kleidung und Düfte wurden für diese Demo erstellt. Klicke auf ein Bild, um es in voller Größe zu sehen.
 

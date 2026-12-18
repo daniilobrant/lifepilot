@@ -259,7 +259,7 @@ function remindersOn(d){
   return remindersView().filter(r=>{if(r.due===d)return true;if(d===today()&&r.due<d)return true;if(r.repeat==='none'||r.due>d)return false
     if(r.repeat==='daily')return true;if(r.repeat==='weekly')return (Date.parse(d)-Date.parse(r.due))/864e5%7===0;return Number(d.slice(8))===Math.min(Number(r.due.slice(8)),new Date(Date.UTC(+d.slice(0,4),+d.slice(5,7),0)).getUTCDate())})}
 const remBand=(d,compact)=>{const list=remindersOn(d);if(!list.length)return''
-  return compact?`<span class="rchip" data-day="${d}" role="button">🔔 ${list.length===1?esc(list[0].title):list.length}</span>`
+  return compact?`<span class="rchip" aria-label="${list.length} Erinnerung${list.length===1?'':'en'}">🔔${list.length>1?' '+list.length:''}</span>`
     :`<div class="remband">${list.map(r=>`<div class="remline">${can('reminders')?`<button class="rcheck small" data-rem-done="${esc(r.id)}" aria-label="${esc(r.title)} erledigt"></button>`:''}<button class="remopen" data-sheet="rem:${esc(r.id)}"><span aria-hidden="true">🔔</span><span aria-hidden="true">${r.icon||''}</span>${r.time?`<em>${esc(r.time)}</em>`:''}<b>${esc(r.title)}</b></button></div>`).join('')}</div>`}
 const remRow=r=>{const meta=[r.due===today()?'Heute':r.due<today()?until(r.due):fmt(r.due),r.time,r.repeat!=='none'?'↻ '+remRepeats[r.repeat]:'',r.from].filter(Boolean).join(' · ')
   return`<div class="row remrow" data-kind="${esc(r.kind)}"><button class="rcheck" data-rem-done="${esc(r.id)}" aria-label="${esc(r.title)} erledigt"></button><button class="open" data-sheet="rem:${esc(r.id)}">${inner((r.icon?r.icon+' ':'')+r.title,meta,r.deadline?pill('Frist','warn'):'')}</button></div>`}
@@ -365,7 +365,8 @@ cal:()=>{if(!data.calendar)return['Kalender','',empty('Der Kalender ist am Mac n
   const dayBtn=(d,label,cls='')=>`<button class="${cls}" data-day="${d}" aria-pressed="${d===day}"${holidays.has(d)?' data-holiday title="'+esc(holidays.get(d))+'"':''}${d===data.today?' data-today':''}>${label}<b>${Number(d.slice(8))}</b>${dots(d)}</button>`
   const holidayBand=d=>holidays.has(d)?`<p class="holiday-band">◆ Feiertag · ${esc(holidays.get(d))}</p>`:''
   const dayList=d=>{const list=events.filter(e=>e.day===d);return holidayBand(d)+remBand(d)+(list.length||!remindersOn(d).length?card(list.map(event),'Keine Termine.'):'')+(data.reminders?.length?`<button class="linkish" data-go="reminders">🔔 Alle Erinnerungen</button>`:'')}
-  const propose=can('calendar')||can('reminders')?`<button class="plusbtn" data-sheet="addpick:${day}" aria-label="Neu: Termin oder Erinnerung">${icon('plus',26)}</button>`:''
+  // „+“ sitzt oben in der Leiste neben dem Zahnrad (HIG toolbars.md: Aktionen der Ansicht gehören in die Leiste).
+  const propose=''
   const view=at()
   let body
   if(view===2){
@@ -375,10 +376,10 @@ cal:()=>{if(!data.calendar)return['Kalender','',empty('Der Kalender ist am Mac n
     while(cells.length%7)cells.push(shift(cells[cells.length-1],1))
     // Jede Zelle zeigt Tag, Feiertag und die Termine als kleine, anklickbare Leisten in der Kategoriefarbe.
     const keyOf=e=>e.id||'g|'+[e.day,e.start,e.title].join('|')
-    const chip=e=>e.trip?`<span class="chip" data-c="${esc(e.category||'')}" data-go="trip:${esc(e.trip)}" role="button">${esc(e.title)}</span>`
-      :`<span class="chip" data-c="${esc(e.category||'')}" data-sheet="ev:${esc(keyOf(e))}" role="button">${e.start?`<em>${esc(e.start)}</em>`:''}${esc(e.title)}</span>`
+    // Wie im Apple Kalender: die Leisten sind nur Vorschau, Antippen wählt den Tag; darunter stehen die Einträge in voller Größe.
+    const chip=e=>`<span class="chip" data-c="${esc(e.category||'')}">${esc(e.title)}</span>`
     const cell=d=>{const list=events.filter(e=>e.day===d),cls=[d.slice(0,7)!==first.slice(0,7)?'out':'',d===day?'sel':''].filter(Boolean).join(' ')
-      return`<div class="mcell ${cls}" data-day="${d}"${holidays.has(d)?' data-holiday':''}${d===data.today?' data-today':''}><b>${Number(d.slice(8))}</b>${holidays.has(d)?`<span class="hname">${esc(holidays.get(d))}</span>`:''}${remBand(d,true)}${list.slice(0,3).map(chip).join('')}${list.length>3?`<span class="more">+${list.length-3}</span>`:''}</div>`}
+      return`<div class="mcell ${cls}" data-day="${d}"${holidays.has(d)?' data-holiday':''}${d===data.today?' data-today':''}><b>${Number(d.slice(8))}</b>${holidays.has(d)?`<span class="hname">${esc(holidays.get(d))}</span>`:''}${remBand(d,true)}${list.slice(0,2).map(chip).join('')}${list.length>2?`<span class="more">+${list.length-2}</span>`:''}</div>`}
     body=`<div class="seg"><button data-mmove="-1">‹ Monat</button><button data-move="0">Heute</button><button data-mmove="1">Monat ›</button></div>
       <div class="month big"><div class="mhead">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(w=>`<span>${w}</span>`).join('')}</div>${cells.map(cell).join('')}</div>`
       +section(fmt(day,{weekday:'long',day:'numeric',month:'long'}),dayList(day))
@@ -653,7 +654,7 @@ function sheet(){
   if(!html)state.sheet=null
   $('sheet').hidden=!html;$('sheet').innerHTML=html?`<div class="panel">${html}</div>`:''
 }
-const APP_VERSION='1.7 · App 34'
+const APP_VERSION='1.7 · App 35'
 // Profil, Planung und Mitteilungen: Stand vom Mac plus wartende Änderungen (gehen raus, sobald der Mac erreichbar ist).
 function profileView(){const fields={...(data.profile?.fields||{})};for(const o of ops)if(o.type==='profile.set')for(const[k,c]of Object.entries(o.fields||{}))fields[k]=c.value;return fields}
 function planningView(){const p=structuredClone(data.profile?.planning||{routine:{},blocks:[]});for(const o of ops)if(o.type==='planning.set'){if(o.routine)Object.assign(p.routine,o.routine);if(o.blocks)p.blocks=o.blocks};return p}
@@ -747,10 +748,12 @@ function render(top){
   document.querySelector('header').classList.toggle('long',title.length>16)
   $('back').hidden=!state.stack.length&&(isTab(state.page)||(!data&&!own));$('back').innerHTML=icon('back')
   $('gear').innerHTML=icon('gear',21);$('gear').hidden=own
+  $('add').innerHTML=icon('plus',22);$('add').hidden=!(data&&state.page==='cal'&&!isLocked('calendar')&&(can('calendar')||can('reminders')))
   $('pilot').innerHTML=icon('leaf',20)+'<i class="dot"></i>';$('pilot').hidden=!can('pilot');$('pilot').classList.toggle('away',offline)
   $('nav').hidden=!data
   const root=state.stack[0]?.page??state.page,marked=isTab(root)?root:'more'
-  $('nav').innerHTML=tabs.map(t=>`<button data-tab="${t[0]}" aria-label="${t[2]}" title="${t[2]}"${marked===t[0]?' aria-current="page"':''}><i>${icon(t[1],24)}</i></button>`).join('')
+  // Tableiste mit Symbol und Beschriftung (HIG tab-bars.md › Best practices: Tab-Beschriftungen helfen bei der Navigation).
+  $('nav').innerHTML=tabs.map(t=>`<button data-tab="${t[0]}"${marked===t[0]?' aria-current="page"':''}><i>${icon(t[1],22)}</i><span>${t[2]}</span></button>`).join('')
   $('view').scrollTop=top?(typeof top==='number'?top:0):shown===here?scroll:0
   shown=here
   sheet()
@@ -773,7 +776,7 @@ function back(){
 }
 
 document.addEventListener('click',async e=>{
-  if(e.target.id==='sheet'){state.sheet=null;return sheet()}
+  if(e.target.id==='sheet')return closeSheet()
   // Auch Kalenderzellen und Terminleisten im Monat sind antippbar.
   const b=e.target.closest('button,[role=button],.mcell');if(!b||b.disabled)return;const d=b.dataset
   if(b.closest('form')&&b.type!=='button')return
@@ -788,6 +791,7 @@ document.addEventListener('click',async e=>{
   if(d.act==='pair'){if(!await adopt($('code').value)){say('Das ist kein gültiger Schlüssel.');return}say('');render(true);return update(false)}
   if(b.id==='gear'){if(chat.open)closeChat();if(state.page!=='settings')go('settings');return}
   if(b.id==='pilot')return chat.open?closeChat():openChat()
+  if(b.id==='add'){state.sheet='addpick:'+(state.day||data.today);return sheet()}
   if(b.closest('#chat'))return chatClick(b)
   if(b.id==='back')return back()
   if(d.tab){
@@ -954,6 +958,9 @@ async function enablePush(){
 }
 document.addEventListener('toggle',e=>{const k=e.target.dataset?.k;if(k)e.target.open?state.open.add(k):state.open.delete(k)},true)
 // Gesten: vom linken Rand zurück, seitlich Reiter wechseln, Blatt nach unten schließen. Aktualisiert wird unsichtbar im Hintergrund.
+// Ungesicherte Eingaben im Blatt: vor dem Wegwischen oder Danebentippen nachfragen (HIG sheets.md › Mobile).
+const sheetDirty=()=>[...document.querySelectorAll('#sheet form input,#sheet form textarea,#sheet form select')].some(el=>el.type==='checkbox'||el.type==='radio'?el.checked!==el.defaultChecked:el.tagName==='SELECT'?[...el.options].some(o=>o.selected!==o.defaultSelected):el.value!==el.defaultValue)
+const closeSheet=()=>{if(sheetDirty()&&!confirm('Eingaben verwerfen?'))return;state.sheet=null;sheet()}
 let swipe
 document.addEventListener('touchstart',e=>{
   const t=e.touches[0],inView=e.target.closest('#view'),inSheet=e.target.closest('.panel .head')
@@ -962,7 +969,7 @@ document.addEventListener('touchstart',e=>{
 document.addEventListener('touchend',e=>{
   if(!swipe)return
   const t=e.changedTouches[0],dx=t.clientX-swipe.x,dy=t.clientY-swipe.y,s=swipe;swipe=null
-  if(s.sheet){if(dy>70&&Math.abs(dx)<60){state.sheet=null;sheet()}return}
+  if(s.sheet){if(dy>70&&Math.abs(dx)<60)closeSheet();return}
   if(state.sheet)return
   if(s.edge){if(dx>70&&Math.abs(dy)<60)back();return}
   if(!s.view||Math.abs(dx)<70||Math.abs(dy)>45)return

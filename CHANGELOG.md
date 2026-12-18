@@ -2,6 +2,13 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.7.7 · 18. Dezember 2026
+
+- **Design-Durchgang nach Apples Human Interface Guidelines** (Skill „apple-design“, vorher auf Sicherheit geprüft), gemessen statt geschätzt, Bericht in `docs/HIG-DURCHGANG.md`:
+  - iPhone: Abhak-Kreise mit 44-pt-Tippfläche, Tableiste mit Beschriftung, Kopfknöpfe und Segmente 44 pt, „+“ oben in der Leiste statt schwebend, Monatsraster mit lesbarer Vorschau (11 pt, nur Titel, 🔔 mit Anzahl), Nachfrage vor dem Verwerfen von Eingaben beim Wegwischen.
+  - Mac: Häkchen und kleine Knöpfe mindestens 20 px, Erscheinungsbild folgt ohne eigene Wahl macOS („Wie macOS“), sichtbarer Tastaturfokus.
+  - Beide: grauer Text mit mindestens 4,5:1 Kontrast, Unterstützung für „Transparenz reduzieren“ und „Kontrast erhöhen“.
+
 ## v1.7.6 · 18. Dezember 2026
 
 - **Retouren automatisch erkannt:** Retouren-Mails mit Artikelliste (etwa ASOS „Retouren-Barcode/QR-Code“) werden gelesen, auch wenn sie Artikel aus mehreren Bestellungen enthalten. Die genannten Artikel gelten als zurückgegeben, alles andere bleibt offen zum Behalten oder für den Kleiderschrank.

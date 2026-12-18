@@ -280,3 +280,31 @@ form.card.pad .note,.card.pad .pair+.note{margin-top:10px}
 #sheet div.placesearch{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:6px 0}#sheet div.placesearch input{width:100%;min-width:0}#sheet div.placesearch button{min-height:48px;width:auto;padding:0 18px;margin:0}
 #sheet .hits{display:flex;flex-direction:column;margin-bottom:8px}#sheet .hits .row{min-height:48px;padding:8px 0}
 .plusbtn{position:fixed;right:20px;bottom:calc(env(safe-area-inset-bottom) + 100px);z-index:20;margin:0}
+/* HIG-Durchgang (Apple Design Skill, 18.12.2026): Tippflächen 44 pt, Text ≥ 11 pt, Kontrast ≥ 4,5:1, Tab-Beschriftungen. */
+:root:not([data-theme=dark]){--muted:#5a635d}@media(prefers-color-scheme:dark){:root:not([data-theme]){--muted:#B0B3B6}}
+:root:not([data-theme=dark]){--holiday-marker:#6b5438}
+.round{width:44px;height:44px}
+.seg button{min-height:44px}
+.linkish{min-height:44px}
+nav{padding-top:6px}nav button{height:auto;min-height:50px;gap:2px;padding:2px 0}nav i{width:52px;height:30px;border-radius:12px}
+nav button span{font-size:.69rem;font-weight:600;line-height:1.1;color:var(--muted)}nav button[aria-current=page] span{color:var(--accent-ink)}
+/* Abhak-Kreise: sichtbarer Kreis 26 pt, Tippfläche 44 pt. */
+button.check,button.rcheck{width:44px;height:44px;border:0!important;background:none!important;position:relative;isolation:isolate;display:grid;place-items:center;flex:none;margin:-10px -8px -10px -10px;color:var(--on-accent);font-size:.8rem}
+button.check::before,button.rcheck::before{content:'';position:absolute;z-index:-1;inset:9px;border-radius:50%;border:2px solid var(--c,var(--mint))}
+button.check.on::before{background:var(--mint)}
+button.rcheck{--c:var(--rem)}
+.remrow[data-kind=health] button.rcheck{--c:var(--work-marker)}.remrow[data-kind=uni] button.rcheck{--c:var(--uni-marker)}.remrow[data-kind=contract] button.rcheck{--c:var(--holiday-marker)}.remrow[data-kind=errand] button.rcheck{--c:var(--free-marker)}
+.remline button.rcheck{margin:-10px -6px -10px -12px}
+/* Monatsraster: Vorschauen in 11 pt (Mindestgröße), höchstens zwei je Tag. */
+.mcell .chip,.mcell .rchip{font-size:11px;line-height:1.3;padding:1px 3px}
+.mcell .more,.mcell .hname{font-size:11px}
+.mcell>b{font-size:13px}
+.remrow button.rcheck,.remline button.rcheck,button.rcheck.small{width:44px;height:44px;border:0;background:none}
+.remline{min-height:44px}
+details.more summary,#sheet details.more summary{min-height:44px;display:flex;align-items:center}
+.adder input,.adder select,.adder button{min-height:44px}
+.remline .remopen{min-height:44px}
+#sheet input:not([type=checkbox]):not([type=radio]),#sheet select{min-height:44px}
+.mcell .chip,.mcell .rchip{pointer-events:none}
+.round.add{background:var(--mint);color:var(--on-accent);border-color:transparent}
+.mcell .rchip{display:inline-block;width:auto}
