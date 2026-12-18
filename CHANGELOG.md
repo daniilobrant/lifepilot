@@ -2,6 +2,11 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.7.8 · 18. Dezember 2026
+
+- **Behoben: Pilot-Chat lehnte Aufträge ab** („Der Vorgang passt nicht zum freigegebenen Chatprofil“). Das Agentenprofil stand noch auf 1.7.1, die App auf einer neueren Version. Beide sind jetzt angeglichen; ein Test verhindert, dass das wieder passiert.
+- **Erinnerungen im Chat freier formuliert:** auch „Ich bitte dich, eine Erinnerung zu erstellen für morgen, dass ich …“ oder „Kannst du mir eine Erinnerung setzen: …“. „Übermorgen“ wird jetzt sicher erkannt; „Einmalig oder als Serie?“ fragt Pilot nur noch bei Regelmäßigem wie Tabletten nehmen.
+
 ## v1.7.7 · 18. Dezember 2026
 
 - **Design-Durchgang nach Apples Human Interface Guidelines** (Skill „apple-design“, vorher auf Sicherheit geprüft), gemessen statt geschätzt, Bericht in `docs/HIG-DURCHGANG.md`:

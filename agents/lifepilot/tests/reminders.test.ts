@@ -87,3 +87,14 @@ test('Retouren und Abos erscheinen als verknüpfte Erinnerungen', () => {
     assert.equal(listReminders(store).filter(item => item.source === 'abo:77').length, 1)
   } finally { store.db.close() }
 })
+
+test('Freie Formulierungen werden als Erinnerung erkannt, Fragen nicht', () => {
+  const today = '2099-03-01'
+  const step = reminderDialog(['Ich bitte dich, eine Erinnerung zu erstellen für morgen, dass ich Tabletten bei Apotheke abholen soll.'], today)
+  assert.ok(step && 'ask' in step); assert.equal(step.ask, 'Um wie viel Uhr soll die Erinnerung kommen?')
+  const done = reminderDialog(['Ich bitte dich, eine Erinnerung zu erstellen für morgen, dass ich Tabletten bei Apotheke abholen soll.', 'Um 09:00 Uhr'], today)
+  assert.ok(done && 'draft' in done); assert.equal(done.draft.title, 'Tabletten bei Apotheke abholen'); assert.equal(done.draft.due_date, '2099-03-02'); assert.equal(done.draft.time, '09:00')
+  assert.equal(reminderDialog(['Kannst du mir eine Erinnerung setzen: übermorgen um 18 Uhr Paket abholen'], today) && 'draft' in reminderDialog(['Kannst du mir eine Erinnerung setzen: übermorgen um 18 Uhr Paket abholen'], today)!, true)
+  assert.equal(reminderDialog(['Welche Erinnerungen habe ich morgen?'], today), null)
+  assert.equal(reminderDialog(['Wie funktioniert eine Erinnerung?'], today), null)
+})

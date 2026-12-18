@@ -169,7 +169,21 @@ export function markReminderPushed(store: Store, id: string, key: string) {
   store.db.prepare('UPDATE reminders SET sent=? WHERE id=?').run(JSON.stringify(sent), id)
 }
 
-const intent = /^\s*(?:bitte\s+)?(?:(?:kannst\s+du\s+mich|bitte)\s+)?(?:erinner(?:e|n|st)?\s+(?:du\s+)?mich|denk(?:e)?\s+(?:bitte\s+)?dran|nicht\s+vergessen:?|(?:leg|mach|erstell)e?\s+(?:mir\s+)?(?:eine\s+)?(?:neue\s+)?erinnerung(?:\s+an)?:?|neue\s+erinnerung:?)\s*(.*)$/iu
+const directIntent = /^\s*(?:bitte\s+)?(?:(?:kannst\s+du\s+mich|bitte)\s+)?(?:erinner(?:e|n|st)?\s+(?:du\s+)?mich|denk(?:e)?\s+(?:bitte\s+)?dran|nicht\s+vergessen:?|(?:leg|mach|erstell)e?\s+(?:mir\s+)?(?:eine\s+)?(?:neue\s+)?erinnerung(?:\s+an)?:?|neue\s+erinnerung:?)\s*(.*)$/iu
+// Freiere Wünsche: „Ich bitte dich, eine Erinnerung zu erstellen für morgen, dass …“, „Kannst du mir eine Erinnerung setzen: …“.
+const looseIntent = /\b(?:eine?\s+|neue\s+)?erinnerung\s*(?:(?:zu\s+)?(?:erstellen|anlegen|setzen|machen|eintragen|hinzufügen)|(?:erstellen|anlegen|setzen|eintragen))?\b[:,]?\s*(.*)$/iu
+const wantsReminder = /\b(?:erstell|leg\w*\s+(?:mir\s+)?(?:eine?\s+)?erinnerung\s+an|anleg|setz|mach|eintrag|hinzufüg|brauche|hätte gern|möchte|will|bitte)\w*/iu
+/** Erkennt einen Erinnerungswunsch und gibt den Rest (Inhalt, Tag, Uhrzeit) zurück. Fragen über Erinnerungen zählen nicht. */
+function reminderRequest(text: string): string | null {
+  const t = text.trim()
+  const direct = directIntent.exec(t)
+  if (direct) return direct[1] ?? ''
+  if (/\?\s*$/u.test(t) && !/^(?:kannst|könntest|würdest)\b/iu.test(t)) return null
+  const loose = looseIntent.exec(t)
+  if (!loose || !wantsReminder.test(t)) return null
+  return loose[1] ?? ''
+}
+const intent = { test: (text: string) => reminderRequest(text) !== null, exec: (text: string) => { const rest = reminderRequest(text); return rest === null ? null : [text, rest] as const } }
 type Bits = { due?: string, time?: string | null, repeat?: ReminderRepeat, rest: string }
 /** Tag, Uhrzeit und Wiederholung aus einem Satz herauslösen; was übrig bleibt, ist der Titel. */
 function bits(text: string, today: string): Bits {
@@ -177,11 +191,11 @@ function bits(text: string, today: string): Bits {
   const out: Bits = { rest }
   const take = (pattern: RegExp, apply: (m: RegExpExecArray) => void) => { const m = pattern.exec(rest); if (m) { apply(m); rest = (rest.slice(0, m.index) + ' ' + rest.slice(m.index + m[0].length)).replace(/\s+/gu, ' ').trim() } }
   const weekdays = ['sonntag', 'montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag']
-  take(/\bübermorgen\b/iu, () => { out.due = shiftDay(today, 2) })
-  take(/\bmorgen(?:\s+früh)?\b/iu, () => { out.due = shiftDay(today, 1) })
-  take(/\bheute(?:\s+abend)?\b/iu, () => { out.due = today })
+  take(/(?<!\p{L})übermorgen(?!\p{L})/iu, () => { out.due = shiftDay(today, 2) })
+  take(/(?<!\p{L})morgen(?:\s+früh)?(?!\p{L})/iu, () => { out.due = shiftDay(today, 1) })
+  take(/(?<!\p{L})heute(?:\s+abend)?(?!\p{L})/iu, () => { out.due = today })
   take(/\bin\s+(\d{1,2}|einer|einem|zwei|drei)\s+(tag(?:en)?|woche(?:n)?)\b/iu, m => { const n = ({ einer: 1, einem: 1, zwei: 2, drei: 3 } as Record<string, number>)[m[1]!.toLowerCase()] ?? Number(m[1]); out.due = shiftDay(today, /woche/iu.test(m[2]!) ? n * 7 : n) })
-  take(/\bnächste\s+woche\b/iu, () => { out.due = shiftDay(today, 7) })
+  take(/(?<!\p{L})nächste\s+woche(?!\p{L})/iu, () => { out.due = shiftDay(today, 7) })
   take(/\b(?:am\s+)?(\d{1,2})\.\s*(\d{1,2})\.?(?:\s*(\d{4}))?(?!\d)/u, m => { const year = m[3] ? Number(m[3]) : Number(today.slice(0, 4)); let day = `${year}-${m[2]!.padStart(2, '0')}-${m[1]!.padStart(2, '0')}`; if (!m[3] && day < today) day = `${year + 1}${day.slice(4)}`; if (isDate(day)) out.due = day })
   take(/\b(?:jeden|jede|immer)\s+(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)\b/iu, m => { out.repeat = 'weekly'; const target = weekdays.indexOf(m[1]!.toLowerCase()); const now = new Date(today + 'T12:00:00Z').getUTCDay(); out.due = shiftDay(today, (target - now + 7) % 7) })
   take(/\b(?:am\s+)?(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)\b/iu, m => { const target = weekdays.indexOf(m[1]!.toLowerCase()); const now = new Date(today + 'T12:00:00Z').getUTCDay(); out.due = shiftDay(today, ((target - now + 7) % 7) || 7) })
@@ -191,13 +205,17 @@ function bits(text: string, today: string): Bits {
   take(/\b(?:jede\s+woche|wöchentlich)\b/iu, () => { out.repeat = 'weekly' })
   take(/\b(?:jeden\s+monat|monatlich)\b/iu, () => { out.repeat = 'monthly' })
   take(/^(?:einmalig|einmal|nur\s+einmal)$/iu, () => { out.repeat = 'none' })
-  out.rest = rest.replace(/^(?:an|daran|dass|zu|für|bitte)\s+/iu, '').replace(/\s+(?:zu|bitte)\s*$/u, '').trim()
+  // Füllwörter vorne und hinten weg: „für , dass ich Tabletten … abholen soll“ → „Tabletten … abholen“.
+  let clean = rest.replace(/^[\s,.:;–-]+/u, '')
+  for (let i = 0; i < 4; i++) clean = clean.replace(/^(?:an|daran|dass|zu|für|bitte|ich|mich|mir|wieder|noch)\b[\s,]*/iu, '')
+  clean = clean.replace(/[\s,]+(?:soll|sollte|muss|müsste|möchte|will|zu|bitte|werde)\s*$/iu, '').replace(/^[\s,.:;–-]+|[\s,.:;–-]+$/gu, '')
+  out.rest = clean.trim()
   return out
 }
 const pretty = (title: string) => title.charAt(0).toLocaleUpperCase('de-DE') + title.slice(1)
 const isDeadline = (title: string) => /frist|anmeldung|kündig|abgabe|bis zum|rückmeldung/iu.test(title)
 /** Klingt nach etwas Regelmäßigem (dann fragt Pilot „Einmalig oder als Serie?“). */
-const regular = (title: string) => /tablette|medikament|vitamin|pille|einnehmen|müll|tonne|gießen|giessen|blumen|training|sport/iu.test(fold(title))
+const regular = (title: string) => { const t = fold(title); return !/abhol|kauf|bestell|besorg|rezept/u.test(t) && /tablette|medikament|vitamin|pille|einnehmen|mull|tonne|giessen|blumen|training|sport/u.test(t) }
 
 /** „Erinner mich morgen um 9 an die Prüfungsanmeldung“ → Titel, Tag, Uhrzeit (lokal, ohne Modell). Nur ein vollständiger Satz. */
 export function reminderFromText(text: string, today = dateInBerlin()) {
