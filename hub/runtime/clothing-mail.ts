@@ -7,7 +7,9 @@ type Mail = {subject:string,from:string,text:string,at:string|null}
 type Data = Record<string,unknown>
 export type OrderProductDraft = WardrobeDraft & { isClothing?:boolean,cents?:number }
 export type ClothingProduct = {draft:OrderProductDraft, sku:string, quantity:number, image:string}
-export type ClothingMail = {reference:string,sender:string,merchant:string,kind:'order'|'shipping'|'delivery'|'return'|'refund'|'cancel',tracking:string,partial:boolean,items:ClothingProduct[],day:string,deadline:string|null,returnDays?:number,estimated?:string,shipped?:string,totalCents?:number,refundCents?:number}
+/** Ein Artikel aus einer Retouren-Mail (etwa ASOS „Retouren-Barcode“): Bestellnummer, Name, Farbe, Größe, Anzahl. */
+export type ReturnedItem = {reference:string,name:string,color:string,size:string,quantity:number}
+export type ClothingMail = {reference:string,sender:string,merchant:string,kind:'order'|'shipping'|'delivery'|'return'|'refund'|'cancel',tracking:string,partial:boolean,items:ClothingProduct[],returned?:ReturnedItem[],day:string,deadline:string|null,returnDays?:number,estimated?:string,shipped?:string,totalCents?:number,refundCents?:number}
 const asRecord = (value:unknown):Data => value && typeof value==='object' && !Array.isArray(value) ? value as Data : {}
 const string = (value:unknown,max=120) => typeof value==='string' ? value.replace(/[\x00-\x1f\x7f]+/gu,' ').trim().slice(0,max) : ''
 const orderSubject = /bestellbestätigung|bestellung.{0,45}(?:bestätigt|eingegangen)|(?:danke|vielen dank).{0,45}(?:bestellung|einkauf)|order confirmation|thanks for your order/iu
@@ -61,6 +63,29 @@ function date(value:unknown) {
   const de=/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/u.exec(raw)
   const next=de ? de[3]+'-'+de[2].padStart(2,'0')+'-'+de[1].padStart(2,'0') : raw.slice(0,10)
   return isDate(next) ? next : null
+}
+/**
+ * Retouren-Mail mit Artikelliste: je Artikel Name, Preis, „Farbe / Größe / Anzahl n“, „Bestellnr.: …“ (und oft „Rücksendegrund“).
+ * Liefert nur, was eindeutig so aufgebaut ist; eine Mail kann Artikel aus mehreren Bestellungen enthalten.
+ */
+export function returnedItems(lines:string[]):ReturnedItem[] {
+  if (!lines.some(line=>/^rücksendegrund\s*:|zurückzusendende artikel|zurückgesendete artikel|artikel in deiner rücksendung/iu.test(line))) return []
+  const out:ReturnedItem[]=[]
+  for (let i=0;i<lines.length && out.length<40;i++) {
+    const ref=/^bestell(?:nr|nummer)\.?\s*:?\s*([A-Za-z0-9-]{4,40})\s*$/iu.exec(lines[i])
+    if (!ref) continue
+    let name='', color='', size='', quantity=1
+    for (let j=i-1;j>=Math.max(0,i-5);j--) {
+      const line=lines[j]
+      const attrs=/^(.+?)\s*\/\s*(.+?)\s*\/\s*(?:anzahl|menge|qty)\s*:?\s*(\d{1,2})$/iu.exec(line)
+      if (attrs) { color=attrs[1].trim(); size=attrs[2].trim(); quantity=Number(attrs[3]); continue }
+      if (/^[\d.,]+\s*€$|^€\s*[\d.,]+$|^rücksendegrund|^bestell/iu.test(line)) continue
+      name=line.slice(0,160); break
+    }
+    const code=reference(ref[1])
+    if (name && code) out.push({reference:code,name,color:color.slice(0,40),size:size.slice(0,20),quantity:Math.min(Math.max(quantity,1),10)})
+  }
+  return out
 }
 function explicitDeadline(text:string) {
   const matches=[...text.matchAll(/(?:rückgabe(?:frist)?|rücksendung|retoure|zurücksend(?:en|est)|return(?: deadline)?)[^\n]{0,80}?(?:bis(?: zum)?|spätestens am|by|:)\s*(\d{4}-\d{2}-\d{2}|\d{1,2}\.\d{1,2}\.\d{4})\b/giu)]
@@ -308,10 +333,12 @@ export function parseClothingMail(mail:Mail, html=''):ClothingMail|undefined {
   let fallback=false
   if (kind==='order' && !code && !merchant && mail.at && Number.isFinite(Date.parse(mail.at)) &&
       /^\s*(?:danke|vielen dank|bestellbestätigung|deine bestellbestätigung)/iu.test(mail.subject)) {code='MAIL-'+Date.parse(mail.at);fallback=true}
+  const returned=kind==='return' ? returnedItems(lines) : []
+  if (returned.length) code=returned[0]!.reference
   if (!kind || !code && !(kind==='delivery' && tracking)) return
-  const deadline=explicitDeadline(text)
+  const deadline=returned.length ? null : explicitDeadline(text)
   const returnDays=returnDaysFromText(text)
-  if (kind==='return' && !deadline && !receivedReturn.test(mail.subject)) return
+  if (kind==='return' && !deadline && !returned.length && !receivedReturn.test(mail.subject)) return
   const htmlItems=structured.length?structured:linkedRows(html)
   const plain=plainItems(mail.text || text)
   const retailer=amazon ? amazonItems(mail.text||text,html) : merchant ? retailerItems(lines,html,merchant) : []
@@ -351,5 +378,5 @@ export function parseClothingMail(mail:Mail, html=''):ClothingMail|undefined {
   const shipped=uniqlo && kind==='order'?fieldDate(/^bestellung versandt:/iu):undefined
   const domain=shopDomain(sender)
   return {reference:code,sender:(asos?'asos.com':uniqlo?'uniqlo.com':amazon?'amazon.de':domain),merchant:merchant||(/\.[a-z]{2,}$/iu.test(vendor)?shopName(shopDomain(vendor)):vendor),kind,tracking,partial:/teillieferung|teil deiner bestellung|part of your order|split shipment|separat(?:e|en) paket/iu.test(text),
-    items,...((estimated??shortEstimate) && {estimated:(estimated??shortEstimate)!}),...(totalCents && {totalCents}),...(refundCents && {refundCents}),...(shipped && {shipped}),...(returnDays && {returnDays}),day:dated ?? (mail.at && Number.isFinite(Date.parse(mail.at)) ? dateInBerlin(new Date(mail.at)) : dateInBerlin()),deadline}
+    items:returned.length?[]:items,...(returned.length && {returned}),...((estimated??shortEstimate) && {estimated:(estimated??shortEstimate)!}),...(totalCents && {totalCents}),...(refundCents && {refundCents}),...(shipped && {shipped}),...(returnDays && {returnDays}),day:dated ?? (mail.at && Number.isFinite(Date.parse(mail.at)) ? dateInBerlin(new Date(mail.at)) : dateInBerlin()),deadline}
 }

@@ -15,7 +15,10 @@ const metrics={wallMs:0,model:null,usage:null,cost:null}
 const oldPlan:SeriesPlan={seriesIntent:'create',title:'KI & Data Science Vorlesung',seriesKind:'appointment',weekdays:[4],
   startDate:'2027-01-11',endDate:'2027-01-31',startTime:'09:45',endTime:'13:00',category:'university',excludeHolidays:false,region:null}
 const old:Result={skill:'calendar_series',skillData:oldPlan,tasks:[],actions:[],questions:[]}
+// Ende immer gut sechs Wochen nach heute, damit der Test nicht mit dem Kalender veraltet.
+const seriesEnd=new Date(Date.now()+45*86_400_000).toISOString().slice(0,10)
 const dictation='füge eine Serie für meine ki und Data scienece Vorlesungg die jeden Donnerstag stattfindet von 9.45-13 Uhr die Serie soll bis 20.12 laufen'
+const liveDictation=dictation.replace('bis 20.12','bis '+Number(seriesEnd.slice(8))+'.'+Number(seriesEnd.slice(5,7))+'.')
 const payload=(input:string,previousResult=old):ModelPayload=>({day,timeZone:'Europe/Berlin',
   messages:[{input,referenceDay:day,previousResult}],memory:[],context:[]})
 function series(result?:Result){
@@ -74,7 +77,7 @@ test('analysis and adoption honor the latest follow-up date and revoke the super
     const earlier=store.present(store.run(run.id))
     const oldApproval=String(earlier.approvals.find(entry=>entry.action==='adopt')?.id)
     store.db.prepare('UPDATE runs SET reference_day=? WHERE id=?').run('2026-11-01',run.id)
-    store.followup(run.id,dictation,randomUUID(),0,'ui',false)
+    store.followup(run.id,liveDictation,randomUUID(),0,'ui',false)
     const next=store.next()
     assert.ok(next)
     assert.equal(next.payload.day,next.payload.messages.at(-1)?.referenceDay)
@@ -84,7 +87,7 @@ test('analysis and adoption honor the latest follow-up date and revoke the super
     store.finish(run.id,result,null,metrics)
     assert.throws(()=>store.decide(run.id,oldApproval,'approve','ui'),{status:404})
     assert.equal(store.workspace.schedule().length,0)
-    assert.equal(store.present(store.run(run.id)).seriesChange?.definition.endDate,'2026-12-20')
+    assert.equal(store.present(store.run(run.id)).seriesChange?.definition.endDate,seriesEnd)
   }finally{store.db.close()}
 })
 

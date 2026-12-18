@@ -258,3 +258,14 @@ test('Rückgabefrist wird zur Erinnerung „Retoure abgeben“ mit Hinweisen, er
     assert.ok(!listReminders(store).some(entry=>entry.id===item.id))
   } finally { store.db.close() }
 })
+
+test('Retouren-Mail mit Artikelliste über zwei Bestellungen: genannte Artikel gelten als zurückgegeben, Behaltenes bleibt', async () => {
+  const { returnedItems } = await import('../../../hub/runtime/clothing-mail.ts')
+  const lines = ['Deine Rücksendung', '2 zurückzusendende Artikel',
+    'Wollmantel Beispiel in Schwarz', '99,00 €', 'Schwarz / L / Anzahl 1', 'Bestellnr.: 1000000001', 'Rücksendegrund: Zu groß',
+    'Strickjacke Muster in Grau', '49,00 €', 'Grau / M / Anzahl 1', 'Bestellnr.: 1000000002', 'Rücksendegrund: Gefällt nicht']
+  assert.deepEqual(returnedItems(lines), [
+    { reference: '1000000001', name: 'Wollmantel Beispiel in Schwarz', color: 'Schwarz', size: 'L', quantity: 1 },
+    { reference: '1000000002', name: 'Strickjacke Muster in Grau', color: 'Grau', size: 'M', quantity: 1 }])
+  assert.deepEqual(returnedItems(['Bestellnr.: 1000000001', 'Danke für deine Bestellung']), [])
+})

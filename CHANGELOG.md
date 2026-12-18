@@ -2,6 +2,11 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.7.6 · 18. Dezember 2026
+
+- **Retouren automatisch erkannt:** Retouren-Mails mit Artikelliste (etwa ASOS „Retouren-Barcode/QR-Code“) werden gelesen, auch wenn sie Artikel aus mehreren Bestellungen enthalten. Die genannten Artikel gelten als zurückgegeben, alles andere bleibt offen zum Behalten oder für den Kleiderschrank.
+- **Behoben:** In „Wartet auf dein OK“ überlappten bei Bestellungen Bestellnummer, Rückgabedatum und Artikelname. Kopf und Artikel wachsen jetzt mit, geprüft mit langen Namen bei 900 bis 1800 Pixel Breite.
+
 ## v1.7.5 · 7. Dezember 2026
 
 - **„+“ im Kalender:** ein Knopf statt Text, am Mac oben neben „Heute“, am iPhone unten rechts. Er fragt „Termin oder Erinnerung“.

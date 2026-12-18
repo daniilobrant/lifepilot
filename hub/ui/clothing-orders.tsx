@@ -234,8 +234,12 @@ export function OrderApprovals({api,refreshKey,onOpen,onUpdate}:{api:Api,refresh
     <summary><strong>Bestellungen</strong><span className="count-badge">{count} offen</span></summary>
     {error?<p role="alert">{error}</p>:null}
     <ul className="order-approval-list">{open.map(({order,pending,returns,due})=><li key={order.id}>
-      <button type="button" className="quiet order-approval-title" onClick={()=>onOpen(order.id)}>
-        <strong>{displayIdentity(order.merchant)}</strong><small>Bestellung {order.reference}{order.deadline&&returns.length?' · Rückgabe bis '+day(order.deadline):''}</small></button>
+      {/* Kopf: Shopname als Link, Bestellnummer und Frist als eigene Zeilen (wachsen mit, überlappen nie). */}
+      <div className="order-approval-head">
+        <button type="button" className="quiet order-approval-shop" onClick={()=>onOpen(order.id)}>{displayIdentity(order.merchant)}</button>
+        <small>Bestellung {order.reference}</small>
+        {order.deadline&&(returns.length||pending.length)?<small>Rückgabe bis {day(order.deadline)}</small>:null}
+      </div>
       {/* Je Artikel: Name in eigener Zeile, darunter die Knöpfe (umbrechend, nie überlappend). */}
       {due&&!pending.length&&!returns.length?<div className="order-approval-row"><span title={'Lieferung '+(order.estimatedOn?'erwartet '+day(order.estimatedOn):'unterwegs')}>Lieferung {order.estimatedOn?'erwartet '+day(order.estimatedOn):'unterwegs'} – schon angekommen?</span>
         <div className="order-approval-actions"><button type="button" disabled={busy} onClick={()=>void change(order.id,'received')}>Angekommen</button></div></div>:null}

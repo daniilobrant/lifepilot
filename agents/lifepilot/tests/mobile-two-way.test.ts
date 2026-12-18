@@ -23,17 +23,17 @@ const op = (value: Record<string, unknown>) => ({ op: 'opopop' + String(++n).pad
 test('Aufgaben vom iPhone: anlegen, ändern, abhaken und entfernen, auch mit vorläufiger Kennung', () => {
   const store = new Store(':memory:', 'private'), mem = memory()
   const result = applyPhoneOps(store, [
-    op({ type: 'task.add', id: 'new-a1', title: 'Hausarbeit abgeben', area: 'uni', due: '2026-12-10' }),
-    op({ type: 'task.edit', ref: 'new-a1', rev: 0, title: 'Hausarbeit hochladen', due: '2026-12-11' }),
+    op({ type: 'task.add', id: 'new-a1', title: 'Hausarbeit abgeben', area: 'uni', due: '2099-12-10' }),
+    op({ type: 'task.edit', ref: 'new-a1', rev: 0, title: 'Hausarbeit hochladen', due: '2099-12-11' }),
     op({ type: 'task.edit', ref: 'new-a1', rev: 0, area: 'arbeit' }),
   ], mem)
   assert.equal(result.applied, 3)
   assert.equal(result.conflicts, undefined)
-  const item = taskBoard(store, '2026-12-01').find(entry => entry.title === 'Hausarbeit hochladen')!
-  assert.equal(item.due_date, '2026-12-11')
+  const item = taskBoard(store, '2099-12-01').find(entry => entry.title === 'Hausarbeit hochladen')!
+  assert.equal(item.due_date, '2099-12-11')
   assert.equal(item.area, 'arbeit')
   applyPhoneOps(store, [op({ type: 'task.check', ref: 'new-a1', done: true }), op({ type: 'task.remove', ref: 'new-a1', rev: 0 })], mem)
-  assert.equal(taskBoard(store, '2026-12-01').some(entry => entry.source_ref === item.source_ref), false)
+  assert.equal(taskBoard(store, '2099-12-01').some(entry => entry.source_ref === item.source_ref), false)
   assert.deepEqual(applyPhoneOps(store, [op({ type: 'task.add', title: 'Ohne Bereich' })], mem, ['shop']).skipped, ['Dieser Bereich ist nicht für das iPhone freigegeben.'])
 })
 

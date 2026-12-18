@@ -234,6 +234,30 @@ function shipmentInfo(store:Store,account:string,number:string) {
   return number ? store.db.prepare('SELECT * FROM clothing_order_shipments WHERE account=? AND tracking=?').get(account,number) as
     {order_id:string,data:string,received:number}|undefined : undefined
 }
+/**
+ * Retouren-Mail mit Artikelliste: die genannten Artikel der jeweiligen Bestellung gelten als zurückgegeben (abgegeben),
+ * alles andere bleibt offen (behalten, für jemand anderen, Kleiderschrank). Bereits behaltene Teile bleiben behalten.
+ */
+function applyReturnList(store:Store, account:string, event:ClothingMail) {
+  const normal=(value:string)=>value.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu,'')
+  let changed=0
+  const touched=new Set<string>()
+  for (const entry of event.returned ?? []) {
+    const order=(store.db.prepare('SELECT * FROM clothing_orders WHERE account=? AND reference=?').all(account,entry.reference) as OrderRow[])
+      .find(row=>shopDomain(row.sender)===shopDomain(event.sender))
+    if (!order || order.cancelled_on) continue
+    const wanted=normal(entry.name)
+    const rows=orderItems(store,order.id).filter(row=>row.decision!=='kept'&&row.decision!=='returned')
+    const name=(row:typeof rows[number])=>normal(String(JSON.parse(row.details).name??''))
+    const same=(row:typeof rows[number])=>{const n=name(row);return n===wanted||n.length>=20&&(wanted.startsWith(n)||n.startsWith(wanted))}
+    const fits=(row:typeof rows[number])=>{const d=JSON.parse(row.details);return (!entry.color||!d.color||normal(d.color)===normal(entry.color))&&(!entry.size||!d.size||normal(d.size)===normal(entry.size))}
+    const matches=[...rows.filter(row=>same(row)&&fits(row)),...rows.filter(row=>same(row)&&!fits(row))].slice(0,entry.quantity)
+    for (const row of matches) { store.db.prepare("UPDATE clothing_order_items SET arrived=1,decision='returned' WHERE id=?").run(row.id); changed++ }
+    if (matches.length) { touched.add(order.id); recordOrderActivity(store,order.id,event.day) }
+  }
+  for (const id of touched) syncReturnTask(store,id)
+  return changed
+}
 function applyMail(store:Store, order:OrderRow, event:ClothingMail) {
   recordOrderActivity(store,order.id,event.day)
   if(event.kind==='cancel'){
@@ -387,6 +411,7 @@ export function scanClothingOrders(store:Store, mails:MailContent[], account:str
         }))} : {...event,items:[]}
         const fresh=insertEvent.run(account,digest(id),event.sender,event.reference,event.tracking,event.day,JSON.stringify(compact)).changes
         if (!fresh) continue
+        if (event.returned?.length) { changes+=applyReturnList(store,account,event); continue }
         if (current && event.day>=current.ordered_on) {
           applyMail(store,current,event)
           changes++
