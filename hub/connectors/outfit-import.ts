@@ -516,16 +516,29 @@ export function productImageResults(html:string) {
 
 // Die Bildersuche verträgt keine Anfragenflut: eine nach der anderen mit Abstand. Lehnt sie ab, ruht sie kurz (imageSearchReady).
 const searching = gate(1,'Die Produktsuche ist gerade beschäftigt. Versuche es gleich erneut.',90_000)
-let nextSearch = 0, pausedUntil = 0
+let nextSearch = 0, pausedUntil = 0, refusals = 0
+const recentSearches = new Map<string,{ at: number, hits: Awaited<ReturnType<typeof imageSearch>> }>()
 export const imageSearchReady = () => Date.now() >= pausedUntil
 export async function searchProductImages(query:string) {
+  // Dieselbe Suche innerhalb eines Tages braucht keine neue Anfrage.
+  const key = query.trim().toLocaleLowerCase('de-DE'), known = recentSearches.get(key)
+  if (known && Date.now()-known.at < 24*60*60_000) return known.hits
   return searching(async () => {
     if (!imageSearchReady()) throw new Problem(503,'Die Bildersuche macht gerade eine Pause.')
     const wait = nextSearch-Date.now()
     if (wait > 0) await new Promise(resolve => setTimeout(resolve,wait))
     nextSearch = Date.now()+1800
-    try { return await imageSearch(query) }
-    catch (error) { pausedUntil = Date.now()+15*60_000; throw error }
+    try {
+      const hits = await imageSearch(query)
+      refusals = 0
+      if (hits.length) recentSearches.set(key,{ at:Date.now(), hits })
+      if (recentSearches.size > 60) recentSearches.delete(recentSearches.keys().next().value!)
+      return hits
+    } catch (error) {
+      // Erst kurz ruhen, bei wiederholter Absage länger.
+      pausedUntil = Date.now()+[1,5,15][Math.min(refusals++,2)]*60_000
+      throw error
+    }
   })
 }
 async function imageSearch(query:string) {

@@ -2,6 +2,12 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.7.10 · 26. Dezember 2026
+
+- **Teile hinzufügen mit drei klaren Wegen:** Foto, Link oder Name. Die einfache Suche für Basics ist zurück, mit Schnellauswahl wie „Weißes T-Shirt“ oder „Blaue Jeans“.
+- **Sauberere Treffer:** keine Ausschnitte von getragener Kleidung in der Namenssuche, weniger Schattenreste, keine Stockfotos. Damen- oder Herrenteile richten sich nach dem eigenen Schrank.
+- Wiederholte Suchen brauchen keine neue Anfrage.
+
 ## v1.7.9 · 26. Dezember 2026
 
 - **Kleiderschrank überarbeitet:** alle Teile freigestellt im selben Format, der Hintergrund passt zu Hell und Dunkel. Einheitliche Karten, Knöpfe und Formulare in allen Reitern.

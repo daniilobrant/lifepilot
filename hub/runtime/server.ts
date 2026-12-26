@@ -1853,12 +1853,17 @@ async function route(req: IncomingMessage, res: ServerResponse) {
       if (text.length<3) throw new Problem(400,'Gib mindestens drei Zeichen für die Produktsuche ein.')
       const [web,pictures]=await Promise.allSettled([searchProductPages(text,true),searchProductImages(text)])
       if (web.status==='rejected' && pictures.status==='rejected') throw web.reason
-      const candidates: {name:string,source:string,colors?:string[],sizes?:string[],draft:Partial<WardrobeDraft>,photoToken:string}[] = []
+      const found: {mirror:number,name:string,source:string,colors?:string[],sizes?:string[],draft:Partial<WardrobeDraft>,photoToken:string}[] = []
       const deadline = Date.now()+43_000
+      // Wer Herrenteile im Schrank hat, bekommt keine Damenmode vorgeschlagen und umgekehrt. Die Einordnung bleibt auf dem Mac.
+      const owned=outfitOverview(store).wardrobe.map(entry=>entry.name).join(' '), women=/\b(?:damen\w*|women'?s?|ladies|frauen)\b/iu, men=/\b(?:herren\w*|men'?s?|männer)\b/iu
+      const other=women.test(text)||men.test(text) ? undefined : men.test(owned)&&!women.test(owned) ? women : women.test(owned)&&!men.test(owned) ? men : undefined
+      const unusable=(name:string)=>/image may contain|stock(?:foto|photo|bild)|lizenzfrei|royalty|shutterstock|vektor|vector|mockup|vorlage|clipart/iu.test(name) || Boolean(other?.test(name))
       const terms=text.toLocaleLowerCase('de-DE').match(/[\p{L}\p{N}-]{3,}/gu)??[]
       const expected=outfitGarment(text)
       const score=(name:string)=>{
         const garment=outfitGarment(name)
+        if (unusable(name)) return 0
         if (!garment || expected && garment.category!==expected.category) return 0
         const title=name.toLocaleLowerCase('de-DE')
         const matched=terms.filter(term=>title.includes(term)).length
@@ -1873,28 +1878,32 @@ async function route(req: IncomingMessage, res: ServerResponse) {
         await inspectProduct(address,undefined,true).catch(()=>undefined)] as const)))
       const waiting=[...pictureMatches]
       await Promise.all(Array.from({length:3},async()=>{ for (let picture=waiting.shift();picture;picture=waiting.shift()) {
-        if (Date.now()>=deadline || candidates.length>=6) break
+        if (Date.now()>=deadline || found.length>=10) break
         const product=products.get(picture.source)
         const matching=product?.name && score(product.name) ? product : undefined
         const title=matching?.name || picture.name
-        const image=await prepareProductImage([picture.image,...(matching?.images ?? [])],deadline,true,{name:title})
+        const image=await prepareProductImage([picture.image,...(matching?.images ?? [])],deadline,true)
         if (!image) continue
         const metadata:Partial<WardrobeDraft>={...matching?.draft}
         if (matching && !textProductColor(matching.name) && !metadata.color) metadata.color=textProductColor(picture.name)
-        candidates.push({name:title,source:picture.source,colors:matching?.colors,sizes:matching?.sizes,
+        found.push({mirror:image.mirror,name:title,source:picture.source,colors:matching?.colors,sizes:matching?.sizes,
           draft:productWardrobeFields(title,matching?.description,text,metadata,image.draft.color),
           photoToken:stageOutfitPhoto(image.photo,'web')})
       } }))
       for (const address of pages) {
-        if (Date.now()>=deadline || candidates.length>=6) break
-        if (candidates.some(candidate=>candidate.source===address)) continue
+        if (Date.now()>=deadline || found.length>=10) break
+        if (found.some(candidate=>candidate.source===address)) continue
         const product = products.get(address)
         if (!product || !product.name || !score(product.name)) continue
-        const image = await prepareProductImage([...('gallery' in product?product.gallery:[]),...product.images],deadline,true,{name:product.name})
-        if (image) candidates.push({name:product.name,source:product.source,colors:product.colors,sizes:product.sizes,
+        const image = await prepareProductImage([...('gallery' in product?product.gallery:[]),...product.images],deadline,true)
+        if (image) found.push({mirror:image.mirror,name:product.name,source:product.source,colors:product.colors,sizes:product.sizes,
           draft:productWardrobeFields(product.name,product.description,text,product.draft,image.draft.color),
           photoToken:stageOutfitPhoto(image.photo,'web')})
       }
+      // Oberteile und Hosen mit schiefem Umriss haben meist Schattenreste: nur zeigen, wenn es sonst zu wenig gibt.
+      const shaped=expected?.category==='top'||expected?.category==='bottom'
+      const clean=shaped ? found.filter(entry=>entry.mirror>=.93) : found
+      const candidates=(clean.length>=3 ? clean : [...found].sort((x,y)=>y.mirror-x.mirror)).slice(0,8).map(({mirror:_,...entry})=>entry)
       return reply(res,200,{candidates})
     }
     if (path === '/api/outfits/find-photos') {

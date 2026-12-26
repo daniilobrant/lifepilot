@@ -22,6 +22,12 @@ export const preparedPath = (token: string) => '/api/outfits/prepared-photo?toke
 export const garmentPhoto = (id: string, version: number) => '/api/outfits/photo?item='+encodeURIComponent(id)+'&v='+version
 const explain = (reason: unknown) => reason instanceof TypeError ? 'Das Foto ließ sich nicht laden. Versuch es noch einmal.' :
   reason instanceof DOMException ? 'Das hat zu lange gedauert. Versuch es noch einmal.' : reason instanceof Error ? reason.message : 'Das hat nicht geklappt.'
+const basics = ['Weißes T-Shirt','Schwarzes T-Shirt','Graues Sweatshirt','Schwarzer Hoodie','Blaue Jeans','Schwarze Anzughose','Weiße Sneaker','Schwarzer Gürtel']
+const ways = [
+  { key:'photo', label:'Foto', hint:'Eigenes Bild', icon:<><path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3v10H4z"/><circle cx="12" cy="13.2" r="3.4"/></> },
+  { key:'link', label:'Link', hint:'Aus dem Shop', icon:<><path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></> },
+  { key:'name', label:'Name', hint:'Einfache Suche', icon:<><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 4.5 4.5"/></> },
+] as const
 const plainNames = { top:'Oberteil', outer:'Jacke', bottom:'Hose', shoes:'Schuhe', accessory:'Accessoire' }
 
 async function analyze(file: File, model: boolean): Promise<Analysis> {
@@ -58,6 +64,7 @@ export function WardrobeAdd({ api, items, profile, cloudImages, imageVersion, on
   const [jobs,setJobs] = useState<Job[]>(() => items.map(item => ({ key:item.id, label:item.name, state:batch ? 'wait' : 'ready', draft:{...item,color:productColorName(item.color)},
     usable:true, shots:[], picked:'keep', sizeSet:true, colors:[], sizes:[], item })))
   const [term,setTerm] = useState('')
+  const [way,setWay] = useState<typeof ways[number]['key']>('photo')
   const [refine,setRefine] = useState('')
   const [saving,setSaving] = useState(false)
   const [error,setError] = useState('')
@@ -79,7 +86,7 @@ export function WardrobeAdd({ api, items, profile, cloudImages, imageVersion, on
     patch(key,{ state:'search', problem:undefined })
     try {
       const found = await api<{candidates: Shot[]}>('/outfits/find-photos',{ draft, ...(own && { photoToken:own, compare:shared===true }), ...(stored && !own && { item:stored }), confirm:true },150_000)
-      patch(key,entry => ({ state:'ready', shots:found.candidates, problem:found.candidates.length ? undefined : 'Kein passendes Produktfoto gefunden.',
+      patch(key,entry => ({ state:'ready', shots:found.candidates, problem:found.candidates.length ? undefined : 'Kein passendes Produktfoto gefunden. Ergänze Marke oder Farbe oder nimm ein eigenes Foto.',
         picked:found.candidates[0]?.exact ? found.candidates[0].photoToken : entry.picked }))
     } catch (reason) { patch(key,{ state:'ready', problem:explain(reason) }) }
   }
@@ -116,9 +123,7 @@ export function WardrobeAdd({ api, items, profile, cloudImages, imageVersion, on
     setError('')
     setJobs(current => [...current,...files.map(file => ({ key:crypto.randomUUID(), label:file.name, state:'wait' as const, draft:emptyWardrobe, usable:true, shots:[], picked:'', file, shared, colors:[], sizes:[] }))])
   }
-  async function lookUp(event: FormEvent) {
-    event.preventDefault()
-    const text = term.trim()
+  async function lookUp(text: string) {
     if (text.length<3) return
     const key = crypto.randomUUID(), base: Job = { key, label:text, state:'search', draft:{...emptyWardrobe}, usable:false, shots:[], picked:'', colors:[], sizes:[] }
     setError(''); setJobs([base])
@@ -130,10 +135,13 @@ export function WardrobeAdd({ api, items, profile, cloudImages, imageVersion, on
         patch(key,{ state:'ready', draft, shots, picked:page.photoToken ?? '', problem:page.photoToken ? undefined : page.note, colors:page.colors ?? [], sizes:page.sizes ?? [] })
       } else {
         const typed = withSize({...emptyWardrobe,...productWardrobeFields(text,'',text,{}),name:text,source:''})
-        const found = await api<{candidates: Shot[]}>('/outfits/product-search',{ query:text, confirm:true },90_000)
-        patch(key,{ state:'ready', draft:typed, shots:found.candidates, problem:found.candidates.length ? undefined : 'Dazu habe ich kein Produktfoto ohne Person gefunden. Ergänze Marke oder Farbe oder fotografiere das Teil.' })
+        patch(key,{ draft:typed })
+        const found = await api<{candidates: Shot[]}>('/outfits/product-search',{ query:text, confirm:true },90_000).catch(() => ({ candidates:[] as Shot[] }))
+        // Ruht die Bildersuche oder findet sie nichts, übernimmt der zweite Weg.
+        if (!found.candidates.length) return await searchShots(key,typed,undefined,false,undefined)
+        patch(key,{ state:'ready', shots:found.candidates })
       }
-    } catch (reason) { patch(key,{ state:'ready', draft:{...emptyWardrobe,name:/^https:/iu.test(text) ? '' : text}, problem:explain(reason) }) }
+    } catch (reason) { patch(key,{ state:'ready', problem:explain(reason) }) }
   }
   function choose(value: string) {
     const shot = job.shots.find(entry => entry.photoToken===value)
@@ -187,16 +195,21 @@ export function WardrobeAdd({ api, items, profile, cloudImages, imageVersion, on
     </header>
     {!job ? <div className="ward-dialog-body">
       {stored ? <p className="ward-note" role="status">{stored===1 ? 'Teil liegt im Kleiderschrank.' : stored+' Teile liegen im Kleiderschrank.'}</p> : null}
-      <label className="ward-drop" data-over={over||undefined} onDragOver={event => { event.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)}
+      <div className="ward-ways" role="group" aria-label="Wie willst du das Teil hinzufügen?">{ways.map(entry =>
+        <button type="button" key={entry.key} aria-pressed={way===entry.key} onClick={() => { setWay(entry.key); setTerm('') }}>
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{entry.icon}</svg>
+          <strong>{entry.label}</strong><span>{entry.hint}</span></button>)}</div>
+      {way==='photo' ? <label className="ward-drop" data-over={over||undefined} onDragOver={event => { event.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)}
         onDrop={event => { event.preventDefault(); setOver(false); addFiles(event.dataTransfer.files) }}>
         <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3v10H4z"/><circle cx="12" cy="13.2" r="3.4"/></svg>
         <strong>Fotos auswählen</strong><span>Bis zu 40 auf einmal, ein Teil pro Foto. Flach hingelegt oder am Bügel klappt es am besten, auch das Etikett oder ein Screenshot hilft.</span>
         <input type="file" accept={formats} multiple onChange={event => { addFiles(event.currentTarget.files); event.currentTarget.value = '' }}/>
-      </label>
-      <form className="ward-search" onSubmit={event => void lookUp(event)}>
-        <label>Oder Name, Artikelnummer, Produktlink<input type="search" maxLength={2000} value={term} onChange={event => setTerm(event.target.value)} placeholder="z. B. Levi’s 501 schwarz"/></label>
-        <button type="submit" className="outfit-primary" disabled={term.trim().length<3}>Suchen</button>
-      </form>
+      </label> : <form className="ward-search" onSubmit={event => { event.preventDefault(); void lookUp(term.trim()) }}>
+        {way==='link' ? <label>Produktlink<input key="link" type="url" autoFocus required pattern="https://.*" title="Der Link beginnt mit https://" maxLength={2000} value={term} onChange={event => setTerm(event.target.value)} placeholder="https://"/></label> :
+          <label>Was ist es?<input key="name" type="search" autoFocus maxLength={420} value={term} onChange={event => setTerm(event.target.value)} placeholder="z. B. weißes T-Shirt oder Levi’s 501"/></label>}
+        <button type="submit" className="outfit-primary" disabled={term.trim().length<3}>{way==='link' ? 'Einlesen' : 'Suchen'}</button>
+        {way==='name' ? <div className="ward-basics" role="group" aria-label="Häufige Basics">{basics.map(name => <button type="button" key={name} onClick={() => void lookUp(name)}>{name}</button>)}</div> : null}
+      </form>}
     </div> : <>
       <div className="ward-dialog-body">
         {busy ? <div className="ward-working" role="status"><progress aria-label="Foto wird erkannt"/><span>Ausschneiden, Farbe und Art erkennen …</span></div> : <>

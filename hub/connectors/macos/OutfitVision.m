@@ -86,6 +86,7 @@ static CGImageRef imageOf(Bitmap map) {
 }
 
 // Deckkraft je Pixel aus der Vordergrundmaske (volle Bildgröße, 0–255). NULL ohne erkanntes Motiv.
+static CGRect boundsOf(const unsigned char *alpha, int w, int h);
 static unsigned char *foregroundAlpha(VNInstanceMaskObservation *subject, VNImageRequestHandler *handler, int width, int height) {
     if (!subject.allInstances.count) return NULL;
     CVPixelBufferRef buffer = [subject generateScaledMaskForImageForInstances:subject.allInstances fromRequestHandler:handler error:nil];
@@ -148,7 +149,7 @@ static void dropShadow(Bitmap map, unsigned char *alpha) {
     back /= backs; front /= fronts;
     // Nur bei deutlichem Helligkeitsabstand: helle Teile auf hellem Grund bleiben unangetastet.
     if (back < 170 || back - front < 70) return;
-    double floor = front + (back - front) * .5;
+    double floor = front + (back - front) * .5, deep = front + (back - front) * .35;
     int *stack = malloc(sizeof(int) * (size_t)w * h);
     long top = 0, removed = 0;
     unsigned char *before = malloc((size_t)w * h);
@@ -162,12 +163,31 @@ static void dropShadow(Bitmap map, unsigned char *alpha) {
         int next[4] = { x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y ? i - w : -1, y < h - 1 ? i + w : -1 };
         for (int n = 0; n < 4; n++) {
             int j = next[n];
-            if (j < 0 || alpha[j] < 20 || LUMA(j) < floor || CHROMA(j) > 26 || fabs(LUMA(j) - LUMA(i)) > 22) continue;
+            if (j < 0 || alpha[j] < 20 || LUMA(j) < deep || CHROMA(j) > (LUMA(j) < floor ? 14 : 26) || fabs(LUMA(j) - LUMA(i)) > 22) continue;
             alpha[j] = 0; stack[top++] = j; removed++;
         }
     }
     // Zu viel verschwunden: dann war es ein heller Teil des Kleidungsstücks, kein Schatten.
-    if (removed > .12 * fronts * 7) memcpy(alpha, before, (size_t)w * h);
+    if (removed > .3 * fronts * 7) memcpy(alpha, before, (size_t)w * h);
+    // Eingeschlossener Hintergrund, etwa zwischen den Beinen einer Hose, deren Säume sich berühren: hohe, schmale Fläche in Hintergrundfarbe.
+    CGRect box = boundsOf(alpha, w, h);
+    memset(before, 0, (size_t)w * h);
+    int *found = malloc(sizeof(int) * (size_t)w * h);
+    #define EMPTY(i) (alpha[i] > 127 && !before[i] && fabs(LUMA(i) - back) < 12 && CHROMA(i) < 16)
+    for (int start = 0; start < w * h && !CGRectIsNull(box); start++) {
+        if (!EMPTY(start)) continue;
+        long size = 0; int l = w, r = 0, t = h, b = 0;
+        top = 0; stack[top++] = start; before[start] = 1;
+        while (top) {
+            int i = stack[--top], x = i % w, y = i / w;
+            found[size++] = i; l = MIN(l, x); r = MAX(r, x); t = MIN(t, y); b = MAX(b, y);
+            int next[4] = { x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y ? i - w : -1, y < h - 1 ? i + w : -1 };
+            for (int n = 0; n < 4; n++) if (next[n] >= 0 && EMPTY(next[n])) { before[next[n]] = 1; stack[top++] = next[n]; }
+        }
+        if (b - t > .25 * box.size.height && b - t > 2.2 * (r - l)) for (long n = 0; n < size; n++) alpha[found[n]] = 0;
+    }
+    #undef EMPTY
+    free(found);
     free(before);
     #undef LUMA
     #undef CHROMA
@@ -579,6 +599,24 @@ static double largestShare(const unsigned char *alpha, int w, int h) {
     return total ? (double)best / total : 0;
 }
 
+// Wie spiegelgleich ist der Umriss? Saubere Produktfotos von Oberteilen und Hosen sind es fast ganz, Schattenreste und Ausrisse nicht.
+static double mirrorShare(const unsigned char *alpha, int w, int h) {
+    CGRect box = boundsOf(alpha, w, h);
+    if (CGRectIsNull(box)) return 0;
+    int left = box.origin.x, right = CGRectGetMaxX(box) - 1, top = box.origin.y, bottom = CGRectGetMaxY(box) - 1, reach = MAX(1, (right - left) / 16);
+    double best = 0;
+    for (int shift = -reach; shift <= reach; shift += MAX(1, reach / 6)) {
+        long both = 0, any = 0;
+        for (int y = top; y <= bottom; y += 2) for (int x = left - reach; x <= right + reach; x += 2) {
+            int m = left + right + shift - x;
+            BOOL a = x >= 0 && x < w && alpha[(size_t)y * w + x] > 127, b = m >= 0 && m < w && alpha[(size_t)y * w + m] > 127;
+            both += a && b; any += a || b;
+        }
+        if (any) best = MAX(best, (double)both / any);
+    }
+    return best;
+}
+
 int main(int argc, const char *argv[]) {
     @autoreleasepool {
         if (argc >= 4 && argc <= 20 && strcmp(argv[1], "sheet") == 0) return contactSheet(argc - 3, argv + 3, argv[2]);
@@ -720,6 +758,7 @@ int main(int argc, const char *argv[]) {
         NSString *feature = imageFingerprint(image);
         BOOL cutout = product != NULL;
         NSString *print = cutout ? featurePrint(product) : @"";
+        double mirror = cutout ? mirrorShare(alpha, width2, height2) : 0;
         double whole = cutout ? largestShare(alpha, width2, height2) : 0;
         CGImageRelease(product);
         CGImageRelease(image);
@@ -727,7 +766,7 @@ int main(int argc, const char *argv[]) {
         if (!saved) return 2;
         #define TWO(v) @(round((v) * 100) / 100)
         NSData *json = [NSJSONSerialization dataWithJSONObject:@{@"lines":lines, @"labels":labels, @"color":color, @"feature":feature, @"containsPerson":@(containsPerson), @"checkedPeople":@(checkedPeople),
-            @"cutout":@(cutout), @"print":print, @"method":method, @"cropped":TWO(cropped), @"whole":TWO(whole), @"fill":TWO(fill), @"skin":TWO(skin), @"palette":colors,
+            @"cutout":@(cutout), @"print":print, @"method":method, @"cropped":TWO(cropped), @"whole":TWO(whole), @"fill":TWO(fill), @"mirror":TWO(mirror), @"skin":TWO(skin), @"palette":colors,
             @"width":@(width2), @"height":@(height2), @"evenness":TWO(MIN(evenness, 99)),
             @"signals":@{@"face":@(faces.results.count), @"human":TWO(human), @"hand":TWO(hand), @"joints":@(joints)}}
             options:0 error:nil];

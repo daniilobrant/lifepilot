@@ -83,6 +83,8 @@ export async function analyzeOutfitPhoto(image: Buffer, worn?: WornKind | Outlin
     clean: personFree && seen.cutout===true && Number(seen.cropped)<=.05 && Number(seen.fill)>=.25,
     /** Vom Modelfoto geschnitten: nur brauchbar, wenn ein vollständiges Stück ohne Lücken übrig bleibt. */
     wornClean: seen.method==='worn' && Number(seen.cropped)<=.06 && Number(seen.whole)>=.9 && Number(seen.fill)>=.6 && Number(seen.skin)<=.3,
+    /** Spiegelgleichheit des Umrisses, 1 = perfekt. Schattenreste und Ausrisse drücken den Wert. */
+    mirror: Number(seen.mirror) || 0,
     cutout: seen.cutout===true, cropped:Number(seen.cropped), pixels:Number(seen.width)*Number(seen.height)}
 }
 

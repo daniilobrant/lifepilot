@@ -2798,7 +2798,7 @@ input[type="checkbox"], input[type="radio"] { min-width: 20px; min-height: 20px;
   .outfit-wardrobe-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
 }
 
-.ward-dialog { box-sizing:border-box; width:min(46rem,calc(100vw - 2rem)); max-width:none; max-height:min(52rem,calc(100dvh - 2rem)); padding:0; border:1px solid var(--line); border-radius:20px; background:var(--card); color:var(--ink); overflow:hidden; box-shadow:var(--shadow-pop); }
+.ward-dialog { height:fit-content; box-sizing:border-box; width:min(46rem,calc(100vw - 2rem)); max-width:none; max-height:min(52rem,calc(100dvh - 2rem)); padding:0; border:1px solid var(--line); border-radius:20px; background:var(--card); color:var(--ink); overflow:hidden; box-shadow:var(--shadow-pop); }
 .ward-dialog[open] { display:grid; grid-template-rows:auto minmax(0,1fr) auto; }
 .ward-dialog::backdrop { background:var(--backdrop); }
 .ward-dialog-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 20px; border-bottom:1px solid var(--line); }
@@ -2816,6 +2816,15 @@ input[type="checkbox"], input[type="radio"] { min-width: 20px; min-height: 20px;
 .outfit-space .ward-drop:hover, .outfit-space .ward-drop[data-over] { border-color:var(--mint); background:var(--accent-soft); }
 .outfit-space :is(.ward-drop,.ward-file) input[type="file"] { position:absolute; inset:0; width:100%; height:100%; min-height:0; margin:0; padding:0; opacity:0; cursor:pointer; }
 .outfit-space :is(.ward-drop,.ward-file):focus-within { outline:2px solid var(--mint); outline-offset:3px; }
+.ward-ways { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.outfit-space .ward-ways button { display:grid; justify-items:center; align-content:start; gap:3px; min-width:0; min-height:0; padding:16px 10px; border:1px solid var(--line); border-radius:16px; background:var(--card); color:var(--ink); text-align:center; }
+.ward-ways svg { color:var(--mint); margin-bottom:3px; }
+.ward-ways span { font-size:.8rem; font-weight:400; line-height:1.35; color:var(--muted); }
+.outfit-space .ward-ways button:hover { background:var(--chip); }
+.outfit-space .ward-ways button[aria-pressed="true"] { border-color:var(--mint); background:var(--accent-soft); box-shadow:0 0 0 1px var(--mint); }
+.ward-basics { grid-column:1/-1; display:flex; flex-wrap:wrap; gap:8px; }
+.outfit-space .ward-search .ward-basics button { min-height:36px; padding:.35rem .9rem; border:1px solid var(--control-line); border-radius:999px; background:var(--card); color:var(--ink); font-size:.86rem; font-weight:500; white-space:nowrap; }
+.outfit-space .ward-search .ward-basics button:hover { background:var(--chip); }
 .ward-search { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:10px; }
 .ward-dialog label { min-width:0; }
 .outfit-space .ward-dialog :is(input:not([type="file"]),select) { margin-top:5px; }
@@ -2843,8 +2852,8 @@ input[type="checkbox"], input[type="radio"] { min-width: 20px; min-height: 20px;
 }
 
 /* Bildkacheln sind keine Textknöpfe: eigener Eckenradius statt Pillenform. */
-.outfit-space :is(.outfit-deck button,.ward-shot),
-.outfit-space :is(.outfit-deck button[aria-pressed="true"],.ward-shot[aria-checked="true"]) { border-radius:14px !important; }
+.outfit-space :is(.outfit-deck button,.ward-ways button,.ward-shot),
+.outfit-space :is(.outfit-deck button[aria-pressed="true"],.ward-ways button[aria-pressed="true"],.ward-shot[aria-checked="true"]) { border-radius:14px !important; }
 .outfit-space :is(input,select) { font-weight:500; }
 .outfit-space .outfit-piece-info { gap:.25rem; }
 .studio-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; width:100%; }
