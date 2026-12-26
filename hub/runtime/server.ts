@@ -18,7 +18,7 @@ import { exchangeRate } from './currency.ts'
 import { researchFragrance, normalizedFragranceQuery } from './fragrance-research.ts'
 import type { FragranceDraft } from './wardrobe-extras-types.ts'
 import type { WardrobeDraft } from './outfit-types.ts'
-import { bookOrderFinance,clothingOrders, changeClothingOrder, clothingPhotoTargets,orderItemPhoto,ordersNeedingPolicy,scanClothingOrders, updateClothingTask, updateReturnDeadline } from './clothing-orders.ts'
+import { bookOrderFinance,clothingOrders, changeClothingOrder, clothingPhotoTargets,orderPicture,orderItemPhoto,ordersNeedingPolicy,scanClothingOrders, updateClothingTask, updateReturnDeadline } from './clothing-orders.ts'
 import { policyChecked, savePolicy } from './return-policies.ts'
 import { transcribeDictation, maxDictationBytes } from '../connectors/local-dictation.ts'
 import { validRecipeServings } from './recipe-portions.ts'
@@ -56,7 +56,7 @@ import { analyzeOutfitPhoto, prepareFullOutfitPhoto, wornKind } from '../connect
 import { styleLooks } from './outfit-stylist.ts'
 import { findPackshots, largerImage, type GarmentQuery } from '../connectors/garment-finder.ts'
 import { OutfitStudio, outfitOverview, saveWardrobe, saveStyle, attachOutfitPhoto, detachOutfitPhoto, outfitPhoto, removeOutfitData, lookPhoto, saveLookPhoto, removeLookPhoto, assignLookPieces } from './outfits.ts'
-import { inspectProduct, importProductPhoto, searchProductImages, searchProductPages, photoMime, uploadOutfitPhoto, outfitUploadLimit } from '../connectors/outfit-import.ts'
+import { inspectProduct, importProductPhoto, keepSearches, searchProductImages, searchProductPages, photoMime, uploadOutfitPhoto, outfitUploadLimit } from '../connectors/outfit-import.ts'
 import { createServer as createSocketServer } from 'node:net'
 import { adapterToken, prepareAdapterSocket } from './local-adapter.ts'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
@@ -98,6 +98,9 @@ import { importCalendar, importedKeys, type ExternalItem } from './calendar-impo
 import { recognizeDocument, uploadApplicationImage, uploadChatDocument } from '../connectors/application-ocr.ts'
 import { finishAppointmentChange, googleLifePilotCalendar, queueAppointmentChange, syncApprovedAppointment } from './google-appointment.ts'
 import { refreshInbox, planRefreshedInbox, readInboxFeed } from './refresh-inbox.ts'
+import { displayColor } from './garment-color.ts'
+import { garmentBrand } from './garment-brand.ts'
+import { quickProducts } from '../connectors/product-search.ts'
 import { Mobile } from './mobile.ts'
 import type { Area, Extras } from './mobile-snapshot.ts'
 import { scanInbox, decideInbox, inboxProposal, inboxWindows, clothingDemoMail,mailDemoFixtures, readGmailPage } from './inbox.ts'
@@ -186,6 +189,14 @@ mobile.connect({
     if (!text.trim()) throw new Problem(422, 'Die Datei enthält keinen lesbaren Text.')
     return { text }
   },
+  // Kleidungsstück vom iPhone: nur lokal freistellen und erkennen, kein Modell. Mit Person im Bild wird nichts angeboten und nichts behalten.
+  garment: async file => {
+    const { draft, photo, personFree } = await analyzeOutfitPhoto(file)
+    const fields = { ...draft, ...outfitGarment(draft.name ?? '') }
+    const seen = { name: fields.name ?? '', category: fields.category ?? '', garmentType: fields.garmentType ?? '', color: displayColor(fields.color ?? '').label, brand: fields.brand ?? '', size: fields.size ?? '' }
+    return personFree ? { draft: seen, person: false, photo, token: stageOutfitPhoto(photo) } : { draft: seen, person: true }
+  },
+  garmentPhoto: token => { try { const photo = preparedPhoto(id(token)); preparedPhotos.delete(token); return photo } catch { return undefined } },
   // Widget am Home-Bildschirm: das Wichtigste von heute, ohne Orte, Adressen oder Notizen.
   widget: () => widgetData(),
   // Siri: „Wann muss ich los?“ als ein kurzer Satz, ohne Orte oder Adressen.
@@ -197,6 +208,7 @@ mobile.connect({
     return 'Heute und morgen steht kein Weg an.'
   },
 })
+keepSearches(join(data,'bildersuche.json'))
 const outfits = new OutfitStudio()
 const tripCalendarJobs = new Set<string>()
 let subscriptionReviewRunning = false
@@ -251,21 +263,27 @@ async function findGarmentPhotos(input: Record<string,unknown>) {
   if (input.item !== undefined && !stored) throw new Problem(404,'Kleidungsstück nicht gefunden.')
   const draft = (input.draft ?? stored) as Partial<WardrobeDraft> | undefined
   if (!draft || typeof draft !== 'object' || Array.isArray(draft)) throw new Problem(400,'Gib zuerst einen Namen ein.')
-  const query: GarmentQuery = { name:field(draft.name,120), brand:draft.brand ? field(draft.brand,70) : '', color:draft.color ? field(draft.color,100) : '',
+  // Aus der Bestellung bekannt: das genaue Produktbild des Shops samt Artikelnummer. Es dient als Vorlage und steht selbst zur Wahl.
+  const bought = stored ? orderPicture(store,stored.id) : undefined
+  const query: GarmentQuery = { name:field(draft.name,120), brand:draft.brand ? field(draft.brand,70) : garmentBrand(draft,bought?.merchant), color:draft.color ? field(draft.color,100) : '',
     category:draft.category ? field(draft.category,20) : undefined, source:draft.source ? field(draft.source,500) : undefined }
   if (query.name.trim().length < 3) throw new Problem(400,'Gib zuerst einen Namen ein.')
   const file = stored ? outfitPhoto(store,stored.id) : undefined
   // Eigene Fotos gehen nur zum Abgleich an das Modell, wenn der Nutzer genau dieses Foto dafür freigegeben hat.
   const own = stored ? stored.photoOrigin !== 'web' : !confirmCodexImage(input.compare === true)
+  const original = bought?.image ? await importProductPhoto(largerImage(bought.image)).catch(() => undefined) : undefined
   const bytes = file ? Buffer.from(file.photo) : input.photoToken === undefined ? undefined : preparedPhoto(id(input.photoToken))
   const seen = bytes ? await analyzeOutfitPhoto(bytes).catch(() => undefined) : undefined
   const found = await findPackshots(query,{
-    ...(seen?.print && { referencePrint:seen.print }), ...(bytes && !own && { reference:seen?.cutout ? seen.photo : bytes, wornFrom:bytes }),
-    ...(cloudModel && { ask:runStructuredCodex }), deadline:Date.now()+45_000,
+    ...(seen?.print && { referencePrint:seen.print }), ...(original ? { reference:original } : bytes && !own && { reference:seen?.cutout ? seen.photo : bytes }),
+    ...(cloudModel && { ask:runStructuredCodex }), deadline:Date.now()+12_000,
   })
   const list = [...found.same.map(shot => ({shot,exact:true})),...found.similar.map(shot => ({shot,exact:false}))].slice(0,6)
-  return { checked:found.checked, candidates:list.map(({shot,exact}) => ({ name:shot.name, source:shot.source, exact:exact && found.judged && Boolean(bytes) && !own, cut:Boolean(shot.worn),
-    photoToken:stageOutfitPhoto(shot.photo,'web'), draft:productWardrobeFields(shot.name,'',query.name,{},shot.color) })) }
+  // Zeigt der Shop das Teil nur am Model, bleibt sein Originalbild unverändert, statt es auszuschneiden.
+  const shop = original && await analyzeOutfitPhoto(original).catch(() => undefined)
+  const first = original && shop ? [{ name:'Original von '+bought!.merchant, source:'', exact:shop.clean, photoToken:stageOutfitPhoto(shop.clean ? shop.photo : await prepareFullOutfitPhoto(original),'web'), draft:{} }] : []
+  return { checked:found.checked, candidates:[...first,...list.map(({shot,exact}) => ({ name:shot.name, source:shot.source, exact:exact && found.judged && Boolean(original || bytes && !own),
+    photoToken:stageOutfitPhoto(shot.photo,'web'), draft:productWardrobeFields(shot.name,'',query.name,{},shot.color) }))].sort((a,b) => Number(b.exact)-Number(a.exact)) }
 }
 const clothingPhotoJobs=new Map<string,Promise<{loaded:number}>>()
 async function loadClothingPhotos(order:string) {
@@ -290,7 +308,7 @@ async function loadClothingPhotos(order:string) {
         const links=await searchProductPages('site:weekday.com '+target.draft.name.slice(0,120),true).catch(()=>[])
         for(const link of links.filter(value=>/(?:^|\.)weekday\.com$/iu.test(new URL(value).hostname)).slice(0,3)){
           if(Date.now()>=deadline) break
-          const candidate=await inspectProduct(link,target.draft.color||undefined,true).catch(()=>undefined)
+          const candidate=await inspectProduct(link,target.draft.color||undefined,true,false).catch(()=>undefined)
           if(candidate?.name.toLowerCase()!==target.draft.name.toLowerCase() ||
              !target.draft.color || (candidate.draft as Partial<WardrobeDraft>).color?.toLowerCase()!==target.draft.color.toLowerCase()) continue
           image=await prepareProductImage(candidate.images,deadline,true,target.draft)
@@ -1668,14 +1686,11 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     confirmLocalChange(input.confirm)
     const query=field(input.query,500)
     if (query.trim().length<3) throw new Problem(400,'Gib den Duftnamen ein.')
-    const deadline=Date.now()+55_000
-    const profiles=await researchFragrance(query)
-    const candidates: {draft:FragranceDraft,photoToken:string}[]=[]
-    for (const {draft,images} of profiles) {
-      if (candidates.length>=3 || Date.now()>deadline) break
-      const image=await prepareProductImage(images,deadline,true)
-      if (image) candidates.push({draft,photoToken:stageOutfitPhoto(image.photo,'web',draft.source)})
-    }
+    const profiles=await researchFragrance(query), deadline=Date.now()+12_000
+    const candidates=(await Promise.all(profiles.slice(0,6).map(async ({draft,images}) => {
+      const image=await prepareProductImage(images,deadline,true).catch(()=>undefined)
+      return image ? [{draft,photoToken:stageOutfitPhoto(image.photo,'web',draft.source)}] : []
+    }))).flat().slice(0,6)
     return reply(res,200,{candidates,query:normalizedFragranceQuery(query)})
   }
   if (path==='/api/outfits/fragrances' && method==='POST') {
@@ -1793,7 +1808,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
       const photo = key ? preparedPhoto(key) : undefined
       const result = store.transaction(() => {
         const saved = saveWardrobe(store,draft,item === undefined ? undefined : id(item))
-        if (photo) attachOutfitPhoto(store,saved.id,photo,'image/png',key?preparedPhotos.get(key)?.origin:undefined)
+        if (photo) attachOutfitPhoto(store,saved.id,photo,photoMime(photo),key?preparedPhotos.get(key)?.origin:undefined)
         if (removePhoto) detachOutfitPhoto(store,saved.id)
         return saved
       })
@@ -1849,63 +1864,20 @@ async function route(req: IncomingMessage, res: ServerResponse) {
       return reply(res,200,removeOutfitData(store,target,target === 'profile-photo' ? '' : id(item)))
     }
     if (path === '/api/outfits/product-search') {
-      const { query, confirm } = await body(req,['query','confirm'])
+      const { query, brand, confirm } = await body(req,['query','brand','confirm'])
       confirmLocalChange(confirm)
-      const text=field(query,420).trim()
+      const text=field(query,420).trim(), wantedBrand=brand===undefined ? '' : field(brand,70).trim()
       if (text.length<3) throw new Problem(400,'Gib mindestens drei Zeichen für die Produktsuche ein.')
-      const [web,pictures]=await Promise.allSettled([searchProductPages(text,true),searchProductImages(text)])
-      if (web.status==='rejected' && pictures.status==='rejected') throw web.reason
-      const found: {mirror:number,name:string,source:string,colors?:string[],sizes?:string[],draft:Partial<WardrobeDraft>,photoToken:string}[] = []
-      const deadline = Date.now()+43_000
       // Wer Herrenteile im Schrank hat, bekommt keine Damenmode vorgeschlagen und umgekehrt. Die Einordnung bleibt auf dem Mac.
       const owned=outfitOverview(store).wardrobe.map(entry=>entry.name).join(' '), women=/\b(?:damen\w*|women'?s?|ladies|frauen)\b/iu, men=/\b(?:herren\w*|men'?s?|männer)\b/iu
       const other=women.test(text)||men.test(text) ? undefined : men.test(owned)&&!women.test(owned) ? women : women.test(owned)&&!men.test(owned) ? men : undefined
-      const unusable=(name:string)=>/image may contain|stock(?:foto|photo|bild)|lizenzfrei|royalty|shutterstock|vektor|vector|mockup|vorlage|clipart/iu.test(name) || Boolean(other?.test(name))
-      const terms=text.toLocaleLowerCase('de-DE').match(/[\p{L}\p{N}-]{3,}/gu)??[]
-      const expected=outfitGarment(text)
-      const score=(name:string)=>{
-        const garment=outfitGarment(name)
-        if (unusable(name)) return 0
-        if (!garment || expected && garment.category!==expected.category) return 0
-        const title=name.toLocaleLowerCase('de-DE')
-        const matched=terms.filter(term=>title.includes(term)).length
-        return matched ? matched+Number(garment.garmentType===expected?.garmentType) : 0
-      }
-      const ranked=(pictures.status==='fulfilled'?pictures.value:[]).map(row=>({...row,score:score(row.name)}))
-        .filter(row=>row.score>0).sort((a,b)=>b.score-a.score)
-      const pictureMatches=ranked.slice(0,14)
-      const pages=web.status==='fulfilled'?web.value.slice(0,6):[]
-      const addresses=[...new Set([...pictureMatches.map(picture=>picture.source),...pages])]
-      const products=new Map(await Promise.all(addresses.map(async address=>[address,
-        await inspectProduct(address,undefined,true).catch(()=>undefined)] as const)))
-      const waiting=[...pictureMatches]
-      await Promise.all(Array.from({length:3},async()=>{ for (let picture=waiting.shift();picture;picture=waiting.shift()) {
-        if (Date.now()>=deadline || found.length>=10) break
-        const product=products.get(picture.source)
-        const matching=product?.name && score(product.name) ? product : undefined
-        const title=matching?.name || picture.name
-        const image=await prepareProductImage([picture.image,...(matching?.images ?? [])],deadline,true)
-        if (!image) continue
-        const metadata:Partial<WardrobeDraft>={...matching?.draft}
-        if (matching && !textProductColor(matching.name) && !metadata.color) metadata.color=textProductColor(picture.name)
-        found.push({mirror:image.mirror,name:title,source:picture.source,colors:matching?.colors,sizes:matching?.sizes,
-          draft:productWardrobeFields(title,matching?.description,text,metadata,image.draft.color),
-          photoToken:stageOutfitPhoto(image.photo,'web')})
-      } }))
-      for (const address of pages) {
-        if (Date.now()>=deadline || found.length>=10) break
-        if (found.some(candidate=>candidate.source===address)) continue
-        const product = products.get(address)
-        if (!product || !product.name || !score(product.name)) continue
-        const image = await prepareProductImage([...('gallery' in product?product.gallery:[]),...product.images],deadline,true)
-        if (image) found.push({mirror:image.mirror,name:product.name,source:product.source,colors:product.colors,sizes:product.sizes,
-          draft:productWardrobeFields(product.name,product.description,text,product.draft,image.draft.color),
-          photoToken:stageOutfitPhoto(image.photo,'web')})
-      }
-      // Oberteile und Hosen mit schiefem Umriss haben meist Schattenreste: nur zeigen, wenn es sonst zu wenig gibt.
-      const shaped=expected?.category==='top'||expected?.category==='bottom'
-      const clean=shaped ? found.filter(entry=>entry.mirror>=.93) : found
-      const candidates=(clean.length>=3 ? clean : [...found].sort((x,y)=>y.mirror-x.mirror)).slice(0,8).map(({mirror:_,...entry})=>entry)
+      const candidates=(await quickProducts(text,other,wantedBrand)).map(({name,source,photo,color,product,branded}) => {
+        const page=product?.name && outfitGarment(product.name)?.category===outfitGarment(name)?.category ? product : undefined, title=page?.name || name
+        const metadata:Partial<WardrobeDraft>={...page?.draft}
+        if (page && !textProductColor(page.name) && !metadata.color) metadata.color=textProductColor(name)
+        const draft=productWardrobeFields(title,page?.description,text,metadata,color)
+        return { name:title, source, branded, colors:page?.colors, sizes:page?.sizes, draft:{...draft,brand:branded ? wantedBrand : garmentBrand({name:title,brand:draft.brand,source})}, photoToken:stageOutfitPhoto(photo,'web') }
+      })
       return reply(res,200,{candidates})
     }
     if (path === '/api/outfits/find-photos') {

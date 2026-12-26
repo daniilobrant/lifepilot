@@ -20,6 +20,11 @@ import { planningSettings, savePlanningSettings } from './planning-settings.ts'
 import { saveEventPlace } from './event-places.ts'
 import { createAppointment } from './appointments.ts'
 import { changeTrip, trip } from './trips.ts'
+import { attachOutfitPhoto, saveWardrobe } from './outfits.ts'
+import { changeResale } from './wardrobe-extras.ts'
+import { garmentTitle } from './garment-title.ts'
+import { displayColor } from './garment-color.ts'
+import { phoneWardrobe } from './mobile-snapshot.ts'
 
 /** Eine Änderung vom iPhone, die am Mac inzwischen anders bearbeitet wurde. Sie wartet auf deine Entscheidung. */
 export type Conflict = { id: string, at: string, area: string, title: string, phone: string, mac: string, op: Op }
@@ -29,18 +34,20 @@ export type SyncMemory = { done: string[], ids: Record<string, string>, conflict
   /** Chat-Aufträge, die das iPhone selbst begonnen hat (nur diese darf es sehen und bestätigen). */
   chats?: string[] }
 export type SyncResult = { applied: number, skipped: string[], conflicts?: number }
-export type SyncHooks = { ask?: (text: string) => string, /** Mitteilungs-Schalter in der Kopplung speichern. */ notify?: (value: unknown) => void, /** Artikel eines Kassenbons dürfen in den Vorrat (Einkauf freigegeben). */ stock?: boolean }
+export type SyncHooks = { ask?: (text: string) => string, /** Mitteilungs-Schalter in der Kopplung speichern. */ notify?: (value: unknown) => void, /** Zuvor am Mac freigestelltes Foto abholen (einmalig, nur im Arbeitsspeicher). */ garment?: (token: string) => Uint8Array | undefined, /** Hinweis fürs iPhone, ohne die Änderung zu verwerfen. */ hint?: (message: string) => void,
+  /** Artikel eines Kassenbons dürfen in den Vorrat (Einkauf freigegeben). */ stock?: boolean }
 type Op = Record<string, unknown>
 
 const known = ['shop.add', 'shop.edit', 'shop.check', 'shop.remove', 'shop.checkout', 'stock.add', 'stock.edit', 'stock.remove', 'recipe.add', 'recipe.check',
   'recipe.servings', 'recipe.remove', 'task.check', 'task.add', 'task.edit', 'task.remove', 'trip.check', 'trip.move', 'trip.remove', 'trip.title',
   'money.add', 'money.receipt', 'money.edit', 'money.remove', 'event.add', 'event.edit', 'pilot.ask', 'order.decide', 'job.edit', 'job.add', 'project.step', 'project.add',
-  'reminder.add', 'reminder.edit', 'reminder.done', 'reminder.remove', 'profile.set', 'planning.set', 'notify.set', 'place.set', 'event.create']
+  'reminder.add', 'reminder.edit', 'reminder.done', 'reminder.remove', 'profile.set', 'planning.set', 'notify.set', 'place.set', 'event.create',
+  'wardrobe.add', 'wardrobe.edit', 'wardrobe.photo', 'wardrobe.sort']
 /** Welcher freigegebene Bereich eine Änderung erlaubt. */
-const areaOf = (type: string): Area | 'notify' => type.startsWith('notify.') ? 'notify' : type.startsWith('reminder.') ? 'reminders' : type.startsWith('profile.') || type.startsWith('planning.') ? 'profile' : type.startsWith('task.') ? 'tasks' : type.startsWith('trip.') ? 'travel' : type.startsWith('money.') ? 'money'
+const areaOf = (type: string): Area | 'notify' => type.startsWith('notify.') ? 'notify' : type.startsWith('wardrobe.') ? 'wardrobe' : type.startsWith('reminder.') ? 'reminders' : type.startsWith('profile.') || type.startsWith('planning.') ? 'profile' : type.startsWith('task.') ? 'tasks' : type.startsWith('trip.') ? 'travel' : type.startsWith('money.') ? 'money'
   : type.startsWith('event.') || type.startsWith('place.') ? 'calendar' : type.startsWith('pilot.') ? 'pilot' : type.startsWith('order.') ? 'orders' : type.startsWith('job.') ? 'jobs'
   : type.startsWith('project.') ? 'projects' : 'shop'
-export const writableAreas: readonly Area[] = ['shop', 'tasks', 'reminders', 'travel', 'money', 'calendar', 'pilot', 'orders', 'jobs', 'projects', 'profile']
+export const writableAreas: readonly Area[] = ['shop', 'tasks', 'reminders', 'travel', 'money', 'calendar', 'pilot', 'orders', 'jobs', 'projects', 'profile', 'wardrobe']
 const word = (value: unknown) => typeof value === 'string' && /^[A-Za-z0-9-]{1,60}$/u.test(value) ? value : ''
 const line = (value: unknown, limit: number) => typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/gu, ' ').trim().slice(0, limit) : ''
 const day = (value: unknown) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/u.test(value) ? value : ''
@@ -71,6 +78,18 @@ class Clash extends Error {
   readonly phone: string
   readonly mac: string
   constructor(title: string, phone: string, mac: string) { super('Konflikt'); this.title = title; this.phone = phone; this.mac = mac }
+}
+
+/** Nur Teile, die das iPhone auch sieht. */
+function garment(store: Store, id: string) {
+  const item = phoneWardrobe(store).find(entry => entry.id === id)
+  if (!item) throw new Problem(404, 'Das Teil ist am Mac nicht mehr im Kleiderschrank.')
+  return item
+}
+function garmentPhoto(store: Store, id: string, token: unknown, hooks: SyncHooks) {
+  const photo = hooks.garment?.(word(token))
+  if (photo) attachOutfitPhoto(store, id, photo, 'image/png', 'own')
+  else hooks.hint?.('Ein Foto war am Mac schon abgelaufen. Fotografiere das Teil bitte noch einmal.')
 }
 
 function boardItem(store: Store, ref: unknown) {
@@ -232,6 +251,30 @@ function apply(store: Store, op: Op, memory: SyncMemory, hooks: SyncHooks, force
       if (action === 'deadline') { if (!day(op.value)) throw new Problem(400, 'Ungültige Rückgabefrist.'); return void changeClothingOrder(store, ref(op.order), 'deadline', undefined, day(op.value)) }
       return void changeClothingOrder(store, ref(op.order), action, action === 'received' ? undefined : word(op.item))
     }
+    case 'wardrobe.add': {
+      // Teil vom iPhone, dort geprüft und bestätigt. Das Foto wurde vorher am Mac freigestellt; ohne Foto gibt es ein Symbolbild.
+      const made = saveWardrobe(store, { name: line(op.name, 120), category: op.category, garmentType: line(op.garmentType, 45), color: line(op.color, 60), brand: line(op.brand, 70), size: line(op.size, 40) })
+      const temporary = word(op.id); if (temporary.startsWith('new-')) memory.ids[temporary] = made.id
+      if (op.token !== undefined) garmentPhoto(store, made.id, op.token, hooks)
+      return
+    }
+    case 'wardrobe.edit': {
+      const id = ref(op.id), item = garment(store, id), was = (op.was && typeof op.was === 'object' ? op.was : {}) as Record<string, unknown>
+      const title = garmentTitle(item), now: Record<string, string> = { name: title, category: item.category, garmentType: item.garmentType ?? '', color: displayColor(item.color).label, brand: item.brand ?? '', size: item.size ?? '' }
+      const limits: Record<string, number> = { name: 120, category: 20, garmentType: 45, color: 60, brand: 70, size: 40 }, next: Record<string, string> = {}
+      for (const key of Object.keys(limits)) {
+        if (op[key] === undefined) continue
+        const value = line(op[key], limits[key])
+        if (value === now[key]) continue
+        if (!force && typeof was[key] === 'string' && was[key] !== now[key]) throw new Clash(title, value || 'leer', now[key] || 'leer')
+        next[key] = value
+      }
+      // Nur wirklich geänderte Felder; der vollständige Produktname und alles Übrige bleiben, wie sie am Mac stehen.
+      if (Object.keys(next).length) saveWardrobe(store, { ...item, ...next }, id)
+      return
+    }
+    case 'wardrobe.photo': { const id = ref(op.id); garment(store, id); return garmentPhoto(store, id, op.token, hooks) }
+    case 'wardrobe.sort': { const id = ref(op.id); garment(store, id); return void changeResale(store, id, 'sorted', undefined) }
     case 'job.add': {
       const company = line(op.company, 120), role = line(op.role, 120)
       if (!company || !role) throw new Problem(400, 'Firma und Stelle fehlen.')
@@ -369,6 +412,7 @@ function apply(store: Store, op: Op, memory: SyncMemory, hooks: SyncHooks, force
 /** Wendet jede Änderung einzeln an. Bereits Verarbeitetes wird nicht wiederholt; Unmögliches wird gemeldet und verworfen; Konflikte warten. */
 export function applyPhoneOps(store: Store, ops: Op[], memory: SyncMemory, allowed: readonly Area[] = writableAreas, hooks: SyncHooks = {}): SyncResult {
   const result: SyncResult = { applied: 0, skipped: [] }
+  hooks = { ...hooks, hint: message => { result.skipped.push(message) } }
   for (const op of ops) {
     const key = String(op.op)
     if (memory.done.includes(key)) continue

@@ -2823,6 +2823,8 @@ input[type="checkbox"], input[type="radio"] { min-width: 20px; min-height: 20px;
 .outfit-space .ward-search .ward-basics button { min-height:36px; padding:.35rem .9rem; border:1px solid var(--control-line); border-radius:999px; background:var(--card); color:var(--ink); font-size:.86rem; font-weight:500; white-space:nowrap; }
 .outfit-space .ward-search .ward-basics button:hover { background:var(--chip); }
 .ward-search { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:10px; }
+.ward-search[data-way="name"] { grid-template-columns:minmax(0,3fr) minmax(0,2fr) auto; }
+@media (max-width:620px) { .ward-search[data-way="name"] { grid-template-columns:minmax(0,1fr); } }
 .ward-dialog label { min-width:0; }
 .outfit-space .ward-dialog :is(input:not([type="file"]),select) { margin-top:5px; }
 .outfit-space .ward-search button { min-height:var(--control-height); padding-inline:1.1rem; }

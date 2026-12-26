@@ -1,7 +1,7 @@
 // Handy-App: zeigt den zuletzt geladenen Stand. Kein Modell, kein Chat, keine Verbindung außer zum eigenen Ursprung.
 // Zurück an den Mac gehen ausschließlich die dort erlaubten Änderungen: Einkauf, Vorrat, Rezepte, Aufgaben, Reisen, Ausgaben,
 // Terminwünsche und Aufträge an Pilot. Termine und Aufträge bestätigst du am Mac.
-const P={home:'m3 10 9-7 9 7v10H3z M9 20v-7h6v7',calendar:'M4 5h16v16H4z M8 3v4m8-4v4M4 10h16m-12 5h2m4 0h2',listtodo:'m3 6 2 2 3-4m3 3h10M4 13h3v3H4zm7 1h10M4 20h3m4 0h10',news:'M4 4h13v16H6a2 2 0 0 1-2-2zM17 8h3v10a2 2 0 0 1-2 2M8 8h5M8 12h5M8 16h5',more:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',basket:'M3 9h18l-2 11H5z M8 9l4-6 4 6M9 13v3m6-3v3',plane:'M17 3c2-1 4 1 3 3l-5 6 3 7-2 2-5-6-4 3v3l-2 1-2-5-2-2 1-2 5 1 3-3-7-5 2-2 8 3z',inbox:'M3 13 6 5h12l3 8v6H3z M3 13h5l2 3h4l2-3h5',folder:'M3 6h7l2 2h9v12H3z M7 12h10m-10 4h7',briefcase:'M8 7V5h8v2M3 7h18v13H3z M3 12h18m-11 0v2h4v-2',parcel:'M3 6l9-3 9 3v12l-9 3-9-3z M3 6l9 3 9-3M12 9v12m-5-16 9 3v6',wallet:'M3 6h16v13H3z M3 6l12-3v3m4 5h2v5h-5a2.5 2.5 0 0 1 0-5z',gear:'M19.0 10.3 L21.5 10.5 L21.5 13.5 L19.0 13.7 L18.2 15.7 L19.8 17.6 L17.6 19.8 L15.7 18.2 L13.7 19.0 L13.5 21.5 L10.5 21.5 L10.3 19.0 L8.3 18.2 L6.4 19.8 L4.2 17.6 L5.8 15.7 L5.0 13.7 L2.5 13.5 L2.5 10.5 L5.0 10.3 L5.8 8.3 L4.2 6.4 L6.4 4.2 L8.3 5.8 L10.3 5.0 L10.5 2.5 L13.5 2.5 L13.7 5.0 L15.7 5.8 L17.6 4.2 L19.8 6.4 L18.2 8.3Z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',back:'M15 5l-7 7 7 7',chevron:'M9 5l7 7-7 7',plus:'M12 5v14M5 12h14',edit:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',spark:'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z',leaf:'M18 6c-3 2-7 0-10 3a5.5 5.5 0 0 0 8 8c3-3 1-7 2-11ZM6 19l5-5',mic:'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3',send:'M5 12h13M13 6l6 6-6 6',clip:'m9 13 6-6a2 2 0 0 1 3 3l-8 8a4 4 0 0 1-6-6l9-9',camera:'M4 8h3l2-3h6l2 3h3v11H4z M12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',close:'M6 6l12 12M18 6 6 18',stop:'M7 7h10v10H7z',bell:'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0',pin:'M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0'}
+const P={shirt:'M8 4 3 7l2 4 2-1v10h10V10l2 1 2-4-5-3a4 4 0 0 1-8 0z',camera:'M4 7h4l2-3h4l2 3h4v12H4z M12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',home:'m3 10 9-7 9 7v10H3z M9 20v-7h6v7',calendar:'M4 5h16v16H4z M8 3v4m8-4v4M4 10h16m-12 5h2m4 0h2',listtodo:'m3 6 2 2 3-4m3 3h10M4 13h3v3H4zm7 1h10M4 20h3m4 0h10',news:'M4 4h13v16H6a2 2 0 0 1-2-2zM17 8h3v10a2 2 0 0 1-2 2M8 8h5M8 12h5M8 16h5',more:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',basket:'M3 9h18l-2 11H5z M8 9l4-6 4 6M9 13v3m6-3v3',plane:'M17 3c2-1 4 1 3 3l-5 6 3 7-2 2-5-6-4 3v3l-2 1-2-5-2-2 1-2 5 1 3-3-7-5 2-2 8 3z',inbox:'M3 13 6 5h12l3 8v6H3z M3 13h5l2 3h4l2-3h5',folder:'M3 6h7l2 2h9v12H3z M7 12h10m-10 4h7',briefcase:'M8 7V5h8v2M3 7h18v13H3z M3 12h18m-11 0v2h4v-2',parcel:'M3 6l9-3 9 3v12l-9 3-9-3z M3 6l9 3 9-3M12 9v12m-5-16 9 3v6',wallet:'M3 6h16v13H3z M3 6l12-3v3m4 5h2v5h-5a2.5 2.5 0 0 1 0-5z',gear:'M19.0 10.3 L21.5 10.5 L21.5 13.5 L19.0 13.7 L18.2 15.7 L19.8 17.6 L17.6 19.8 L15.7 18.2 L13.7 19.0 L13.5 21.5 L10.5 21.5 L10.3 19.0 L8.3 18.2 L6.4 19.8 L4.2 17.6 L5.8 15.7 L5.0 13.7 L2.5 13.5 L2.5 10.5 L5.0 10.3 L5.8 8.3 L4.2 6.4 L6.4 4.2 L8.3 5.8 L10.3 5.0 L10.5 2.5 L13.5 2.5 L13.7 5.0 L15.7 5.8 L17.6 4.2 L19.8 6.4 L18.2 8.3Z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',back:'M15 5l-7 7 7 7',chevron:'M9 5l7 7-7 7',plus:'M12 5v14M5 12h14',edit:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',spark:'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z',leaf:'M18 6c-3 2-7 0-10 3a5.5 5.5 0 0 0 8 8c3-3 1-7 2-11ZM6 19l5-5',mic:'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3',send:'M5 12h13M13 6l6 6-6 6',clip:'m9 13 6-6a2 2 0 0 1 3 3l-8 8a4 4 0 0 1-6-6l9-9',camera:'M4 8h3l2-3h6l2 3h3v11H4z M12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',close:'M6 6l12 12M18 6 6 18',stop:'M7 7h10v10H7z',bell:'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0',pin:'M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0'}
 const $=id=>document.getElementById(id)
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const icon=(n,s=20)=>`<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${P[n]}"/></svg>`
@@ -30,7 +30,7 @@ const jobStates={applied:'Beworben',reply:'Rückmeldung erhalten',interview:'Vor
 const jobGroups=[['Beworben',['applied']],['Im Austausch',['interview','reply']],['Beendet',['offer','rejected','withdrawn']]]
 const kinds={income:'Einnahme',fixed:'Fixkosten',subscription:'Abo',expense:'Ausgabe'}
 const bookingState={confirmed:'bestätigt',pending:'offen',cancelled:'storniert'}
-const areaLabels={calendar:'Kalender',tasks:'Aufgaben',reminders:'Erinnerungen',profile:'Profil & Planung',news:'News',shop:'Einkauf',travel:'Urlaubsplaner',projects:'Projekte',orders:'Bestellungen',inbox:'Posteingang',jobs:'Bewerbungen',money:'Finanzen',pilot:'Pilot-Chat'}
+const areaLabels={calendar:'Kalender',tasks:'Aufgaben',reminders:'Erinnerungen',profile:'Profil & Planung',news:'News',shop:'Einkauf',travel:'Urlaubsplaner',projects:'Projekte',orders:'Bestellungen',inbox:'Posteingang',jobs:'Bewerbungen',money:'Finanzen',pilot:'Pilot-Chat',wardrobe:'Kleiderschrank'}
 const periods=['Vormittag','Nachmittag','Abend']
 const spendKinds=['Lebensmittel & Einkauf','Essen & Trinken','Transport & Mobilität','Shopping','Wohnen & Haushalt','Gesundheit & Pflege','Bildung & Arbeit','Freunde & Familie','Sonstiges']
 
@@ -45,7 +45,7 @@ const unseal=async bytes=>JSON.parse(new TextDecoder().decode(await crypto.subtl
 // Code-Sperre: gesperrte Bereiche liegen doppelt verschlüsselt im Stand. Erst der Code öffnet sie; sein Schlüssel bleibt nur im Arbeitsspeicher.
 const b64=text=>Uint8Array.from(atob(text),c=>c.charCodeAt(0))
 const parts=area=>area==='calendar'?['calendar','day','week']:[area]
-const pageArea={cal:'calendar',tasks:'tasks',reminders:'reminders',news:'news',shop:'shop',recipe:'shop',travel:'travel',trip:'travel',projects:'projects',project:'projects',orders:'orders',order:'orders',inbox:'inbox',jobs:'jobs',money:'money',pilot:'pilot'}
+const pageArea={cal:'calendar',tasks:'tasks',reminders:'reminders',news:'news',shop:'shop',recipe:'shop',travel:'travel',trip:'travel',projects:'projects',project:'projects',orders:'orders',order:'orders',inbox:'inbox',jobs:'jobs',money:'money',pilot:'pilot',wardrobe:'wardrobe',garment:'wardrobe'}
 const isLocked=area=>Boolean(data?.lock?.areas.includes(area))&&!(area in data)
 async function openLocked(){
   if(!data?.lock||!codeKey||codeSalt!==data.lock.salt)return false
@@ -125,7 +125,12 @@ async function update(quiet){
 }
 
 async function pictures(){
-  if(!data?.orders?.some(o=>o.items.some(i=>String(i.picture).startsWith('pic:'))))return
+  const linked=i=>String(i.picture).startsWith('pic:')
+  if(!data?.orders?.some(o=>o.items.some(linked))&&!data?.wardrobe?.some(linked)){
+    // Bilder nicht mehr freigegeben oder jetzt per Code gesperrt: auch die alte Kopie auf dem iPhone entfernen.
+    if(Object.keys(pics).length){pics={};picTag='';await put('pictures',null);await put('picTag','')}
+    return
+  }
   try{
     const res=await fetch('/pictures.bin',{cache:'no-store',headers:picTag&&Object.keys(pics).length?{'if-none-match':picTag}:{}})
     if(res.status===304||!res.ok)return
@@ -222,6 +227,25 @@ function ordersView(){
     else{const item=order.items.find(i=>i.id===o.item);if(item){item.decision=o.action==='kept_other'?'kept':o.action;item.forOther=o.action==='kept_other'}}}
   return list
 }
+// Kleiderschrank: Stand vom Mac plus wartende Änderungen vom iPhone.
+const slots={base:'T-Shirts & Langarm',knit:'Pullover & Strick',bottom:'Hosen & Röcke',outer:'Jacken & Mäntel',shoes:'Schuhe',accessory:'Accessoires'}
+const garmentTypes={top:['Oberteile',['T-Shirt','Langarmshirt','Hemd & Bluse','Pullover & Strick','Hoodie & Sweatshirt']],bottom:['Hosen & Röcke',['Hose','Jeans','Shorts','Rock']],outer:['Jacken & Mäntel',['Jacke','Mantel','Blazer']],shoes:['Schuhe',['Sneaker','Loafer','Stiefel','Sandalen']],accessory:['Accessoires',['Tasche','Gürtel','Schal','Mütze']]}
+const slotOf=i=>i.category==='top'?/Pullover|Hoodie/.test(i.type)?'knit':'base':i.category
+let garmentShot=null
+const shots={}
+function wardrobeView(){
+  const list=structuredClone(data.wardrobe||[])
+  for(const o of ops){
+    if(o.type==='wardrobe.add'){const i={id:o.id,title:o.name,category:o.category,type:o.garmentType,color:o.color,brand:o.brand,size:o.size,photo:Boolean(shots[o.token]),picture:shots[o.token]||'',waiting:true};i.slot=slotOf(i);list.push(i);continue}
+    const i=list.find(x=>x.id===o.id);if(!i)continue
+    if(o.type==='wardrobe.sort')list.splice(list.indexOf(i),1)
+    if(o.type==='wardrobe.photo'){i.waiting=true;if(shots[o.token]){i.picture=shots[o.token];i.photo=true}}
+    if(o.type==='wardrobe.edit'){i.waiting=true;if(o.name!==undefined)i.title=o.name;if(o.category!==undefined&&o.category!==i.category){i.category=o.category;i.slot=slotOf({...i,type:o.garmentType??i.type})}if(o.garmentType!==undefined)i.type=o.garmentType;for(const k of['color','brand','size'])if(o[k]!==undefined)i[k]=o[k]}
+  }
+  return list
+}
+const garmentImage=i=>picture(i.picture)?`<img src="${esc(picture(i.picture))}" alt="">`:icon('shirt',44)
+const shotButton=(label,id='',cls='secondary')=>`<label class="${cls} file">${icon('camera',17)} ${label}<input type="file" accept="image/*" data-garment-photo="${esc(id)}" aria-label="${label}"></label>`
 function jobsView(){
   let list=structuredClone(data.jobs||[])
   for(const o of ops){if(o.type==='job.add')list.unshift({id:o.id,rev:0,company:o.company,role:o.role,location:o.location||'',status:'applied',followUp:'',applied:o.applied||'',url:''})
@@ -406,7 +430,7 @@ reminders:()=>{if(!data.reminders)return['Erinnerungen','',empty('Erinnerungen s
 news:()=>{const n=data.news?.items||[],names=[...new Set(n.map(x=>x.category))],pick=names[at()-1]
   return['News',data.news?.created?'Briefing vom '+new Date(data.news.created).toLocaleDateString('de-DE'):'Kein Briefing',seg(['Alle',...names.map(x=>esc(x[0].toUpperCase()+x.slice(1)))])+card(n.filter(x=>!pick||x.category===pick).map(x=>fold('news:'+x.headline,x.headline,x.source,`<p>${esc(x.summary)}</p><p>${esc(x.details)}</p>${x.url?`<p><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Quelle öffnen</a></p>`:''}`)))]},
 more:()=>{const tile=(p,i,n,s)=>`<button class="tile" data-go="${p}"><i>${icon(i)}</i><b>${n}</b><small>${esc(isLocked(pageArea[p])?'mit Code':s)}</small></button>`,have=(k,x)=>data[k]||isLocked(k)?x:''
-  return['Mehr','Alle weiteren Bereiche',`<h2>Planen</h2><div class="tiles">${have('travel',tile('travel','plane','Urlaubsplaner',plural(data.travel?.length,'Reise','Reisen')))}${have('projects',tile('projects','folder','Projekte',`${data.projects?.length} aktiv`))}${have('jobs',tile('jobs','briefcase','Bewerbungen',`${data.jobs?.length} gesamt`))}${have('inbox',tile('inbox','inbox','Posteingang',`${data.inbox?.length} wichtig`))}</div><h2>Persönlich</h2><div class="tiles">${have('shop',tile('shop','basket','Einkauf',`${data.shop?shop().list.length:0} auf der Liste`))}${have('orders',tile('orders','parcel','Bestellungen',`${data.orders?.length} gesamt`))}${have('money',tile('money','wallet','Finanzen','mit Depot'))}${can('pilot')?`<button class="tile" data-act="chat"><i>${icon('leaf')}</i><b>Pilot-Chat</b><small>${offline?'Mac nicht erreichbar':'Schreiben oder sprechen'}</small></button>`:''}${tile('settings','gear','Einstellungen','Aktualisieren, Darstellung')}</div>`]},
+  return['Mehr','Alle weiteren Bereiche',`<h2>Planen</h2><div class="tiles">${have('travel',tile('travel','plane','Urlaubsplaner',plural(data.travel?.length,'Reise','Reisen')))}${have('projects',tile('projects','folder','Projekte',`${data.projects?.length} aktiv`))}${have('jobs',tile('jobs','briefcase','Bewerbungen',`${data.jobs?.length} gesamt`))}${have('inbox',tile('inbox','inbox','Posteingang',`${data.inbox?.length} wichtig`))}</div><h2>Persönlich</h2><div class="tiles">${have('shop',tile('shop','basket','Einkauf',`${data.shop?shop().list.length:0} auf der Liste`))}${have('orders',tile('orders','parcel','Bestellungen',`${data.orders?.length} gesamt`))}${have('money',tile('money','wallet','Finanzen','mit Depot'))}${have('wardrobe',tile('wardrobe','shirt','Kleiderschrank',plural(data.wardrobe?wardrobeView().length:0,'Teil','Teile')))}</div><h2>LifePilot</h2><div class="tiles">${can('pilot')?`<button class="tile" data-act="chat"><i>${icon('leaf')}</i><b>Pilot-Chat</b><small>${offline?'Mac nicht erreichbar':'Schreiben oder sprechen'}</small></button>`:''}${tile('settings','gear','Einstellungen','Aktualisieren, Darstellung')}</div>`]},
 
 shop:()=>{const s=shop(),tab=at('shop')
   const adder=(kind,name)=>`<form class="adder grocery" data-form="${kind}"><input name="name" placeholder="${name}" aria-label="${name}" maxlength="90" autocomplete="off"><input name="amount" class="amount" inputmode="decimal" placeholder="Menge" aria-label="Menge" maxlength="8" autocomplete="off"><select name="unit" class="unit" aria-label="Einheit">${units.map(u=>`<option>${u}</option>`).join('')}</select><button aria-label="Hinzufügen">${icon('plus')}</button></form>`
@@ -479,6 +503,15 @@ order:()=>{const o=(data.orders?ordersView():[]).find(x=>x.id===state.id);if(!o)
     section(plural(o.items.length,'Artikel','Artikel'),card(o.items.map(i=>`<div class="item">${picture(i.picture)?`<img src="${esc(picture(i.picture))}" alt="${esc(i.name)}">`:`<span class="nopic">${icon('parcel',26)}</span>`}<span class="t"><b>${esc(i.name)}</b><small>${esc([i.brand,i.color,i.size&&'Größe '+i.size].filter(Boolean).join(' · '))}</small><span class="line">${i.cents!=null?`<strong>${euro(i.cents)}</strong>`:''}${pill(!i.arrived&&i.decision==='pending'?(o.status==='cancelled'?'Storniert':'Noch nicht da'):i.forOther?'Für jemand anderen':decisions[i.decision],i.decision==='kept'?'good':i.decision==='return'?'warn':'')}</span>${acts(i)}</span></div>`),'Keine Artikel erkannt.'))+arrive+due+
     (facts.length?section('Details',`<div class="card"><dl>${facts.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div>`):'')]},
 
+wardrobe:()=>{const all=wardrobeView(),names=Object.keys(slots).filter(k=>all.some(i=>i.slot===k)),pick=names[at('wardrobe')-1],shown=all.filter(i=>!pick||i.slot===pick)
+  const cell=i=>`<button class="garment" data-go="garment:${esc(i.id)}"><span class="gpic">${garmentImage(i)}</span><b>${esc(i.title)}</b><small>${esc(i.waiting?'wartet auf den Mac':[i.type,i.size].filter(Boolean).join(' · '))}</small></button>`
+  const adder=can('wardrobe')?`<div class="twin">${shotButton('Foto')}<button class="secondary" data-sheet="garment:">${icon('plus',17)} Ohne Foto</button></div>`:''
+  return['Kleiderschrank',plural(all.length,'Teil','Teile'),(names.length>1?seg(['Alle'+count(all.length),...names.map(k=>slots[k]+count(all.filter(i=>i.slot===k).length))],'wardrobe'):'')+waiting()+adder
+    +(names.filter(k=>!pick||k===pick).map(k=>{const hit=shown.filter(i=>i.slot===k);return section(slots[k],`<div class="garments">${hit.map(cell).join('')}</div>`)}).join('')||empty('Noch keine Teile. Fotografiere dein erstes Kleidungsstück flach ausgebreitet.'))]},
+garment:()=>{const i=wardrobeView().find(x=>x.id===state.id);if(!i)return['Kleidungsstück','',empty('Dieses Teil ist nicht mehr im Kleiderschrank.')]
+  const facts=[['Art',i.type],['Farbe',i.color],['Marke',i.brand],['Größe',i.size]].filter(x=>x[1])
+  return[i.title,i.waiting?'wartet auf den Mac':slots[i.slot]||'',`<div class="gpic big">${garmentImage(i)}</div>`+(facts.length?`<div class="card"><dl>${facts.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div>`:'')
+    +(can('wardrobe')&&!String(i.id).startsWith('new-')?`<div class="twin"><button class="secondary" data-sheet="garment:${esc(i.id)}">${icon('edit',17)} Bearbeiten</button>${shotButton(i.photo?'Neues Foto':'Foto',i.id)}</div><button class="danger" data-act="garment-sort">Aussortieren</button>`:'')]},
 pilot:()=>{const asks=data.pilot||[],waitingAsks=ops.filter(o=>o.type==='pilot.ask'||o.type==='event.add')
   const form=can('pilot')?`<form class="ask" data-form="ask"><textarea name="text" rows="3" maxlength="600" placeholder="Zum Beispiel: Verschieb den Zahnarzt auf Freitag" aria-label="Auftrag an Pilot"></textarea><button class="primary">An Pilot senden</button></form><p class="note">Pilot bearbeitet den Auftrag am Mac. Änderungen bestätigst du dort unter „Wartet auf dein OK“.</p>`:''
   const pending=waitingAsks.map(o=>row(o.type==='event.add'?`Termin: ${o.title}`:o.text,'Wird beim nächsten Abgleich an den Mac geschickt',pill('wartet','warn')))
@@ -647,6 +680,19 @@ function sheet(){
     if(a)html=`<form data-form="act-move" data-id="${esc(id)}">${head('Tagespunkt')}<p class="quote">${esc(a.text)}</p><label>Tag${sel('date',t.days.map(x=>[x.date,fmt(x.date)+(x.title?' · '+x.title:'')]),a.date)}</label><label>Tageszeit${sel('period',periods.map(x=>[x,x]),a.period)}</label><button class="primary">Verschieben</button><button type="button" class="danger" data-act="act-drop">Tagespunkt entfernen</button></form>`
     if(d)html=`<form data-form="dtitle" data-id="${esc(id)}">${head('Tagestitel')}<label>Titel für ${esc(fmt(d.date))}<input name="title" value="${esc(d.title)}" maxlength="95" required></label><button class="primary">Speichern</button></form>`
   }
+  if(kind==='garment'&&(!id||data.wardrobe)){
+    const now=id?wardrobeView().find(i=>i.id===id):null,d=now?{name:now.title,category:now.category,garmentType:now.type,color:now.color,brand:now.brand,size:now.size}:garmentShot?.draft||{}
+    if(!id||now){
+      const value=d.category?d.category+'|'+(d.garmentType||''):'',known=Object.entries(garmentTypes).some(([c,[,t]])=>t.some(n=>c+'|'+n===value))
+      const kinds=`<select name="kind" required><option value="">Bitte wählen</option>${value&&!known?`<option value="${esc(value)}" selected>${esc(d.garmentType||garmentTypes[d.category]?.[0]||'')}</option>`:''}${Object.entries(garmentTypes).map(([c,[label,types]])=>`<optgroup label="${esc(label)}">${types.map(n=>`<option value="${c}|${esc(n)}"${c+'|'+n===value?' selected':''}>${esc(n)}</option>`).join('')}</optgroup>`).join('')}</select>`
+      const shot=now||!garmentShot?'':garmentShot.token?`<div class="gpic shot"><img src="${esc(garmentShot.picture)}" alt="Freigestelltes Foto"></div>`:`<p class="note">Auf dem Foto ist eine Person zu sehen. Breite das Teil flach aus und fotografiere es noch einmal, oder lege es mit Symbolbild ab.</p>`
+      html=`<form data-form="garment" data-id="${esc(id||'')}">${head(now?'Teil bearbeiten':'Neues Teil')}${shot}<label>Name<input name="name" value="${esc(d.name||'')}" maxlength="120" placeholder="Zum Beispiel: Blaues Leinenhemd" autocomplete="off" required></label><div class="pair"><label>Art${kinds}</label><label>Farbe<input name="color" value="${esc(d.color||'')}" maxlength="60" autocomplete="off"></label></div><div class="pair"><label>Marke<input name="brand" value="${esc(d.brand||'')}" maxlength="70" autocomplete="off"></label><label>Größe<input name="size" value="${esc(d.size||'')}" maxlength="40" autocomplete="off"></label></div><button class="primary">${now?'Speichern':'Ablegen'}</button>${!now&&garmentShot?shotButton('Neues Foto'):''}</form>`
+    }
+  }
+  if(kind==='garmentpic'&&garmentShot){
+    html=garmentShot.token?`<form data-form="garmentpic" data-id="${esc(id)}">${head('Neues Foto')}<div class="gpic shot"><img src="${esc(garmentShot.picture)}" alt="Freigestelltes Foto"></div><button class="primary">Dieses Bild verwenden</button>${shotButton('Noch einmal fotografieren',id)}</form>`
+      :`<div>${head('Neues Foto')}<p class="note">Auf dem Foto ist eine Person zu sehen. Breite das Teil flach aus und fotografiere es noch einmal.</p>${shotButton('Noch einmal fotografieren',id)}</div>`
+  }
   if(kind==='receipt'&&receipt){
     const r=receipt,stock=can('shop')
     html=`<form data-form="receipt">${head('Kassenbon prüfen')}<label>Betrag in €<input name="amount" inputmode="decimal" value="${r.cents?esc((r.cents/100).toFixed(2).replace('.',',')):''}" placeholder="Summe vom Bon" required></label><label>Bezeichnung<input name="title" maxlength="120" value="Einkauf"></label><label>Datum<input name="date" type="date" value="${esc(r.date||today())}" required></label>${r.rows.length&&stock?`<fieldset><legend>In den Vorrat</legend>${r.rows.map((name,n)=>`<label class="tickline"><input type="checkbox" name="row" value="${n}" checked><span>${esc(name)}</span></label>`).join('')}</fieldset>`:''}<p class="note">Das Foto wurde auf dem Mac nur gelesen, nicht gespeichert. Gebucht wird als Ausgabe unter „Lebensmittel & Einkauf“.</p><p class="error" id="sheet-error" hidden></p><button class="primary">Buchen</button></form>`
@@ -654,7 +700,7 @@ function sheet(){
   if(!html)state.sheet=null
   $('sheet').hidden=!html;$('sheet').innerHTML=html?`<div class="panel">${html}</div>`:''
 }
-const APP_VERSION='1.7 · App 35'
+const APP_VERSION='1.7 · App 36'
 // Profil, Planung und Mitteilungen: Stand vom Mac plus wartende Änderungen (gehen raus, sobald der Mac erreichbar ist).
 function profileView(){const fields={...(data.profile?.fields||{})};for(const o of ops)if(o.type==='profile.set')for(const[k,c]of Object.entries(o.fields||{}))fields[k]=c.value;return fields}
 function planningView(){const p=structuredClone(data.profile?.planning||{routine:{},blocks:[]});for(const o of ops)if(o.type==='planning.set'){if(o.routine)Object.assign(p.routine,o.routine);if(o.blocks)p.blocks=o.blocks};return p}
@@ -806,7 +852,7 @@ document.addEventListener('click',async e=>{
     return render(saved?.scroll||true)
   }
   if(d.go)return go(d.go)
-  if(d.sheet!==undefined){if(d.sheet.startsWith('appt:'))apptDraft={values:{},place:null,other:null};state.sheet=d.sheet;return sheet()}
+  if(d.sheet!==undefined){if(d.sheet.startsWith('garment:'))garmentShot=null;if(d.sheet.startsWith('appt:'))apptDraft={values:{},place:null,other:null};state.sheet=d.sheet;return sheet()}
   if(d.act==='close'){state.sheet=null;return sheet()}
   if(d.pref){if(d.pref==='theme'&&d.value==='auto')localStorage.removeItem('theme');else localStorage.setItem(d.pref,d.value);if(d.pref==='area')state.seg.tasks=Number(d.value);applyTheme()}
   else if(d.seg!==undefined){state.seg[d.segName]=Number(d.seg);if(d.segName==='tasks')localStorage.setItem('area',d.seg);state.seg[d.segName]=Number(d.seg)}
@@ -823,6 +869,7 @@ document.addEventListener('click',async e=>{
   else if(d.recipe){const [part,index]=d.recipe.split(':'),r=shop().recipes.find(i=>i.id===state.id),entry=r?.[part][Number(index)];if(entry)await queue({type:'recipe.check',id:r.id,part,index:Number(index),checked:!(part==='steps'?entry.done:entry.have)})}
   else if(d.servings){await queue({type:'recipe.servings',id:state.id,servings:Number(d.servings)});render();return update(true)}
   else if(d.act==='missing'){const r=shop().recipes.find(i=>i.id===state.id);await queue(...r.ingredients.filter(i=>!i.have).map(i=>({type:'shop.add',id:fresh(),name:i.name,quantity:i.quantity})));say('Auf die Einkaufsliste gesetzt.',true)}
+  else if(d.act==='garment-sort'){if(!confirm('Dieses Teil aussortieren? Am Mac kannst du es zurückholen.'))return;await queue({type:'wardrobe.sort',id:state.id});say('Aussortiert.',true);return back()}
   else if(d.act==='drop-recipe'){if(!confirm('Dieses Rezept löschen?'))return;await queue({type:'recipe.remove',id:state.id});back();return}
   else if(d.act==='checkout'){const ids=shop().list.filter(i=>i.checked).map(i=>i.id);if(!ids.length||!confirm(`Einkauf beenden? ${plural(ids.length,'Artikel wandert','Artikel wandern')} in den Vorrat.`))return;await queue({type:'shop.checkout',ids});render();return update(false)}
   else if(d.act==='drop'){const [kind,id]=state.sheet.split(/:(.*)/);if(!confirm('Wirklich entfernen?'))return;await queue({type:kind==='stock'?'stock.remove':'shop.remove',id});state.sheet=null}
@@ -893,6 +940,12 @@ document.addEventListener('submit',async e=>{
   if(kind==='spend'){const cents=Math.round(parseFloat(text(f.amount).replace(/\./g,'').replace(',','.'))*100);if(!(cents>0)){$('sheet-error').textContent='Gib einen Betrag ein, z. B. 12,50.';$('sheet-error').hidden=false;return}await queue({type:'money.add',title:text(f.title)||'Ausgabe',cents,category:f.category,date:text(f.date)});say(`${euro(cents)} gespeichert.`,true)}
   if(kind==='act-move'){const [tripId,ref]=id.split('|'),t=data.travel.find(x=>x.id===tripId);await queue({type:'trip.move',trip:tripId,rev:t.rev,items:[ref],date:f.date,period:f.period})}
   if(kind==='dtitle'){const [tripId,date]=id.split('|'),t=data.travel.find(x=>x.id===tripId);if(!text(f.title))return;await queue({type:'trip.title',trip:tripId,rev:t.rev,date,title:text(f.title)})}
+  if(kind==='garment'){const [category,garmentType='']=String(f.kind).split(/\|(.*)/),next={name:text(f.name),category,garmentType,color:text(f.color),brand:text(f.brand),size:text(f.size)};if(!next.name||!category)return
+    if(id){const i=wardrobeView().find(x=>x.id===id);if(!i)return;const now={name:i.title,category:i.category,garmentType:i.type,color:i.color,brand:i.brand,size:i.size},changed=Object.keys(next).filter(k=>next[k]!==(now[k]||''))
+      if(changed.length)await queue({type:'wardrobe.edit',id,...Object.fromEntries(changed.map(k=>[k,next[k]])),was:Object.fromEntries(changed.map(k=>[k,now[k]||'']))})}
+    else{const shot=garmentShot;garmentShot=null;if(shot?.token)shots[shot.token]=shot.picture;await queue({type:'wardrobe.add',id:fresh(),...next,...(shot?.token&&{token:shot.token})})}
+    say(offline?'Gespeichert. Geht an den Mac, sobald er erreichbar ist.':id?'Gespeichert.':'Abgelegt.',true)}
+  if(kind==='garmentpic'&&garmentShot?.token){shots[garmentShot.token]=garmentShot.picture;await queue({type:'wardrobe.photo',id,token:garmentShot.token});garmentShot=null;say('Neues Foto gespeichert.',true)}
   if(kind==='receipt'&&receipt){const cents=Math.round(parseFloat(text(f.amount).replace(/\./g,'').replace(',','.'))*100);if(!(cents>0)){$('sheet-error').textContent='Gib die Summe vom Bon ein.';$('sheet-error').hidden=false;return}
     const rows=new FormData(form).getAll('row').map(n=>receipt.rows[Number(n)]).filter(Boolean)
     await queue({type:'money.receipt',operation:receipt.operation,title:text(f.title)||'Einkauf',cents,date:text(f.date),rows});receipt=null;say(`Kassenbon über ${euro(cents)} gebucht.`,true)}
@@ -940,6 +993,17 @@ document.addEventListener('change',async e=>{
     if(!res.ok){say(res.status===422?'Auf dem Foto war kein Bon lesbar. Fotografiere ihn gerade und näher.':res.status===403?'Finanzen sind am Mac nicht für das iPhone freigegeben.':'Der Mac konnte den Bon gerade nicht lesen. '+(await res.text()).slice(0,120));return}
     receipt=await res.json();say('');state.sheet='receipt:';sheet()
   }catch{say('Mac nicht erreichbar. Fotografiere den Bon später noch einmal.')}
+})
+// Kleidungsstück: Foto verkleinern, am Mac lokal freistellen lassen, hier prüfen und erst dann ablegen.
+document.addEventListener('change',async e=>{
+  const id=e.target.dataset?.garmentPhoto;if(id===undefined)return
+  const file=e.target.files?.[0];e.target.value='';if(!file||!data?.write)return
+  state.sheet=null;sheet();say('Das Teil wird am Mac freigestellt …')
+  try{
+    const res=await fetch('/garment',{method:'POST',signal:AbortSignal.timeout(60_000),headers:{'content-type':'image/jpeg','x-lifepilot-write':data.write},body:await shrink(file)})
+    if(!res.ok){say(res.status===403?'Der Kleiderschrank ist am Mac nicht für das iPhone freigegeben.':res.status===422?'Auf dem Foto war kein Kleidungsstück erkennbar. Fotografiere es flach vor ruhigem Hintergrund.':'Der Mac konnte das Foto gerade nicht bearbeiten. '+(await res.text()).slice(0,120));return}
+    garmentShot=await res.json();say('');state.sheet=(id?'garmentpic:':'garment:')+id;sheet()
+  }catch{say('Mac nicht erreichbar. Ohne Foto kannst du das Teil trotzdem schon ablegen.')}
 })
 // Mitteilungen: Abo bei Apples Push-Dienst mit dem öffentlichen Schlüssel des Macs; der Mac erfährt nur Adresse und Schlüssel des Abos.
 const fromB64url=v=>Uint8Array.from(atob(v.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-v.length%4)%4)),c=>c.charCodeAt(0))

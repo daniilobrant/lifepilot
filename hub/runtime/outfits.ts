@@ -1,3 +1,4 @@
+import { garmentBrand } from './garment-brand.ts'
 import {personalProfile} from './personal-profile.ts'
 import { fragranceList, suitableFragrances, travelWardrobe } from './wardrobe-extras.ts'
 import { paletteScore, colorRelation } from './outfit-palette.ts'
@@ -24,12 +25,12 @@ const demo: WardrobeDraft[] = [
 
 function itemRows(store: Store): WardrobeItem[] {
   return store.db.prepare(`SELECT w.id,w.name,w.category,w.color,w.material,w.fit,w.season,w.tags,w.source,w.brand,w.retailer,w.model,w.size,
-    w.garment_type AS garmentType,w.photo IS NOT NULL AS hasPhoto,w.photo_origin AS photoOrigin,sale.state AS saleState,
+    w.garment_type AS garmentType,w.photo IS NOT NULL AS hasPhoto,w.photo_origin AS photoOrigin,(SELECT o.merchant FROM clothing_orders o WHERE o.id=purchase.order_id) AS merchant,sale.state AS saleState,
     CASE WHEN purchase.decision='pending' THEN CASE WHEN purchase.arrived=1 THEN 'review' ELSE 'ordered' END END AS orderState
     FROM wardrobe_items w LEFT JOIN clothing_order_items purchase ON purchase.wardrobe_id=w.id
     LEFT JOIN wardrobe_sales sale ON sale.wardrobe_id=w.id
     WHERE (purchase.decision IS NULL OR purchase.decision='kept') AND (sale.state IS NULL OR sale.state IN ('selling','sorted')) ORDER BY w.rowid`)
-    .all().map(row => ({...row,hasPhoto:Boolean(row.hasPhoto),orderState:row.orderState??undefined,saleState:row.saleState??undefined}) as WardrobeItem)
+    .all().map(({merchant,...row}) => ({...row,brand:garmentBrand(row,String(merchant ?? '')),hasPhoto:Boolean(row.hasPhoto),orderState:row.orderState??undefined,saleState:row.saleState??undefined}) as WardrobeItem)
 }
 function record(value: unknown) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Problem(400,'Ungültige Outfit-Eingabe.')

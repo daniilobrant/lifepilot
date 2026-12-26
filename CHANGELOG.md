@@ -2,6 +2,16 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.7.12 · 26. Dezember 2026
+
+- **Schnelle Suche nach Name:** Ergebnisse meist in 5 bis 9 Sekunden statt bis zu 90. Eine Anfrage statt mehrerer, Bilder werden parallel geladen und lokal geprüft, bekannte Suchen bleiben 14 Tage gemerkt.
+- **Marke in der Suche:** eigenes Feld neben dem Namen. Treffer dieser Marke stehen vorn; ist keiner dabei, sagt der Dialog das.
+- **Bestellte Teile:** Die Suche nutzt das genaue Produktbild aus der Bestellung. Zeigt der Shop das Teil nur am Model, steht das unveränderte Original zur Wahl; ausgeschnitten wird daraus nichts mehr.
+- **Marken:** Marke aus Produktname, eigenem Shop oder Bestellung steht am Teil.
+- **Duftsuche:** findet auch mit kurzen Eingaben wie „Dior“ und lädt Bilder parallel.
+- **Kleiderschrank am iPhone:** ansehen, fotografieren, ablegen, ändern und aussortieren. Der Mac stellt das Foto lokal frei. Der Bereich lässt sich abwählen oder mit Code sperren.
+- **„Mehr“ am iPhone:** Pilot-Chat und Einstellungen stehen nebeneinander in einer eigenen Kategorie.
+
 ## v1.7.11 · 26. Dezember 2026
 
 - **Symbolbilder:** Teile ohne sauberes Produktfoto zeigen eine Zeichnung in ihrer Farbe statt einer leeren Fläche. Du kannst sie sofort wählen, während die Suche noch läuft.

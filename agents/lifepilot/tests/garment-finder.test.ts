@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { garmentSearches, largerImage, parseJudgement, parseOutline, sameName } from '../../../hub/connectors/garment-finder.ts'
+import { garmentSearches, largerImage, parseJudgement, sameName } from '../../../hub/connectors/garment-finder.ts'
 import { productGallery } from '../../../hub/connectors/outfit-import.ts'
 import { printDistance, wornKind } from '../../../hub/connectors/outfit-vision.ts'
 import { outfitGarment } from '../../../hub/runtime/outfit-fields.ts'
@@ -13,10 +13,6 @@ import type { Outfit, WardrobeItem } from '../../../hub/runtime/outfit-types.ts'
 test('Modellantworten zu Produktfotos werden streng geprüft', () => {
   assert.deepEqual(parseJudgement({ same:[2,2,9,'1',0], similar:[2,3] },4),{ same:[2], similar:[3] })
   assert.deepEqual(parseJudgement('x',4),{ same:[], similar:[] })
-  assert.throws(() => parseOutline({ shape:[[1,2],[3,4]], other:[] }))
-  const outline = parseOutline({ shape:[[0,0],[500,0],[1000,0],[1000,1000],[500,1000],[0,1000],[2000,5],['1;rm',3]], other:[[500,500]] })
-  assert.equal(outline.shape.length,6)
-  assert.deepEqual(outline.other,[[.5,.5]])
 })
 
 test('Produktsuche nutzt nur Name, Marke und Farbe', () => {

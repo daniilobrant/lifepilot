@@ -11,7 +11,8 @@ import { Problem } from './settings.ts'
 import type { Store } from './store.ts'
 import { clothingOrders, orderItemPhoto } from './clothing-orders.ts'
 import { outfitPhoto } from './outfits.ts'
-import { areas, buildSnapshot, lockKey, openSnapshot, phonePlaces, seal, sealSnapshot, type Area, type Extras, type Lock, type PhoneAsk } from './mobile-snapshot.ts'
+import { garmentSvg } from './garment-shapes.ts'
+import { areas, buildSnapshot, lockKey, openSnapshot, phonePlaces, phoneWardrobe, seal, sealSnapshot, unseal, type Area, type Extras, type Lock, type PhoneAsk } from './mobile-snapshot.ts'
 import { applyPhoneOps, phoneOps, resolveConflict, writableAreas, type SyncMemory } from './mobile-sync.ts'
 import { pushKeys, pushSubscription, sendPush, type PushKeys, type PushOpen, type PushSubscription } from './web-push.ts'
 import { phoneChatRequest, type PhoneChatRequest } from './phone-chat.ts'
@@ -38,6 +39,10 @@ export type MobileHooks = { ask?: (text: string) => string, answers?: (asks: Non
   dictate?: (audio: Buffer) => Promise<{ text: string }>
   /** Ortssuche für Termine (Name, Adresse, Google-Maps-Link), über denselben Weg wie in der Planung am Mac. */
   places?: (query: string) => Promise<{ label: string, detail: string, lat: number, lon: number }[]>,
+  /** Foto eines Kleidungsstücks lokal am Mac freistellen und erkennen (ohne Modell). `token` nur, wenn kein Mensch im Bild ist. */
+  garment?: (photo: Buffer) => Promise<{ draft: Record<string, string>, photo?: Buffer, token?: string, person: boolean }>,
+  /** Das zuvor freigestellte Foto einmalig abholen. */
+  garmentPhoto?: (token: string) => Uint8Array | undefined,
   attach?: (file: Buffer, kind: 'doc' | 'photo') => Promise<{ text: string }>,
   /** Pilot-Chat vom iPhone; `own` sind die Aufträge, die das iPhone selbst begonnen hat. */
   chat?: (request: PhoneChatRequest, own: string[]) => Promise<{ started?: string } & Record<string, unknown>> }
@@ -74,27 +79,59 @@ const widgetToken = (key: string) => createHmac('sha256', Buffer.from(key, 'base
 const shortcutToken = (key: string) => createHmac('sha256', Buffer.from(key, 'base64url')).update('lifepilot-phone-shortcut').digest('base64url').slice(0, 32)
 const tag = (bytes: Uint8Array) => '"' + createHash('sha256').update(bytes).digest('base64url').slice(0, 22) + '"'
 
-/** Verkleinert Produktbilder der Bestellungen für das Handy. Ohne sips (kein macOS) bleibt der Stand ohne Bilder. */
-async function thumbnails(store: Store, folder: string) {
-  const pictures: Record<string, string> = {}
+/** Schon verkleinerte Bilder dieser Sitzung, damit nicht bei jeder Aktualisierung alles neu gerechnet wird. */
+const shrunk = new Map<string, string>()
+async function phonePicture(photo: Uint8Array, folder: string, size: number) {
+  const key = size + ':' + createHash('sha256').update(photo).digest('hex'), known = shrunk.get(key)
+  if (known) return known
   mkdirSync(folder, { recursive: true, mode: 0o700 })
   const work = mkdtempSync(join(folder, 'bilder-'))
   try {
-    let size = 0
-    for (const item of clothingOrders(store).flatMap(order => order.items).filter(item => item.hasPhoto).slice(0, 150)) {
-      // Dasselbe Bild wie am Mac: Produktfoto des Bestellpostens, sonst das Foto des daraus übernommenen Kleidungsstücks.
-      // Vom Kleiderschrank kommen nur Fotos bestellter Artikel mit, nie der übrige Kleiderschrank.
-      const photo = orderItemPhoto(store, item.id) ?? (item.wardrobeId ? outfitPhoto(store, item.wardrobeId)?.photo : undefined)
-      if (!photo || size > 4_000_000) continue
-      const from = join(work, 'in'), to = join(work, 'out.jpg')
-      rmSync(to, { force: true }); writeFileSync(from, photo, { mode: 0o600 })
-      const done = await new Promise<boolean>(resolve => execFile('/usr/bin/sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '65', '-Z', '260', from, '--out', to], { timeout: 15_000 }, error => resolve(!error)))
-      if (!done || !existsSync(to)) continue
-      const picture = 'data:image/jpeg;base64,' + readFileSync(to).toString('base64')
-      size += picture.length; pictures[item.id] = picture
-    }
+    const from = join(work, 'in'), to = join(work, 'out.jpg')
+    writeFileSync(from, photo, { mode: 0o600 })
+    const done = await new Promise<boolean>(resolve => execFile('/usr/bin/sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '65', '-Z', String(size), from, '--out', to], { timeout: 15_000 }, error => resolve(!error)))
+    if (!done || !existsSync(to)) return undefined
+    const picture = 'data:image/jpeg;base64,' + readFileSync(to).toString('base64')
+    if (shrunk.size >= 500) shrunk.delete(shrunk.keys().next().value!)
+    shrunk.set(key, picture)
+    return picture
   } finally { rmSync(work, { recursive: true, force: true }) }
+}
+/** Verkleinert Produktbilder der Bestellungen für das Handy. Ohne sips (kein macOS) bleibt der Stand ohne Bilder. */
+async function thumbnails(store: Store, folder: string) {
+  const pictures: Record<string, string> = {}
+  let size = 0
+  for (const item of clothingOrders(store).flatMap(order => order.items).filter(item => item.hasPhoto).slice(0, 150)) {
+    // Dasselbe Bild wie am Mac: Produktfoto des Bestellpostens, sonst das Foto des daraus übernommenen Kleidungsstücks.
+    const photo = orderItemPhoto(store, item.id) ?? (item.wardrobeId ? outfitPhoto(store, item.wardrobeId)?.photo : undefined)
+    if (!photo || size > 4_000_000) continue
+    const picture = await phonePicture(photo, folder, 260)
+    if (!picture) continue
+    size += picture.length; pictures[item.id] = picture
+  }
   return pictures
+}
+/** Bilder des freigegebenen Kleiderschranks; ohne sauberes Foto die gezeichnete Form in der Farbe des Teils. */
+async function wardrobePictures(store: Store, folder: string) {
+  const pictures: Record<string, string> = {}
+  let size = 0
+  for (const item of phoneWardrobe(store)) {
+    const photo = item.hasPhoto && size < 6_000_000 ? outfitPhoto(store, item.id)?.photo : undefined
+    const picture = photo && await phonePicture(photo, folder, 420)
+    pictures['w-' + item.id] = picture || 'data:image/svg+xml;base64,' + Buffer.from(garmentSvg(item)).toString('base64')
+    size += pictures['w-' + item.id].length
+  }
+  return pictures
+}
+
+/** JPEG vom iPhone lesen, mit fester Obergrenze. */
+async function readPhoto(req: IncomingMessage) {
+  const chunks: Buffer[] = []
+  let size = 0
+  for await (const chunk of req) { size += (chunk as Buffer).length; if (size > 4 * 1024 * 1024) throw new Problem(413, 'Das Foto ist zu groß.'); chunks.push(chunk as Buffer) }
+  const photo = Buffer.concat(chunks)
+  if (photo.length < 1000 || photo[0] !== 0xff || photo[1] !== 0xd8) throw new Problem(400, 'Das ist kein JPEG-Foto.')
+  return photo
 }
 
 async function readBody(req: IncomingMessage) {
@@ -135,6 +172,12 @@ export class Mobile {
     if ((config.v ?? 1) < 2) {
       const extra: Area[] = [...(config.areas.includes('tasks') ? ['reminders' as const] : []), 'profile']
       const next = { ...config, areas: areas.filter(area => config.areas.includes(area) || extra.includes(area)), v: 2 }
+      this.write('config.json', JSON.stringify(next))
+      return this.config()
+    }
+    // Ab 1.7.12: Kleiderschrank am iPhone (vom Nutzer am 26. Dezember 2026 gewünscht), am Mac jederzeit abwählbar.
+    if ((config.v ?? 1) < 3) {
+      const next = { ...config, areas: areas.filter(area => config.areas.includes(area) || area === 'wardrobe'), v: 3 }
       this.write('config.json', JSON.stringify(next))
       return next
     }
@@ -191,7 +234,7 @@ export class Mobile {
       const snapshot = existsSync(file) ? await openSnapshot(readFileSync(file), keyBytes(config.key), lockOf(config)).catch(() => null) : null
       const { lock: _old, ...rest } = fresh(config, {})
       const next: Config = { ...rest, ...(lock && { lock }) }
-      if (snapshot) this.write('data.bin', await sealSnapshot(snapshot, keyBytes(next.key), lockOf(next)))
+      if (snapshot) { await this.lockPictures(snapshot, next); this.write('data.bin', await sealSnapshot(snapshot, keyBytes(next.key), lockOf(next))) }
       else rmSync(file, { force: true })
       this.write('config.json', JSON.stringify(next satisfies Config))
     } finally { this.busy = false }
@@ -209,10 +252,15 @@ export class Mobile {
     this.busy = true
     try {
       const config = this.required()
-      // Bilder kommen in eine eigene Datei, die das iPhone nur bei Änderungen neu lädt. Sind Bestellungen per Code gesperrt,
-      // bleiben sie im gesperrten Teil des Stands.
-      const separate = chosen.includes('orders') && !config.lock?.areas.includes('orders')
-      if (chosen.includes('orders')) extras.pictures = await thumbnails(this.store(), this.folder)
+      // Bilder kommen in eine eigene Datei, die das iPhone nur bei Änderungen neu lädt. Ist ein Bereich per Code gesperrt,
+      // bleiben seine Bilder im gesperrten Teil des Stands.
+      const sources = { orders: thumbnails, wardrobe: wardrobePictures }, separate: Area[] = [], open: Record<string, string> = {}
+      for (const area of ['orders', 'wardrobe'] as const) {
+        if (!chosen.includes(area)) continue
+        const pictures = await sources[area](this.store(), this.folder)
+        extras.pictures = { ...extras.pictures, ...pictures }
+        if (!config.lock?.areas.includes(area)) { separate.push(area); Object.assign(open, pictures) }
+      }
       if (chosen.includes('pilot')) extras.asks = this.asks()
       const snapshot = buildSnapshot(this.store(), chosen, new Date(), { ...extras, write: writeToken(config.key), separatePictures: separate, notify: config.notify ?? { kinds: {}, quiet: { on: false, from: '22:00', to: '07:00' } } })
       // Öffentlicher VAPID-Schlüssel, damit das iPhone Mitteilungen abonnieren kann (nur wenn am Mac eingeschaltet).
@@ -220,12 +268,31 @@ export class Mobile {
       // Widget-Adresse für die Einrichtung am iPhone (liegt nur im verschlüsselten Stand).
       if (config.widget) snapshot.widget = `https://${config.host}/widget?t=${widgetToken(config.key)}`
       this.write('data.bin', await sealSnapshot(snapshot, keyBytes(config.key), lockOf(config)))
-      if (separate) await this.writePictures(extras.pictures ?? {}, config)
+      if (separate.length) await this.writePictures(open, config)
       else rmSync(join(this.folder, 'pictures.bin'), { force: true })
       // Nur die bekannten Felder zurückschreiben; Reste früherer Fassungen fallen dabei weg.
       this.write('config.json', JSON.stringify(fresh(config, { areas: chosen, updated: String(snapshot.created), incomplete: extras.incomplete ?? [] })))
       this.built = { changes, at: Date.now() }
     } finally { this.busy = false }
+  }
+  /** Nach einer Änderung am Kleiderschrank gleich die passenden Bilder mitschicken, statt auf die nächste Aktualisierung zu warten. */
+  private async renewWardrobePictures(snapshot: Record<string, any>, config: Config) {
+    const pictures = await wardrobePictures(this.store(), this.folder), locked = config.lock?.areas.includes('wardrobe')
+    for (const item of snapshot.wardrobe as { id: string, picture: string }[]) item.picture = locked ? pictures['w-' + item.id] ?? '' : 'pic:w-' + item.id
+    if (locked) return
+    const file = join(this.folder, 'pictures.bin')
+    const rest = existsSync(file) ? (await unseal(readFileSync(file), keyBytes(config.key))).pictures as Record<string, string> : {}
+    await this.writePictures({ ...Object.fromEntries(Object.entries(rest).filter(([key]) => !key.startsWith('w-'))), ...pictures }, config)
+  }
+  /** Bilder neu gesperrter Bereiche sofort aus der offenen Bilddatei in den gesperrten Teil verschieben. */
+  private async lockPictures(snapshot: Record<string, any>, config: Config) {
+    const file = join(this.folder, 'pictures.bin'), locked = config.lock?.areas ?? []
+    if (!existsSync(file) || !locked.some(area => area === 'orders' || area === 'wardrobe')) return
+    const pictures = (await unseal(readFileSync(file), keyBytes(config.key))).pictures as Record<string, string>
+    const entries = [...(locked.includes('orders') ? ((snapshot.orders ?? []) as { items: { picture: string }[] }[]).flatMap(order => order.items) : []),
+      ...(locked.includes('wardrobe') ? (snapshot.wardrobe ?? []) as { picture: string }[] : [])]
+    for (const entry of entries) if (entry.picture.startsWith('pic:')) { const key = entry.picture.slice(4); entry.picture = pictures[key] ?? ''; delete pictures[key] }
+    await this.writePictures(pictures, config)
   }
   /** Schreibt die Bilddatei nur neu, wenn sich die Bilder geändert haben, damit das iPhone sie nicht erneut lädt. */
   private async writePictures(pictures: Record<string, string>, config: Config) {
@@ -340,14 +407,24 @@ export class Mobile {
     this.allowed(req, config, 'image/jpeg')
     if (!config.areas.includes('money')) throw new Problem(403, 'Finanzen sind nicht für das iPhone freigegeben.')
     if (!this.hooks.receipt) throw new Problem(423, 'Die Belegerkennung ist am Mac nicht verfügbar.')
-    const chunks: Buffer[] = []
-    let size = 0
-    for await (const chunk of req) { size += (chunk as Buffer).length; if (size > 4 * 1024 * 1024) throw new Problem(413, 'Das Foto ist zu groß.'); chunks.push(chunk as Buffer) }
-    const photo = Buffer.concat(chunks)
-    if (photo.length < 1000 || photo[0] !== 0xff || photo[1] !== 0xd8) throw new Problem(400, 'Das ist kein JPEG-Foto.')
+    const photo = await readPhoto(req)
     const scan = await this.hooks.receipt(photo)
     const digest = createHash('sha256').update(photo).digest('hex').slice(0, 32)
     return { ...scan, operation: [digest.slice(0, 8), digest.slice(8, 12), digest.slice(12, 16), digest.slice(16, 20), digest.slice(20)].join('-') }
+  }
+  private cutting = false
+  /** Foto eines Kleidungsstücks: wird am Mac lokal freigestellt und nur kurz im Arbeitsspeicher gehalten. Abgelegt wird erst nach Bestätigung am iPhone. */
+  private async garment(req: IncomingMessage, config: Config) {
+    this.allowed(req, config, 'image/jpeg')
+    if (!config.areas.includes('wardrobe')) throw new Problem(403, 'Der Kleiderschrank ist nicht für das iPhone freigegeben.')
+    if (!this.hooks.garment) throw new Problem(423, 'Das Freistellen ist am Mac gerade nicht verfügbar.')
+    if (this.cutting) throw new Problem(409, 'Der Mac bearbeitet gerade noch ein Foto.')
+    this.cutting = true
+    try {
+      const result = await this.hooks.garment(await readPhoto(req))
+      const picture = result.photo && result.token ? await phonePicture(result.photo, this.folder, 420) : undefined
+      return { draft: result.draft, person: result.person, ...(picture && { token: result.token, picture }) }
+    } finally { this.cutting = false }
   }
   /** Sprachnachricht (WAV, 16 kHz mono): nur mit freigegebenem Pilot-Chat; die Aufnahme wird nur umgewandelt, nicht gespeichert. */
   private async dictation(req: IncomingMessage, config: Config) {
@@ -401,14 +478,18 @@ export class Mobile {
     try {
       const memory = this.memory()
       let result
-      try { result = applyPhoneOps(this.store(), ops, memory, config.areas, { ask: this.hooks.ask, stock: config.areas.includes('shop'), notify: value => this.setNotify(value) }) } finally { this.write('sync.json', JSON.stringify(memory)) }
+      try { result = applyPhoneOps(this.store(), ops, memory, config.areas, { ask: this.hooks.ask, stock: config.areas.includes('shop'), notify: value => this.setNotify(value), garment: this.hooks.garmentPhoto }) } finally { this.write('sync.json', JSON.stringify(memory)) }
       // Nur die vom Handy veränderbaren Teile des vorhandenen Stands werden erneuert; alles andere bleibt, wie es zuletzt am Mac erzeugt wurde.
       // Der Kalender braucht Google-Daten und wird deshalb erst bei der nächsten (automatischen) Aktualisierung erneuert.
       const file = join(this.folder, 'data.bin')
       if (existsSync(file)) {
         const snapshot = await openSnapshot(readFileSync(file), keyBytes(config.key), lockOf(config))
         const changed = config.areas.filter(area => (writableAreas.includes(area) || area === 'projects') && area !== 'calendar')
-        const renewed = buildSnapshot(this.store(), changed, new Date(), { asks: changed.includes('pilot') ? this.asks() : [] })
+        // Vorhandene Bilder(verweise) übernehmen; neue Fotos folgen mit der nächsten Aktualisierung.
+        const pictures: Record<string, string> = {}
+        for (const item of ((snapshot.orders ?? []) as { items: { id: string, picture: string }[] }[]).flatMap(order => order.items)) pictures[item.id] = item.picture
+        for (const item of (snapshot.wardrobe ?? []) as { id: string, picture: string }[]) pictures['w-' + item.id] = item.picture
+        const renewed = buildSnapshot(this.store(), changed, new Date(), { pictures, asks: changed.includes('pilot') ? this.asks() : [] })
         for (const area of changed) snapshot[area] = renewed[area]
         const notify = this.config()?.notify
         if (notify) snapshot.notify = { ...notify, catalog: notifyCatalog() }
@@ -422,7 +503,7 @@ export class Mobile {
             return task && task.status === 'open' ? [{ ...rest, title: task.title.slice(0, 120), rev: task.revision, ...placeOf(entry.id) }] : []
           })
         }
-        // Bilderverweise der Bestellungen bleiben unverändert (Bestellungen werden hier nicht neu erzeugt).
+        if (ops.some(op => String(op.type).startsWith('wardrobe.')) && changed.includes('wardrobe')) await this.renewWardrobePictures(snapshot, config)
         this.write('data.bin', await sealSnapshot(snapshot, keyBytes(config.key), lockOf(config)))
       }
       return result
@@ -463,6 +544,7 @@ export class Mobile {
         if (req.method === 'POST' && path === '/dictation') return send(200, 'application/json', JSON.stringify(await this.dictation(req, config)))
         if (req.method === 'POST' && path === '/attachment') return send(200, 'application/json', JSON.stringify(await this.attachment(req, config)))
         if (req.method === 'POST' && path === '/receipt') return send(200, 'application/json', JSON.stringify(await this.receipt(req, config)))
+        if (req.method === 'POST' && path === '/garment') return send(200, 'application/json', JSON.stringify(await this.garment(req, config)))
         if (req.method !== 'GET') return send(405, 'text/plain', 'Nicht erlaubt.')
         if (path === '/data.bin' || path === '/pictures.bin') {
           const file = join(this.folder, path.slice(1))

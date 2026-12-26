@@ -1,3 +1,4 @@
+import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { Resolver } from 'node:dns/promises'
@@ -393,7 +394,8 @@ export function productGallery(html: string, url: URL, main: string | null) {
   return found
 }
 
-export async function inspectProduct(raw: unknown, color?:string,useCurl=false) {
+/** pictures=false beim Durchsehen vieler Treffer: Sonst löst jede gesperrte Seite eine eigene Bildersuche aus und der Suchdienst sperrt. */
+export async function inspectProduct(raw: unknown, color?:string,useCurl=false,pictures=true) {
   const url = productAddress(raw,8192)
   for (const key of [...url.searchParams.keys()]) {
     if (/^(?:utm_|gclid$|gbraid$|wbraid$|gad_|fbclid$|msclkid$|srsltid$)/iu.test(key)) url.searchParams.delete(key)
@@ -410,13 +412,13 @@ export async function inspectProduct(raw: unknown, color?:string,useCurl=false) 
     if (color && !metadata.colors.includes(color)) throw new Problem(400,'Diese Farbvariante konnte nicht bestätigt werden.')
     if (!metadata.structured && !metadata.colors.length && (!metadata.name || /access denied|just a moment|zugriff verweigert|captcha/iu.test(metadata.name) || !metadata.image)) {
       const linked=linkedProduct(url)
-      return linked.image ? linked : shopImageSearch(metadata.name&&!/access denied|just a moment/iu.test(metadata.name)?{...linked,name:metadata.name}:linked,url)
+      return linked.image || !pictures ? linked : shopImageSearch(metadata.name&&!/access denied|just a moment/iu.test(metadata.name)?{...linked,name:metadata.name}:linked,url)
     }
     return { ...metadata, gallery, source:url.href, draft:{...metadata.draft,source:url.href} }
   } catch (error) {
     if (error instanceof Problem) throw error
     const linked=linkedProduct(url)
-    return linked.image ? linked : shopImageSearch(linked,url)
+    return linked.image || !pictures ? linked : shopImageSearch(linked,url)
   }
 }
 
@@ -518,11 +520,24 @@ export function productImageResults(html:string) {
 const searching = gate(1,'Die Produktsuche ist gerade beschäftigt. Versuche es gleich erneut.',90_000)
 let nextSearch = 0, pausedUntil = 0, refusals = 0
 const recentSearches = new Map<string,{ at: number, hits: Awaited<ReturnType<typeof imageSearch>> }>()
+const keepFor = 14*24*60*60_000
+let cacheFile = ''
+/** Gefundene Bildadressen bleiben zwei Wochen auf dem Mac (nur für das eigene Konto lesbar), damit dieselbe Suche keine neue Anfrage braucht. */
+export function keepSearches(file:string) {
+  cacheFile = file
+  try {
+    for (const [key,entry] of JSON.parse(readFileSync(file,'utf8')) as [string,{ at:number, hits:{name:string,source:string,image:string}[] }][])
+      if (typeof key==='string' && Date.now()-entry.at < keepFor && Array.isArray(entry.hits)) recentSearches.set(key,entry)
+  } catch { /* Noch nichts gemerkt. */ }
+}
+function storeSearches() {
+  if (!cacheFile) return
+  try { writeFileSync(cacheFile+'.tmp',JSON.stringify([...recentSearches]),{ mode:0o600 }); renameSync(cacheFile+'.tmp',cacheFile) } catch { /* Ohne Zwischenspeicher wird eben neu gesucht. */ }
+}
 export const imageSearchReady = () => Date.now() >= pausedUntil
 export async function searchProductImages(query:string) {
-  // Dieselbe Suche innerhalb eines Tages braucht keine neue Anfrage.
   const key = query.trim().toLocaleLowerCase('de-DE'), known = recentSearches.get(key)
-  if (known && Date.now()-known.at < 24*60*60_000) return known.hits
+  if (known && Date.now()-known.at < keepFor) return known.hits
   return searching(async () => {
     if (!imageSearchReady()) throw new Problem(503,'Die Bildersuche macht gerade eine Pause.')
     const wait = nextSearch-Date.now()
@@ -532,7 +547,8 @@ export async function searchProductImages(query:string) {
       const hits = await imageSearch(query)
       refusals = 0
       if (hits.length) recentSearches.set(key,{ at:Date.now(), hits })
-      if (recentSearches.size > 60) recentSearches.delete(recentSearches.keys().next().value!)
+      if (recentSearches.size > 120) recentSearches.delete(recentSearches.keys().next().value!)
+      storeSearches()
       return hits
     } catch (error) {
       // Erst kurz ruhen, bei wiederholter Absage länger.

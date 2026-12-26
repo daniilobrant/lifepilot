@@ -1,4 +1,4 @@
-# LifePilot 1.7.11
+# LifePilot 1.7.12
 
 <p align="center"><strong>Ansicht wählen:</strong>&nbsp; <a href="../README.md">🌙 Dunkler Modus</a> &nbsp;·&nbsp; ☀️ <strong>Heller Modus</strong> (diese Seite)</p>
 
@@ -275,6 +275,7 @@ LifePilot fürs iPhone: eine verschlüsselte Kopie deiner Daten, die der Mac auf
 - **News:** das zuletzt erstellte Briefing mit Quellen.
 - **Mehr:** Urlaubsplaner, Projekte, Bewerbungen, Posteingang, Einkauf, Bestellungen mit Produktbildern und Finanzen mit Ausgaben und Depot, alles bearbeitbar wie am Mac, nur kompakter.
 - **Einkauf und Vorrat:** Menge mit Einheit zum Auswählen (aus „Knoblauch“ wird „Stück“), Kategorie, Mindesthaltbarkeit, „Einkauf beenden“ wandert in den Vorrat.
+- **Kleiderschrank:** Teile nach Art ansehen, fotografieren und ablegen, ändern oder aussortieren. Der Mac stellt das Foto lokal frei.
 - **Bestellungen:** behalten, für jemand anderen behalten, zurückschicken, Rückgabefrist ändern.
 - **Pilot-Chat:** Symbol oben rechts. Schreiben, Sprachnachricht, Datei, Foto oder Kassenbon anhängen, Rückfragen per Knopf beantworten und Änderungen bestätigen, auch Reiseänderungen mit Ja/Nein. Ist eine Antwort fertig, kommt eine Mitteilung.
 - **Widget „Heute“:** für den Home-Bildschirm oder die Heute-Ansicht, siehe unten.
@@ -288,6 +289,7 @@ LifePilot fürs iPhone: eine verschlüsselte Kopie deiner Daten, die der Mac auf
 
 <table>
 <tr><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p20-mitteilungen.png"><img src="../docs/screenshots/p20-mitteilungen.png" alt="iPhone Mitteilungen je Art" width="260"></a><br><sub><strong>Mitteilungen</strong><br>je Art, mit Ruhezeit</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p21-profil.png"><img src="../docs/screenshots/p21-profil.png" alt="iPhone Profil bearbeiten" width="260"></a><br><sub><strong>Profil</strong><br>alle Angaben wie am Mac</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p12-einstellungen.png"><img src="../docs/screenshots/p12-einstellungen.png" alt="iPhone Einstellungen" width="260"></a><br><sub><strong>Einstellungen</strong><br>nach Kategorien sortiert</sub></td></tr>
+<tr><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p22-kleiderschrank.png"><img src="../docs/screenshots/p22-kleiderschrank.png" alt="iPhone Kleiderschrank" width="260"></a><br><sub><strong>Kleiderschrank</strong><br>fotografieren und ablegen</sub></td></tr>
 </table>
 
 <table>

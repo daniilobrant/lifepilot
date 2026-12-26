@@ -7,10 +7,10 @@ import { outfitGarment, productColorName, productWardrobeFields } from '../runti
 import { emptyWardrobe, outfitSlot, outfitSlots, preferredCuts, wardrobeCategories, wardrobeTypes, type StyleProfile, type WardrobeDraft, type WardrobeItem } from '../runtime/outfit-types.ts'
 
 type Api = <T>(path: string, payload?: object, timeout?: number) => Promise<T>
-type Shot = { photoToken: string, name: string, source: string, draft: Partial<WardrobeDraft>, exact?: boolean, cut?: boolean, colors?: string[], sizes?: string[] }
+type Shot = { photoToken: string, name: string, source: string, draft: Partial<WardrobeDraft>, exact?: boolean, branded?: boolean, colors?: string[], sizes?: string[] }
 type Analysis = { draft: Partial<WardrobeDraft>, photoToken?: string, usable?: boolean, modelFailed?: boolean }
 type Job = { key: string, label: string, state: 'wait'|'read'|'search'|'ready'|'failed', draft: WardrobeDraft, own?: string, usable: boolean,
-  shots: Shot[], picked: string, problem?: string, file?: File, sizeSet?: boolean, colors: string[], sizes: string[], item?: WardrobeItem, shared?: boolean, typed?: boolean, open?: boolean }
+  shots: Shot[], picked: string, problem?: string, file?: File, sizeSet?: boolean, colors: string[], sizes: string[], item?: WardrobeItem, shared?: boolean, typed?: boolean, open?: boolean, slow?: boolean }
 
 const formats = 'image/png,image/jpeg,image/webp,image/heic,image/heif,.heic,.heif'
 const series = (from: number, to: number, step = 1) => Array.from({length:Math.floor((to-from)/step)+1},(_,i) => from+i*step)
@@ -64,6 +64,7 @@ export function WardrobeAdd({ api, items, profile, cloudImages, imageVersion, on
   const [jobs,setJobs] = useState<Job[]>(() => items.map(item => ({ key:item.id, label:item.name, state:batch ? 'wait' : 'ready', draft:{...item,color:productColorName(item.color)},
     usable:true, shots:[], picked:'keep', sizeSet:true, colors:[], sizes:[], item })))
   const [term,setTerm] = useState('')
+  const [brand,setBrand] = useState('')
   const [way,setWay] = useState<typeof ways[number]['key']>('photo')
   const [refine,setRefine] = useState('')
   const [saving,setSaving] = useState(false)
@@ -86,7 +87,8 @@ export function WardrobeAdd({ api, items, profile, cloudImages, imageVersion, on
     patch(key,{ state:'search', problem:undefined })
     try {
       const found = await api<{candidates: Shot[]}>('/outfits/find-photos',{ draft, ...(own && { photoToken:own, compare:shared===true }), ...(stored && !own && { item:stored }), confirm:true },150_000)
-      patch(key,entry => ({ state:'ready', shots:found.candidates, problem:found.candidates.length ? undefined : 'Kein passendes Produktfoto gefunden. Ergänze Marke oder Farbe oder nimm ein eigenes Foto.',
+      patch(key,entry => ({ state:'ready', shots:found.candidates, problem:found.candidates.length ? undefined : entry.slow ? 'Der Suchdienst lässt gerade keine weitere Suche zu. Versuch es in ein paar Minuten noch mal oder nimm ein eigenes Foto.' :
+          'Kein passendes Produktfoto gefunden. Ergänze Marke oder Farbe oder nimm ein eigenes Foto.',
         // Wer schon das Symbolbild gewählt hat, behält es.
         picked:found.candidates[0]?.exact && entry.picked!=='none' ? found.candidates[0].photoToken : entry.picked }))
     } catch (reason) { patch(key,{ state:'ready', problem:explain(reason) }) }
@@ -124,7 +126,7 @@ export function WardrobeAdd({ api, items, profile, cloudImages, imageVersion, on
     setError('')
     setJobs(current => [...current,...files.map(file => ({ key:crypto.randomUUID(), label:file.name, state:'wait' as const, draft:emptyWardrobe, usable:true, shots:[], picked:'', file, shared, colors:[], sizes:[] }))])
   }
-  async function lookUp(text: string) {
+  async function lookUp(text: string, maker = '') {
     if (text.length<3) return
     const key = crypto.randomUUID(), base: Job = { key, label:text, state:'search', draft:{...emptyWardrobe}, usable:false, shots:[], picked:'', colors:[], sizes:[] }
     setError(''); setJobs([base])
@@ -135,14 +137,22 @@ export function WardrobeAdd({ api, items, profile, cloudImages, imageVersion, on
         const shots = page.photoToken ? [{ photoToken:page.photoToken, name:draft.name, source:draft.source, draft:{}, exact:true }] : []
         patch(key,{ state:'ready', draft, shots, picked:page.photoToken ?? '', problem:page.photoToken ? undefined : page.note, colors:page.colors ?? [], sizes:page.sizes ?? [] })
       } else {
-        const typed = withSize({...emptyWardrobe,...productWardrobeFields(text,'',text,{}),name:text,source:''})
+        const fields = productWardrobeFields(text,'',text,{})
+        const typed = withSize({...emptyWardrobe,...fields,name:text,source:'',brand:maker || fields.brand || ''})
         patch(key,{ draft:typed, typed:true })
-        const found = await api<{candidates: Shot[]}>('/outfits/product-search',{ query:text, confirm:true },90_000).catch(() => ({ candidates:[] as Shot[] }))
+        const found = await api<{candidates: Shot[]}>('/outfits/product-search',{ query:text, ...(maker && { brand:maker }), confirm:true },40_000).catch(() => undefined)
         // Ruht die Bildersuche oder findet sie nichts, übernimmt der zweite Weg.
-        if (!found.candidates.length) return await searchShots(key,typed,undefined,false,undefined)
-        patch(key,{ state:'ready', shots:found.candidates })
+        if (!found) patch(key,{ slow:true })
+        if (!found?.candidates.length) return await searchShots(key,typed,undefined,false,undefined)
+        patch(key,{ state:'ready', shots:found.candidates, problem:maker && !found.candidates.some(shot => shot.branded) ? `Von ${maker} war kein Bild ohne Person dabei. Das sind ähnliche Teile.` : undefined })
       }
     } catch (reason) { patch(key,{ state:'ready', problem:explain(reason) }) }
+  }
+  /** Bei Teilen aus der Namenssuche bleibt es beim schnellen Weg, sonst sucht der gründliche mit Foto oder Bestellung. */
+  function searchAgain() {
+    const text = (refine.trim() || job.draft.name).slice(0,120)
+    if (job.typed && !job.own) return void lookUp(text,job.draft.brand ?? '')
+    void searchShots(job.key,{...job.draft,name:text},job.own,job.shared)
   }
   function choose(value: string) {
     const shot = job.shots.find(entry => entry.photoToken===value)
@@ -152,7 +162,9 @@ export function WardrobeAdd({ api, items, profile, cloudImages, imageVersion, on
       const known = Object.fromEntries(Object.entries(shot.draft).filter(([,entryValue]) => entryValue)) as Partial<WardrobeDraft>
       const color = known.color && !known.color.includes('#') ? productColorName(known.color) : entry.draft.color || productColorName(known.color ?? '')
       return { picked:value, colors:shot.colors ?? entry.colors, sizes:shot.sizes ?? entry.sizes,
-        draft:withSize({...entry.draft,...known,name:entry.typed ? entry.draft.name : productDisplayName(shot.name).slice(0,120),size:entry.draft.size,color,source:shot.source},entry.sizeSet) }
+        draft:withSize({...entry.draft,...known,name:entry.typed ? entry.draft.name : productDisplayName(shot.name).slice(0,120),
+          // Eine selbst eingetragene Marke bleibt, auch wenn das Bild aus einem anderen Shop stammt.
+          brand:entry.typed && entry.draft.brand || known.brand || '',size:entry.draft.size,color,source:shot.source},entry.sizeSet) }
     })
   }
   const change = (part: Partial<WardrobeDraft>) => patch(job.key,entry => ({ draft:{...entry.draft,...part,...(part.category && { garmentType:'' })}, ...('size' in part && { sizeSet:true }) }))
@@ -209,9 +221,10 @@ export function WardrobeAdd({ api, items, profile, cloudImages, imageVersion, on
         <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3v10H4z"/><circle cx="12" cy="13.2" r="3.4"/></svg>
         <strong>Fotos auswählen</strong><span>Bis zu 40 auf einmal, ein Teil pro Foto. Flach hingelegt oder am Bügel klappt es am besten, auch das Etikett oder ein Screenshot hilft.</span>
         <input type="file" accept={formats} multiple onChange={event => { addFiles(event.currentTarget.files); event.currentTarget.value = '' }}/>
-      </label> : <form className="ward-search" onSubmit={event => { event.preventDefault(); void lookUp(term.trim()) }}>
+      </label> : <form className="ward-search" data-way={way} onSubmit={event => { event.preventDefault(); void lookUp(term.trim(),way==='name' ? brand.trim() : '') }}>
         {way==='link' ? <label>Produktlink<input key="link" type="url" autoFocus required pattern="https://.*" title="Der Link beginnt mit https://" maxLength={2000} value={term} onChange={event => setTerm(event.target.value)} placeholder="https://"/></label> :
-          <label>Was ist es?<input key="name" type="search" autoFocus maxLength={420} value={term} onChange={event => setTerm(event.target.value)} placeholder="z. B. weißes T-Shirt oder Levi’s 501"/></label>}
+          <label>Was ist es?<input key="name" type="search" autoFocus maxLength={420} value={term} onChange={event => setTerm(event.target.value)} placeholder="z. B. weißes T-Shirt oder 501"/></label>}
+        {way==='name' ? <label>Marke (optional)<input type="text" autoComplete="off" maxLength={70} value={brand} onChange={event => setBrand(event.target.value)} placeholder="z. B. Levi’s"/></label> : null}
         <button type="submit" className="outfit-primary" disabled={term.trim().length<3}>{way==='link' ? 'Einlesen' : 'Suchen'}</button>
         {way==='name' ? <div className="ward-basics" role="group" aria-label="Häufige Basics">{basics.map(name => <button type="button" key={name} onClick={() => void lookUp(name)}>{name}</button>)}</div> : null}
       </form>}
@@ -221,15 +234,15 @@ export function WardrobeAdd({ api, items, profile, cloudImages, imageVersion, on
           {tiles.length ? <div className="ward-shots" role="radiogroup" aria-label="Foto für den Kleiderschrank">{tiles.map(tile =>
             <button type="button" role="radio" key={tile.value} aria-checked={job.picked===tile.value} className="ward-shot" onClick={() => choose(tile.value)}>
               <GarmentImage src={tile.src} alt="" item={job.draft}/><span>{tile.caption}</span></button>)}</div> : null}
-          {job.state==='search' ? <div className="ward-working" role="status"><progress aria-label="Produktfotos werden gesucht"/><span>Produktfotos ohne Person werden gesucht …</span></div> : null}
+          {job.state==='search' ? <div className="ward-working" role="status"><progress aria-label="Produktfotos werden gesucht"/><span>{job.slow ? 'Der schnelle Suchdienst macht kurz Pause. Eine gründlichere Suche läuft, das dauert etwa 30 Sekunden.' : 'Produktfotos ohne Person werden gesucht …'}</span></div> : null}
           {job.problem ? <p className="ward-note" role="status">{job.problem}</p> : null}
           {job.state!=='failed' ? <>
             <div className="ward-tools">
-              <button type="button" disabled={job.state==='search' || job.draft.name.trim().length<3} onClick={() => void searchShots(job.key,{...job.draft,name:(refine.trim() || job.draft.name).slice(0,120)},job.own,job.shared)}>{job.shots.length ? 'Nochmal suchen' : 'Produktfoto suchen'}</button>
+              <button type="button" disabled={job.state==='search' || job.draft.name.trim().length<3} onClick={searchAgain}>{job.shots.length ? 'Nochmal suchen' : 'Produktfoto suchen'}</button>
               <label className="ward-file">{job.own || item?.hasPhoto ? 'Anderes Foto' : 'Eigenes Foto'}<input type="file" accept={formats} onChange={event => { void replaceOwn(event.currentTarget.files?.[0]); event.currentTarget.value = '' }}/></label>
             </div>
             {job.shots.length || job.problem ? <label className="ward-refine">Nicht dabei? Genauer suchen<input type="search" maxLength={120} value={refine} onChange={event => setRefine(event.target.value)}
-              placeholder="Marke, Modell oder Merkmal" onKeyDown={event => { if (event.key==='Enter' && refine.trim().length>=3) { event.preventDefault(); void searchShots(job.key,{...job.draft,name:refine.trim()},job.own,job.shared) } }}/></label> : null}
+              placeholder="Marke, Modell oder Merkmal" onKeyDown={event => { if (event.key==='Enter' && refine.trim().length>=3) { event.preventDefault(); searchAgain() } }}/></label> : null}
             <form id="ward-form" onSubmit={event => { event.preventDefault(); void next(true) }}><details className="ward-facts" open={open}>
               <summary onClick={event => { event.preventDefault(); patch(job.key,{ open:!open }) }}><span><strong>{garmentTitle(job.draft)}</strong><small>{facts || 'Art, Farbe und Größe'}</small></span><em>{open ? 'Zuklappen' : 'Ändern'}</em></summary>
               <div className="ward-fields">

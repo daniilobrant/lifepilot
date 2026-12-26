@@ -470,6 +470,11 @@ export function changeClothingOrder(store:Store,key:string,action:unknown,itemId
 export function orderItemPhoto(store:Store,id:string) {
   return store.db.prepare('SELECT product_photo AS photo FROM clothing_order_items WHERE id=? AND product_photo IS NOT NULL').get(id)?.photo as Uint8Array|undefined
 }
+/** Shopbild und Händler aus der Bestellung, aus der ein Teil im Kleiderschrank stammt. */
+export function orderPicture(store:Store,wardrobe:string) {
+  const row=store.db.prepare('SELECT i.image_url,o.merchant FROM clothing_order_items i JOIN clothing_orders o ON o.id=i.order_id WHERE i.wardrobe_id=?').get(wardrobe)
+  return row ? {image:String(row.image_url),merchant:String(row.merchant)} : undefined
+}
 export function clothingPhotoTargets(store:Store,id:string) {
   const order=loadOrder(store,id)
   // Auch stornierte und nicht in den Kleiderschrank übernommene Artikel bekommen ein Bild am Bestellposten.

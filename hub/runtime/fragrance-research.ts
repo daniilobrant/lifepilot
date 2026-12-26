@@ -85,7 +85,7 @@ function matchScore(query:string,name:string) {
   return expected.reduce((sum,word)=>sum+(actual.includes(word)?3:1),0)
 }
 function cleanName(value:string) {
-  const title=value.split(/\s+»/u,1)[0]
+  const title=value.split(/\s+»/u,1)[0].replace(/\s+image number \d+$/iu,'')
   const catalogue=title.match(/^(.+?)\s+\((Eau de [^)]+|Parfum)\)\s+von\s+/iu)
   if (catalogue) return catalogue[1]+' '+catalogue[2]
   return title.split(/\s*(?:\||→|->|\bBild\s+\d+\b)\s*/u,1)[0].replace(/\s+\d+(?:[,.]\d+)?\s*ml.*$/iu,'').trim()
@@ -108,7 +108,12 @@ export async function researchFragrance(input:string):Promise<Research[]> {
   const term=query.slice(0,170)+(concentration.test(query)?'':' Parfum')
   const [web,pictures,guide]=direct ? [
     {status:'fulfilled',value:[input]} as const,{status:'fulfilled',value:[]} as const,{status:'fulfilled',value:[]} as const,
-  ] : await Promise.allSettled([searchProductPages(term,true),searchProductImages(term),searchFragranceDirectory(query.slice(0,170))])
+  ] : await (async () => {
+    // Eine Anfrage reicht meist. Die Websuche springt nur ein, wenn die Bildersuche nichts liefert; beides zugleich löst Sperren aus.
+    const [pictures,guide] = await Promise.allSettled([searchProductImages(term),searchFragranceDirectory(query.slice(0,170))])
+    const [web] = pictures.status==='fulfilled' && pictures.value.length ? [{status:'fulfilled',value:[] as string[]} as const] : await Promise.allSettled([searchProductPages(term,true)])
+    return [web,pictures,guide] as const
+  })()
   if (web.status==='rejected' && pictures.status==='rejected' && guide.status==='rejected') throw web.reason
   const matches=(name:string,source:string)=>/^\d{6,}$/u.test(query)&&source.includes(query)?1:matchScore(query,name)
   const notePages=(guide.status==='fulfilled'?guide.value:[]).filter(url=>
@@ -133,7 +138,7 @@ export async function researchFragrance(input:string):Promise<Research[]> {
   }
   // Inspect likely image landing pages first. Index photos remain useful when a matching storefront is unavailable.
   const prioritized=[...new Set([...notePages.slice(0,2),...ranked.slice(0,3).map(hit=>hit.source),...addresses])]
-  const pages=await Promise.all(prioritized.slice(0,3).map(url=>inspectProduct(url,undefined,true).catch(()=>undefined)))
+  const pages=await Promise.all(prioritized.slice(0,3).map(url=>inspectProduct(url,undefined,true,false).catch(()=>undefined)))
   for (const product of pages) {
     if (!product?.name || excluded.test(product.name) || !concentration.test(product.name+' '+product.source) ||
         !direct && matches(product.brand+' '+product.name,product.source)===0) continue
@@ -143,7 +148,7 @@ export async function researchFragrance(input:string):Promise<Research[]> {
   for (const hit of ranked.slice(0,8)) put(hit.name,'','',hit.source,[hit.image])
   if (result.length<2) {
     for (const url of prioritized.slice(3,8)) {
-      const product=await inspectProduct(url,undefined,true).catch(()=>undefined)
+      const product=await inspectProduct(url,undefined,true,false).catch(()=>undefined)
       if (product?.name && !excluded.test(product.name) && concentration.test(product.name+' '+product.source) &&
           matches(product.brand+' '+product.name,product.source)>0) put(product.name,product.brand,product.description,product.source,product.images,product.fragranceNotes)
       if (result.length>=2) break

@@ -308,3 +308,13 @@ details.more summary,#sheet details.more summary{min-height:44px;display:flex;al
 .mcell .chip,.mcell .rchip{pointer-events:none}
 .round.add{background:var(--mint);color:var(--on-accent);border-color:transparent}
 .mcell .rchip{display:inline-block;width:auto}
+/* Kleiderschrank: zwei Teile nebeneinander, immer derselbe helle Bildgrund wie bei Bestellungen. */
+.garments{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.garment{display:flex;flex-direction:column;gap:2px;min-width:0;padding:0 0 4px;text-align:left}
+.garment b{font-size:.86rem;font-weight:600;line-height:1.3;margin-top:6px;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.garment small{color:var(--muted);font-size:.76rem}
+.gpic{display:grid;place-items:center;aspect-ratio:4/5;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;color:#656e68}
+.gpic img{width:100%;height:100%;min-height:0;object-fit:contain;padding:8px}
+.gpic.big{aspect-ratio:1;max-height:340px;width:100%}.gpic.shot{height:210px;aspect-ratio:auto;margin-bottom:12px}
+:root:not([data-theme=dark]) .danger{color:var(--work-ink)}@media(prefers-color-scheme:dark){:root:not([data-theme]) .danger{color:var(--work-marker)}}
+#sheet label.file{flex-direction:row;font-size:1rem;font-weight:600;color:var(--ink);margin-top:10px}

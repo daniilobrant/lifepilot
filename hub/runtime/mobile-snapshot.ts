@@ -1,4 +1,8 @@
 // Handy-Stand: eine schmale Kopie der lokalen Daten. Nur die hier aufgezählten Felder verlassen die Datenbank.
+import { outfitOverview } from './outfits.ts'
+import { outfitSlot } from './outfit-types.ts'
+import { garmentTitle } from './garment-title.ts'
+import { displayColor } from './garment-color.ts'
 import { groceryEmoji } from './grocery-catalog.ts'
 import { scrubSecrets, maskContact } from './model-redact.ts'
 import type { Store } from './store.ts'
@@ -27,8 +31,8 @@ export type ExternalEvent = { title: string, start: string, end: string, allDay:
 export type PhoneMail = { from: string, subject: string, preview?: string, at?: string | null }
 export type PhoneAsk = { text: string, at: string, state: string, answer: string }
 export type Extras = { events?: ExternalEvent[], holidays?: { date: string, name: string }[], mails?: PhoneMail[], incomplete?: string[], pictures?: Record<string, string>, write?: string, asks?: PhoneAsk[],
-  /** Bilder liegen in einer eigenen Datei; im Stand steht dann nur ein Verweis. */
-  separatePictures?: boolean,
+  /** Für diese Bereiche liegen die Bilder in einer eigenen Datei; im Stand steht dann nur ein Verweis. */
+  separatePictures?: readonly Area[],
   plans?: { today: DayPlan, tomorrow: DayPlan, week: WeekReview },
   /** Mitteilungs-Einstellungen aus der Kopplung (nur Schalter, keine Inhalte). */
   notify?: NotifyPrefs }
@@ -63,13 +67,16 @@ function shopSection(store: Store) {
   }
 }
 
+/** Was am iPhone als Kleiderschrank gilt: eigene Teile, ohne noch offene Bestellungen und ohne Aussortiertes. */
+export const phoneWardrobe = (store: Store) => outfitOverview(store).wardrobe.filter(item => !item.orderState && !item.saleState)
+
 export function buildSnapshot(store: Store, selected: readonly Area[], now = new Date(), extras: Extras = {}) {
   const rows = (sql: string, ...args: string[]) => store.db.prepare(sql).all(...args) as Row[]
   const today = berlinDay(now), from = shift(today, -14), until = shift(today, 90)
   const want = (area: Area) => selected.includes(area)
   const data: Json = { format: 3, created: now.toISOString(), today, areas: areas.filter(want), incomplete: extras.incomplete ?? [] }
   // Nur wenn ein veränderbarer Bereich mitkommt, erhält das Handy den Schreibnachweis.
-  if ((['shop', 'tasks', 'reminders', 'travel', 'money', 'calendar', 'pilot', 'profile'] as Area[]).some(want) && extras.write) data.write = extras.write
+  if ((['shop', 'tasks', 'reminders', 'travel', 'money', 'calendar', 'pilot', 'profile', 'wardrobe'] as Area[]).some(want) && extras.write) data.write = extras.write
   // Mitteilungen: welche Arten kommen (am iPhone umschaltbar), immer dabei.
   if (extras.notify) data.notify = { ...extras.notify, catalog: notifyCatalog() }
 
@@ -148,11 +155,15 @@ export function buildSnapshot(store: Store, selected: readonly Area[], now = new
   if (want('projects')) data.projects = listProjects(store, today).filter(p => p.status === 'active').map(p => ({
     id: p.id, rev: p.revision, title: text(p.title, 160), area: p.area, priority: p.priority, date: p.date ?? '', approx: text(p.approxLabel, 60), timeframe: p.timeframe, description: text(p.description, 600),
     steps: p.steps.map(s => ({ id: s.id, title: text(s.title, 160), phase: text(s.phase, 60), done: Boolean(s.completed), date: s.date ?? '', approx: text(s.approxLabel, 60) })) }))
+  const pictureOf = (area: Area, key: string) => extras.pictures?.[key] ? (extras.separatePictures?.includes(area) ? 'pic:' + key : extras.pictures[key]) : ''
+  // Kleiderschrank: nur, was zum Ansehen und Ablegen nötig ist. Quelle, Preis, Shop, Tags, Körpermaße, Profilfoto und Looks bleiben auf dem Mac.
+  if (want('wardrobe')) data.wardrobe = phoneWardrobe(store).map(i => ({ id: i.id, title: text(garmentTitle(i), 120), slot: outfitSlot(i), category: i.category, type: text(i.garmentType ?? '', 45),
+    color: text(displayColor(i.color).label, 60), brand: text(i.brand ?? '', 70), size: text(i.size ?? '', 40), photo: i.hasPhoto, picture: pictureOf('wardrobe', 'w-' + i.id) }))
   if (want('orders')) data.orders = clothingOrders(store).map(o => ({ id: o.id, merchant: text(o.merchant, 80), reference: code(o.reference), status: o.status,
     ordered: o.orderedOn ?? '', shipped: o.shippedOn ?? '', delivered: o.deliveredOn ?? '', estimated: o.estimatedOn ?? '', deadline: o.deadline ?? '', deadlineNote: text(o.deadlineNote ?? '', 200), reminder: Boolean(o.reminder), reminderDay: o.reminderDay ?? '', cancelled: o.cancelledOn ?? '',
     total: o.totals.purchase, refund: o.totals.refund, refundOn: o.totals.refundOn ?? '', tracking: o.tracking.map(code).filter(Boolean).slice(0, 5),
     items: o.items.map(i => ({ id: i.id, name: text(i.draft.name, 120), brand: text(i.draft.brand, 60), color: text(i.draft.color, 60), size: text(i.draft.size, 30),
-      cents: i.draft.cents ?? null, arrived: i.arrived, decision: i.decision, forOther: Boolean(i.forOther), picture: extras.pictures?.[i.id] ? (extras.separatePictures ? 'pic:' + i.id : extras.pictures[i.id]) : '' })) }))
+      cents: i.draft.cents ?? null, arrived: i.arrived, decision: i.decision, forOther: Boolean(i.forOther), picture: pictureOf('orders', i.id) })) }))
   // Posteingang: Absender, Betreff und ein kurzer Anfang. Ganze Mails, Anhänge und Adressen bleiben auf dem Mac.
   if (want('inbox')) data.inbox = extras.mails
     ? extras.mails.slice(0, 40).map(m => ({ from: text(m.from, 80), subject: text(m.subject, 200), preview: text(m.preview, 160), day: m.at ? berlinDay(new Date(m.at)) : '' }))
