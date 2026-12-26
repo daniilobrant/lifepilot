@@ -460,6 +460,18 @@ export function checkRecipe(store:Store,id:string,part:'ingredients'|'steps',ind
   store.db.prepare('UPDATE grocery_recipes SET data=? WHERE id=?').run(JSON.stringify(recipe),id)
   return {ok:true}
 }
+/** Name, Portionen, Zutaten und Schritte eines gespeicherten Rezepts ändern. Häkchen bleiben, solange Zutat und Schritt gleich heißen. */
+export function editRecipe(store:Store,id:string,value:unknown) {
+  const row=store.db.prepare('SELECT data,created_at FROM grocery_recipes WHERE id=?').get(id)
+  if(!row)throw new Problem(404,'Rezept nicht gefunden.')
+  const before=recipeFromRow({id,data:row.data,created_at:row.created_at}),next=recipeFields(value)
+  const {sourceUrl,...data}=next,url=sourceUrl??before.sourceUrl
+  const kept=data.ingredients.map(item=>{const n=before.ingredients.findIndex(old=>old.name===item.name);return n<0?null:before.ingredientOverrides?.[n]??null})
+  store.db.prepare('UPDATE grocery_recipes SET data=? WHERE id=?').run(JSON.stringify({...data,...(url&&{sourceUrl:url}),
+    ingredientChecks:stockedIngredients(scaleRecipeIngredients(data.ingredients,data.baseServings,data.servings),groceryOverview(store).stock),ingredientOverrides:kept,
+    stepChecks:data.steps.map(step=>{const n=before.steps.indexOf(step);return n>=0&&Boolean(before.stepChecks[n])})}),id)
+  return {ok:true}
+}
 export function removeRecipe(store:Store,id:string) {
   if(!store.db.prepare('DELETE FROM grocery_recipes WHERE id=?').run(id).changes)throw new Problem(404,'Rezept nicht gefunden.')
   return {ok:true}

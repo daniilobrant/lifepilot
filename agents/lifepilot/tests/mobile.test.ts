@@ -117,7 +117,7 @@ test('Änderungen vom Handy: Einkauf beenden, Vorrat bearbeiten, keine Wiederhol
   assert.deepEqual(view.stock.map(i => [i.name, i.status]).sort(), [['Milch', 'stocked'], ['Reis', 'low']])
   assert.equal(listRecipes(store)[0].stepChecks[0], true)
   assert.equal(applyPhoneOps(store, ops, memory).applied, 0)
-  assert.throws(() => phoneOps([{ op: 'aaaaaaa9', type: 'finance.add' }]))
+  assert.throws(() => phoneOps([{ op: 'aaaaaaa9', type: '../x' }]))
   assert.throws(() => phoneOps('x'))
 })
 

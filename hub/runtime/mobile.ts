@@ -10,11 +10,11 @@ import { join } from 'node:path'
 import { Problem } from './settings.ts'
 import type { Store } from './store.ts'
 import { clothingOrders, orderItemPhoto } from './clothing-orders.ts'
-import { outfitPhoto } from './outfits.ts'
+import { originalPhoto, outfitPhoto } from './outfits.ts'
 import { garmentSvg } from './garment-shapes.ts'
 import { phoneOutfitRequest, type PhoneFound, type PhoneLook, type PhoneOutfitRequest } from './mobile-outfit.ts'
 import { fragranceList, fragrancePhoto } from './wardrobe-extras.ts'
-import { areas, buildSnapshot, lockKey, openSnapshot, phonePlaces, phonePieces, lockedParts, seal, sealSnapshot, unseal, type Area, type Extras, type Lock, type PhoneAsk } from './mobile-snapshot.ts'
+import { areas, buildSnapshot, lockKey, openSnapshot, phoneAppointments, phonePieces, lockedParts, seal, sealSnapshot, unseal, type Area, type Extras, type Lock, type PhoneAsk } from './mobile-snapshot.ts'
 import { applyPhoneOps, phoneOps, resolveConflict, writableAreas, type SyncMemory } from './mobile-sync.ts'
 import { pushKeys, pushSubscription, sendPush, type PushKeys, type PushOpen, type PushSubscription } from './web-push.ts'
 import { phoneChatRequest, type PhoneChatRequest } from './phone-chat.ts'
@@ -43,8 +43,12 @@ export type MobileHooks = { ask?: (text: string) => string, answers?: (asks: Non
   places?: (query: string) => Promise<{ label: string, detail: string, lat: number, lon: number }[]>,
   /** Foto eines Kleidungsstücks lokal am Mac freistellen und erkennen (ohne Modell). `token` nur, wenn kein Mensch im Bild ist. */
   garment?: (photo: Buffer) => Promise<{ draft: Record<string, string>, photo?: Buffer, token?: string, person: boolean }>,
+  /** Mehrere Teile auf einem Foto erkennen (mit Modell, nur nach Zustimmung am iPhone). */
+  pieces?: (photo: Buffer) => Promise<{ token: string, photo: Buffer, draft: Record<string, string>, clean: boolean }[]>,
+  /** Outfit des Tages und ob die Bild-KI bereitsteht. */
+  dayLook?: () => Promise<PhoneLook | undefined>, voted?: () => void, paint?: () => boolean,
   /** Das zuvor freigestellte Foto einmalig abholen. */
-  garmentPhoto?: (token: string) => { photo: Uint8Array, origin: 'own' | 'web' } | undefined,
+  garmentPhoto?: (token: string) => { photo: Uint8Array, origin: 'own' | 'web', original?: Uint8Array } | undefined,
   /** Outfit-Bereich: Looks zusammenstellen, Produkte und Düfte suchen. */
   outfit?: (request: PhoneOutfitRequest) => Promise<{ looks?: PhoneLook[], found?: PhoneFound[] }>,
   /** Einen gezeigten Vorschlag oder Dufttreffer übernehmen (nur solange er am Mac noch vorliegt). */
@@ -125,7 +129,8 @@ async function wardrobePictures(store: Store, folder: string) {
   const pictures: Record<string, string> = {}
   let size = 0
   for (const item of phonePieces(store)) {
-    const photo = item.hasPhoto && size < 6_000_000 ? outfitPhoto(store, item.id)?.photo : undefined
+    // Steht ein Teil zum Verkauf, zählt das echte Foto statt des gezeichneten Produktbilds.
+    const photo = item.hasPhoto && size < 6_000_000 ? (item.saleState === 'selling' ? originalPhoto(store, item.id) : undefined)?.photo ?? outfitPhoto(store, item.id)?.photo : undefined
     const picture = photo && await phonePicture(photo, folder, 420)
     pictures['w-' + item.id] = picture || 'data:image/svg+xml;base64,' + Buffer.from(garmentSvg(item)).toString('base64')
     size += pictures['w-' + item.id].length
@@ -275,6 +280,7 @@ export class Mobile {
         if (!config.lock?.areas.includes(area)) { separate.push(area); Object.assign(open, pictures) }
       }
       if (chosen.includes('pilot')) extras.asks = this.asks()
+      if (chosen.includes('wardrobe')) Object.assign(extras, await this.outfitExtras())
       const snapshot = buildSnapshot(this.store(), chosen, new Date(), { ...extras, write: writeToken(config.key), separatePictures: separate, notify: config.notify ?? { kinds: {}, quiet: { on: false, from: '22:00', to: '07:00' } } })
       // Öffentlicher VAPID-Schlüssel, damit das iPhone Mitteilungen abonnieren kann (nur wenn am Mac eingeschaltet).
       if (config.push?.enabled) snapshot.push = { key: config.push.keys.publicKey, connected: Boolean(config.push.subscription) }
@@ -428,6 +434,19 @@ export class Mobile {
     return { ...scan, operation: [digest.slice(0, 8), digest.slice(8, 12), digest.slice(12, 16), digest.slice(16, 20), digest.slice(20)].join('-') }
   }
   private cutting = false
+  private async outfitExtras() { return { dayLook: await Promise.race([this.hooks.dayLook?.().catch(() => undefined), new Promise<undefined>(done => { setTimeout(() => done(undefined), 8000) })]), paint: this.hooks.paint?.() === true } }
+  /** Foto mit mehreren Teilen: am iPhone bestätigt, am Mac vom Modell gelesen, je Teil lokal ausgeschnitten. */
+  private async pieces(req: IncomingMessage, config: Config) {
+    this.allowed(req, config, 'image/jpeg')
+    if (!config.areas.includes('wardrobe')) throw new Problem(403, 'Der Kleiderschrank ist nicht für das iPhone freigegeben.')
+    if (!this.hooks.pieces || req.headers['x-lifepilot-consent'] !== 'model') throw new Problem(423, 'Die Erkennung mehrerer Teile ist gerade nicht verfügbar.')
+    if (this.cutting) throw new Problem(409, 'Der Mac bearbeitet gerade noch ein Foto.')
+    this.cutting = true
+    try {
+      const found = await this.hooks.pieces(await readPhoto(req))
+      return { pieces: await Promise.all(found.map(async ({ photo, ...piece }) => ({ ...piece, picture: await phonePicture(photo, this.folder, 420) ?? '' }))) }
+    } finally { this.cutting = false }
+  }
   /** Foto eines Kleidungsstücks: wird am Mac lokal freigestellt und nur kurz im Arbeitsspeicher gehalten. Abgelegt wird erst nach Bestätigung am iPhone. */
   private async garment(req: IncomingMessage, config: Config) {
     this.allowed(req, config, 'image/jpeg')
@@ -452,7 +471,7 @@ export class Mobile {
     this.cutting = true
     try {
       const { looks, found } = await this.hooks.outfit(request).catch(error => { throw error instanceof Problem && error.message !== 'Die Bildersuche macht gerade eine Pause.' ? error
-        : new Problem(503, request.op === 'looks' ? 'Der Mac konnte gerade keine Looks zusammenstellen. Versuche es gleich noch einmal.' : 'Die Bildersuche nimmt gerade keine Anfragen an. Versuche es in ein paar Minuten noch einmal, füge einen Link ein oder mach ein Foto.') })
+        : new Problem(503, request.op === 'looks' || request.op === 'swap' ? 'Der Mac konnte gerade keine Looks zusammenstellen. Versuche es gleich noch einmal.' : 'Die Bildersuche nimmt gerade keine Anfragen an. Versuche es in ein paar Minuten noch einmal, füge einen Link ein oder mach ein Foto.') })
       if (looks) return { looks: looks.slice(0, 6) }
       return { found: await Promise.all((found ?? []).slice(0, 10).map(async ({ photo, ...hit }) => ({ ...hit, picture: photo ? await phonePicture(photo, this.folder, 420) ?? '' : '' }))) }
     } finally { this.cutting = false }
@@ -509,7 +528,7 @@ export class Mobile {
     try {
       const memory = this.memory()
       let result
-      try { result = applyPhoneOps(this.store(), ops, memory, config.areas, { ask: this.hooks.ask, stock: config.areas.includes('shop'), notify: value => this.setNotify(value), garment: this.hooks.garmentPhoto, saveLook: this.hooks.saveLook, saveScent: this.hooks.saveScent }) } finally { this.write('sync.json', JSON.stringify(memory)) }
+      try { result = applyPhoneOps(this.store(), ops, memory, config.areas, { ask: this.hooks.ask, stock: config.areas.includes('shop'), notify: value => this.setNotify(value), garment: this.hooks.garmentPhoto, voted: this.hooks.voted, saveLook: this.hooks.saveLook, saveScent: this.hooks.saveScent }) } finally { this.write('sync.json', JSON.stringify(memory)) }
       // Nur die vom Handy veränderbaren Teile des vorhandenen Stands werden erneuert; alles andere bleibt, wie es zuletzt am Mac erzeugt wurde.
       // Der Kalender braucht Google-Daten und wird deshalb erst bei der nächsten (automatischen) Aktualisierung erneuert.
       const file = join(this.folder, 'data.bin')
@@ -520,19 +539,15 @@ export class Mobile {
         const pictures: Record<string, string> = {}
         for (const item of ((snapshot.orders ?? []) as { items: { id: string, picture: string }[] }[]).flatMap(order => order.items)) pictures[item.id] = item.picture
         for (const [key, item] of pictured(snapshot)) pictures[key] = item.picture
-        const renewed = buildSnapshot(this.store(), changed, new Date(), { pictures, asks: changed.includes('pilot') ? this.asks() : [] })
+        const renewed = buildSnapshot(this.store(), changed, new Date(), { pictures, asks: changed.includes('pilot') ? this.asks() : [], ...(changed.includes('wardrobe') && await this.outfitExtras()) })
         for (const area of changed) for (const part of lockedParts(area)) if (part in renewed || part === area) snapshot[part] = renewed[part]
         const notify = this.config()?.notify
         if (notify) snapshot.notify = { ...notify, catalog: notifyCatalog() }
-        // Eigene Termine (abgeschlossen, umbenannt, entfernt) sofort nachziehen; Google-Termine bleiben bis zur nächsten Aktualisierung.
-        if (Array.isArray(snapshot.calendar)) {
-          const tasks = new Map(this.store().workspace.list().filter(task => task.kind === 'appointment').map(task => [task.id, task])), placeOf = phonePlaces(this.store())
-          snapshot.calendar = (snapshot.calendar as { id?: string, title: string, rev?: number, place?: unknown, calendarPlace?: unknown }[]).flatMap(entry => {
-            if (!entry.id) return [entry]
-            const task = tasks.get(entry.id)
-            const { place: _p, calendarPlace: _c, ...rest } = entry
-            return task && task.status === 'open' ? [{ ...rest, title: task.title.slice(0, 120), rev: task.revision, ...placeOf(entry.id) }] : []
-          })
+        // Eigene Termine (neu, verschoben, umbenannt, abgeschlossen) sofort nachziehen; Google-Termine und Feiertage bleiben bis zur nächsten Aktualisierung.
+        if (Array.isArray(snapshot.calendar) && config.areas.includes('calendar')) {
+          const kept = (snapshot.calendar as { id?: string, day: string, start: string }[]).filter(entry => !entry.id)
+          const day = String(snapshot.today), near = (by: number) => new Date(Date.parse(day + 'T12:00:00Z') + by * 86_400_000).toISOString().slice(0, 10), from = near(-14), until = near(90)
+          snapshot.calendar = [...kept, ...phoneAppointments(this.store()).filter(entry => entry.day >= from && entry.day <= until)].sort((a, b) => (a.day + a.start).localeCompare(b.day + b.start))
         }
         if (ops.some(op => /^(?:wardrobe|scent|sale)\./u.test(String(op.type))) && changed.includes('wardrobe')) await this.renewWardrobePictures(snapshot, config)
         this.write('data.bin', await sealSnapshot(snapshot, keyBytes(config.key), lockOf(config)))
@@ -576,6 +591,7 @@ export class Mobile {
         if (req.method === 'POST' && path === '/attachment') return send(200, 'application/json', JSON.stringify(await this.attachment(req, config)))
         if (req.method === 'POST' && path === '/receipt') return send(200, 'application/json', JSON.stringify(await this.receipt(req, config)))
         if (req.method === 'POST' && path === '/garment') return send(200, 'application/json', JSON.stringify(await this.garment(req, config)))
+        if (req.method === 'POST' && path === '/pieces') return send(200, 'application/json', JSON.stringify(await this.pieces(req, config)))
         if (req.method === 'POST' && path === '/outfit') return send(200, 'application/json', JSON.stringify(await this.outfit(req, config)))
         if (req.method !== 'GET') return send(405, 'text/plain', 'Nicht erlaubt.')
         if (path === '/data.bin' || path === '/pictures.bin') {

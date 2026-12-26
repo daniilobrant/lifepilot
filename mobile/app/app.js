@@ -1,7 +1,7 @@
 // Handy-App: zeigt den zuletzt geladenen Stand. Kein Modell, kein Chat, keine Verbindung außer zum eigenen Ursprung.
 // Zurück an den Mac gehen ausschließlich die dort erlaubten Änderungen: Einkauf, Vorrat, Rezepte, Aufgaben, Reisen, Ausgaben,
 // Terminwünsche und Aufträge an Pilot. Termine und Aufträge bestätigst du am Mac.
-const P={search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M16 16l4 4',link:'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1',bottle:'M10 3h4v3h-4zM8 9h8M7 12a3 3 0 0 1 3-3V6h4v3a3 3 0 0 1 3 3v9H7zM7 14h10',tag:'M4 4h8l8 8-8 8-8-8z M8.5 8.5h.01',shirt:'M8 4 3 7l2 4 2-1v10h10V10l2 1 2-4-5-3a4 4 0 0 1-8 0z',camera:'M4 7h4l2-3h4l2 3h4v12H4z M12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',home:'m3 10 9-7 9 7v10H3z M9 20v-7h6v7',calendar:'M4 5h16v16H4z M8 3v4m8-4v4M4 10h16m-12 5h2m4 0h2',listtodo:'m3 6 2 2 3-4m3 3h10M4 13h3v3H4zm7 1h10M4 20h3m4 0h10',news:'M4 4h13v16H6a2 2 0 0 1-2-2zM17 8h3v10a2 2 0 0 1-2 2M8 8h5M8 12h5M8 16h5',more:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',basket:'M3 9h18l-2 11H5z M8 9l4-6 4 6M9 13v3m6-3v3',plane:'M17 3c2-1 4 1 3 3l-5 6 3 7-2 2-5-6-4 3v3l-2 1-2-5-2-2 1-2 5 1 3-3-7-5 2-2 8 3z',inbox:'M3 13 6 5h12l3 8v6H3z M3 13h5l2 3h4l2-3h5',folder:'M3 6h7l2 2h9v12H3z M7 12h10m-10 4h7',briefcase:'M8 7V5h8v2M3 7h18v13H3z M3 12h18m-11 0v2h4v-2',parcel:'M3 6l9-3 9 3v12l-9 3-9-3z M3 6l9 3 9-3M12 9v12m-5-16 9 3v6',wallet:'M3 6h16v13H3z M3 6l12-3v3m4 5h2v5h-5a2.5 2.5 0 0 1 0-5z',gear:'M19.0 10.3 L21.5 10.5 L21.5 13.5 L19.0 13.7 L18.2 15.7 L19.8 17.6 L17.6 19.8 L15.7 18.2 L13.7 19.0 L13.5 21.5 L10.5 21.5 L10.3 19.0 L8.3 18.2 L6.4 19.8 L4.2 17.6 L5.8 15.7 L5.0 13.7 L2.5 13.5 L2.5 10.5 L5.0 10.3 L5.8 8.3 L4.2 6.4 L6.4 4.2 L8.3 5.8 L10.3 5.0 L10.5 2.5 L13.5 2.5 L13.7 5.0 L15.7 5.8 L17.6 4.2 L19.8 6.4 L18.2 8.3Z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',back:'M15 5l-7 7 7 7',chevron:'M9 5l7 7-7 7',plus:'M12 5v14M5 12h14',edit:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',spark:'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z',leaf:'M18 6c-3 2-7 0-10 3a5.5 5.5 0 0 0 8 8c3-3 1-7 2-11ZM6 19l5-5',mic:'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3',send:'M5 12h13M13 6l6 6-6 6',clip:'m9 13 6-6a2 2 0 0 1 3 3l-8 8a4 4 0 0 1-6-6l9-9',camera:'M4 8h3l2-3h6l2 3h3v11H4z M12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',close:'M6 6l12 12M18 6 6 18',stop:'M7 7h10v10H7z',bell:'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0',pin:'M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0'}
+const P={thumb:'M7 11v9H4v-9z M7 11l4-7.500c1.600 0 2.600 1.200 2.300 2.800L12.800 9H18a2 2 0 0 1 2 2.400l-1.400 7a2 2 0 0 1-2 1.600H7',swap:'M4 9h13l-3.500-3.500 M20 15H7l3.500 3.500',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M16 16l4 4',link:'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1',bottle:'M10 3h4v3h-4zM8 9h8M7 12a3 3 0 0 1 3-3V6h4v3a3 3 0 0 1 3 3v9H7zM7 14h10',tag:'M4 4h8l8 8-8 8-8-8z M8.5 8.5h.01',shirt:'M8 4 3 7l2 4 2-1v10h10V10l2 1 2-4-5-3a4 4 0 0 1-8 0z',camera:'M4 7h4l2-3h4l2 3h4v12H4z M12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',home:'m3 10 9-7 9 7v10H3z M9 20v-7h6v7',calendar:'M4 5h16v16H4z M8 3v4m8-4v4M4 10h16m-12 5h2m4 0h2',listtodo:'m3 6 2 2 3-4m3 3h10M4 13h3v3H4zm7 1h10M4 20h3m4 0h10',news:'M4 4h13v16H6a2 2 0 0 1-2-2zM17 8h3v10a2 2 0 0 1-2 2M8 8h5M8 12h5M8 16h5',more:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',basket:'M3 9h18l-2 11H5z M8 9l4-6 4 6M9 13v3m6-3v3',plane:'M17 3c2-1 4 1 3 3l-5 6 3 7-2 2-5-6-4 3v3l-2 1-2-5-2-2 1-2 5 1 3-3-7-5 2-2 8 3z',inbox:'M3 13 6 5h12l3 8v6H3z M3 13h5l2 3h4l2-3h5',folder:'M3 6h7l2 2h9v12H3z M7 12h10m-10 4h7',briefcase:'M8 7V5h8v2M3 7h18v13H3z M3 12h18m-11 0v2h4v-2',parcel:'M3 6l9-3 9 3v12l-9 3-9-3z M3 6l9 3 9-3M12 9v12m-5-16 9 3v6',wallet:'M3 6h16v13H3z M3 6l12-3v3m4 5h2v5h-5a2.5 2.5 0 0 1 0-5z',gear:'M19.0 10.3 L21.5 10.5 L21.5 13.5 L19.0 13.7 L18.2 15.7 L19.8 17.6 L17.6 19.8 L15.7 18.2 L13.7 19.0 L13.5 21.5 L10.5 21.5 L10.3 19.0 L8.3 18.2 L6.4 19.8 L4.2 17.6 L5.8 15.7 L5.0 13.7 L2.5 13.5 L2.5 10.5 L5.0 10.3 L5.8 8.3 L4.2 6.4 L6.4 4.2 L8.3 5.8 L10.3 5.0 L10.5 2.5 L13.5 2.5 L13.7 5.0 L15.7 5.8 L17.6 4.2 L19.8 6.4 L18.2 8.3Z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',back:'M15 5l-7 7 7 7',chevron:'M9 5l7 7-7 7',plus:'M12 5v14M5 12h14',edit:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',spark:'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z',leaf:'M18 6c-3 2-7 0-10 3a5.5 5.5 0 0 0 8 8c3-3 1-7 2-11ZM6 19l5-5',mic:'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3',send:'M5 12h13M13 6l6 6-6 6',clip:'m9 13 6-6a2 2 0 0 1 3 3l-8 8a4 4 0 0 1-6-6l9-9',camera:'M4 8h3l2-3h6l2 3h3v11H4z M12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',close:'M6 6l12 12M18 6 6 18',stop:'M7 7h10v10H7z',bell:'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0',pin:'M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0'}
 const $=id=>document.getElementById(id)
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const icon=(n,s=20)=>`<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${P[n]}"/></svg>`
@@ -65,8 +65,19 @@ function lockAgain(){codeKey=null;for(const area of data?.lock?.areas||[])for(co
 function locked(area){
   return[areaLabels[area]||'Gesperrt','Mit Code geschützt','<div class="hero"><b>Mit Code geschützt</b><span>Gib den Code ein, den du am Mac unter Einstellungen → iPhone festgelegt hast.</span></div><input class="key" id="pin" type="password" autocomplete="off" autocapitalize="off" placeholder="Code" aria-label="Code"><button class="primary" data-act="unlock">Entsperren</button>']
 }
-let fading
-const say=(text,short)=>{clearTimeout(fading);$('status').textContent=text;$('status').hidden=!text;if(text&&short)fading=setTimeout(()=>say(''),4000)}
+let fading,undoing=null
+// Meldungen schweben über dem Inhalt, verschieben nichts und gehen von selbst; bei umkehrbaren Aktionen mit „Rückgängig“.
+const say=(text,short,action)=>{clearTimeout(fading);const box=$('status');if(!action)undoing=null;box.innerHTML=text?`<span>${esc(text)}</span>${action?`<button data-act="${action.act}">${esc(action.label)}</button>`:''}`:'';box.hidden=!text;if(text)fading=setTimeout(()=>say(''),action?.stay||(short?4000:9000))}
+/** Rückfrage in der App statt im Browserdialog. */
+const head=title=>`<div class="head"><b>${esc(title)}</b><button type="button" data-act="close">Abbrechen</button></div>`
+const ask=(text,ok,detail='',look='danger')=>new Promise(done=>{const box=document.createElement('div'),before=document.activeElement;box.className='ask-box'
+  box.innerHTML=`<div role="alertdialog" aria-modal="true" aria-label="${esc(text)}"><b>${esc(text)}</b>${detail?`<p>${esc(detail)}</p>`:''}<div class="row2"><button type="button" class="secondary" data-no>Abbrechen</button><button type="button" class="${look}" data-yes>${esc(ok)}</button></div></div>`
+  const end=value=>{box.remove();before?.focus?.();done(value)}
+  box.addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('[data-yes]'))end(true);else if(e.target===box||e.target.closest('[data-no]'))end(false)})
+  box.addEventListener('keydown',e=>{if(e.key==='Escape')end(false)})
+  document.querySelector('.phone').append(box);box.querySelector('[data-no]').focus()})
+/** Betrag in Cent, wie getippt: „12,50“, „12.50“, „1.250“ oder „1.250,00 €“. */
+const centsOf=value=>{const v=String(value??'').replace(/[\s€']/g,''),n=v.includes(',')?(/^[\d.]*,\d{1,2}$/.test(v)?Number(v.replace(/\./g,'').replace(',','.')):NaN):/^\d{1,3}(\.\d{3})+$/.test(v)?Number(v.replace(/\./g,'')):/^\d+(\.\d{1,2})?$/.test(v)?Number(v):NaN;return Math.round(n*100)}
 const stamp=()=>data?new Date(data.created).toLocaleString('de-DE',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):''
 const usable=next=>next&&next.format===3
 
@@ -87,18 +98,23 @@ async function pair(){
 }
 /** Sendet wartende Änderungen. Gibt einen Hinweis zurück, falls etwas nicht übernommen wurde. */
 async function send(){
-  if(!ops.length)return''
+  // Umkehrbares wartet ein paar Sekunden; Späteres bleibt dahinter, damit die Reihenfolge stimmt.
+  const held=ops.findIndex(o=>o.hold>Date.now()),ready=held<0?ops:ops.slice(0,held)
+  if(!ready.length)return''
   if(!data?.write)return'Der Mac nimmt noch keine Änderungen an. Aktualisiere dort einmal den iPhone-Stand.'
-  const batch=ops.slice(0,100)
+  const batch=ready.slice(0,100).map(({hold,...o})=>o)
   const res=await fetch('/sync',{signal:AbortSignal.timeout(15_000),method:'POST',headers:{'content-type':'application/json','x-lifepilot-write':data.write},body:JSON.stringify({ops:batch})})
   // Mac kurz beschäftigt: still in wenigen Sekunden erneut senden, ohne dass du etwas tippen musst.
   if(res.status===409){clearTimeout(retry_);retry_=setTimeout(()=>void update(true),4000);return''}
   if(!res.ok)return'Der Mac hat die Änderungen nicht angenommen. Sie bleiben auf dem Handy.'
   const result=await res.json(),sent=new Set(batch.map(o=>o.op))
   ops=ops.filter(o=>!sent.has(o.op));await put('ops',ops)
+  const back=batch.find(o=>o.type==='event.create'&&result.rejected?.includes(o.op))
+  if(back){const{op,type,id,place,originPlace,allDay,...rest}=back;apptDraft={values:{...rest,allDay:allDay?'on':'',alert1:rest.alert1??'',alert2:rest.alert2??''},place:place||null,other:originPlace||null}
+    setTimeout(()=>say(`„${back.title}“ wurde nicht angelegt. ${result.skipped[0]||''}`,false,{act:'appt-again',label:'Ändern',stay:15000}));return''}
   const clash=result.conflicts?` ${plural(result.conflicts,'Änderung wartet','Änderungen warten')} am Mac auf deine Entscheidung, weil der Eintrag dort inzwischen geändert wurde.`:''
   if(result.skipped?.length||clash)return`${result.skipped?.length?'Nicht übernommen: '+[...new Set(result.skipped)].join(' '):''}${clash}`.trim()
-  return ops.length?send():''
+  return ops.length&&!(ops[0].hold>Date.now())?send():''
 }
 // Verbindung zum Mac: offline heißt, der letzte Versuch kam nicht durch (etwa VPN aus). Dann wird öfter neu versucht.
 let offline=false,lastTry=0
@@ -107,21 +123,22 @@ const reached=()=>{offline=false;return false}
 async function update(quiet){
   if(!key)return
   if(loading){again=true;return}
-  loading=true;lastTry=Date.now();if(state.page==='settings')render()
+  const was=offline;let fresh_=!quiet
+  loading=true;lastTry=Date.now();if(state.page==='settings'&&state.id==='conn')render()
   try{
     let res,note=''
     // Nur neu laden, was sich am Mac geändert hat (ETag); Bilder liegen in einer eigenen Datei.
-    try{note=await send();res=await fetch('/data.bin',{cache:'no-store',signal:AbortSignal.timeout(10_000),headers:data&&etag?{'if-none-match':etag}:{}})}catch{offline=true;if(!quiet||!data)say(data?`Mac nicht erreichbar. Du siehst den Stand von ${stamp()}.${ops.length?' Änderungen werden gesendet, sobald er erreichbar ist.':''}`:'Mac nicht erreichbar.');return}
+    try{const n=ops.length;note=await send();if(ops.length!==n)fresh_=true;res=await fetch('/data.bin',{cache:'no-store',signal:AbortSignal.timeout(10_000),headers:data&&etag?{'if-none-match':etag}:{}})}catch{offline=true;if(!quiet||!data)say(data?`Mac nicht erreichbar. Du siehst den Stand von ${stamp()}.${ops.length?' Änderungen werden gesendet, sobald er erreichbar ist.':''}`:'Mac nicht erreichbar.');return}
     if(res.status===304){if(note)say(note);else if(!reached(quiet))say(quiet?'':`Aktuell, Stand ${stamp()}.`,true);await pictures();return}
     if(!res.ok){say('Am Mac liegt noch kein Stand.');return}
     const bytes=new Uint8Array(await res.arrayBuffer())
     let next
     try{next=await unseal(bytes)}catch{say('Der Stand passt nicht zum Schlüssel. Lösche in den Einstellungen die Daten und kopple neu.');return}
     if(!usable(next)){say('Aktualisiere den iPhone-Stand einmal am Mac (Einstellungen → iPhone).');return}
-    data=next;etag=res.headers.get('etag')||'';await put('bundle',bytes);await put('etag',etag);await openLocked().catch(()=>{codeKey=null});await pictures()
+    fresh_=true;data=next;etag=res.headers.get('etag')||'';await put('bundle',bytes);await put('etag',etag);await openLocked().catch(()=>{codeKey=null});await pictures()
     if(note)say(note)
     else if(!reached(quiet))say(quiet?'':`Aktualisiert, Stand ${stamp()}.`,true)
-  }finally{loading=false;if(!state.sheet&&(!quiet||!document.activeElement?.matches('input,textarea,select')))render();if(again){again=false;void update(true)}}
+  }finally{loading=false;if(offline!==was||state.page==='settings')fresh_=true;if(fresh_&&!state.sheet&&(!quiet||!document.activeElement?.matches('input,textarea,select')))render();if(again){again=false;void update(true)}}
 }
 
 async function pictures(){
@@ -163,7 +180,8 @@ function shop(){
     if(o.type==='stock.add'){const found=view.stock.find(i=>lower(i.name)===lower(o.name));if(found){found.status='stocked';if(o.quantity)found.quantity=o.quantity}else view.stock.push({id:o.id,name:o.name,quantity:o.quantity||'',category:'other',location:o.location||'pantry',status:'stocked'})}
     if(o.type==='stock.edit'&&inStock)Object.assign(inStock,{quantity:o.quantity,status:o.status,location:o.location},o.name?{name:o.name}:{},o.category?{category:o.category}:{},o.expiry?{expiry:o.expiry}:{})
     if(o.type==='stock.remove')view.stock=view.stock.filter(i=>i.id!==o.id)
-    if(o.type==='recipe.add')view.recipes.unshift({id:o.id,title:o.title,servings:o.servings,url:'',ingredients:o.ingredients.map(i=>({...i,have:false})),steps:o.steps.map(text=>({text,done:false}))})
+    if(o.type==='recipe.add')view.recipes.unshift({id:o.id,title:o.title,servings:o.servings,url:'',ingredients:o.ingredients.map(i=>({...i,have:false})),steps:o.steps.map(text=>({text,done:false})),waiting:true})
+    if(o.type==='recipe.edit'&&recipe)Object.assign(recipe,{title:o.title,servings:o.servings,ingredients:o.ingredients.map(i=>({...i,have:recipe.ingredients.find(x=>x.name===i.name)?.have||false})),steps:o.steps.map(text=>({text,done:recipe.steps.find(x=>x.text===text)?.done||false}))})
     if(o.type==='recipe.check'&&recipe){const entry=recipe[o.part][o.index];if(entry)entry[o.part==='steps'?'done':'have']=o.checked}
     if(o.type==='recipe.servings'&&recipe)recipe.servings=o.servings
     if(o.type==='recipe.remove')view.recipes=view.recipes.filter(i=>i.id!==o.id)
@@ -174,6 +192,16 @@ const uid=()=>crypto.randomUUID()
 const fresh=()=>'new-'+uid()
 async function queue(...changes){
   ops.push(...changes.map(change=>({op:uid(),...change})));await put('ops',ops);sendSoon()
+}
+const HOLD=6000
+/** Wie queue, aber sechs Sekunden lang umkehrbar. Erst danach geht die Änderung an den Mac. */
+async function queueUndo(text,...changes){
+  const made=changes.map(change=>({op:uid(),...change,hold:Date.now()+HOLD}));ops.push(...made);await put('ops',ops)
+  undoing=made.map(o=>o.op);say(text,true,{act:'undo',label:'Rückgängig',stay:HOLD});setTimeout(()=>void update(true),HOLD+200)
+}
+async function undo(){
+  const ids=undoing||[],there=ops.some(o=>ids.includes(o.op));ops=ops.filter(o=>!ids.includes(o.op));await put('ops',ops)
+  say(there?'Rückgängig gemacht.':'Das ist schon am Mac angekommen.',true);render()
 }
 
 // Häkchen: Stand vom Mac, überschrieben von einer noch wartenden Änderung.
@@ -187,7 +215,7 @@ async function toggleTick(value){
   const match=sameTick(type,a,b),base=item?item.done:false,done=!flag(match,base)
   // Solange gerade gesendet wird, bleibt die frühere Änderung stehen; sonst hebt ein zweites Antippen sie einfach auf.
   if(!loading)ops=ops.filter(o=>!match(o))
-  if(loading||done!==base)await queue(kind==='task'?{type,ref:a,done}:{type,trip:a,item:b,done})
+  if(loading||done!==base)await(kind==='task'&&done?queueUndo('Erledigt.',{type,ref:a,done}):queue(kind==='task'?{type,ref:a,done}:{type,trip:a,item:b,done}))
   else await put('ops',ops)
 }
 const can=area=>Boolean(data?.write&&data.areas?.includes(area))
@@ -240,6 +268,7 @@ function wardrobeView(){
     if(o.type==='wardrobe.restore'){const back=data.outfits?.sorted.find(x=>x.id===o.id);if(back)list.push({...back,waiting:true});continue}
     const i=list.find(x=>x.id===o.id);if(!i)continue
     if(o.type==='wardrobe.sort'||o.type==='sale.start')list.splice(list.indexOf(i),1)
+    if(o.type==='wardrobe.original'){i.waiting=true;i.painted=false}
     if(o.type==='wardrobe.photo'){i.waiting=true;if(shots[o.token]){i.picture=shots[o.token];i.photo=true}}
     if(o.type==='wardrobe.edit'){i.waiting=true;if(o.name!==undefined)i.title=o.name;if(o.category!==undefined&&o.category!==i.category){i.category=o.category;i.slot=slotOf({...i,type:o.garmentType??i.type})}if(o.garmentType!==undefined)i.type=o.garmentType;for(const k of['color','brand','size'])if(o[k]!==undefined)i[k]=o[k]}
   }
@@ -278,12 +307,14 @@ const shotButton=(label,id='',cls='secondary')=>`<label class="${cls} file">${ic
 function jobsView(){
   let list=structuredClone(data.jobs||[])
   for(const o of ops){if(o.type==='job.add')list.unshift({id:o.id,rev:0,company:o.company,role:o.role,location:o.location||'',status:'applied',followUp:'',applied:o.applied||'',url:''})
+    if(o.type==='job.remove')list=list.filter(x=>x.id!==o.id)
     const j=list.find(x=>x.id===o.id);if(o.type==='job.edit'&&j)Object.assign(j,{status:o.status||j.status,followUp:o.followUp??j.followUp})}
   return list
 }
 function projectsView(){
   const list=structuredClone(data.projects||[])
-  for(const o of ops){const p=list.find(x=>x.id===o.project);if(!p)continue
+  for(const o of ops){if(o.type==='project.create'){list.unshift({id:o.id,rev:0,title:o.title,area:o.area,priority:'medium',date:o.date||'',approx:'',description:'',steps:o.steps.map((title,n)=>({id:o.op+n,title,phase:'',done:false,date:'',approx:''})),waiting:true});continue}
+    const p=list.find(x=>x.id===o.project);if(!p)continue
     if(o.type==='project.step'){const st=p.steps.find(x=>x.id===o.step);if(st)st.done=o.done}
     if(o.type==='project.add')p.steps.push({id:o.op,title:o.title,phase:'',done:false,date:o.date||'',approx:''})}
   return list
@@ -304,6 +335,8 @@ function remindersView(){
     if(o.type==='reminder.done'&&o.done!==false){if(r.repeat==='none')list=list.filter(x=>x!==r);else{let n=nextDue(r.due,r.repeat);while(n<=today())n=nextDue(n,r.repeat);r.due=n}}
     if(o.type==='reminder.remove')list=list.filter(x=>x!==r)
   }
+  // Eine tägliche Erinnerung ist nie „8 Tage überfällig“, sie steht heute an.
+  for(const r of list)if(r.repeat==='daily'&&r.due<today())r.due=today()
   return list.sort((a,b)=>(a.due+(a.time||'99')).localeCompare(b.due+(b.time||'99')))
 }
 /** Erinnerungen an einem Tag (Serien fortgeschrieben); Überfälliges zählt zu heute. */
@@ -311,9 +344,11 @@ function remindersOn(d){
   if(!data.reminders)return[]
   return remindersView().filter(r=>{if(r.due===d)return true;if(d===today()&&r.due<d)return true;if(r.repeat==='none'||r.due>d)return false
     if(r.repeat==='daily')return true;if(r.repeat==='weekly')return (Date.parse(d)-Date.parse(r.due))/864e5%7===0;return Number(d.slice(8))===Math.min(Number(r.due.slice(8)),new Date(Date.UTC(+d.slice(0,4),+d.slice(5,7),0)).getUTCDate())})}
+const remLine=r=>`<div class="remline">${can('reminders')?`<button class="rcheck small" data-rem-done="${esc(r.id)}" aria-label="${esc(r.title)} erledigt"></button>`:''}<button class="remopen" data-sheet="rem:${esc(r.id)}"><b>${esc(r.title)}</b>${r.time?`<em>${esc(r.time)}</em>`:''}</button></div>`
+/** Erinnerungen eines Kalendertags: nach den Terminen, ab drei zusammengefasst. */
 const remBand=(d,compact)=>{const list=remindersOn(d);if(!list.length)return''
   return compact?`<span class="rchip" aria-label="${list.length} Erinnerung${list.length===1?'':'en'}">🔔${list.length>1?' '+list.length:''}</span>`
-    :`<div class="remband">${list.map(r=>`<div class="remline">${can('reminders')?`<button class="rcheck small" data-rem-done="${esc(r.id)}" aria-label="${esc(r.title)} erledigt"></button>`:''}<button class="remopen" data-sheet="rem:${esc(r.id)}"><span aria-hidden="true">🔔</span><span aria-hidden="true">${r.icon||''}</span>${r.time?`<em>${esc(r.time)}</em>`:''}<b>${esc(r.title)}</b></button></div>`).join('')}</div>`}
+    :list.length<3?`<div class="remband">${list.map(remLine).join('')}</div>`:`<div class="card">${fold('rem:'+d,plural(list.length,'Erinnerung','Erinnerungen'),list.slice(0,3).map(r=>r.title).join(', '),`<div class="remband">${list.map(remLine).join('')}</div>`)}</div>`}
 const remRow=r=>{const meta=[r.due===today()?'Heute':r.due<today()?until(r.due):fmt(r.due),r.time,r.repeat!=='none'?'↻ '+remRepeats[r.repeat]:'',r.from].filter(Boolean).join(' · ')
   return`<div class="row remrow" data-kind="${esc(r.kind)}"><button class="rcheck" data-rem-done="${esc(r.id)}" aria-label="${esc(r.title)} erledigt"></button><button class="open" data-sheet="rem:${esc(r.id)}">${inner((r.icon?r.icon+' ':'')+r.title,meta,r.deadline?pill('Frist','warn'):'')}</button></div>`}
 function moneyView(){
@@ -324,8 +359,9 @@ function moneyView(){
     if(o.type==='money.add'){const month=m.months.find(x=>String(o.date||'').startsWith(x.month));if(month)month.entries.unshift({id:o.op,title:o.title,kind:'expense',category:o.category,cents:o.cents,date:o.date,day:0,yearly:false,renewal:'',month:month.month})}}
   return m
 }
-const waiting=()=>ops.length?`<div class="waiting"><span>${plural(ops.length,'Änderung wartet','Änderungen warten')} auf den Mac</span><button data-act="update">Jetzt senden</button></div>`:''
+const waiting=(n=ops.filter(o=>!o.hold).length)=>n&&offline?`<div class="waiting"><span>${plural(n,'Änderung wartet','Änderungen warten')} auf den Mac</span><button data-act="update">Jetzt senden</button></div>`:''
 const fmt=(day,o={weekday:'short',day:'numeric',month:'short'})=>day?new Date(day+'T12:00:00').toLocaleDateString('de-DE',o):''
+const nice=text=>String(text||'').replace(/\b(\d{4}-\d{2}-\d{2})\b/g,d=>fmt(d,{day:'numeric',month:'long',year:'numeric'}))
 const short=day=>fmt(day,{day:'numeric',month:'numeric'})
 const monthName=m=>fmt(m+'-01',{month:'long'})
 const shift=(day,n)=>new Date(Date.parse(day+'T12:00:00Z')+n*864e5).toISOString().slice(0,10)
@@ -336,6 +372,8 @@ const euro=c=>((c||0)/100).toLocaleString('de-DE',{style:'currency',currency:'EU
 const plural=(n,one,many)=>`${n} ${n===1?one:many}`
 
 const empty=text=>`<div class="card"><p class="empty">${esc(text)}</p></div>`
+/** Leerer Bereich mit dem nächsten Schritt. */
+const emptyNext=(title,text,button='')=>`<div class="hero none"><b>${esc(title)}</b><span>${esc(text)}</span></div>${button}`
 const card=(rows,none='Nichts vorhanden.')=>rows.length?`<div class="card">${rows.join('')}</div>`:empty(none)
 const bar=c=>c?`<span class="bar" data-c="${esc(c)}"></span>`:''
 const pill=(text,tone='')=>text?`<span class="pill" data-tone="${tone}">${esc(text)}</span>`:''
@@ -350,6 +388,8 @@ const seg=(names,name)=>`<div class="seg">${names.map((n,i)=>`<button data-seg="
 /** Sechs Reiter in zwei Reihen, damit keiner am Rand verschwindet. */
 const segWide=(names,name)=>seg(names,name).replace('class="seg"','class="seg wide"')
 const count=n=>`<em>${n}</em>`
+/** Filter mit Namen, waagerecht verschiebbar. */
+const chips_=(list,name)=>`<div class="strip quick" role="group">${list.map(([label,n],i)=>`<button data-seg="${i}" data-seg-name="${esc(segKey(name))}" aria-pressed="${at(name)===i}">${esc(label)}${count(n)}</button>`).join('')}</div>`
 const bars=(value,max,label)=>`<progress max="${Math.max(1,max)}" value="${Math.max(0,Math.min(value,Math.max(1,max)))}"${label?` aria-label="${esc(label)}"`:''}></progress>`
 const stats=list=>`<div class="card sum">${list.map(([label,value])=>`<div><small>${esc(label)}</small><b>${esc(value)}</b></div>`).join('')}</div>`
 const section=(title,html)=>`<h2>${esc(title)}</h2>${html}`
@@ -358,19 +398,22 @@ const clockNow=()=>new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:
 const planOf=day=>[data.day?.today,data.day?.tomorrow].find(p=>p&&p.day===day)
 const leaveFor=e=>e.start?planOf(e.day)?.departures.find(d=>!d.later&&d.start===e.start&&d.title===e.title):null
 // Termine antippen: eigene abschließen, umbenennen oder entfernen; Google-Termine ändert Pilot im Chat.
+/** Serien teilen sich eine Kennung; erst Tag und Beginn machen den einzelnen Termin eindeutig. */
+const evKey=e=>e.id?[e.id,e.day,e.start].join('|'):'g|'+[e.day,e.start,e.title].join('|')
+const evBy=key=>calView().find(e=>evKey(e)===key)
 const event=e=>{if(e.trip)return`<button class="row" data-go="trip:${esc(e.trip)}">${inner(e.title,'ganztägig · Urlaubsplaner','',e.category)}<span class="next">${icon('chevron',16)}</span></button>`
   if(e.holiday)return `<div class="row holiday"><span class="bar" data-c="holiday"></span><span class="t"><b>${esc(e.title)}</b><small>Feiertag</small></span></div>`
   const leave=leaveFor(e),small=e.start?`${e.start}${e.end?'–'+e.end:''}${leave?' · '+leave.minutes+' Min. Weg':''}`:'ganztägig',end=leave?pill('los '+leave.leave,'good'):''
-  const key=e.id||'g|'+[e.day,e.start,e.title].join('|')
+  const key=evKey(e)
   return can('calendar')||can('pilot')?`<button class="row" data-sheet="ev:${esc(key)}">${inner(e.title,small,end,e.category)}<span class="next">${icon('chevron',16)}</span></button>`:row(e.title,small,end,e.category)}
 /** Kalender mit den noch nicht abgeglichenen Änderungen vom iPhone. */
 function calView(){
   let list=(data.calendar||[]).map(e=>({...e}))
   // Reisen aus dem Urlaubsplaner stehen an jedem Reisetag im Kalender und öffnen die Reise.
   for(const t of data.travel||[])if(t.start&&t.end)for(let d=t.start;d<=t.end;d=shift(d,1))list.push({title:String(t.destination||'Reise').split(',')[0]+' Urlaub',category:'leisure',day:d,start:'',end:'',trip:t.id})
-  for(const o of ops)if(o.type==='event.create')list.push({title:o.title,category:o.category||'',day:o.date,start:o.allDay?'':o.start,end:o.allDay?'':o.end,pending:true})
-  for(const o of ops)if(o.type==='event.edit'){const e=list.find(x=>x.id===o.ref);if(!e)continue;if(o.title)e.title=o.title;if(o.status==='done'||o.status==='archived')list=list.filter(x=>x!==e)}
-  return list}
+  for(const o of ops)if(o.type==='event.create')list.push({title:o.title,category:o.category||'',day:o.date,start:o.allDay?'':o.start,end:o.allDay?'':o.end,id:o.id,rev:0,pending:true})
+  for(const o of ops)if(o.type==='event.edit'){const own=list.filter(x=>x.id===o.ref),e=own.find(x=>o.from&&x.day===o.from.day&&x.start===o.from.start)||own[0];if(!e)continue;if(o.title)for(const x of own)x.title=o.title;if(o.date)Object.assign(e,{day:o.date,start:o.start||'',end:o.end||''});if(o.status==='done'||o.status==='archived')list=list.filter(x=>x.id!==o.ref)}
+  return list.sort((a,b)=>(a.day+(a.start||'')).localeCompare(b.day+(b.start||'')))}
 const steps=(d,k)=>d.steps?.length?fold('route:'+k+d.start,'Verbindung mit Bus und Bahn','',`<ol class="steps">${d.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`):''
 function going(){
   const day=today(),now=clockNow(),evening=now>='17:00',plan=planOf(day),next=planOf(shift(day,1)),rows=[]
@@ -399,34 +442,38 @@ const garmentGroups=(list,cell)=>Object.keys(slots).filter(k=>list.some(i=>i.slo
 /** Look als Legebild: alle Teile auf einer hellen Fläche, wie nebeneinander ausgelegt. */
 const flatlay=(ids,big)=>{const list=piecesOf(ids).slice(0,6);return`<span class="flat${big?' big':''}" data-n="${list.length}">${list.map(i=>`<span data-slot="${esc(i.slot||'')}">${garmentImage(i)}</span>`).join('')||icon('shirt',40)}</span>`}
 const lookGrid=list=>`<div class="garments">${list.map(l=>`<button class="garment" data-go="look:${esc(l.id)}">${flatlay(l.pieces)}<b>${esc(l.title)}</b><small>${esc(l.waiting?'wartet auf den Mac':[l.occasion,l.style].filter(Boolean)[0]||'')}</small></button>`).join('')}</div>`
-function board(l){
+function board(l,swap){
   const list=piecesOf(l.pieces),meta=[l.occasion,l.day&&fmt(l.day),l.weather].filter(Boolean),bottle=l.scent&&outfitsView().scents.find(x=>x.id===l.scent.id)
   return flatlay(l.pieces,true)+(meta.length?`<div class="chips tags">${meta.map(m=>pill(m)).join('')}</div>`:'')+(l.why?`<p class="why">${esc(l.why)}</p>`:'')
-    +(list.length?card(list.map(i=>{const body=`<span class="mini-pic">${garmentImage(i)}</span>${inner(i.title,i.gone?(i.state==='sold'?'Verkauft':'Zum Verkauf'):[slots[i.slot],i.color,i.brand].filter(Boolean).join(' · '),'')}`;return i.gone?`<div class="row">${body}</div>`:`<button class="row" data-go="garment:${esc(i.id)}">${body}<span class="next">${icon('chevron',16)}</span></button>`})):empty('Die Teile dieses Looks sind nicht mehr im Schrank.'))
+    +(list.length?card(list.map(i=>{const body=`<span class="mini-pic">${garmentImage(i)}</span>${inner(i.title,i.gone?(i.state==='sold'?'Verkauft':'Zum Verkauf'):[slots[i.slot],i.color,i.brand].filter(Boolean).join(' · '),'')}`;return i.gone?`<div class="row">${body}</div>`:swap&&wardrobeView().some(o=>o.slot===i.slot&&!l.pieces.includes(o.id))?`<div class="row"><button class="open" data-go="garment:${esc(i.id)}">${body}</button><button class="iconbtn" data-swap="${esc(i.id)}" aria-label="${esc(i.title)} tauschen"${working?' disabled':''}>${icon('swap',19)}</button></div>`:`<button class="row" data-go="garment:${esc(i.id)}">${body}<span class="next">${icon('chevron',16)}</span></button>`})):empty('Die Teile dieses Looks sind nicht mehr im Schrank.'))
     +(l.scent?`<${bottle?`button data-go="scent:${esc(bottle.id)}"`:'div'} class="card scent"><span class="mini-pic">${bottle?scentImage(bottle):icon('bottle',26)}</span>${inner(l.scent.name,[l.scent.brand,l.scent.why].filter(Boolean).join(' · '),'')}</${bottle?'button':'div'}>`:'')
     +(l.tips?.length?`<div class="card">${fold('tips:'+(l.id||'deck'),'Styling-Tipps',plural(l.tips.length,'Hinweis','Hinweise'),`<ul class="tips">${l.tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`)}</div>`:'')
 }
 const thinking=()=>working?`<div class="card thinking" role="status"><i class="spin"></i><b>${esc(working)}</b><small>Das dauert meist unter einer Minute.</small></div>`:''
 const deckView=trip=>{const l=deck[deckAt];if(working||!l||deckTrip!==trip)return''
   const kept=outfitsView().looks.some(x=>x.id===l.proposal)||l.saved
-  return`<div id="deck">`+(deck.length>1?`<div class="strip deck">${deck.map((x,n)=>`<button data-deck="${n}" aria-pressed="${n===deckAt}" aria-label="Vorschlag ${n+1}: ${esc(x.look.title)}">${flatlay(x.look.pieces)}</button>`).join('')}</div>`:'')+`<h2>${esc(l.look.title)}</h2></div>`+board(l.look)
+  return`<div id="deck">`+(deck.length>1?`<div class="strip deck">${deck.map((x,n)=>`<button data-deck="${n}" aria-pressed="${n===deckAt}" aria-label="Vorschlag ${n+1}: ${esc(x.look.title)}">${flatlay(x.look.pieces)}</button>`).join('')}</div>`:'')+`<h2>${esc(l.look.title)}</h2></div>`+board(l.look,can('wardrobe'))
+    +(can('wardrobe')?`<div class="votes" role="group" aria-label="Gefällt dir der Look?"><button data-vote="1" aria-pressed="${l.vote===1}" aria-label="Gefällt mir">${icon('thumb',22)}</button><button class="down" data-vote="-1" aria-pressed="${l.vote===-1}" aria-label="Gefällt mir nicht">${icon('thumb',22)}</button></div>`:'')
     +`<div class="twin">${kept?'<button class="secondary" disabled>Gespeichert</button>':'<button class="primary" data-act="look-save">Look speichern</button>'}<button class="secondary" data-act="look-more">Neue Looks</button></div>`}
+/** Outfit des Tages: der Mac wählt es morgens nach Wetter und erstem Termin, ohne KI. */
+const dayLook=()=>{const l=data?.outfits?.day;return l&&(!l.look.day||l.look.day===today())&&piecesOf(l.look.pieces).length>1?l:null}
+const dayCard=()=>{const l=dayLook();return l?`<button class="card daylook" data-act="day-look">${flatlay(l.look.pieces)}<span class="t"><small>Outfit des Tages</small><b>${esc([l.look.occasion,l.look.weather?.replaceAll(' ','\u00a0')].filter(Boolean).join(' · ')||'Passend für heute')}</b><small>Ansehen, tauschen oder speichern</small></span><span class="next">${icon('chevron',16)}</span></button>`:''}
 const quickOccasions=['Alltag','Uni','Büro','Date','Feier','Sport']
 function studioTab(v,all){
   if(!all.length)return empty('Dein Schrank ist noch leer. Lege unter „Schrank“ dein erstes Teil an.')
   const f=look_,day=f.date>=data.today?f.date:data.today,events=(data.calendar||[]).filter(e=>e.day===day&&!e.holiday&&e.title),usable_=all.filter(i=>!String(i.id).startsWith('new-')),picked=usable_.filter(i=>f.required.includes(i.id))
   const options=(list,value,first)=>`<option value="">${first}</option>`+list.map(x=>`<option${x===value?' selected':''}>${esc(x)}</option>`).join('')
   const strip=k=>{const list=usable_.filter(i=>i.slot===k);return list.length?`<p class="label">${slots[k]}</p><div class="strip">${list.map(i=>`<button type="button" class="pick" data-need="${esc(i.id)}" aria-pressed="${f.required.includes(i.id)}" aria-label="${esc(i.title)}"><span class="gpic">${garmentImage(i)}</span></button>`).join('')}</div>`:''}
-  return`<form class="card form studio" data-form="studio"><label>Wofür?<input name="occasion" value="${esc(f.occasion)}" maxlength="110" placeholder="Zum Beispiel: Abendessen mit Freunden" autocomplete="off"></label>
+  return(deck.length||working?'':dayCard())+`<form class="card form studio" data-form="studio"><label>Wofür?<input name="occasion" value="${esc(f.occasion)}" maxlength="110" placeholder="Zum Beispiel: Abendessen" autocomplete="off"></label>
     <div class="strip quick">${quickOccasions.map(q=>`<button type="button" data-occasion="${q}" aria-pressed="${f.occasion===q}">${q}</button>`).join('')}</div>
     <div class="pair"><label>Wann<input name="date" type="date" min="${esc(data.today)}" value="${esc(day)}"></label><label>Tageszeit<select name="daypart">${options(['Morgens','Mittags','Abends'],f.daypart,'Egal')}</select></label></div>
     ${events.length?`<label>Termin aus dem Kalender<select name="event"><option value="">Keiner</option>${events.map(e=>{const key=[e.day,e.start,e.title].join('|');return`<option value="${esc(key)}"${key===f.event?' selected':''}>${esc((e.start||'Ganztägig')+' · '+e.title)}</option>`}).join('')}</select></label>`:''}
-    ${fold('studio-more','Stil, Wetter und Lieblingsteile',[f.style,picked.length&&plural(picked.length,'Teil gewählt','Teile gewählt')].filter(Boolean).join(' · ')||'Optional',`<label>Stil<select name="style">${options(['Schlicht','Auffällig','Eleganz','Streetwear'],f.style,'Wie im Profil')}</select></label><label class="tickline"><input type="checkbox" name="weather"${f.weather?' checked':''}><span>Wetter an meinem Wohnort beachten</span></label><p class="hint">Tippe an, was dabei sein soll. Pro Bereich ein Teil, den Rest ergänzt der Assistent.</p>${Object.keys(slots).map(strip).join('')}`)}
+    ${fold('studio-more','Stil, Wetter und Lieblingsteile',[f.style,picked.length&&plural(picked.length,'Teil gewählt','Teile gewählt')].filter(Boolean).join(' · ')||'Optional',`<label>Stil<select name="style">${options(['Schlicht','Auffällig','Eleganz','Streetwear'],f.style,'Wie im Profil')}</select></label><label class="tickline"><input type="checkbox" class="switch" name="weather"${f.weather?' checked':''}><span>Wetter an meinem Wohnort beachten</span></label><p class="hint">Tippe an, was dabei sein soll. Pro Bereich ein Teil, den Rest ergänzt der Assistent.</p>${Object.keys(slots).map(strip).join('')}`)}
     <button class="primary"${working||!can('wardrobe')?' disabled':''}>${icon('spark',17)} Outfit erstellen</button></form>`+thinking()+deckView('')
 }
 function closetTab(v,all){
   const names=Object.keys(slots).filter(k=>all.some(i=>i.slot===k)),pick=state.closet&&names.includes(state.closet)?state.closet:'',shown=all.filter(i=>!pick||i.slot===pick),plain=all.filter(i=>!i.photo).length
-  return(can('wardrobe')?`<div class="ways">${shotButton('Foto')}<button class="secondary" data-sheet="find:name">${icon('search',17)} Name</button><button class="secondary" data-sheet="find:link">${icon('link',17)} Link</button></div>`:'')
+  return(can('wardrobe')?`<div class="ways">${shotButton('Foto')}<button class="secondary" data-sheet="find:name">${icon('search',17)} Name</button><button class="secondary" data-sheet="find:link">${icon('link',17)} Link</button></div>${data.paint?`<label class="secondary file">${icon('shirt',17)} Mehrere Teile auf einmal<input type="file" accept="image/*" multiple data-pieces aria-label="Fotos mit mehreren Teilen"></label>`:''}`:'')
     +(names.length>1?`<div class="strip quick" role="group" aria-label="Bereich"><button data-closet="" aria-pressed="${!pick}">Alle</button>${names.map(k=>`<button data-closet="${k}" aria-pressed="${pick===k}">${slots[k]}${count(all.filter(i=>i.slot===k).length)}</button>`).join('')}</div>`:'')
     +(garmentGroups(shown,i=>garmentCell(i,`data-go="garment:${esc(i.id)}"`))||empty('Noch keine Teile. Fotografiere dein erstes Kleidungsstück flach ausgebreitet oder such es nach Namen.'))
     +(plain&&!pick&&all.length?`<p class="note">${plural(plain,'Teil zeigt','Teile zeigen')} noch ein Symbolbild. Öffne es und tippe auf „Foto“.</p>`:'')
@@ -460,6 +507,33 @@ function saleTab(v){
     +(open.length?section('Zum Verkauf',`<div class="garments">${open.map(cell).join('')}</div>`):v.sales.length?'':empty('Wähle ein Teil. Der Mac schlägt einen Preis vor und schreibt den Text für Vinted oder Kleinanzeigen.'))
     +(sold.length?section('Verkauft',`<div class="garments">${sold.map(cell).join('')}</div>`):'')
 }
+// Produktbild: Codex zeichnet es am Mac aus dem eigenen Foto. Beides steht nebeneinander, das echte Foto bleibt am Mac erhalten.
+let painting='',pieces_=[],piecesBusy=''
+const paintQuestion=n=>ask(n>1?`${n} Produktbilder erstellen?`:'Produktbild erstellen?','Erstellen',`Codex (dein ChatGPT-Konto) zeichnet aus ${n>1?'den Fotos saubere Produktbilder':'dem Foto ein sauberes Produktbild'}. Dafür ${n>1?'werden die Fotos der Teile':'wird das Foto des Teils'} übertragen, es nutzt dein Kontingent. ${n>1?'Deine echten Fotos bleiben':'Dein echtes Foto bleibt'} erhalten.`,'primary')
+const paintChoice=()=>{const g=garmentShot;if(!g||g.saved)return''
+  if(g.painted)return`<div class="choice pictures" role="group" aria-label="Bild wählen"><button type="button" data-picture="own" aria-pressed="${g.token!==g.painted.token}">Foto</button><button type="button" data-picture="painted" aria-pressed="${g.token===g.painted.token}">Produktbild</button></div>`
+  return data.paint&&g.token&&!g.web?`<button type="button" class="secondary" data-act="paint-shot">${icon('spark',17)} Produktbild erstellen</button>`:''}
+async function paint(body){
+  try{
+    const res=await fetch('/outfit',{method:'POST',signal:AbortSignal.timeout(130_000),headers:{'content-type':'application/json','x-lifepilot-write':data.write},body:JSON.stringify({op:'paint',...body})})
+    if(!res.ok){say((await res.text()).slice(0,200)||'Das Produktbild ist nicht gelungen. Versuche es noch einmal.');return null}
+    const hit=(await res.json()).found?.[0];return hit?.picture?hit:null
+  }catch{say('Der Mac ist gerade nicht erreichbar. Produktbilder brauchen die Verbindung.');return null}
+}
+function piecesSheet(){
+  const on=pieces_.filter(p=>p.on),plain=on.filter(p=>!p.painted),busy=pieces_.some(p=>p.busy)||piecesBusy
+  return`<form data-form="pieces">${head('Mehrere Teile')}${piecesBusy?`<div class="thinking" role="status"><i class="spin"></i><b>${esc(piecesBusy)}</b><small>Das dauert meist unter einer Minute.</small></div>`:''}
+    ${pieces_.length?`<div class="garments">${pieces_.map((p,n)=>`<div class="garment piece"${p.on?'':' data-off'}><button type="button" class="gpic" data-piece-on="${n}" aria-pressed="${p.on}" aria-label="${esc(p.draft.name)} übernehmen"><img src="${esc(p.show==='painted'?p.painted.picture:p.picture)}" alt=""><i class="mark${p.on?'':' add'}">${p.on?'✓':''}</i>${p.busy?'<i class="veil"><i class="spin"></i></i>':''}</button><input name="n${n}" value="${esc(p.draft.name)}" maxlength="120" aria-label="Name" autocomplete="off"><small>${esc([p.draft.garmentType,p.draft.color].filter(Boolean).join(' · '))}</small>${p.painted?`<div class="choice pictures"><button type="button" data-piece-show="${n}" data-show="own" aria-pressed="${p.show==='own'}">Foto</button><button type="button" data-piece-show="${n}" data-show="painted" aria-pressed="${p.show==='painted'}">Neu</button></div>`:`<button type="button" class="link slim" data-piece-paint="${n}"${busy?' disabled':''}>Produktbild</button>`}</div>`).join('')}</div>`:piecesBusy?'':empty('Kein Teil erkannt. Fotografiere die Kleidung von oben und ohne Personen.')}
+    <p class="error" id="sheet-error" hidden></p>
+    ${on.length?`<button class="primary"${busy?' disabled':''}>${on.length===1?'1 Teil ablegen':on.length+' Teile ablegen'}</button>`:''}${plain.length>1&&!piecesBusy?`<button type="button" class="secondary" data-act="paint-all"${busy?' disabled':''}>${icon('spark',17)} Alle als Produktbild</button>`:''}</form>`
+}
+const keepNames=()=>{const f=document.querySelector('form[data-form=pieces]');if(f)pieces_.forEach((p,n)=>{const e=f.elements['n'+n];if(e)p.draft.name=e.value})}
+const showPieces=()=>{keepNames();if(state.sheet==='pieces:'){const top=$('sheet').firstChild?.scrollTop||0;sheet();if($('sheet').firstChild)$('sheet').firstChild.scrollTop=top}}
+async function paintPieces(list){
+  if(!await paintQuestion(list.length))return
+  for(const p of list)p.busy=true;showPieces()
+  for(const p of list){const hit=await paint({token:p.token,part:p.draft.name.slice(0,160)});p.busy=false;if(hit){p.painted=hit;p.show='painted'}else{for(const q of list)q.busy=false;showPieces();return}showPieces()}
+}
 /** Anfrage an den Mac, die nur dort geht: Looks zusammenstellen, Produkt- und Duftsuche. */
 async function studio(body,note){
   if(working)return null
@@ -479,14 +553,39 @@ async function makeLooks(trip){
   deck=got.looks;deckAt=0;deckTrip=trip||'';for(const x of deck)studioLooks[x.proposal]=x.look
   if(state.page==='wardrobe'){render();$('deck')?.scrollIntoView({behavior:'smooth',block:'start'})}
 }
+const searchBar=`<button class="searchbar" data-go="search">${icon('search',18)}<span>Alles durchsuchen</span></button>`
+/** Suche über alles, was gerade auf dem iPhone liegt. Gesperrte Bereiche sind nicht dabei; nichts verlässt das Gerät. */
+function searchHits(query){
+  const words=fold_(query).split(/\s+/).filter(Boolean),out=[];if(!words.length||words.join('').length<2)return[]
+  const add=(area,title,small,attr,more='')=>{const text=fold_([title,small,more].join(' '));if(words.every(w=>text.includes(w)))out.push({area,title,small,attr,rank:fold_(title).startsWith(words[0])?0:fold_(title).includes(words[0])?1:2})}
+  const go_=x=>`data-go="${esc(x)}"`,sh=x=>`data-sheet="${esc(x)}"`
+  if(data.calendar)for(const e of calView())if(!e.holiday&&e.day>=today())add('Termine',e.title,[fmt(e.day),e.start].filter(Boolean).join(' · '),e.trip?go_('trip:'+e.trip):sh('ev:'+evKey(e)))
+  if(data.tasks)for(const t of tasksView())add('Aufgaben',t.title,[areaNames[t.area],t.due&&fmt(t.due)].filter(Boolean).join(' · '),sh('task:'+t.id))
+  if(data.reminders)for(const x of remindersView())add('Erinnerungen',x.title,[fmt(x.due),x.time].filter(Boolean).join(' · '),sh('rem:'+x.id),x.note)
+  if(data.shop){const s=shop();for(const i of s.list)add('Einkauf',i.name,['Einkaufsliste',i.quantity].filter(Boolean).join(' · '),sh('list:'+i.id));for(const i of s.stock)add('Einkauf',i.name,['Vorrat',i.quantity].filter(Boolean).join(' · '),sh('stock:'+i.id));for(const x of s.recipes)add('Rezepte',x.title,plural(x.ingredients.length,'Zutat','Zutaten'),go_('recipe:'+x.id),x.ingredients.map(i=>i.name).join(' '))}
+  for(const t of data.travel||[])add('Reisen',t.destination,`${fmt(t.start,{day:'numeric',month:'short'})} bis ${fmt(t.end,{day:'numeric',month:'short'})}`,go_('trip:'+t.id),[...t.bookings.map(b=>b.name),...t.days.map(d=>d.title)].join(' '))
+  if(data.projects)for(const p of projectsView()){add('Projekte',p.title,areaNames[p.area],go_('project:'+p.id));for(const x of p.steps)if(!x.done)add('Projekte',x.title,'Schritt in '+p.title,go_('project:'+p.id))}
+  if(data.orders)for(const o of ordersView())add('Bestellungen',o.merchant,o.items.slice(0,3).map(i=>i.name).join(', ')||stages[o.status],go_('order:'+o.id),o.items.map(i=>[i.name,i.brand].join(' ')).join(' ')+' '+o.reference)
+  if(data.jobs)for(const j of jobsView())add('Bewerbungen',j.company,[j.role,jobStates[j.status]].join(' · '),go_('jobs'))
+  ;(data.inbox||[]).forEach((m,n)=>add('Posteingang',m.subject,[m.from,short(m.day)].filter(Boolean).join(' · '),sh('mail:'+n)))
+  if(data.money)for(const e of moneyView().months.flatMap(m=>m.entries))add('Finanzen',e.title,[euro(e.cents),e.date?fmt(e.date):monthName(e.month)].join(' · '),e.kind==='income'||!can('money')?go_('money'):sh('money:'+e.id+'|'+e.month),e.category)
+  if(data.wardrobe){for(const i of wardrobeView())add('Kleiderschrank',i.title,[i.type,i.brand,i.color].filter(Boolean).join(' · '),go_('garment:'+i.id));for(const l of outfitsView().looks)add('Kleiderschrank',l.title,'Look',go_('look:'+l.id))}
+  for(const n of data.news?.items||[])add('News',n.headline,n.source,go_('news'),n.summary)
+  return out.sort((a,b)=>a.rank-b.rank).slice(0,60)
+}
+function searchList(){
+  const q=state.query||'',hits=searchHits(q);if(fold_(q).trim().length<2)return'<p class="free">Termine, Aufgaben, Einkauf, Bestellungen und mehr. Zwei Buchstaben reichen.</p>'
+  return hits.length?[...new Set(hits.map(h=>h.area))].map(a=>section(a,card(hits.filter(h=>h.area===a).slice(0,8).map(h=>`<button class="row" ${h.attr}>${inner(h.title,h.small)}<span class="next">${icon('chevron',16)}</span></button>`)))).join(''):emptyNext('Nichts gefunden',`Zu „${q.trim()}“ gibt es auf dem iPhone nichts.`)
+}
 const pages={
+search:()=>['Suche','',`<div class="searchbar field">${icon('search',18)}<input id="q" type="search" enterkeyhint="search" value="${esc(state.query||'')}" placeholder="Alles durchsuchen" aria-label="Alles durchsuchen" autocomplete="off"></div><div id="hits" aria-live="polite">${searchList()}</div>`],
 start:()=>{const now=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}),day=today(),events=calView()
-  const next=events.find(e=>e.day>day||(e.day===day&&(!e.start||(e.end||e.start)>=now)))
-  const mine=events.filter(e=>e.day===day&&e!==next&&(!e.start||(e.end||e.start)>=now))
-  let html=next?`<button class="hero" data-go="cal"><span>Nächster Termin</span><b>${esc(next.title)}</b><span>${esc(next.day===day?'Heute':fmt(next.day))}${next.start?' · '+esc(next.start):''}</span></button>`:''
-  html=waiting()+going()+html+weekCards()
+  const free=events.filter(e=>e.holiday&&e.day>=day&&days(e.day)<=3),next=events.find(e=>!e.holiday&&(e.day>day||(e.day===day&&(!e.start||(e.end||e.start)>=now))))
+  const mine=events.filter(e=>!e.holiday&&e.day===day&&e!==next&&(!e.start||(e.end||e.start)>=now))
+  let html=next?`<button class="hero" data-sheet="ev:${esc(evKey(next))}"><span>Nächster Termin</span><b>${esc(next.title)}</b><span>${esc(next.day===day?'Heute':fmt(next.day))}${next.start?' · '+esc(next.start):''}</span></button>`:''
+  html=waiting()+searchBar+html+(free.length?`<p class="holiday-band">${esc(free.map(e=>`${e.title} · ${e.day===day?'heute':fmt(e.day)}`).join(' · '))}</p>`:'')+going()+(data.wardrobe?dayCard():'')+weekCards()
   if(mine.length)html+=section('Außerdem heute',card(mine.map(event)))
-  if(data.reminders){const rem=remindersView().filter(r=>days(r.due)<=7);html+=section('Erinnerungen',card(rem.slice(0,8).map(remRow),'Keine Erinnerungen in den nächsten sieben Tagen.')+`<button class="linkish" data-go="reminders">Alle Erinnerungen</button>`)}
+  if(data.reminders){const near=remindersView().filter(r=>days(r.due)<=7),rem=[...near.filter(r=>r.due===day),...near.filter(r=>r.due!==day)];html+=section('Erinnerungen',card(rem.slice(0,4).map(remRow),'Keine Erinnerungen in den nächsten sieben Tagen.')+(remindersView().length>4?`<button class="linkish" data-go="reminders">Alle ${remindersView().length} Erinnerungen</button>`:''))}
   if(data.tasks){
     const all=tasksView(),due=all.filter(t=>t.due&&t.due<=day),late=due.filter(t=>t.due<day),now_=due.filter(t=>t.due===day),soon=all.filter(t=>t.due>day&&days(t.due)<=14).slice(0,4)
     html+=section('Heute fällig',card(now_.map(dueRow),'Heute ist nichts fällig.'))
@@ -506,7 +605,9 @@ cal:()=>{if(!data.calendar)return['Kalender','',empty('Der Kalender ist am Mac n
   const dots=d=>{const cats=[...new Set(events.filter(e=>e.day===d).map(e=>e.category||'other'))].slice(0,3);return`<span class="dots">${cats.map(c=>`<i data-c="${esc(c)}"></i>`).join('')}${remindersOn(d).length?'<i data-c="reminder"></i>':''}</span>`}
   const dayBtn=(d,label,cls='')=>`<button class="${cls}" data-day="${d}" aria-pressed="${d===day}"${holidays.has(d)?' data-holiday title="'+esc(holidays.get(d))+'"':''}${d===data.today?' data-today':''}>${label}<b>${Number(d.slice(8))}</b>${dots(d)}</button>`
   const holidayBand=d=>holidays.has(d)?`<p class="holiday-band">◆ Feiertag · ${esc(holidays.get(d))}</p>`:''
-  const dayList=d=>{const list=events.filter(e=>e.day===d);return holidayBand(d)+remBand(d)+(list.length||!remindersOn(d).length?card(list.map(event),'Keine Termine.'):'')+(data.reminders?.length?`<button class="linkish" data-go="reminders">🔔 Alle Erinnerungen</button>`:'')}
+  const dayList=d=>{const list=events.filter(e=>e.day===d);return holidayBand(d)+(list.length?card(list.map(event)):`<p class="free">Keine Termine</p>`)+(remindersOn(d).length?section('Erinnerungen',remBand(d)):'')}
+  // Eine Zeile zum Blättern: zurück, Zeitraum, vor; „Heute“ nur, wenn man woanders ist.
+  const pager=(label,attr,by,here)=>`<div class="calnav"><button class="iconbtn" ${attr}="-${by}" aria-label="Zurück blättern">${icon('back',18)}</button><b>${esc(label)}</b>${here?'':'<button class="pillbtn" data-move="0">Heute</button>'}<button class="iconbtn" ${attr}="${by}" aria-label="Weiter blättern">${icon('chevron',18)}</button></div>`
   // „+“ sitzt oben in der Leiste neben dem Zahnrad (HIG toolbars.md: Aktionen der Ansicht gehören in die Leiste).
   const propose=''
   const view=at()
@@ -517,49 +618,49 @@ cal:()=>{if(!data.calendar)return['Kalender','',empty('Der Kalender ist am Mac n
     const cells=[];for(let d=start;cells.length<42&&(cells.length<35||d.slice(0,7)===first.slice(0,7));d=shift(d,1))cells.push(d)
     while(cells.length%7)cells.push(shift(cells[cells.length-1],1))
     // Jede Zelle zeigt Tag, Feiertag und die Termine als kleine, anklickbare Leisten in der Kategoriefarbe.
-    const keyOf=e=>e.id||'g|'+[e.day,e.start,e.title].join('|')
     // Wie im Apple Kalender: die Leisten sind nur Vorschau, Antippen wählt den Tag; darunter stehen die Einträge in voller Größe.
     const chip=e=>`<span class="chip" data-c="${esc(e.category||'')}">${esc(e.title)}</span>`
     const cell=d=>{const list=events.filter(e=>e.day===d),cls=[d.slice(0,7)!==first.slice(0,7)?'out':'',d===day?'sel':''].filter(Boolean).join(' ')
-      return`<div class="mcell ${cls}" data-day="${d}"${holidays.has(d)?' data-holiday':''}${d===data.today?' data-today':''}><b>${Number(d.slice(8))}</b>${holidays.has(d)?`<span class="hname">${esc(holidays.get(d))}</span>`:''}${remBand(d,true)}${list.slice(0,2).map(chip).join('')}${list.length>2?`<span class="more">+${list.length-2}</span>`:''}</div>`}
-    body=`<div class="seg"><button data-mmove="-1">‹ Monat</button><button data-move="0">Heute</button><button data-mmove="1">Monat ›</button></div>
+      return`<div class="mcell ${cls}" role="button" tabindex="0" aria-label="${esc(fmt(d,{weekday:'long',day:'numeric',month:'long'}))}${holidays.has(d)?', '+esc(holidays.get(d)):''}, ${plural(list.length,'Termin','Termine')}" data-day="${d}"${holidays.has(d)?' data-holiday':''}${d===data.today?' data-today':''}><b>${Number(d.slice(8))}</b>${holidays.has(d)?`<span class="hname">${esc(holidays.get(d))}</span>`:''}${remBand(d,true)}${list.slice(0,2).map(chip).join('')}${list.length>2?`<span class="more">+${list.length-2}</span>`:''}</div>`}
+    body=`${pager(fmt(day,{month:'long',year:'numeric'}),'data-mmove',1,day.slice(0,7)===data.today.slice(0,7))}
       <div class="month big"><div class="mhead">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(w=>`<span>${w}</span>`).join('')}</div>${cells.map(cell).join('')}</div>`
       +section(fmt(day,{weekday:'long',day:'numeric',month:'long'}),dayList(day))
   }else{
-    const strip=`<div class="seg"><button data-move="-7">‹ Woche</button><button data-move="0">Heute</button><button data-move="7">Woche ›</button></div><div class="week">${week.map(d=>dayBtn(d,esc(fmt(d,{weekday:'short'})))).join('')}</div>`
+    const strip=`${pager(monday.slice(5,7)===week[6].slice(5,7)?`${Number(monday.slice(8))}. bis ${fmt(week[6],{day:'numeric',month:'long'})}`:`${short(monday)} bis ${short(week[6])}`,'data-move',7,day===data.today)}<div class="week">${week.map(d=>dayBtn(d,esc(fmt(d,{weekday:'short'})))).join('')}</div>`
     // Woche: genau Montag bis Sonntag, jeder Tag mit seinen Terminen. Tag: nur der gewählte Tag.
-    body=strip+(view===1?week.map(d=>{const list=events.filter(e=>e.day===d);return section(fmt(d)+(holidays.has(d)?' · '+esc(holidays.get(d)):''),remBand(d)+(list.length?card(list.map(event)):remindersOn(d).length?'':`<p class="free">frei</p>`))}).join(''):dayList(day))
+    const weekDay=d=>{const list=events.filter(e=>e.day===d);return section(fmt(d)+(holidays.has(d)?' · '+esc(holidays.get(d)):''),(list.length?card(list.map(event)):`<p class="free">Keine Termine</p>`)+remBand(d))}
+    // Laufende Woche: ab heute; die vergangenen Tage bleiben zugeklappt erreichbar.
+    const gone=week.includes(data.today)?week.filter(d=>d<data.today):[]
+    body=strip+(view===1?(gone.length?`<div class="card">${fold('week:gone','Vergangene Tage',`${fmt(gone[0],{weekday:'short'})}${gone.length>1?' bis '+fmt(gone.at(-1),{weekday:'short'}):''}`,gone.map(weekDay).join(''))}</div>`:'')+week.filter(d=>!gone.includes(d)).map(weekDay).join(''):dayList(day))
   }
   return['Kalender',fmt(day,{month:'long',year:'numeric'}),seg(['Tag','Woche','Monat'])+propose+body]},
 tasks:()=>{if(!data.tasks)return['Aufgaben','',empty('Aufgaben sind am Mac nicht für das iPhone ausgewählt.')]
   const ids=Object.keys(areaNames),pick=ids[at('tasks')],list=tasksView().filter(t=>t.area===pick),day=today()
   const taskRow=t=>{const on=taskDone(t.id);return`<div class="row${on?' done':''}">${bar(areaColor[t.area])}${check(on,`data-flag="task|${esc(t.id)}"`,t.title)}<button class="open" data-sheet="task:${esc(t.id)}">${inner(t.title,[t.due?(days(t.due)<0?until(t.due):short(t.due)):'',t.source].filter(Boolean).join(' · '),'')}</button></div>`}
-  // Neue Aufgabe wie am Mac: eigenes Blatt mit Bereich, Fälligkeit, Priorität, Projekt und Beschreibung.
-  const adder=can('tasks')?`<button class="secondary" data-sheet="tasknew:${pick}">${icon('plus',17)} Neue Aufgabe</button>`:''
   const parts=[['Überfällig',t=>t.due&&t.due<day],['Heute',t=>t.due===day],['Nächste 7 Tage',t=>t.due>day&&days(t.due)<=7],['Später',t=>t.due&&days(t.due)>7],['Ohne Frist',t=>!t.due]]
-  return['Aufgaben',`${openTasks().length} offen`,seg(ids.map(id=>areaNames[id]+count(openTasks().filter(t=>t.area===id).length)),'tasks')+waiting()+adder+(list.length?parts.map(([name,fits])=>{const hit=list.filter(fits);return hit.length?section(name,card(hit.map(taskRow))):''}).join(''):empty(`In ${areaNames[pick]} ist nichts offen.`))]},
+  return['Aufgaben',`${openTasks().length} offen`,seg(ids.map(id=>areaNames[id]+count(openTasks().filter(t=>t.area===id).length)),'tasks')+waiting()+(list.length?parts.map(([name,fits])=>{const hit=list.filter(fits);return hit.length?section(name,card(hit.map(taskRow))):''}).join(''):emptyNext('Alles erledigt',`In ${areaNames[pick]} ist nichts offen.`,can('tasks')?`<button class="secondary" data-sheet="tasknew:${pick}">${icon('plus',17)} Neue Aufgabe</button>`:''))]},
 reminders:()=>{if(!data.reminders)return['Erinnerungen','',empty('Erinnerungen sind am Mac nicht für das iPhone ausgewählt.')]
   const all=remindersView(),ids=['all',...Object.keys(remKinds)],pick=ids[at('reminders')],list=pick==='all'?all:all.filter(r=>r.kind===pick),day=today()
   const parts=[['Überfällig',r=>r.due<day],['Heute',r=>r.due===day],['Morgen',r=>r.due===shift(day,1)],['Nächste 7 Tage',r=>r.due>shift(day,1)&&days(r.due)<=7],['Später',r=>days(r.due)>7]]
-  const adder=can('reminders')?`<button class="secondary" data-sheet="remnew:${pick==='all'?'':pick}">${icon('plus',17)} Neue Erinnerung</button>`:''
   const late=all.filter(r=>r.due<day).length
-  return['Erinnerungen',`${all.filter(r=>r.due===day).length} heute${late?' · '+late+' überfällig':''}`,seg(['Alle'+count(all.length),...Object.keys(remKinds).map(k=>remKinds[k][1]+count(all.filter(r=>r.kind===k).length))],'reminders')+waiting()+adder
-    +(list.length?parts.map(([name,fits])=>{const hit=list.filter(fits);return hit.length?section(name,card(hit.map(remRow))):''}).join(''):empty(pick==='all'?'Keine offenen Erinnerungen. Tipp: Sag im Pilot-Chat „Erinner mich morgen um 9 an …“.':'In dieser Liste ist nichts offen.'))]},
+  return['Erinnerungen',`${all.filter(r=>r.due===day).length} heute${late?' · '+late+' überfällig':''}`,chips_([['Alle',all.length],...Object.values(remKinds).map(([n,i],x)=>[i+' '+n,all.filter(r=>r.kind===Object.keys(remKinds)[x]).length])],'reminders')+waiting()
+    +(list.length?parts.map(([name,fits])=>{const hit=list.filter(fits);return hit.length?section(name,card(hit.map(remRow))):''}).join(''):emptyNext('Nichts offen',pick==='all'?'Lege eine Erinnerung an oder sag im Pilot-Chat „Erinner mich morgen um 9 an …“.':'In dieser Liste steht gerade nichts.',can('reminders')?`<button class="secondary" data-sheet="remnew:${pick==='all'?'':pick}">${icon('plus',17)} Neue Erinnerung</button>`:''))]},
 news:()=>{const n=data.news?.items||[],names=[...new Set(n.map(x=>x.category))],pick=names[at()-1]
+  if(!n.length)return['News','',emptyNext('Noch kein Briefing','Das Nachrichten-Briefing entsteht am Mac im Bereich News und kommt mit dem nächsten Abgleich hierher.')]
   return['News',data.news?.created?'Briefing vom '+new Date(data.news.created).toLocaleDateString('de-DE'):'Kein Briefing',seg(['Alle',...names.map(x=>esc(x[0].toUpperCase()+x.slice(1)))])+card(n.filter(x=>!pick||x.category===pick).map(x=>fold('news:'+x.headline,x.headline,x.source,`<p>${esc(x.summary)}</p><p>${esc(x.details)}</p>${x.url?`<p><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Quelle öffnen</a></p>`:''}`)))]},
 more:()=>{const tile=(p,i,n,s)=>`<button class="tile" data-go="${p}"><i>${icon(i)}</i><b>${n}</b><small>${esc(isLocked(pageArea[p])?'mit Code':s)}</small></button>`,have=(k,x)=>data[k]||isLocked(k)?x:''
-  return['Mehr','Alle weiteren Bereiche',`<h2>Planen</h2><div class="tiles">${have('travel',tile('travel','plane','Urlaubsplaner',plural(data.travel?.length,'Reise','Reisen')))}${have('projects',tile('projects','folder','Projekte',`${data.projects?.length} aktiv`))}${have('jobs',tile('jobs','briefcase','Bewerbungen',`${data.jobs?.length} gesamt`))}${have('inbox',tile('inbox','inbox','Posteingang',`${data.inbox?.length} wichtig`))}</div><h2>Persönlich</h2><div class="tiles">${have('shop',tile('shop','basket','Einkauf',`${data.shop?shop().list.length:0} auf der Liste`))}${have('orders',tile('orders','parcel','Bestellungen',`${data.orders?.length} gesamt`))}${have('money',tile('money','wallet','Finanzen','mit Depot'))}${have('wardrobe',tile('wardrobe','shirt','Outfit-Assistent',data.wardrobe?[plural(wardrobeView().length,'Teil','Teile'),data.outfits?.looks.length&&plural(outfitsView().looks.length,'Look','Looks')].filter(Boolean).join(' · '):''))}</div><h2>LifePilot</h2><div class="tiles">${can('pilot')?`<button class="tile" data-act="chat"><i>${icon('leaf')}</i><b>Pilot-Chat</b><small>${offline?'Mac nicht erreichbar':'Schreiben oder sprechen'}</small></button>`:''}${tile('settings','gear','Einstellungen','Aktualisieren, Darstellung')}</div>`]},
+  return['Mehr','Alle weiteren Bereiche',searchBar+`<h2>Planen</h2><div class="tiles">${have('travel',tile('travel','plane','Urlaubsplaner',plural(data.travel?.length,'Reise','Reisen')))}${have('projects',tile('projects','folder','Projekte',`${data.projects?.length} aktiv`))}${have('jobs',tile('jobs','briefcase','Bewerbungen',`${data.jobs?.length} gesamt`))}${have('inbox',tile('inbox','inbox','Posteingang',`${data.inbox?.length} wichtig`))}</div><h2>Persönlich</h2><div class="tiles">${have('shop',tile('shop','basket','Einkauf',`${data.shop?shop().list.length:0} auf der Liste`))}${have('orders',tile('orders','parcel','Bestellungen',`${data.orders?.length} gesamt`))}${have('money',tile('money','wallet','Finanzen','mit Depot'))}${have('wardrobe',tile('wardrobe','shirt','Outfit-Assistent',data.wardrobe?[plural(wardrobeView().length,'Teil','Teile'),data.outfits?.looks.length&&plural(outfitsView().looks.length,'Look','Looks')].filter(Boolean).join(' · '):''))}</div><h2>LifePilot</h2><div class="tiles">${can('pilot')?`<button class="tile" data-act="chat"><i>${icon('leaf')}</i><b>Pilot-Chat</b><small>${offline?'Mac nicht erreichbar':'Schreiben oder sprechen'}</small></button>`:''}${tile('settings','gear','Einstellungen','Profil, Mitteilungen')}</div>`]},
 
 shop:()=>{const s=shop(),tab=at('shop')
   const adder=(kind,name)=>`<form class="adder grocery" data-form="${kind}"><input name="name" placeholder="${name}" aria-label="${name}" maxlength="90" autocomplete="off"><input name="amount" class="amount" inputmode="decimal" placeholder="Menge" aria-label="Menge" maxlength="8" autocomplete="off"><select name="unit" class="unit" aria-label="Einheit">${units.map(u=>`<option>${u}</option>`).join('')}</select><button aria-label="Hinzufügen">${icon('plus')}</button></form>`
   let html=''
   if(tab===0){
     const bought=s.list.filter(i=>i.checked)
-    html=adder('shop','Neuer Artikel')+(groups.map(([id,name,emoji])=>{const hit=s.list.filter(i=>catOf(i)===id);return hit.length?section(`${emoji} ${name}`,card(hit.map(i=>`<div class="row${i.checked?' done':''}">${check(i.checked,`data-check="${esc(i.id)}"`,i.name)}<button class="open" data-sheet="list:${esc(i.id)}">${inner((i.emoji?i.emoji+'  ':'')+i.name,i.note,esc(i.quantity))}</button></div>`))):''}).join('')||empty('Die Einkaufsliste ist leer.'))+
+    html=adder('shop','Neuer Artikel')+(groups.map(([id,name,emoji])=>{const hit=s.list.filter(i=>catOf(i)===id);return hit.length?section(`${emoji} ${name}`,card(hit.map(i=>`<div class="row${i.checked?' done':''}">${check(i.checked,`data-check="${esc(i.id)}"`,i.name)}<button class="open" data-sheet="list:${esc(i.id)}">${inner((i.emoji?i.emoji+'  ':'')+i.name,i.note,esc(i.quantity))}</button></div>`))):''}).join('')||emptyNext('Liste ist leer','Tippe oben einen Artikel ein. Die Abteilung sortiert LifePilot selbst.'))+
       `<div class="dock"><button class="primary" data-act="checkout"${bought.length?'':' disabled'}>Einkauf beenden${bought.length?` · ${bought.length}`:''}</button></div>`
   }else if(tab===1){
-    html=adder('stock','Neuer Vorrat')+(Object.entries(places).map(([id,name])=>{const hit=s.stock.filter(i=>i.location===id).sort((a,b)=>a.name.localeCompare(b.name,'de'));return hit.length?section(name,card(hit.map(i=>`<button class="row" data-sheet="stock:${esc(i.id)}">${inner((i.emoji?i.emoji+'  ':'')+i.name,i.expiry?'haltbar bis '+short(i.expiry):'',`${esc(i.quantity)}${i.status!=='stocked'?pill(stockStates[i.status],'warn'):''}`)}<span class="next">${icon('edit',15)}</span></button>`))):''}).join('')||empty('Noch kein Vorrat.'))
-  }else html=`<button class="secondary" data-sheet="newrecipe:">${icon('plus',17)} Neues Rezept</button>`+card(s.recipes.map(r=>row(r.title,[r.servings?plural(r.servings,'Portion','Portionen'):'',plural(r.ingredients.length,'Zutat','Zutaten')].filter(Boolean).join(' · '),'',undefined,'recipe:'+r.id)),'Noch keine Rezepte.')
+    html=adder('stock','Neuer Vorrat')+(Object.entries(places).map(([id,name])=>{const hit=s.stock.filter(i=>i.location===id).sort((a,b)=>a.name.localeCompare(b.name,'de'));return hit.length?section(name,card(hit.map(i=>`<button class="row" data-sheet="stock:${esc(i.id)}">${inner((i.emoji?i.emoji+'  ':'')+i.name,i.expiry?'haltbar bis '+short(i.expiry):'',`${esc(i.quantity)}${i.status!=='stocked'?pill(stockStates[i.status],'warn'):''}`)}<span class="next">${icon('edit',15)}</span></button>`))):''}).join('')||emptyNext('Noch kein Vorrat','Beende einen Einkauf oder trag oben ein, was du zu Hause hast.'))
+  }else html=s.recipes.length?card(s.recipes.map(r=>r.waiting?row(r.title,'wartet auf den Mac'):row(r.title,[r.servings?plural(r.servings,'Portion','Portionen'):'',plural(r.ingredients.length,'Zutat','Zutaten')].filter(Boolean).join(' · '),'',undefined,'recipe:'+r.id))):emptyNext('Noch keine Rezepte','Schreib eins auf oder lass dir am Mac etwas aus deinem Vorrat vorschlagen.',can('shop')?`<button class="secondary" data-sheet="newrecipe:">${icon('plus',17)} Neues Rezept</button>`:'')
   return['Einkauf',tab===1?plural(s.stock.length,'Artikel im Vorrat','Artikel im Vorrat'):tab===2?plural(s.recipes.length,'Rezept','Rezepte'):`${s.list.filter(i=>!i.checked).length} offen`,seg(['Liste','Vorrat','Rezepte'],'shop')+waiting()+html]},
 recipe:()=>{const r=shop().recipes.find(i=>i.id===state.id);if(!r)return['Rezept','',empty('Dieses Rezept gibt es nicht mehr.')]
   const missing=r.ingredients.filter(i=>!i.have)
@@ -567,18 +668,18 @@ recipe:()=>{const r=shop().recipes.find(i=>i.id===state.id);if(!r)return['Rezept
     section('Zutaten',card(r.ingredients.map((i,n)=>`<div class="row">${check(i.have,`data-recipe="ingredients:${n}"`,i.name)}<span class="t"><b>${esc(i.name)}</b></span><span class="end">${esc(i.quantity)}</span></div>`)))+
     `<button class="secondary" data-act="missing"${missing.length?'':' disabled'}>${missing.length?`${plural(missing.length,'fehlende Zutat','fehlende Zutaten')} auf die Einkaufsliste`:'Alles vorhanden'}</button>`+
     section('Zubereitung',card(r.steps.map((s,n)=>`<div class="row top${s.done?' done':''}">${check(s.done,`data-recipe="steps:${n}"`,`Schritt ${n+1}`)}<span class="t"><p>${esc(s.text)}</p></span></div>`)))+
-    (r.url?`<p class="note"><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Quelle öffnen</a></p>`:'')+`<button class="danger" data-act="drop-recipe">Rezept löschen</button>`]},
+    (r.url?`<p class="note"><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Quelle öffnen</a></p>`:'')+(can('shop')?`<div class="twin"><button class="secondary" data-sheet="newrecipe:${esc(r.id)}">${icon('edit',17)} Bearbeiten</button><button class="danger" data-act="drop-recipe">Löschen</button></div>`:'')]},
 
 travel:()=>{const trips=data.travel||[],day=today(),coming=trips.filter(t=>t.end>=day),past=trips.filter(t=>t.end<day).reverse()
   const trip=t=>`<button class="cardlink" data-go="trip:${esc(t.id)}"><span class="head"><b>${esc(t.destination)}</b>${t.end<day?pill('vorbei'):t.start<=day?pill('läuft','good'):pill(until(t.start),'good')}</span><small>${esc(fmt(t.start,{day:'numeric',month:'short'}))} – ${esc(fmt(t.end,{day:'numeric',month:'short',year:'numeric'}))}${t.people?' · '+plural(t.people,'Person','Personen'):''}</small>${t.packing.length?bars(t.packing.filter(p=>tripDone(t.id,p)).length,t.packing.length,'Gepackt'):''}</button>`
-  return['Urlaubsplaner',plural(trips.length,'Reise','Reisen'),(coming.length?section('Anstehend',coming.map(trip).join('')):'')+(past.length?section('Vergangen',past.map(trip).join('')):'')||empty('Keine Reise geplant.')]},
+  return['Urlaubsplaner',plural(trips.length,'Reise','Reisen'),ops.filter(o=>o.type==='trip.create').map(o=>`<div class="card">${row(o.destination,'wartet auf den Mac',pill('neu','good'))}</div>`).join('')+(coming.length?section('Anstehend',coming.map(trip).join('')):'')+(past.length?section('Vergangen',past.map(trip).join('')):'')||(ops.some(o=>o.type==='trip.create')?'':emptyNext('Keine Reise geplant','Ziel und Zeitraum reichen. Packliste und Vorbereitung legt LifePilot dazu an.',can('travel')?`<button class="secondary" data-sheet="tripnew:">${icon('plus',17)} Neue Reise</button>`:''))]},
 trip:()=>{const base=(data.travel||[]).find(x=>x.id===state.id);if(!base)return['Reise','',empty('Diese Reise gibt es nicht mehr.')]
   const t=tripView(base),edit=can('travel')
   const packed=t.packing.filter(p=>tripDone(t.id,p)).length,tab=at()
   let html=''
   // Tagespunkte antippen: verschieben oder entfernen; Tagestitel lässt sich umbenennen. Feste Buchungen bleiben am Mac.
   const activity=a=>edit&&!a.fixed&&a.id?`<button class="act" data-sheet="act:${esc(t.id)}|${esc(a.id)}"><strong>${esc(a.period)}</strong><span>${esc(a.text)}</span>${a.place?`<span class="place">${esc(a.place)}</span>`:''}<i>${icon('edit',15)}</i></button>`:`<p><strong>${esc(a.period)}</strong><br>${esc(a.text)}${a.place?`<br><span class="place">${esc(a.place)}</span>`:''}</p>`
-  if(tab===0)html=(t.overview?`<p class="lead">${esc(t.overview)}</p>`:'')+card(t.days.map((d,n)=>fold('day:'+t.id+n,d.title||`Tag ${n+1}`,fmt(d.date),(d.activities.slice().sort((x,y)=>periods.indexOf(x.period)-periods.indexOf(y.period)).map(activity).join('')||'<p>Noch offen.</p>')+(edit?`<button class="link" data-sheet="dtitle:${esc(t.id)}|${d.date}">Tagestitel ändern</button>`:''))),'Noch kein Tagesplan.')
+  if(tab===0)html=(t.overview?`<p class="lead">${esc(nice(t.overview))}</p>`:'')+card(t.days.map((d,n)=>fold('day:'+t.id+n,d.title||`Tag ${n+1}`,fmt(d.date),(d.activities.slice().sort((x,y)=>periods.indexOf(x.period)-periods.indexOf(y.period)).map(activity).join('')||'<p>Noch offen.</p>')+(edit?`<button class="link" data-sheet="dtitle:${esc(t.id)}|${d.date}">Tagestitel ändern</button>`:''))),'Noch kein Tagesplan.')
   if(tab===1)html=card(t.bookings.map(b=>row(b.name||b.kind,[b.kind,b.date&&short(b.date)+(b.until?'–'+short(b.until):''),b.time,[b.origin,b.location].filter(Boolean).join(' → ')].filter(Boolean).join(' · '),pill(bookingState[b.status],b.status==='confirmed'?'good':'warn'))),'Noch keine Buchungen.')
   if(tab===2){const names=[...new Set(t.packing.map(p=>p.category))];html=(t.packing.length?`<div class="card pad"><b>${packed} von ${t.packing.length} gepackt</b>${bars(packed,t.packing.length)}</div>`:'')+(names.map(n=>section(n||'Sonstiges',card(t.packing.filter(p=>p.category===n).map(p=>tick(`trip|${t.id}|${p.id}`,p.text,p.quantity>1?p.quantity+' Stück':'',tripDone(t.id,p)))))).join('')||empty('Keine Packliste.'))}
   if(tab===3)html=card(t.checklist.map(c=>tick(`trip|${t.id}|${c.id}`,c.text,c.detail||c.topic,tripDone(t.id,c))),'Nichts vorzubereiten.')
@@ -587,7 +688,7 @@ trip:()=>{const base=(data.travel||[]).find(x=>x.id===state.id);if(!base)return[
 
 projects:()=>{const all=data.projects?projectsView():[],ids=['uni','arbeit','privat'],pick=ids[at('projects')],list=all.filter(p=>p.area===pick)
   return['Projekte',`${all.length} aktiv`,seg(ids.map(id=>areaNames[id]+count(all.filter(p=>p.area===id).length)),'projects')+(list.map(p=>{const done=p.steps.filter(s=>s.done).length,next=p.steps.find(s=>!s.done)
-    return`<button class="cardlink" data-go="project:${esc(p.id)}"><span class="head"><b>${esc(p.title)}</b>${p.date?pill(until(p.date),days(p.date)<8?'warn':''):''}</span>${bars(done,p.steps.length)}<small>${done} von ${p.steps.length} Schritten${p.date?' · bis '+esc(short(p.date)):p.approx?' · '+esc(p.approx):''}</small>${next?`<span class="nextstep"><small>Als Nächstes</small>${esc(next.title)}</span>`:''}</button>`}).join('')||empty(`Kein Projekt in ${areaNames[pick]}.`))]},
+    return`<button class="cardlink" ${p.waiting?'disabled':`data-go="project:${esc(p.id)}"`}><span class="head"><b>${esc(p.title)}</b>${p.waiting?pill('wartet'):p.date?pill(until(p.date),days(p.date)<8?'warn':''):''}</span>${bars(done,p.steps.length)}<small>${done} von ${p.steps.length} Schritten${p.date?' · bis '+esc(short(p.date)):p.approx?' · '+esc(p.approx):''}</small>${next?`<span class="nextstep"><small>Als Nächstes</small>${esc(next.title)}</span>`:''}</button>`}).join('')||emptyNext('Noch kein Projekt',`In ${areaNames[pick]} läuft gerade nichts.`,can('projects')?`<button class="secondary" data-sheet="projectnew:${pick}">${icon('plus',17)} Neues Projekt</button>`:''))]},
 project:()=>{const p=(data.projects?projectsView():[]).find(x=>x.id===state.id);if(!p)return['Projekt','',empty('Dieses Projekt gibt es nicht mehr.')]
   const done=p.steps.filter(s=>s.done),todo=p.steps.filter(s=>!s.done),edit=can('projects')
   // Schritte am iPhone abhaken; neue Schritte anlegen. Feinheiten wie Phasen bearbeitest du am Mac.
@@ -598,20 +699,19 @@ project:()=>{const p=(data.projects?projectsView():[]).find(x=>x.id===state.id);
 
 jobs:()=>{const all=data.jobs?jobsView():[],tab=at('jobs'),[,states]=jobGroups[tab],edit=can('jobs')
   const change=j=>edit&&j.id?`<form class="inline" data-form="job-edit" data-id="${esc(j.id)}"><label>Status<select name="status">${Object.entries(jobStates).map(([v,n])=>`<option value="${v}"${j.status===v?' selected':''}>${n}</option>`).join('')}</select></label><label>Nachfassen am<input name="followUp" type="date" value="${esc(j.followUp)}"></label><button class="secondary">Speichern</button></form>`:''
-  const job=j=>fold('job:'+j.company+j.role,j.company,j.role,change(j)+`<dl>${[['Ort',j.location],['Beworben am',j.applied&&fmt(j.applied,{day:'numeric',month:'long',year:'numeric'})],['Nachfassen',j.followUp&&`${fmt(j.followUp)} (${until(j.followUp)})`]].filter(x=>x[1]).map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${j.url?`<p><a href="${esc(j.url)}" target="_blank" rel="noopener noreferrer">Stelle öffnen</a></p>`:''}`,j.followUp&&days(j.followUp)<=0&&tab<2?pill('nachfassen','warn'):'')
-  const add=edit?`<button class="secondary" data-sheet="job:">${icon('plus',17)} Neue Bewerbung</button>`:''
-  return['Bewerbungen',`${all.length} gesamt`,add+`<div class="counts">${Object.entries(jobStates).slice(0,5).map(([id,name])=>`<div data-s="${id}"><b>${all.filter(j=>j.status===id).length}</b><small>${id==='reply'?'Antwort':id==='interview'?'Gespräch':name}</small></div>`).join('')}</div>`+seg(jobGroups.map(([name,s])=>name+count(all.filter(j=>s.includes(j.status)).length)),'jobs')+(states.map(s=>{const hit=all.filter(j=>j.status===s);return hit.length?`<h2><i class="dot" data-s="${s}"></i>${jobStates[s]}</h2>${card(hit.map(job))}`:''}).join('')||empty('Hier ist gerade nichts.'))]},
+  const job=j=>fold('job:'+j.company+j.role,j.company,j.role,change(j)+`<dl>${[['Ort',j.location],['Beworben am',j.applied&&fmt(j.applied,{day:'numeric',month:'long',year:'numeric'})],['Nachfassen',j.followUp&&`${fmt(j.followUp)} (${until(j.followUp)})`]].filter(x=>x[1]).map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${j.url?`<p><a href="${esc(j.url)}" target="_blank" rel="noopener noreferrer">Stelle öffnen</a></p>`:''}${edit&&j.id?`<button class="link risky" data-job-drop="${esc(j.id)}">Bewerbung löschen</button>`:''}`,j.followUp&&days(j.followUp)<=0&&tab<2?pill('nachfassen','warn'):'')
+  return['Bewerbungen',`${all.length} gesamt`,`<div class="counts">${Object.entries(jobStates).slice(0,5).map(([id,name])=>`<div data-s="${id}"><b>${all.filter(j=>j.status===id).length}</b><small>${id==='reply'?'Antwort':id==='interview'?'Gespräch':name}</small></div>`).join('')}</div>`+seg(jobGroups.map(([name,s])=>name+count(all.filter(j=>s.includes(j.status)).length)),'jobs')+(states.map(s=>{const hit=all.filter(j=>j.status===s);return hit.length?`<h2><i class="dot" data-s="${s}"></i>${jobStates[s]}</h2>${card(hit.map(job))}`:''}).join('')||emptyNext('Hier ist gerade nichts',tab===0?'Trag deine nächste Bewerbung ein, dann erinnert dich LifePilot ans Nachfassen.':'Sobald sich ein Status ändert, steht sie hier.',edit&&tab===0?`<button class="secondary" data-sheet="job:">${icon('plus',17)} Neue Bewerbung</button>`:''))]},
 
 orders:()=>{const all=data.orders?ordersView():[],active=all.filter(o=>!['closed','cancelled'].includes(o.status)),list=at('orders')?all.filter(o=>!active.includes(o)):active
   const order=o=>`<button class="cardlink" data-go="order:${esc(o.id)}"><span class="head"><b>${esc(o.merchant)}</b>${pill(stages[o.status],o.status==='return'||o.status==='review'?'warn':o.status==='shipping'?'good':'')}</span><small>${[plural(o.items.length,'Artikel','Artikel'),o.total!=null?euro(o.total):'',o.ordered?'bestellt '+short(o.ordered):''].filter(Boolean).map(esc).join(' · ')}</small>${o.items.some(i=>picture(i.picture))?`<span class="thumbs">${o.items.filter(i=>picture(i.picture)).slice(0,4).map(i=>`<img src="${esc(picture(i.picture))}" alt="">`).join('')}</span>`:''}${o.deadline&&o.status!=='closed'&&o.status!=='cancelled'?`<small class="hint">Rückgabe bis ${esc(fmt(o.deadline))} · ${esc(until(o.deadline))}</small>`:o.estimated&&!o.delivered?`<small class="hint">Erwartet ${esc(fmt(o.estimated))}</small>`:''}</button>`
-  return['Bestellungen',`${active.length} aktiv`,seg(['Aktiv'+count(active.length),'Abgeschlossen'+count(all.length-active.length)],'orders')+(list.map(order).join('')||empty('Keine Bestellungen.'))]},
+  return['Bestellungen',`${active.length} aktiv`,seg(['Aktiv'+count(active.length),'Abgeschlossen'+count(all.length-active.length)],'orders')+(list.map(order).join('')||emptyNext('Keine Bestellungen',at('orders')?'Abgeschlossenes sammelt sich hier.':'Bestellmails erkennt der Mac von selbst.'))]},
 order:()=>{const o=(data.orders?ordersView():[]).find(x=>x.id===state.id);if(!o)return['Bestellung','',empty('Diese Bestellung gibt es nicht mehr.')]
   const edit=can('orders')&&o.status!=='cancelled'
   // Je nach Stand: angekommen → behalten oder zurückschicken → abgegeben.
   // „Für jemand anderen“: wird gebucht, kommt aber nicht in den Kleiderschrank.
-  const acts=i=>!edit||!i.id?'':!i.arrived?'':i.decision==='pending'?`<span class="mini"><button data-order="${esc(i.id)}" data-action="kept">Behalten</button><button data-order="${esc(i.id)}" data-action="kept_other">Für jemand anderen</button><button data-order="${esc(i.id)}" data-action="return">Zurückschicken</button></span>`
+  const acts=i=>!edit||!i.id?'':!i.arrived?'':i.decision==='pending'?`<span class="mini"><button data-order="${esc(i.id)}" data-action="kept">Behalten</button><button data-order="${esc(i.id)}" data-action="return">Zurückschicken</button></span><button class="link slim" data-order="${esc(i.id)}" data-action="kept_other">Für jemand anderen</button>`
     :i.decision==='return'?`<span class="mini"><button data-order="${esc(i.id)}" data-action="returned">Abgegeben</button><button data-order="${esc(i.id)}" data-action="kept">Doch behalten</button></span>`
-    :i.decision==='kept'?`<span class="mini">${i.forOther?`<button data-order="${esc(i.id)}" data-action="kept">In meinen Kleiderschrank</button>`:`<button data-order="${esc(i.id)}" data-action="kept_other">Nicht für mich</button>`}<button data-order="${esc(i.id)}" data-action="return">Doch zurückschicken</button></span>`:''
+    :i.decision==='kept'?`<details class="slim" data-k="dec:${esc(i.id)}"${state.open.has('dec:'+i.id)?' open':''}><summary class="link slim">Ändern</summary><span class="mini">${i.forOther?`<button data-order="${esc(i.id)}" data-action="kept">In meinen Kleiderschrank</button>`:`<button data-order="${esc(i.id)}" data-action="kept_other">Nicht für mich</button>`}<button data-order="${esc(i.id)}" data-action="return">Doch zurückschicken</button></span></details>`:''
   const arrive=edit&&o.items.some(i=>!i.arrived)?`<button class="secondary" data-order="" data-action="received">Ist angekommen</button>`:''
   // Rückgabefrist: automatisch aus Mail und Shopregeln ermittelt, hier jederzeit änderbar.
   const due=edit&&(o.deadline||o.deadlineNote||o.items.some(i=>i.decision==='pending'||i.decision==='return'))?section('Rückgabefrist',`<form class="card pad inline" data-form="order-deadline"><label>Rückgabe bis<input type="date" name="day" value="${esc(o.deadline||'')}" required></label>${o.deadlineNote?`<p class="note">Automatisch ermittelt: ${esc(o.deadlineNote)}</p>`:''}<button class="secondary">Frist speichern</button>${o.deadline?`<label class="row switchrow"><span class="t"><b>In den Kalender eintragen</b><small>${o.reminder&&o.reminderDay?'Termin „Retoure abgeben“ am '+esc(short(o.reminderDay))+', mit Mitteilung. Verschwindet, sobald alles erledigt ist.':'Drei Tage vor Fristende als Termin, mit Mitteilung aufs iPhone.'}</small></span><input type="checkbox" class="switch" data-order-reminder${o.reminder?' checked':''}></label>`:''}</form>`):''
@@ -630,7 +730,7 @@ garment:()=>{const v=outfitsView(),old=v.sorted.find(x=>x.id===state.id),i=wardr
   return[i.title,i.waiting?'wartet auf den Mac':old?'Aussortiert':slots[i.slot]||'',`<div class="gpic big">${garmentImage(i)}</div>`+(old?'':fixed?`<button class="primary" data-act="look-with">${icon('spark',17)} Outfit damit erstellen</button>`:'')
     +(facts.length?`<div class="card"><dl>${facts.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div>`:'')
     +(worn.length?section('In deinen Looks',lookGrid(worn)):'')
-    +(!can('wardrobe')||!fixed?'':old?`<button class="secondary" data-act="garment-back">In den Schrank zurück</button>`:`<div class="twin"><button class="secondary" data-sheet="garment:${esc(i.id)}">${icon('edit',17)} Bearbeiten</button>${shotButton(i.photo?'Neues Foto':'Foto',i.id)}</div><div class="twin"><button class="secondary" data-act="sale-start">${icon('tag',17)} Verkaufen</button><button class="secondary" data-act="garment-sort">Aussortieren</button></div>`)]},
+    +(!can('wardrobe')||!fixed?'':old?`<button class="secondary" data-act="garment-back">In den Schrank zurück</button>`:`<div class="twin"><button class="secondary" data-sheet="garment:${esc(i.id)}">${icon('edit',17)} Bearbeiten</button>${shotButton(i.photo?'Neues Foto':'Foto',i.id)}</div>${i.painted?`<button class="secondary" data-act="photo-back">Original zurückholen</button>`:data.paint&&i.photo?`<button class="secondary" data-act="paint-item">${icon('spark',17)} Produktbild erstellen</button>`:''}<div class="twin"><button class="secondary" data-act="sale-start">${icon('tag',17)} Verkaufen</button><button class="secondary" data-act="garment-sort">Aussortieren</button></div>`)]},
 look:()=>{const l=outfitsView().looks.find(x=>x.id===state.id);if(!l)return['Look','',empty('Diesen Look gibt es nicht mehr.')]
   return[l.title,l.waiting?'wartet auf den Mac':'Gespeichert am '+fmt(l.saved,{day:'numeric',month:'long'}),board(l)+(l.own?'<p class="note">Dein Tragefoto bleibt auf dem Mac.</p>':'')+(can('wardrobe')&&!l.waiting?'<button class="danger" data-act="look-drop">Look löschen</button>':'')]},
 scent:()=>{const x=outfitsView().scents.find(y=>y.id===state.id);if(!x)return['Duft','',empty('Diesen Duft gibt es nicht mehr.')]
@@ -648,10 +748,10 @@ pilot:()=>{const asks=data.pilot||[],waitingAsks=ops.filter(o=>o.type==='pilot.a
   const form=can('pilot')?`<form class="ask" data-form="ask"><textarea name="text" rows="3" maxlength="600" placeholder="Zum Beispiel: Verschieb den Zahnarzt auf Freitag" aria-label="Auftrag an Pilot"></textarea><button class="primary">An Pilot senden</button></form><p class="note">Pilot bearbeitet den Auftrag am Mac. Änderungen bestätigst du dort unter „Wartet auf dein OK“.</p>`:''
   const pending=waitingAsks.map(o=>row(o.type==='event.add'?`Termin: ${o.title}`:o.text,'Wird beim nächsten Abgleich an den Mac geschickt',pill('wartet','warn')))
   return['Pilot','Aufträge vom iPhone',form+(pending.length?section('Noch nicht gesendet',card(pending)):'')+section('Aufträge',card(asks.map((a,n)=>fold('ask:'+n,a.text,`${new Date(a.at).toLocaleString('de-DE',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})} · ${a.state}`,`<p>${esc(a.answer||'Noch keine Antwort.')}</p>`,pill(a.state==='Erledigt'?'erledigt':a.state==='Wartet auf dein OK am Mac'?'dein OK':'',a.state==='Erledigt'?'good':'warn'))),'Noch keine Aufträge.'))]},
-inbox:()=>['Posteingang','Wichtige Nachrichten',card((data.inbox||[]).map((m,n)=>m.preview?fold('mail:'+n,m.subject,m.from,`<p>${esc(m.preview)}</p>`,esc(short(m.day))):row(m.subject,m.from,esc(short(m.day)))),'Nichts Wichtiges.')],
+inbox:()=>['Posteingang','Wichtige Nachrichten',card((data.inbox||[]).map((m,n)=>`<button class="row" data-sheet="mail:${n}">${inner(m.subject,m.from||m.preview,esc(short(m.day)))}<span class="next">${icon('chevron',16)}</span></button>`),'Nichts Wichtiges. Neue Mails prüft der Mac.')],
 
 money:()=>{const m=data.money?moneyView():null;if(!m)return['Finanzen','',empty('Finanzen sind am Mac nicht für das iPhone ausgewählt.')]
-  const tab=at('money'),spend=can('money')&&tab<2?`<div class="twin"><button class="secondary" data-sheet="spend:">${icon('plus',17)} Ausgabe</button><label class="secondary file">${icon('wallet',17)} Kassenbon<input type="file" accept="image/*" capture="environment" data-receipt></label></div>`:'',tabs_=seg(['Übersicht','Ausgaben','Depot'],'money')+spend
+  const tab=at('money'),tabs_=seg(['Übersicht','Ausgaben','Depot'],'money')+waiting()
   if(tab===2)return['Finanzen','Depot',tabs_+depot(m.depot)]
   const pick=at('month'),month=m.months[pick]||m.months[0]
   const chooser=seg(m.months.map(x=>esc(monthName(x.month))),'month')
@@ -661,7 +761,7 @@ money:()=>{const m=data.money?moneyView():null;if(!m)return['Finanzen','',empty(
   if(tab===0){
     const parts=[['Fixkosten',month.fixed],['Abos',month.subscriptions],['Ausgaben',month.variable],['Sparplan',month.savings]].filter(x=>x[1])
     return['Finanzen',monthName(month.month),tabs_+chooser+stats([['Einnahmen',euro(month.income)],['Verplant',euro(month.spending)],['Übrig',euro(month.balance)]])+
-      (pick===0&&m.perDay!=null?`<div class="hero"><span>Bis Monatsende</span><b>${euro(m.perDay)} pro Tag</b>${m.investable?`<span>${euro(m.investable)} frei zum Anlegen</span>`:''}</div>`:'')+
+      (pick===0&&m.perDay!=null?month.balance<0?`<div class="hero over"><span>Diesen Monat</span><b>${euro(-month.balance)} über den Einnahmen</b><span>Schau unter „Ausgaben“, was du verschieben kannst.</span></div>`:`<div class="hero"><span>Bis Monatsende</span><b>${euro(m.perDay)} pro Tag</b>${m.investable?`<span>${euro(m.investable)} frei zum Anlegen</span>`:''}</div>`:'')+
       section('Verteilung',card(parts.map(([n,v])=>`<div class="row meter"><span class="t"><span class="head"><b>${n}</b><span>${euro(v)}</span></span>${bars(v,Math.max(month.income,month.spending))}</span></div>`),'Noch keine Einträge.'))+
       section('Letzte Monate',`<div class="card pad">${columns(m.history)}</div>`)+
       (m.goals.length?section('Sparziele',card(m.goals.map(g=>`<div class="row meter"><span class="t"><span class="head"><b>${esc(g.name)}</b><span>${Math.round(100*g.saved/Math.max(1,g.target))} %</span></span>${bars(g.saved,g.target)}<small>${euro(g.saved)} von ${euro(g.target)}${g.due?' · bis '+esc(fmt(g.due+'-01',{month:'short',year:'numeric'})):''}</small></span></div>`))):'')+
@@ -707,9 +807,9 @@ function placeBox(e){
     ${p?`<p class="quote">📍 ${esc(p.label)}</p><p class="note">${p.minutes?`ca. ${p.minutes} Min. ${esc(travelModes[p.mode]||'')} ab ${esc(p.from||origins[p.origin]||'Zuhause')}`:'Wegzeit kommt nach dem Abgleich mit dem Mac.'}</p>
       <form data-form="place-route" data-id="${esc(e.id)}"><div class="pair"><label>Von${`<select name="origin">${Object.entries(origins).map(([v,n])=>`<option value="${v}"${(p.origin||'home')===v?' selected':''}>${n}</option>`).join('')}</select>`}</label><label>Mit${`<select name="mode">${Object.entries(travelModes).map(([v,n])=>`<option value="${v}"${(p.mode||'transit')===v?' selected':''}>${n}</option>`).join('')}</select>`}</label></div>
       ${(p.origin==='other')?`<p class="note">Start: ${esc(p.other||'noch nicht gewählt')}</p>`:''}<button class="secondary">Weg übernehmen</button></form>
-      ${p.origin==='other'||placeOther===e.id?search('origin','Startort: Name, Adresse oder Maps-Link'):''}
+      ${p.origin==='other'||placeOther===e.id?search('origin','Startort suchen'):''}
       <div class="row2"><a class="secondary button" href="${esc(maps)}" target="_blank" rel="noopener noreferrer">Route in Maps</a><button type="button" class="danger" data-place-clear="${esc(e.id)}">Ort entfernen</button></div>`
-    :`${e.calendarPlace?`<p class="note">Im Kalender steht: <b>${esc(e.calendarPlace)}</b></p><button type="button" class="secondary" data-place-take="${esc(e.id)}">Diesen Ort suchen</button>`:'<p class="note">Kein Ort hinterlegt. Suche ihn, damit LifePilot Weg und Losgehzeit kennt.</p>'}${search('place','Name, Adresse oder Google-Maps-Link')}`}</details>`}
+    :`${e.calendarPlace?`<p class="note">Im Kalender steht: <b>${esc(e.calendarPlace)}</b></p><button type="button" class="secondary" data-place-take="${esc(e.id)}">Diesen Ort suchen</button>`:'<p class="note">Kein Ort hinterlegt. Suche ihn, damit LifePilot Weg und Losgehzeit kennt.</p>'}${search('place','Name oder Adresse')}`}</details>`}
 async function findPlace(eventId,query,target){
   if(offline||!data?.write)return say('Die Ortssuche braucht die Verbindung zum Mac.')
   say('Suche …')
@@ -717,23 +817,31 @@ async function findPlace(eventId,query,target){
     if(!r.ok){say((await r.json().catch(()=>({}))).error||'Die Suche ging gerade nicht.');return}
     placeHits=(await r.json()).hits||[];placeFor=eventId;placeTarget=target;say(placeHits.length?'':'Nichts gefunden. Versuch Straße und Ort oder einen Google-Maps-Link.');sheet()
   }catch{say('Mac nicht erreichbar. Die Ortssuche geht nur mit Verbindung.')}}
+const garmentValues=()=>{const f=document.querySelector('form[data-form=garment]');if(!f)return{};const v=Object.fromEntries(new FormData(f)),[category,garmentType='']=String(v.kind||'').split('|');return{name:v.name,color:v.color,brand:v.brand,size:v.size,...(category&&{category,garmentType})}}
+let shownSheet='',opener=null,prefill=''
 function sheet(){
+  // Beim Neuzeichnen desselben Blatts (etwa nach der Ortssuche) bleiben Eingaben stehen. Neuer Termin und Suche merken sich ihre Werte selbst.
+  const again_=state.sheet&&shownSheet===state.sheet&&!/^(?:appt|find|garment|pieces)/.test(state.sheet)?keepForms($('sheet')):[]
   const [kind,id]=state.sheet?state.sheet.split(/:(.*)/):[]
   const view=kind&&data?shop():null
   const item=kind==='list'?view?.list.find(i=>i.id===id):kind==='stock'?view?.stock.find(i=>i.id===id):null
   let html=''
-  const head=title=>`<div class="head"><b>${esc(title)}</b><button type="button" data-act="close">Abbrechen</button></div>`
   const quantity=value=>`<label>Menge<input name="quantity" value="${esc(value)}" maxlength="50" autocomplete="off"></label>`
   if(kind==='list'&&item)html=`<form data-form="list-edit" data-id="${esc(id)}">${head('Artikel bearbeiten')}<label>Name<input name="name" value="${esc(item.name)}" maxlength="90" required></label>${qtyField(item.quantity,item.name)}${catSelect(item.category&&item.category!=='other'?item.category:'')}<button class="primary">Speichern</button><button type="button" class="danger" data-act="drop">Von der Liste entfernen</button></form>`
   if(kind==='stock'&&item)html=`<form data-form="stock-edit" data-id="${esc(id)}">${head('Vorrat bearbeiten')}<label>Name<input name="name" value="${esc(item.name)}" maxlength="90" required></label>${qtyField(item.quantity,item.name)}<fieldset><legend>Bestand</legend><div class="choice">${Object.entries(stockStates).map(([v,n])=>`<label><input type="radio" name="status" value="${v}"${item.status===v?' checked':''}><span>${n}</span></label>`).join('')}</div></fieldset><label>Lagerort<select name="location">${Object.entries(places).map(([v,n])=>`<option value="${v}"${item.location===v?' selected':''}>${n}</option>`).join('')}</select></label><details class="more"><summary>Weitere Angaben</summary>${catSelect(item.category&&item.category!=='other'?item.category:'')}<label>Haltbar bis (MHD)<input name="expiry" type="date" value="${esc(item.expiry||'')}"></label></details><button class="primary">Speichern</button><button type="button" class="secondary" data-act="restock">Auf die Einkaufsliste</button><button type="button" class="danger" data-act="drop">Aus dem Vorrat entfernen</button></form>`
-  if(kind==='newrecipe')html=`<form data-form="recipe">${head('Neues Rezept')}<label>Name<input name="title" maxlength="120" required></label><label>Portionen<input name="servings" type="number" min="1" max="24" value="2" inputmode="numeric" required></label><label>Zutaten, eine je Zeile<textarea name="ingredients" rows="5" placeholder="200 g Nudeln&#10;2 Eier" required></textarea></label><label>Zubereitung, ein Schritt je Zeile<textarea name="steps" rows="4" required></textarea></label><p class="error" id="sheet-error" hidden></p><button class="primary">Rezept speichern</button></form>`
+  if(kind==='newrecipe'){const x=id?view?.recipes.find(i=>i.id===id):null
+    if(!id||x)html=`<form data-form="recipe" data-id="${esc(id||'')}">${head(x?'Rezept bearbeiten':'Neues Rezept')}<label>Name<input name="title" maxlength="120" required value="${esc(x?.title||'')}"></label><label>Portionen<input name="servings" type="number" min="1" max="24" value="${x?.servings||2}" inputmode="numeric" required></label><label>Zutaten, eine je Zeile<textarea name="ingredients" rows="6" placeholder="200 g Nudeln&#10;2 Eier" required>${esc((x?.ingredients||[]).map(i=>[i.quantity,i.name].filter(Boolean).join(' ')).join('\n'))}</textarea></label><label>Zubereitung, ein Schritt je Zeile<textarea name="steps" rows="5" required>${esc((x?.steps||[]).map(i=>i.text).join('\n'))}</textarea></label><p class="error" id="sheet-error" hidden></p><button class="primary">${x?'Speichern':'Rezept speichern'}</button></form>`}
+  if(kind==='tripnew')html=`<form data-form="trip-new">${head('Neue Reise')}<label>Reiseziel<input name="destination" maxlength="100" required placeholder="Zum Beispiel Lissabon" autocomplete="off"></label><label>Start in<input name="departure" maxlength="100" value="${esc(data.profile?profileView().location:'')}" placeholder="Dein Wohnort" autocomplete="off" required></label><div class="pair"><label>Von<input name="start" type="date" min="${today()}" value="${shift(today(),14)}" required></label><label>Bis<input name="end" type="date" min="${today()}" value="${shift(today(),17)}" required></label></div><div class="pair"><label>Personen<input name="people" type="number" min="1" max="30" value="1" inputmode="numeric" required></label><label>Anreise<select name="transport">${[['open','Noch offen'],['rail','Bahn'],['flight','Flug'],['car','Auto'],['bus','Bus']].map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select></label></div><label>Gepäck<select name="luggage">${[['cabin','Handgepäck'],['checked','Koffer'],['backpack','Rucksack'],['open','Noch offen']].map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select></label><p class="error" id="sheet-error" hidden></p><button class="primary">Reise anlegen</button><p class="note">Packliste und Vorbereitung kommen sofort dazu. Den ausführlichen Reiseplan schreibt Pilot am Mac.</p></form>`
+  if(kind==='projectnew')html=`<form data-form="project-new">${head('Neues Projekt')}<label>Name<input name="title" maxlength="160" required placeholder="Zum Beispiel Umzug" autocomplete="off"></label><fieldset><legend>Bereich</legend><div class="choice">${Object.entries(areaNames).map(([v,n])=>`<label><input type="radio" name="area" value="${v}"${v===(id||'uni')?' checked':''}><span>${n}</span></label>`).join('')}</div></fieldset><label>Zieldatum (optional)<input name="date" type="date" min="${today()}"></label><label>Schritte, einer je Zeile<textarea name="steps" rows="5" placeholder="Kartons besorgen&#10;Adresse ummelden"></textarea></label><p class="error" id="sheet-error" hidden></p><button class="primary">Projekt anlegen</button></form>`
+  if(kind==='mail'){const m=data.inbox?.[Number(id)]
+    if(m)html=`<div class="form">${head(m.subject)}<p class="quote">${esc([m.from,fmt(m.day,{weekday:'long',day:'numeric',month:'long'})].filter(Boolean).join(' · '))}</p>${m.preview?`<p class="lead">${esc(m.preview)}</p>`:''}${can('tasks')?`<button type="button" class="primary" data-sheet="tasknew:" data-prefill="${esc(m.subject)}">Als Aufgabe übernehmen</button>`:''}${can('reminders')?`<button type="button" class="secondary" data-sheet="remnew:" data-prefill="${esc(m.subject)}">Daran erinnern</button>`:''}<p class="note">Die ganze Mail bleibt auf dem Mac.</p></div>`}
   const sel=(name,options,value)=>`<select name="${name}">${options.map(([v,n])=>`<option value="${esc(v)}"${v===value?' selected':''}>${esc(n)}</option>`).join('')}</select>`
   // Auswahl als Knöpfe (wie Segmente am Mac), passt auf eine Zeile.
   const pick_=(name,options,value)=>`<div class="choice">${options.map(([v,n])=>`<label><input type="radio" name="${name}" value="${esc(v)}"${v===value?' checked':''}><span>${esc(n)}</span></label>`).join('')}</div>`
   if(kind==='tasknew'&&data){
     const projects=(data.projects||[])
-    html=`<form data-form="task-new">${head('Neue Aufgabe')}<label>Titel<input name="title" maxlength="120" required placeholder="Was ist zu tun?"></label>
-      <fieldset><legend>Bereich</legend>${pick_('area',Object.entries(areaNames),id||'uni')}</fieldset>
+    html=`<form data-form="task-new">${head('Neue Aufgabe')}<label>Titel<input name="title" maxlength="120" required value="${esc(prefill)}" placeholder="Was ist zu tun?"></label>
+      <fieldset><legend>Bereich</legend>${pick_('area',Object.entries(areaNames),id||Object.keys(areaNames)[state.seg.tasks||0])}</fieldset>
       <label>Frist<input name="due" type="date" value="${shift(today(),7)}" required></label>
       <fieldset><legend>Priorität</legend>${pick_('priority',[['low','Niedrig'],['medium','Mittel'],['high','Hoch']],'medium')}</fieldset>
       ${projects.length?`<label>Projekt${sel('project',[['','Kein Projekt'],...projects.map(p=>[p.id,p.title])],'')}</label><p class="note">Mit Projekt wird die Aufgabe ein Schritt dieses Projekts.</p>`:''}
@@ -743,7 +851,7 @@ function sheet(){
   if(kind==='task'&&data){
     const t=tasksView().find(x=>x.id===id)
     if(t&&!t.editable)html=`<div class="form">${head(t.title)}<p class="note">Projektschritte änderst du im Projekt am Mac.</p></div>`
-    else if(t)html=`<form data-form="task-edit" data-id="${esc(id)}">${head('Aufgabe ändern')}<label>Titel<input name="title" value="${esc(t.title)}" maxlength="120" required></label><label>Frist<input name="due" type="date" value="${esc(t.due||shift(today(),7))}" required></label><fieldset><legend>Bereich</legend>${pick_('area',Object.entries(areaNames),t.area)}</fieldset><fieldset><legend>Priorität</legend>${pick_('priority',[['low','Niedrig'],['medium','Mittel'],['high','Hoch']],t.priority||'medium')}</fieldset><button class="primary">Speichern</button><button type="button" class="danger" data-act="task-drop">Aufgabe entfernen</button></form>`
+    else if(t)html=`<form data-form="task-edit" data-id="${esc(id)}">${head('Aufgabe ändern')}<label>Titel<input name="title" value="${esc(t.title)}" maxlength="120" required></label><label>Frist<input name="due" type="date" value="${esc(t.due||shift(today(),7))}" required></label><fieldset><legend>Bereich</legend>${pick_('area',Object.entries(areaNames),t.area)}</fieldset><fieldset><legend>Priorität</legend>${pick_('priority',[['low','Niedrig'],['medium','Mittel'],['high','Hoch']],t.priority||'medium')}</fieldset><p class="note">Notizen stehen am Mac.</p><button class="primary">Speichern</button><button type="button" class="danger" data-act="task-drop">Aufgabe entfernen</button></form>`
   }
   // Erinnerung wie in Apple Erinnerungen: vorne Titel, Tag, Uhrzeit; Hinweise, Wiederholung und Weiteres aufklappbar.
   if((kind==='remnew'||kind==='rem')&&data?.reminders){
@@ -752,7 +860,7 @@ function sheet(){
       const alertSel=(name,v)=>sel(name,[['','Keiner'],...remAlerts.map(([m,n])=>[String(m),n])],v===null||v===undefined?'':String(v))
       const editable=can('reminders')
       html=`<form data-form="rem" data-id="${esc(r?.id||'')}">${head(r?'Erinnerung':'Neue Erinnerung')}
-        <label>Titel<input name="title" maxlength="120" required value="${esc(r?.title||'')}" placeholder="Zum Beispiel Tablette nehmen"${editable?'':' disabled'}></label>
+        <label>Titel<input name="title" maxlength="120" required value="${esc(r?.title||prefill)}" placeholder="Zum Beispiel Tablette nehmen"${editable?'':' disabled'}></label>
         <div class="pair"><label>Tag<input name="due" type="date" required value="${esc(r?.due||today())}"></label><label>Uhrzeit<input name="time" type="time" value="${esc(r?.time||'')}"></label></div>
         <p class="note">Ohne Uhrzeit kommt die Mitteilung um 9 Uhr.</p>
         <details class="more"${r&&(r.alert1||r.alert2||r.repeat!=='none')?' open':''}><summary>Hinweise &amp; Wiederholung</summary>
@@ -760,14 +868,16 @@ function sheet(){
           <label>Wiederholen${sel('repeat',Object.entries(remRepeats),r?.repeat||'none')}</label></details>
         <details class="more"${r?.note?' open':''}><summary>Weitere Angaben</summary>
           <label>Liste${sel('kind',[...(r?[]:[['','Automatisch erkennen']]),...Object.entries(remKinds).map(([k,[n,i]])=>[k,i+' '+n])],r?.kind||id||'')}</label>
-          <label class="tickline"><input type="checkbox" name="deadline"${r?.deadline?' checked':''}><span>Frist (wichtig, nicht verpassen)</span></label>
+          <label class="tickline"><input type="checkbox" class="switch" name="deadline"${r?.deadline?' checked':''}><span>Frist (wichtig, nicht verpassen)</span></label>
           <label>Notiz<textarea name="note" rows="2" maxlength="500">${esc(r?.note||'')}</textarea></label>
           ${r?.from?`<p class="note">Verknüpft mit ${esc(r.from)}${r.from==='Bestellung'||r.from==='Abo'?'. Tag und Titel folgen dem Bereich.':'.'}</p>`:''}</details>
         ${editable?`<button class="primary">${r?'Speichern':'Hinzufügen'}</button>${r?`<div class="row2"><button type="button" class="secondary" data-act="rem-done">Erledigt</button><button type="button" class="danger" data-act="rem-drop">Löschen</button></div>`:''}`:'<p class="note">Erinnerungen änderst du am Mac.</p>'}</form>`
     }
   }
   // „+“ im Kalender: Termin oder Erinnerung, wie am Mac.
-  if(kind==='addpick')html=`<div class="form">${head('Neu')}<div class="pick">${can('calendar')?`<button class="pickrow" data-sheet="appt:${esc(id||today())}"><span>📅</span><span><b>Termin</b><small>mit Zeit, Ort und Hinweisen</small></span></button>`:''}${can('reminders')?`<button class="pickrow" data-sheet="remnew:"><span>🔔</span><span><b>Erinnerung</b><small>ohne Zeitblock, mit Mitteilung</small></span></button>`:''}</div></div>`
+  if(kind==='addpick'){const start=state.page==='start',line=(ok,to,emoji,name,small)=>ok?`<button class="pickrow" data-sheet="${to}"><span aria-hidden="true">${emoji}</span><span><b>${name}</b><small>${small}</small></span></button>`:''
+    html=`<div class="form">${head('Neu')}<div class="picks">${line(can('calendar'),'appt:'+esc(id||today()),'📅','Termin','mit Zeit, Ort und Hinweisen')}${line(can('reminders'),'remnew:','🔔','Erinnerung','meldet sich zur Uhrzeit')}${start?line(can('tasks'),'tasknew:','✅','Aufgabe','mit Frist und Priorität')+line(can('shop'),'shopnew:','🛒','Artikel','auf die Einkaufsliste')+line(can('money'),'spend:','💶','Ausgabe','eintragen oder Bon fotografieren'):''}</div></div>`}
+  if(kind==='shopnew')html=`<form data-form="shop" class="grocery">${head('Auf die Einkaufsliste')}<label>Artikel<input name="name" maxlength="90" required placeholder="Zum Beispiel Milch" autocomplete="off"></label><div class="pair"><label>Menge<input name="amount" inputmode="decimal" maxlength="8" placeholder="–" autocomplete="off"></label><label>Einheit<select name="unit">${units.map(u=>`<option>${u}</option>`).join('')}</select></label></div><p class="error" id="sheet-error" hidden></p><button class="primary">Hinzufügen</button></form>`
   if(kind==='appt'&&data){
     const v=apptDraft.values,opt=(list,val)=>list.map(([k,n])=>`<option value="${esc(k)}"${String(val??'')===String(k)?' selected':''}>${esc(n)}</option>`).join('')
     const alertOpts=[['','Keiner'],['0','Zum Zeitpunkt'],...remAlerts.map(([m,n])=>[String(m),n])]
@@ -776,8 +886,8 @@ function sheet(){
     const allDay=v.allDay==='on',repeat=v.repeat||'none',origin=v.origin||'home'
     html=`<form data-form="appt">${head('Neuer Termin')}
       <label>Titel<input name="title" maxlength="120" required value="${esc(v.title||'')}" placeholder="Zum Beispiel Zahnarzt"></label>
-      ${apptDraft.place?`<p class="quote">📍 ${esc(apptDraft.place.label)} <button type="button" class="linkish inline" data-appt-clear="place">Ändern</button></p>`:`<p class="label">Ort (optional)</p>${searchRow('place','Name, Adresse oder Google-Maps-Link')}`}
-      <label class="tickline"><input type="checkbox" name="allDay"${allDay?' checked':''}><span>Ganztägig</span></label>
+      ${apptDraft.place?`<p class="quote">📍 ${esc(apptDraft.place.label)} <button type="button" class="linkish inline" data-appt-clear="place">Ändern</button></p>`:`<p class="label">Ort (optional)</p>${searchRow('place','Name oder Adresse')}`}
+      <label class="tickline"><input type="checkbox" class="switch" name="allDay"${allDay?' checked':''}><span>Ganztägig</span></label>
       <label>Tag<input name="date" type="date" required value="${esc(v.date||id||today())}"></label>
       ${allDay?'':`<div class="pair"><label>Beginn<input name="start" type="time" required value="${esc(v.start||'10:00')}"></label><label>Ende<input name="end" type="time" required value="${esc(v.end||'11:00')}"></label></div>`}
       <details class="more"${repeat!=='none'||v.alert1||v.alert2?' open':''}><summary>Wiederholen &amp; Hinweise</summary>
@@ -797,14 +907,14 @@ function sheet(){
     if(e)html=`<form data-form="money-edit" data-id="${esc(id)}">${head(e.title)}<label>Betrag in €<input name="amount" inputmode="decimal" value="${esc((e.cents/100).toFixed(2).replace('.',','))}" required></label><label>Bezeichnung<input name="title" maxlength="120" value="${esc(e.title)}"></label><details class="more"><summary>Weitere Angaben</summary>${e.kind==='expense'?`<label>Kategorie${sel('category',spendKinds.map(k=>[k,k]),spendKinds.includes(e.category)?e.category:'Sonstiges')}</label>`:''}${e.date?`<label>Datum<input name="date" type="date" value="${esc(e.date)}"></label>`:''}<p class="note">${esc(kinds[e.kind]||'')}${e.yearly?' · jährlich, anteilig je Monat':''}${e.kind!=='expense'?' · Löschen beendet den Eintrag ab diesem Monat.':''}</p></details><p class="error" id="sheet-error" hidden></p><button class="primary">Speichern</button><button type="button" class="danger" data-act="money-drop">Löschen</button></form>`}
   if(kind==='pair')html=`<form data-form="pair">${head('Neu koppeln')}<p class="note">Kopiere am Mac unter Einstellungen → iPhone → „iPhone koppeln“ den Schlüssel und füge ihn hier ein. Die bisherigen Daten auf diesem iPhone werden ersetzt.</p><input class="key" name="code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Schlüssel vom Mac" required><button class="primary">Koppeln</button></form>`
   if(kind==='ev'&&data){
-    const e=calView().find(x=>(x.id||'g|'+[x.day,x.start,x.title].join('|'))===id)
-    const when=e?`${fmt(e.day,{weekday:'long',day:'numeric',month:'long'})}${e.start?' · '+e.start+(e.end?'–'+e.end:''):' · ganztägig'}`:''
+    const e=evBy(id),series=e?.id&&calView().filter(x=>x.id===e.id).length>1
+    const when=e?`${fmt(e.day,{weekday:'long',day:'numeric',month:'long'})}${e.start?' · '+e.start+(e.end?' bis '+e.end:''):' · ganztägig'}`:''
     const chatBtn=can('pilot')&&e?`<button type="button" class="secondary" data-act="ev-chat">${icon('leaf',16)} Mit Pilot ändern</button>`:''
-    if(e&&e.id&&can('calendar'))html=`<form data-form="ev-edit" data-id="${esc(e.id)}">${head('Termin')}<p class="quote">${esc(when)}</p><label>Titel<input name="title" value="${esc(e.title)}" maxlength="120" required></label><button class="primary">Speichern</button><div class="row2"><button type="button" class="secondary" data-act="ev-done">Abschließen</button><button type="button" class="danger" data-act="ev-drop">Entfernen</button></div>${chatBtn}<p class="note">Uhrzeit oder Tag verschiebst du am einfachsten mit Pilot.</p></form>${placeBox(e)}`
+    if(e&&e.id&&can('calendar'))html=`<form data-form="ev-edit" data-id="${esc(id)}">${head('Termin')}<label>Titel<input name="title" value="${esc(e.title)}" maxlength="120" required></label><label>Tag<input name="date" type="date" value="${esc(e.day)}" required></label><div class="pair"><label>Beginn<input name="start" type="time" value="${esc(e.start)}"${e.start?' required':''}></label><label>Ende<input name="end" type="time" value="${esc(e.end)}"${e.start?' required':''}></label></div>${e.start?'':'<p class="note">Ganztägig. Mit Beginn und Ende bekommt er eine Uhrzeit.</p>'}${series?'<p class="note">Teil einer Serie: Tag und Uhrzeit gelten nur für diesen Termin, Titel und Entfernen für alle.</p>':''}<p class="error" id="sheet-error" hidden></p><button class="primary">Speichern</button><div class="row2"><button type="button" class="secondary" data-act="ev-done">Abschließen</button><button type="button" class="danger" data-act="ev-drop">Entfernen</button></div></form>${e.pending?'':placeBox(e)}`
     else if(e)html=`<div class="form">${head(e.title)}<p class="quote">${esc(when)}</p>${chatBtn||''}<p class="note">${e.id?'Diesen Termin änderst du mit Pilot.':'Google-Termin: Verschieben, umbenennen oder löschen geht über Pilot.'}</p></div>`
   }
   if(kind==='event')html=`<form data-form="event">${head('Termin vorschlagen')}<label>Was<input name="title" maxlength="120" required></label><label>Tag<input name="day" type="date" value="${esc(id||today())}" required></label><div class="pair"><label>Von<input name="start" type="time"></label><label>Bis<input name="end" type="time"></label></div><p class="note">Pilot schlägt den Termin am Mac vor; eingetragen wird er erst nach deinem OK dort. Ohne Uhrzeit ganztägig.</p><button class="primary">Vorschlagen</button></form>`
-  if(kind==='spend')html=`<form data-form="spend">${head('Ausgabe erfassen')}<label>Betrag in €<input name="amount" inputmode="decimal" placeholder="12,50" required></label><label>Wofür<input name="title" maxlength="120" placeholder="Mittagessen"></label><label>Kategorie${sel('category',spendKinds.map(k=>[k,k]),'Sonstiges')}</label><label>Datum<input name="date" type="date" value="${today()}" required></label><p class="error" id="sheet-error" hidden></p><button class="primary">Speichern</button></form>`
+  if(kind==='spend')html=`<form data-form="spend">${head('Ausgabe erfassen')}<label class="secondary file">${icon('camera',17)} Kassenbon fotografieren<input type="file" accept="image/*" capture="environment" data-receipt></label><label>Betrag in €<input name="amount" inputmode="decimal" placeholder="12,50" required></label><label>Wofür<input name="title" maxlength="120" placeholder="Mittagessen"></label><label>Kategorie${sel('category',spendKinds.map(k=>[k,k]),'Sonstiges')}</label><label>Datum<input name="date" type="date" value="${today()}" required></label><p class="error" id="sheet-error" hidden></p><button class="primary">Speichern</button></form>`
   if((kind==='act'||kind==='dtitle')&&data){
     const [tripId,ref]=id.split('|'),base=(data.travel||[]).find(x=>x.id===tripId),t=base&&tripView(base)
     const a=kind==='act'&&t?.days.flatMap(d=>d.activities.map(x=>({...x,date:d.date}))).find(x=>x.id===ref)
@@ -817,25 +927,27 @@ function sheet(){
     if(!id||now){
       const value=d.category?d.category+'|'+(d.garmentType||''):'',known=Object.entries(garmentTypes).some(([c,[,t]])=>t.some(n=>c+'|'+n===value))
       const kinds=`<select name="kind" required><option value="">Bitte wählen</option>${value&&!known?`<option value="${esc(value)}" selected>${esc(d.garmentType||garmentTypes[d.category]?.[0]||'')}</option>`:''}${Object.entries(garmentTypes).map(([c,[label,types]])=>`<optgroup label="${esc(label)}">${types.map(n=>`<option value="${c}|${esc(n)}"${c+'|'+n===value?' selected':''}>${esc(n)}</option>`).join('')}</optgroup>`).join('')}</select>`
-      const shot=now||!garmentShot||!garmentShot.token&&!garmentShot.person?'':garmentShot.token?`<div class="gpic shot"><img src="${esc(garmentShot.picture)}" alt="Bild des Teils"></div>`:`<p class="note">Auf dem Foto ist eine Person zu sehen. Breite das Teil flach aus und fotografiere es noch einmal, oder lege es mit Symbolbild ab.</p>`
+      const shot=now||!garmentShot||!garmentShot.token&&!garmentShot.person?'':garmentShot.token?`<div class="gpic shot"><img src="${esc(garmentShot.picture)}" alt="Bild des Teils"></div>${paintChoice()}`:`<p class="note">Auf dem Foto ist eine Person zu sehen. Breite das Teil flach aus und fotografiere es noch einmal, oder lege es mit Symbolbild ab.</p>`
       html=`<form data-form="garment" data-id="${esc(id||'')}">${head(now?'Teil bearbeiten':'Neues Teil')}${shot}<label>Name<input name="name" value="${esc(d.name||'')}" maxlength="120" placeholder="Zum Beispiel: Blaues Leinenhemd" autocomplete="off" required></label><div class="pair"><label>Art${kinds}</label><label>Farbe<input name="color" value="${esc(d.color||'')}" maxlength="60" autocomplete="off"></label></div><div class="pair"><label>Marke<input name="brand" value="${esc(d.brand||'')}" maxlength="70" autocomplete="off"></label><label>Größe<input name="size" value="${esc(d.size||'')}" maxlength="40" autocomplete="off"></label></div><button class="primary">${now?'Speichern':'Ablegen'}</button>${!now&&garmentShot?shotButton(garmentShot.token?'Anderes Foto':'Foto aufnehmen'):''}</form>`
     }
   }
   if(kind==='garmentpic'&&garmentShot){
-    html=garmentShot.token?`<form data-form="garmentpic" data-id="${esc(id)}">${head('Neues Foto')}<div class="gpic shot"><img src="${esc(garmentShot.picture)}" alt="Freigestelltes Foto"></div><button class="primary">Dieses Bild verwenden</button>${shotButton('Noch einmal fotografieren',id)}</form>`
+    html=garmentShot.token?`<form data-form="garmentpic" data-id="${esc(id)}">${head(garmentShot.saved?'Dein Produktbild':'Neues Foto')}${typeof garmentShot.saved==='string'?`<div class="garments"><figure class="before"><div class="gpic"><img src="${esc(garmentShot.saved)}" alt="Dein Foto"></div><figcaption>Dein Foto</figcaption></figure><figure class="before"><div class="gpic"><img src="${esc(garmentShot.picture)}" alt="Produktbild"></div><figcaption>Produktbild</figcaption></figure></div>`:''}<div class="gpic shot"${typeof garmentShot.saved==='string'?' hidden':''}><img src="${esc(garmentShot.picture)}" alt="Freigestelltes Foto"></div>${paintChoice()}<button class="primary">Dieses Bild verwenden</button>${garmentShot.saved?'<button type="button" class="secondary" data-act="close">Beim Foto bleiben</button>':shotButton('Noch einmal fotografieren',id)}</form>`
       :`<div>${head('Neues Foto')}<p class="note">Auf dem Foto ist eine Person zu sehen. Breite das Teil flach aus und fotografiere es noch einmal.</p>${shotButton('Noch einmal fotografieren',id)}</div>`
   }
+  if(kind==='painting')html=`<div class="form">${head('Produktbild')}<div class="gpic shot">${painting?`<img src="${esc(painting)}" alt="Dein Foto">`:icon('shirt',44)}</div><div class="thinking" role="status"><i class="spin"></i><b>Dein Produktbild entsteht …</b><small>Das dauert etwa 40 Sekunden. Lass die App solange offen.</small></div></div>`
+  if(kind==='pieces')html=piecesSheet()
   if(kind==='find'&&data.wardrobe){
     const link=id==='link',hits=found?.kind==='garments'?found.list:[]
     html=`<form data-form="find" data-id="${esc(id)}">${head(link?'Link einfügen':'Nach Name suchen')}${link?`<label>Produktlink<input name="address" type="url" inputmode="url" placeholder="https://" maxlength="2000" autocomplete="off" required></label>`
-      :`<label>Was ist es?<input name="name" value="${esc(found?.name||'')}" maxlength="120" placeholder="Zum Beispiel: Weißes T-Shirt" autocomplete="off" required></label><label>Marke (optional)<input name="brand" value="${esc(found?.brand||'')}" maxlength="70" placeholder="Damit findet die Suche eher das Original" autocomplete="off"></label>`}
+      :`<label>Was ist es?<input name="name" value="${esc(found?.name||'')}" maxlength="120" placeholder="Zum Beispiel: Weißes T-Shirt" autocomplete="off" required></label><label>Marke (optional)<input name="brand" value="${esc(found?.brand||'')}" maxlength="70" placeholder="Findet eher das Original" autocomplete="off"></label>`}
       ${working?`<div class="thinking"><i class="spin"></i><b>${esc(working)}</b></div>`:`<button class="primary">${icon(link?'link':'search',17)} ${link?'Produkt laden':'Bilder suchen'}</button>`}
       ${found?.note?`<p class="note">${esc(found.note)}</p>`:''}${hits.length&&!working?`<p class="hint">Welches Bild passt?</p><div class="garments small">${hits.map((h,n)=>`<button type="button" class="garment" data-hit="${n}"><span class="gpic">${h.picture?`<img src="${esc(h.picture)}" alt="">`:icon('shirt',40)}</span><b>${esc(h.name)}</b><small>${esc(h.brand||h.detail)}</small></button>`).join('')}</div>`:''}
       ${working?'':'<button type="button" class="link" data-act="garment-plain">Ohne Bild ablegen</button>'}</form>`
   }
   if(kind==='sellpick'&&data.wardrobe){const list=wardrobeView().filter(i=>!String(i.id).startsWith('new-'));html=`<div>${head('Was möchtest du verkaufen?')}${garmentGroups(list,i=>garmentCell(i,`data-sell="${esc(i.id)}"`)).replaceAll('class="garments"','class="garments small"')||empty('Dein Schrank ist leer.')}</div>`}
   if(kind==='sale'&&data.wardrobe){const x=outfitsView().sales.find(y=>y.id===id),list=a=>a.map(n=>[n,n])
-    if(x)html=`<form data-form="sale" data-id="${esc(id)}">${head('Zustand und Preis')}<label>Zustand${sel('condition',list(['Neu mit Etikett','Neu ohne Etikett','Sehr gut','Gut','Mit Gebrauchsspuren']),x.condition||'Gut')}</label><label>Preisklasse${sel('priceClass',list(['Basic / Fast Fashion','Marke','Premium / Designer','Sneaker / Sammlerstück','Vintage']),x.priceClass)}</label><div class="pair"><label>Neupreis in €<input name="original" inputmode="numeric" value="${x.original||''}" placeholder="Optional" maxlength="6"></label><label>Anzahl<input name="quantity" inputmode="numeric" value="${x.quantity||1}" maxlength="2"></label></div><label>Mängel<input name="flaws" value="${esc(x.flaws)}" maxlength="350" placeholder="Zum Beispiel: kleiner Fleck am Ärmel" autocomplete="off"></label><label>Dein Preis in €<input name="asking" inputmode="decimal" value="${x.asking?esc((x.asking/100).toFixed(2).replace('.',',')):''}" placeholder="Leer lassen für den Vorschlag" maxlength="9"></label><p class="error" id="sheet-error" hidden></p><button class="primary">Speichern</button></form>`}
+    if(x)html=`<form data-form="sale" data-id="${esc(id)}">${head('Zustand und Preis')}<label>Zustand${sel('condition',list(['Neu mit Etikett','Neu ohne Etikett','Sehr gut','Gut','Mit Gebrauchsspuren']),x.condition||'Gut')}</label><label>Preisklasse${sel('priceClass',list(['Basic / Fast Fashion','Marke','Premium / Designer','Sneaker / Sammlerstück','Vintage']),x.priceClass)}</label><div class="pair"><label>Neupreis in €<input name="original" inputmode="numeric" value="${x.original||''}" placeholder="Optional" maxlength="6"></label><label>Anzahl<input name="quantity" inputmode="numeric" value="${x.quantity||1}" maxlength="2"></label></div><label>Mängel<input name="flaws" value="${esc(x.flaws)}" maxlength="350" placeholder="Zum Beispiel: kleiner Fleck" autocomplete="off"></label><label>Dein Preis in €<input name="asking" inputmode="decimal" value="${x.asking?esc((x.asking/100).toFixed(2).replace('.',',')):''}" placeholder="Leer lassen für den Vorschlag" maxlength="9"></label><p class="error" id="sheet-error" hidden></p><button class="primary">Speichern</button></form>`}
   if(kind==='scent'&&data.wardrobe){const x=outfitsView().scents.find(y=>y.id===id),group=(name,title,all,on)=>`<fieldset><legend>${title}</legend><div class="chips">${all.map(o=>`<label class="chipbox"><input type="checkbox" name="${name}" value="${esc(o)}"${on.includes(o)?' checked':''}><span>${esc(o)}</span></label>`).join('')}</div></fieldset>`
     if(x)html=`<form data-form="scent" data-id="${esc(id)}">${head(x.name)}${group('occasions','Anlässe',['Alltag','Büro','Sport & Freizeit','Date','Feier'],x.occasions)}${group('seasons','Jahreszeiten',['Frühling','Sommer','Herbst','Winter'],x.seasons)}<p class="error" id="sheet-error" hidden></p><button class="primary">Speichern</button></form>`}
   if(kind==='receipt'&&receipt){
@@ -843,9 +955,21 @@ function sheet(){
     html=`<form data-form="receipt">${head('Kassenbon prüfen')}<label>Betrag in €<input name="amount" inputmode="decimal" value="${r.cents?esc((r.cents/100).toFixed(2).replace('.',',')):''}" placeholder="Summe vom Bon" required></label><label>Bezeichnung<input name="title" maxlength="120" value="Einkauf"></label><label>Datum<input name="date" type="date" value="${esc(r.date||today())}" required></label>${r.rows.length&&stock?`<fieldset><legend>In den Vorrat</legend>${r.rows.map((name,n)=>`<label class="tickline"><input type="checkbox" name="row" value="${n}" checked><span>${esc(name)}</span></label>`).join('')}</fieldset>`:''}<p class="note">Das Foto wurde auf dem Mac nur gelesen, nicht gespeichert. Gebucht wird als Ausgabe unter „Lebensmittel & Einkauf“.</p><p class="error" id="sheet-error" hidden></p><button class="primary">Buchen</button></form>`
   }
   if(!html)state.sheet=null
-  $('sheet').hidden=!html;$('sheet').innerHTML=html?`<div class="panel">${html}</div>`:''
+  const box=$('sheet'),open=!html?false:shownSheet!==state.sheet,left=!html&&!box.hidden
+  if(open&&box.hidden)opener=document.activeElement
+  box.hidden=!html;box.innerHTML=html?`<div class="panel" role="dialog" aria-modal="true" tabindex="-1">${html}</div>`:''
+  shownSheet=state.sheet||''
+  for(const el of [document.querySelector('header'),$('view'),$('nav')])el.inert=Boolean(html)
+  if(html){backForms(box,again_);const panel=box.firstChild;panel.setAttribute('aria-label',panel.querySelector('.head b')?.textContent||'Eingabe');if(open)panel.focus({preventScroll:true})}
+  else if(left){prefill='';if(opener?.isConnected)opener.focus({preventScroll:true});opener=null}
 }
-const APP_VERSION='1.7 · App 37'
+/** Ungespeicherte Eingaben eines Formulars merken und nach dem Neuzeichnen zurücklegen. */
+const altered=el=>el.type==='checkbox'||el.type==='radio'?el.checked!==el.defaultChecked:el.tagName==='SELECT'?[...el.options].some(o=>o.selected!==o.defaultSelected)&&!(el.selectedIndex===0&&![...el.options].some(o=>o.defaultSelected)):el.type!=='file'&&el.value!==el.defaultValue
+const fieldKey=el=>[el.form?.dataset.form,el.form?.dataset.id,el.name,/checkbox|radio/.test(el.type)?el.value:''].join('|')
+const fieldsOf=root=>[...root.querySelectorAll('form:not([data-sent]):not([data-form=studio]) :is(input,select,textarea)[name]')]
+const keepForms=root=>fieldsOf(root).filter(altered).map(el=>[fieldKey(el),/checkbox|radio/.test(el.type)?el.checked:el.value])
+const backForms=(root,kept)=>{if(!kept.length)return;const all=new Map(fieldsOf(root).map(el=>[fieldKey(el),el]));for(const[k,v]of kept){const el=all.get(k);if(el)typeof v==='boolean'?el.checked=v:el.value=v}}
+const APP_VERSION='1.8 · App 38'
 // Profil, Planung und Mitteilungen: Stand vom Mac plus wartende Änderungen (gehen raus, sobald der Mac erreichbar ist).
 function profileView(){const fields={...(data.profile?.fields||{})};for(const o of ops)if(o.type==='profile.set')for(const[k,c]of Object.entries(o.fields||{}))fields[k]=c.value;return fields}
 function planningView(){const p=structuredClone(data.profile?.planning||{routine:{},blocks:[]});for(const o of ops)if(o.type==='planning.set'){if(o.routine)Object.assign(p.routine,o.routine);if(o.blocks)p.blocks=o.blocks};return p}
@@ -875,7 +999,7 @@ function settings(){
       <div class="row2"><button class="${paired?'secondary':'primary'}" data-act="push">${paired?'Neu koppeln':'Einschalten'}</button>${paired?'<button class="secondary" data-act="push-test">Testmitteilung</button>':''}</div>`
       :`<div class="card">${line('Am Mac ausgeschaltet','Einschalten am Mac unter Einstellungen → iPhone → Abgleich und Siri, dann hier koppeln.')}</div>`
     const kinds=(n.catalog||[]).map(g=>section(g.title,`<div class="card">${g.items.map(i=>`<label class="row switchrow"><span class="t"><b>${esc(i.label)}</b><small>${esc(i.detail)}</small></span><input type="checkbox" class="switch" data-notify-kind="${esc(i.key)}"${on(i.key,i.on)?' checked':''}></label>`).join('')}</div>`)).join('')
-    const quiet=section('Ruhezeit',`<form data-form="quiet" class="card pad"><label class="tickline"><input type="checkbox" name="on"${n.quiet.on?' checked':''}><span>Nachts nicht stören</span></label><div class="pair"><label>Von<input name="from" type="time" value="${esc(n.quiet.from)}" required></label><label>Bis<input name="to" type="time" value="${esc(n.quiet.to)}" required></label></div><p class="note">Bestellungen, Posteingang und Aufgaben warten bis zum Ende der Ruhezeit. Erinnerungen mit eigener Uhrzeit kommen trotzdem.</p><button class="secondary">Ruhezeit speichern</button></form>`)
+    const quiet=section('Ruhezeit',`<form data-form="quiet" class="card pad"><label class="tickline"><input type="checkbox" class="switch" name="on"${n.quiet.on?' checked':''}><span>Nachts nicht stören</span></label><div class="pair"><label>Von<input name="from" type="time" value="${esc(n.quiet.from)}" required></label><label>Bis<input name="to" type="time" value="${esc(n.quiet.to)}" required></label></div><p class="note">Bestellungen, Posteingang und Aufgaben warten bis zum Ende der Ruhezeit. Erinnerungen mit eigener Uhrzeit kommen trotzdem.</p><button class="secondary">Ruhezeit speichern</button></form>`)
     return section('Koppeln',pairing)+(data.notify?`<p class="note">Wähle, wofür eine Mitteilung kommt. Änderungen gehen an den Mac, sobald er erreichbar ist.</p>`+kinds+quiet:'')}]
   // Profil wie am Mac (alle Felder), fürs iPhone kompakt mit aufklappbaren Bereichen.
   if(data?.profile)parts.profile=['Profil',profileView().name||'Noch leer',()=>{
@@ -895,9 +1019,9 @@ function settings(){
   if(data?.profile)parts.planning=['Planung & Briefing',(()=>{const r=planningView().routine||{};return`Morgens ${r.morning||'–'} · Abends ${r.evening||'–'}`})(),()=>{
     const p=planningView(),r=p.routine||{},can_=can('profile')
     const blocks=(p.blocks||[]).map((b,n)=>`<div class="row"><span class="t"><b>${esc(b.title)}</b><small>${b.days.map(d=>weekdayShort[d-1]).join(', ')} · ${esc(b.start)}–${esc(b.end)} · ${esc(blockCats[b.category]||'')}${b.travel?' · mit Weg':''}</small></span>${can_?`<button class="iconbtn" data-block-drop="${n}" aria-label="${esc(b.title)} entfernen">${icon('close',16)}</button>`:''}</div>`).join('')
-    return section('Briefing',`<form data-form="routine" class="card pad"><div class="pair"><label>Morgenbriefing<input name="morning" type="time" value="${esc(r.morning||'07:30')}" required></label><label>Vorabend<input name="evening" type="time" value="${esc(r.evening||'20:00')}" required></label></div><label>Vom Aufstehen bis zum Losgehen (Minuten)<input name="ready" inputmode="numeric" maxlength="3" value="${esc(String(r.ready??45))}"></label><label class="tickline"><input type="checkbox" name="notify"${r.notify!==false?' checked':''}><span>Auch als Mitteilung am Mac</span></label>${can_?'<button class="secondary">Speichern</button>':''}</form>`)
-      +section('Wochenrhythmus',`<div class="card">${blocks||'<p class="empty">Noch keine festen Zeiten.</p>'}</div>${can_?`<details class="more card pad"><summary>${icon('plus',16)} Feste Zeit hinzufügen</summary><form data-form="block-new"><label>Name<input name="title" maxlength="60" required placeholder="Zum Beispiel Training"></label><fieldset><legend>Tage</legend><div class="chipset">${weekdayShort.map((d,i)=>`<label class="chipbox"><input type="checkbox" name="days" value="${i+1}"><span>${d}</span></label>`).join('')}</div></fieldset><div class="pair"><label>Von<input name="start" type="time" required></label><label>Bis<input name="end" type="time" required></label></div><label>Bereich<select name="category">${Object.entries(blockCats).map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select></label><label class="tickline"><input type="checkbox" name="travel"><span>Mit Weg (für die Losgehzeit)</span></label><button class="secondary">Hinzufügen</button></form></details>`:''}`)
-      +`<p class="note">Orte (Zuhause, Arbeit, Hochschule) und Haltestellen stellst du am Mac ein; Adressen bleiben dort.${p.places?' Hinterlegt: '+Object.entries({home:'Zuhause',work:'Arbeit',university:'Hochschule',leisure:'Sport'}).filter(([k])=>p.places[k]).map(([,n])=>n).join(', ')+'.':''}</p>`}]
+    return section('Briefing',`<form data-form="routine" class="card pad"><div class="pair"><label>Morgenbriefing<input name="morning" type="time" value="${esc(r.morning||'07:30')}" required></label><label>Vorabend<input name="evening" type="time" value="${esc(r.evening||'20:00')}" required></label></div><label>Vom Aufstehen bis zum Losgehen (Minuten)<input name="ready" inputmode="numeric" maxlength="3" value="${esc(String(r.ready??45))}"></label><label class="tickline"><input type="checkbox" class="switch" name="notify"${r.notify!==false?' checked':''}><span>Auch als Mitteilung am Mac</span></label>${can_?'<button class="secondary">Speichern</button>':''}</form>`)
+      +section('Wochenrhythmus',`<div class="card">${blocks||'<p class="empty">Noch keine festen Zeiten.</p>'}</div>${can_?`<details class="more card pad"><summary>${icon('plus',16)} Feste Zeit hinzufügen</summary><form data-form="block-new"><label>Name<input name="title" maxlength="60" required placeholder="Zum Beispiel Training"></label><fieldset><legend>Tage</legend><div class="chipset">${weekdayShort.map((d,i)=>`<label class="chipbox"><input type="checkbox" name="days" value="${i+1}"><span>${d}</span></label>`).join('')}</div></fieldset><div class="pair"><label>Von<input name="start" type="time" required></label><label>Bis<input name="end" type="time" required></label></div><label>Bereich<select name="category">${Object.entries(blockCats).map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select></label><label class="tickline"><input type="checkbox" class="switch" name="travel"><span>Mit Weg (für die Losgehzeit)</span></label><button class="secondary">Hinzufügen</button></form></details>`:''}`)
+      +`<p class="note">Orte (Zuhause, Arbeit, Hochschule) und Haltestellen stellst du am Mac ein; Adressen bleiben dort.${Object.values(p.places||{}).some(Boolean)?' Hinterlegt: '+Object.entries({home:'Zuhause',work:'Arbeit',university:'Hochschule',leisure:'Sport'}).filter(([k])=>p.places[k]).map(([,n])=>n).join(', ')+'.':' Noch ist keiner hinterlegt.'}</p>`}]
   const themeName={auto:'Automatisch',light:'Hell',dark:'Dunkel'}[pref('theme','auto')]
   parts.look=['Darstellung & Start',`${themeName} · ${pref('size','normal')==='large'?'große Schrift':'normale Schrift'}`,()=>section('Erscheinungsbild',`${seg_('theme',[['auto','Automatisch'],['light','Hell'],['dark','Dunkel']],pref('theme','auto'))}${seg_('size',[['normal','Normale Schrift'],['large','Große Schrift']],pref('size','normal'))}`)
     +(data?section('Beim Öffnen',`<p class="label">Erste Seite</p>${seg_('home',[['start','Start'],['cal','Kalender'],['tasks','Aufgaben']],pref('home','start'))}<p class="label">Aufgaben zuerst in</p>${seg_('area',[['0','Uni'],['1','Privat'],['2','Arbeit']],pref('area','0'))}`):'')]
@@ -930,16 +1054,24 @@ function welcome(){
   return['LifePilot','',key?'<div class="hero"><b>Gekoppelt</b><span>Hole jetzt den Stand vom Mac.</span></div><button class="primary" data-act="update">Aktualisieren</button>':'<div class="hero"><b>Noch nicht gekoppelt</b><span>Kopiere in LifePilot unter Einstellungen → iPhone den Schlüssel und füge ihn hier ein.</span></div><input class="key" id="code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Schlüssel vom Mac" aria-label="Schlüssel vom Mac"><button class="primary" data-act="pair">Koppeln</button>']
 }
 let shown=''
+/** Das Plus oben legt immer das an, was zur Seite passt. */
+function addTarget(){
+  const p=state.page;if(!data||isLocked(pageArea[p]))return['','']
+  if(p==='start')return['calendar','reminders','tasks','shop','money'].some(can)?['addpick:','Neu anlegen']:['','']
+  if(p==='cal')return can('calendar')||can('reminders')?['addpick:'+(state.day||data.today),'Neu: Termin oder Erinnerung']:['','']
+  const list={tasks:['tasknew:'+Object.keys(areaNames)[at('tasks')],'Neue Aufgabe'],reminders:['remnew:'+(Object.keys(remKinds)[at('reminders')-1]||''),'Neue Erinnerung'],jobs:['job:','Neue Bewerbung'],travel:['tripnew:','Neue Reise'],projects:['projectnew:'+['uni','arbeit','privat'][at('projects')],'Neues Projekt'],money:at('money')<2?['spend:','Neue Ausgabe']:null,shop:at('shop')===2?['newrecipe:','Neues Rezept']:null}
+  return list[p]&&can(pageArea[p])?list[p]:['','']
+}
 function render(top){
   const own=state.page==='settings'
   const [title,sub,html]=own?settings():!data?welcome():isLocked(pageArea[state.page])?locked(pageArea[state.page]):pages[state.page]()
-  const scroll=$('view').scrollTop,here=`${state.page}:${state.id}`
-  $('title').textContent=title;$('sub').textContent=sub;$('view').innerHTML=html
+  const scroll=$('view').scrollTop,here=`${state.page}:${state.id}`,kept=shown===here?keepForms($('view')):[]
+  $('title').textContent=title;$('sub').textContent=sub;$('view').innerHTML=html;backForms($('view'),kept)
   $('view').dataset.page=state.page
   document.querySelector('header').classList.toggle('long',title.length>16)
   $('back').hidden=!state.stack.length&&(isTab(state.page)||(!data&&!own));$('back').innerHTML=icon('back')
-  $('gear').innerHTML=icon('gear',21);$('gear').hidden=own
-  $('add').innerHTML=icon('plus',22);$('add').hidden=!(data&&state.page==='cal'&&!isLocked('calendar')&&(can('calendar')||can('reminders')))
+  $('gear').innerHTML=icon('gear',21);$('gear').hidden=own||(data&&!isTab(state.page))
+  $('add').innerHTML=icon('plus',22);{const[to,label]=addTarget();$('add').hidden=!to;$('add').dataset.to=to;$('add').title=label;$('add').setAttribute('aria-label',label)}
   $('pilot').innerHTML=icon('leaf',20)+'<i class="dot"></i>';$('pilot').hidden=!can('pilot');$('pilot').classList.toggle('away',offline)
   $('nav').hidden=!data
   const root=state.stack[0]?.page??state.page,marked=isTab(root)?root:'more'
@@ -954,15 +1086,16 @@ function go(target){
   const [page,id='']=target.split(/:(.*)/)
   state.stack.push({page:state.page,id:state.id,scroll:$('view').scrollTop})
   state.page=page;state.id=''
+  if(page==='search'){state.id='';say('');render(true);return $('q')?.focus()}
   if(page==='tasks'&&id)state.seg.tasks=Object.keys(areaNames).indexOf(id)
   else state.id=id
   say('');render(true)
 }
-function back(){
+function back(quiet){
   if(chat.open)return closeChat()
   if(state.sheet){state.sheet=null;return sheet()}
   const last=state.stack.pop()
-  if(last){state.page=last.page;state.id=last.id;say('');return render(last.scroll||true)}
+  if(last){state.page=last.page;state.id=last.id;if(!quiet)say('');return render(last.scroll||true)}
   if(!isTab(state.page)){state.page=state.page==='settings'?'start':'more';state.id='';say('');render(true)}
 }
 
@@ -971,6 +1104,7 @@ document.addEventListener('click',async e=>{
   // Auch Kalenderzellen und Terminleisten im Monat sind antippbar.
   const b=e.target.closest('button,[role=button],.mcell');if(!b||b.disabled)return;const d=b.dataset
   if(b.closest('form')&&b.type!=='button')return
+  if(b.closest('.ask-box'))return
   if(d.act==='update')return update(false)
   if(d.act==='push')return enablePush().catch(()=>say('Mitteilungen konnten nicht eingeschaltet werden.'))
   if(d.act==='push-test')return fetch('/push-test',{method:'POST',signal:AbortSignal.timeout(15_000),headers:{'content-type':'application/json','x-lifepilot-write':data.write},body:'{}'}).then(r=>say(r.ok?'Testmitteilung gesendet. Sie kommt in wenigen Sekunden.':'Der Mac konnte keine Mitteilung senden.',true),()=>say('Mac nicht erreichbar.',true))
@@ -982,7 +1116,10 @@ document.addEventListener('click',async e=>{
   if(d.act==='pair'){if(!await adopt($('code').value)){say('Das ist kein gültiger Schlüssel.');return}say('');render(true);return update(false)}
   if(b.id==='gear'){if(chat.open)closeChat();if(state.page!=='settings')go('settings');return}
   if(b.id==='pilot')return chat.open?closeChat():openChat()
-  if(b.id==='add'){state.sheet='addpick:'+(state.day||data.today);return sheet()}
+  if(b.id==='add'){prefill='';if(b.dataset.to.startsWith('appt:'))apptDraft={values:{},place:null,other:null};state.sheet=b.dataset.to;return sheet()}
+  if(d.act==='undo')return undo()
+  if(d.act==='appt-again'){say('');state.sheet='appt:';return sheet()}
+  if(b.closest('#status'))return
   if(b.closest('#chat'))return chatClick(b)
   if(b.id==='back')return back()
   if(d.tab){
@@ -1004,13 +1141,32 @@ document.addEventListener('click',async e=>{
   if(d.closet!==undefined){state.closet=d.closet;const left=b.parentElement.scrollLeft;render();const strip=document.querySelector('#view .strip.quick');if(strip)strip.scrollLeft=left;return}
   if(d.wardTrip){state.wardTrip=d.wardTrip;return render()}
   if(d.tripLook)return makeLooks(d.tripLook)
+  if(d.act==='day-look'){const l=dayLook();if(!l)return;deck=[{...l}];deckAt=0;deckTrip='';studioLooks[l.proposal]=l.look;state.seg.wardrobe=0;if(state.page!=='wardrobe')go('wardrobe');else render();return $('deck')?.scrollIntoView({behavior:'smooth',block:'start'})}
+  if(d.swap){const x=deck[deckAt];if(!x)return;const got=await studio({op:'swap',proposal:x.proposal,item:d.swap},'Teil wird getauscht …');if(got?.looks?.[0]){deck[deckAt]=got.looks[0];studioLooks[got.looks[0].proposal]=got.looks[0].look}return render()}
+  if(d.vote){const x=deck[deckAt];if(!x)return;const vote=x.vote===Number(d.vote)?0:Number(d.vote);x.vote=vote;await queue({type:'look.vote',pieces:x.look.pieces,vote})
+    if(vote===-1&&deck.length>1){deck.splice(deckAt,1);deckAt=Math.min(deckAt,deck.length-1)}
+    render();return say(vote===1?'Gemerkt. Solche Teile kommen öfter dran.':vote===-1?'Gemerkt. Diese Kombination kommt nicht wieder.':'Bewertung entfernt.',true)}
+  if(d.picture){const g=garmentShot;if(!g?.painted)return;const x=d.picture==='own'?g.own:g.painted;g.draft={...g.draft,...garmentValues()};g.token=x.token;g.picture=x.picture;return sheet()}
+  if(d.act==='paint-shot'||d.act==='paint-item'){
+    const i=d.act==='paint-item'?wardrobeView().find(x=>x.id===state.id):null,g=garmentShot,back_=state.sheet;if(i?!i.photo:!g?.token)return
+    const typed=i?null:{...g.draft,...garmentValues()};if(!await paintQuestion(1))return
+    painting=i?picture(i.picture):g.picture;state.sheet='painting:';sheet()
+    const hit=await paint(i?{item:i.id}:{token:g.token,part:(typed.name||'').slice(0,160)})
+    // Inzwischen etwas anderes geöffnet: das Bild wartet nicht im Weg.
+    if(state.sheet!=='painting:')return
+    if(i){if(!hit){state.sheet=null;return sheet()}garmentShot={token:hit.token,picture:hit.picture,saved:picture(i.picture)||true,draft:{}};state.sheet='garmentpic:'+i.id;return sheet()}
+    garmentShot={...g,draft:typed,...(hit&&{own:{token:g.token,picture:g.picture},painted:hit,token:hit.token,picture:hit.picture})};state.sheet=back_;return sheet()}
+  if(d.pieceOn!==undefined){const p=pieces_[d.pieceOn];p.on=!p.on;return showPieces()}
+  if(d.pieceShow!==undefined){pieces_[d.pieceShow].show=d.show;return showPieces()}
+  if(d.piecePaint!==undefined){keepNames();return paintPieces([pieces_[d.piecePaint]])}
+  if(d.act==='paint-all'){keepNames();return paintPieces(pieces_.filter(p=>p.on&&!p.painted))}
   if(d.act==='look-more')return makeLooks(deckTrip)
   if(d.act==='studio'||d.act==='look-with'){if(d.act==='look-with'){look_.required=[state.id];look_.event='';look_.occasion='';state.seg.wardrobe=0;go('wardrobe');return makeLooks('')}state.seg.wardrobe=0;return render(true)}
   if(d.act==='garment-plain'){const f=b.form,name=f?.elements.name?.value||'',brand=f?.elements.brand?.value||'';garmentShot={draft:{name,brand}};state.sheet='garment:';return sheet()}
-  if(d.hit!==undefined){const h=found?.list[Number(d.hit)];if(!h)return;garmentShot={token:h.token,picture:h.picture,draft:{...h.draft,name:h.draft.name||h.name,brand:h.brand||h.draft.brand}};state.sheet='garment:';return sheet()}
+  if(d.hit!==undefined){const h=found?.list[Number(d.hit)];if(!h)return;garmentShot={token:h.token,picture:h.picture,web:true,draft:{...h.draft,name:h.draft.name||h.name,brand:h.brand||h.draft.brand}};state.sheet='garment:';return sheet()}
   if(d.act==='sale-copy'){const x=outfitsView().sales.find(y=>y.id===state.id);return navigator.clipboard.writeText([x.title,x.text,'Preis: '+(x.asking?euro(x.asking):euros(x.start))].join('\n\n')).then(()=>say('Inseratstext kopiert.',true),()=>say('Kopieren ging nicht.'))}
-  if(d.sheet!==undefined){if(d.sheet.startsWith('find:'))found=null;if(d.sheet.startsWith('garment:'))garmentShot=null;if(d.sheet.startsWith('appt:'))apptDraft={values:{},place:null,other:null};state.sheet=d.sheet;return sheet()}
-  if(d.act==='close'){state.sheet=null;return sheet()}
+  if(d.sheet!==undefined){if(d.sheet.startsWith('find:'))found=null;if(d.sheet.startsWith('garment:'))garmentShot=null;prefill=d.prefill||'';if(d.sheet.startsWith('appt:'))apptDraft={values:{},place:null,other:null};state.sheet=d.sheet;return sheet()}
+  if(d.act==='close'){state.sheet=null;return render()}
   if(d.pref){if(d.pref==='theme'&&d.value==='auto')localStorage.removeItem('theme');else localStorage.setItem(d.pref,d.value);if(d.pref==='area')state.seg.tasks=Number(d.value);applyTheme()}
   else if(d.seg!==undefined){state.seg[d.segName]=Number(d.seg);if(d.segName==='tasks')localStorage.setItem('area',d.seg);state.seg[d.segName]=Number(d.seg)}
   // Im Monat bleibt die Ansicht stehen und zeigt den Tag darunter; in der Woche öffnet ein Tag die Tagesansicht.
@@ -1018,55 +1174,85 @@ document.addEventListener('click',async e=>{
   else if(d.move!==undefined)state.day=Number(d.move)?shift(state.day||data.today,Number(d.move)):data.today
   else if(d.mmove!==undefined){const base=state.day||data.today,[y,m]=base.split('-').map(Number),next=new Date(Date.UTC(y,m-1+Number(d.mmove),1)).toISOString().slice(0,10);state.day=next}
   else if(d.flag)await toggleTick(d.flag)
-  else if(d.step!==undefined){const p=projectsView().find(x=>x.id===state.id),st=p?.steps.find(x=>x.id===d.step);if(st)await queue({type:'project.step',project:p.id,rev:data.projects.find(x=>x.id===p.id).rev,step:st.id,done:!st.done})}
+  else if(d.step!==undefined){const p=projectsView().find(x=>x.id===state.id),st=p?.steps.find(x=>x.id===d.step);if(st)await queue({type:'project.step',project:p.id,rev:p.rev,step:st.id,done:!st.done})}
   else if(d.action&&d.order!==undefined){const o=data.orders.find(x=>x.id===state.id);if(!o)return
-    if(d.action==='return'&&!confirm('Zurückschicken vormerken?'))return
-    await queue({type:'order.decide',order:o.id,action:d.action,...(d.order&&{item:d.order})})}
+    await queueUndo({return:'Zum Zurückschicken vorgemerkt.',returned:'Als abgegeben eingetragen.',received:'Als angekommen eingetragen.'}[d.action]||'Behalten.',{type:'order.decide',order:o.id,action:d.action,...(d.order&&{item:d.order})})}
+  else if(d.jobDrop){const j=jobsView().find(x=>x.id===d.jobDrop);if(j)await queueUndo('Bewerbung gelöscht.',{type:'job.remove',id:j.id,rev:j.rev})}
   else if(d.check!==undefined){const item=shop().list.find(i=>i.id===d.check);if(item)await queue({type:'shop.check',id:item.id,checked:!item.checked})}
   else if(d.recipe){const [part,index]=d.recipe.split(':'),r=shop().recipes.find(i=>i.id===state.id),entry=r?.[part][Number(index)];if(entry)await queue({type:'recipe.check',id:r.id,part,index:Number(index),checked:!(part==='steps'?entry.done:entry.have)})}
   else if(d.servings){await queue({type:'recipe.servings',id:state.id,servings:Number(d.servings)});render();return update(true)}
   else if(d.act==='missing'){const r=shop().recipes.find(i=>i.id===state.id);await queue(...r.ingredients.filter(i=>!i.have).map(i=>({type:'shop.add',id:fresh(),name:i.name,quantity:i.quantity})));say('Auf die Einkaufsliste gesetzt.',true)}
-  else if(d.act==='garment-sort'){if(!confirm('Dieses Teil aussortieren? Du findest es danach unten im Schrank.'))return;await queue({type:'wardrobe.sort',id:state.id});say('Aussortiert.',true);return back()}
+  else if(d.act==='garment-sort'){await queueUndo('Aussortiert. Es liegt unten im Schrank.',{type:'wardrobe.sort',id:state.id});return back(true)}
+  else if(d.act==='photo-back'){await queueUndo('Dein echtes Foto kommt zurück.',{type:'wardrobe.original',id:state.id})}
   else if(d.act==='garment-back'){await queue({type:'wardrobe.restore',id:state.id});say('Wieder im Schrank.',true)}
   else if(d.act==='look-save'){const x=deck[deckAt];if(!x)return;x.saved=true;await queue({type:'look.save',proposal:x.proposal});say('Look gespeichert.',true)}
-  else if(d.act==='look-drop'){if(!confirm('Diesen Look löschen?'))return;await queue({type:'look.remove',id:state.id});say('Look gelöscht.',true);return back()}
+  else if(d.act==='look-drop'){await queueUndo('Look gelöscht.',{type:'look.remove',id:state.id});return back(true)}
   else if(d.scentAdd){const h=found?.list.find(x=>x.token===d.scentAdd);if(!h)return;scentHits[h.token]=h;found.list=found.list.filter(x=>x!==h);await queue({type:'scent.add',token:h.token});say('Zur Sammlung hinzugefügt.',true)}
-  else if(d.act==='scent-drop'){if(!confirm('Diesen Duft entfernen?'))return;await queue({type:'scent.remove',id:state.id});say('Duft entfernt.',true);return back()}
+  else if(d.act==='scent-drop'){await queueUndo('Duft entfernt.',{type:'scent.remove',id:state.id});return back(true)}
   else if(d.sell||d.act==='sale-start'){const id=d.sell||state.id;state.sheet=null;await queue({type:'sale.start',id});say('Steht jetzt zum Verkauf.',true);if(d.act){state.stack.pop();state.page='wardrobe';state.id='';state.seg.wardrobe=5}return go('sale:'+id)}
-  else if(d.act==='sale-sold'){if(!confirm('Als verkauft eintragen?'))return;await queue({type:'sale.sold',id:state.id});say('Als verkauft eingetragen.',true)}
-  else if(d.act==='sale-stop'){if(!confirm('Verkauf beenden? Das Teil kommt zurück in den Schrank.'))return;await queue({type:'sale.stop',id:state.id});say('Wieder im Schrank.',true);return back()}
+  else if(d.act==='sale-sold'){await queueUndo('Als verkauft eingetragen.',{type:'sale.sold',id:state.id})}
+  else if(d.act==='sale-stop'){await queueUndo('Wieder im Schrank.',{type:'sale.stop',id:state.id});return back(true)}
   else if(d.pack){const trips=data.travel.filter(t=>!t.end||t.end>=data.today),t=trips.find(x=>x.id===state.wardTrip)||trips[0];await queue({type:'trip.pack',trip:t.id,item:d.pack,on:!packedOf(t).includes(d.pack)})}
-  else if(d.act==='drop-recipe'){if(!confirm('Dieses Rezept löschen?'))return;await queue({type:'recipe.remove',id:state.id});back();return}
-  else if(d.act==='checkout'){const ids=shop().list.filter(i=>i.checked).map(i=>i.id);if(!ids.length||!confirm(`Einkauf beenden? ${plural(ids.length,'Artikel wandert','Artikel wandern')} in den Vorrat.`))return;await queue({type:'shop.checkout',ids});render();return update(false)}
-  else if(d.act==='drop'){const [kind,id]=state.sheet.split(/:(.*)/);if(!confirm('Wirklich entfernen?'))return;await queue({type:kind==='stock'?'stock.remove':'shop.remove',id});state.sheet=null}
+  else if(d.act==='drop-recipe'){await queueUndo('Rezept gelöscht.',{type:'recipe.remove',id:state.id});return back(true)}
+  else if(d.act==='checkout'){const ids=shop().list.filter(i=>i.checked).map(i=>i.id);if(!ids.length)return;await queueUndo(`${plural(ids.length,'Artikel ist','Artikel sind')} jetzt im Vorrat.`,{type:'shop.checkout',ids})}
+  else if(d.act==='drop'){const [kind,id]=state.sheet.split(/:(.*)/);state.sheet=null;await queueUndo('Entfernt.',{type:kind==='stock'?'stock.remove':'shop.remove',id})}
   else if(d.act==='restock'){const item=shop().stock.find(i=>i.id===state.sheet.split(/:(.*)/)[1]);await queue({type:'shop.add',id:fresh(),name:item.name,quantity:''});state.sheet=null;say('Auf die Einkaufsliste gesetzt.',true)}
-  else if(d.act==='task-drop'){const id=state.sheet.split(/:(.*)/)[1],t=tasksView().find(x=>x.id===id);if(!t||!confirm('Diese Aufgabe entfernen?'))return;await queue(String(id).startsWith('new-')?{type:'task.remove',ref:id,rev:0}:{type:'task.remove',ref:id,rev:t.rev});state.sheet=null}
-  else if(d.act==='money-drop'){const [id,month]=state.sheet.split(/:(.*)/)[1].split('|'),e=data.money.months.flatMap(x=>x.entries).find(x=>x.id===id&&x.month===month);if(!e||!confirm(`„${e.title}“ löschen?`))return;await queue({type:'money.remove',id,rev:e.rev,month});state.sheet=null}
-  else if(d.act==='act-drop'){const [tripId,ref]=state.sheet.split(/:(.*)/)[1].split('|'),t=data.travel.find(x=>x.id===tripId);if(!confirm('Diesen Tagespunkt entfernen?'))return;await queue({type:'trip.remove',trip:tripId,rev:t.rev,items:[ref]});state.sheet=null}
-  else if(d.blockDrop!==undefined){const p=planningView(),b=p.blocks[Number(d.blockDrop)];if(!b||!confirm(`„${b.title}“ entfernen?`))return;await queue({type:'planning.set',rev:data.profile.planning.rev,blocksWas:data.profile.planning.blocks,blocks:p.blocks.filter((_,i)=>i!==Number(d.blockDrop))});say('Entfernt.',true)}
-  else if(d.remDone){const r=remindersView().find(x=>x.id===d.remDone);if(!r)return;await queue({type:'reminder.done',id:r.id,done:true});say(r.repeat==='none'?'Erledigt.':'Erledigt. Nächstes Mal: '+fmt(nextDue(r.due,r.repeat)),true)}
+  else if(d.act==='task-drop'){const id=state.sheet.split(/:(.*)/)[1],t=tasksView().find(x=>x.id===id);if(!t)return;state.sheet=null;await queueUndo('Aufgabe entfernt.',{type:'task.remove',ref:id,rev:String(id).startsWith('new-')?0:t.rev})}
+  else if(d.act==='money-drop'){const [id,month]=state.sheet.split(/:(.*)/)[1].split('|'),e=data.money.months.flatMap(x=>x.entries).find(x=>x.id===id&&x.month===month);if(!e)return;state.sheet=null;await queueUndo(`„${e.title}“ gelöscht.`,{type:'money.remove',id,rev:e.rev,month})}
+  else if(d.act==='act-drop'){const [tripId,ref]=state.sheet.split(/:(.*)/)[1].split('|'),t=data.travel.find(x=>x.id===tripId);state.sheet=null;await queueUndo('Tagespunkt entfernt.',{type:'trip.remove',trip:tripId,rev:t.rev,items:[ref]})}
+  else if(d.blockDrop!==undefined){const p=planningView(),b=p.blocks[Number(d.blockDrop)];if(!b)return;await queueUndo(`„${b.title}“ entfernt.`,{type:'planning.set',rev:data.profile.planning.rev,blocksWas:data.profile.planning.blocks,blocks:p.blocks.filter((_,i)=>i!==Number(d.blockDrop))})}
+  else if(d.remDone){const r=remindersView().find(x=>x.id===d.remDone);if(!r)return;await queueUndo(r.repeat==='none'?'Erledigt.':'Erledigt. Nächstes Mal: '+fmt(nextDue(r.due,r.repeat)),{type:'reminder.done',id:r.id,done:true})}
   else if(d.act==='rem-done'||d.act==='rem-drop'){const id=state.sheet.split(/:(.*)/)[1],r=remindersView().find(x=>x.id===id);if(!r)return
-    if(d.act==='rem-drop'&&!confirm(`„${r.title}“ löschen?`))return
-    await queue(d.act==='rem-drop'?{type:'reminder.remove',id}:{type:'reminder.done',id,done:true});state.sheet=null;say(d.act==='rem-drop'?'Gelöscht.':'Erledigt.',true)}
+    state.sheet=null;await queueUndo(d.act==='rem-drop'?'Erinnerung gelöscht.':'Erledigt.',d.act==='rem-drop'?{type:'reminder.remove',id}:{type:'reminder.done',id,done:true})}
   else if(d.placeHit!==undefined&&placeFor==='new'){const h=placeHits[Number(d.placeHit)];if(!h)return;if(placeTarget==='other')apptDraft.other=h;else apptDraft.place=h;placeHits=[];placeFor='';say('');return sheet()}
   else if(d.apptFind){const q=document.querySelector(`[data-appt-search="${d.apptFind}"]`)?.value?.trim();if(!q)return;return findPlace('new',q,d.apptFind)}
   else if(d.apptClear){apptDraft[d.apptClear]=null;return sheet()}
   else if(d.placeHit!==undefined){const h=placeHits[Number(d.placeHit)],ref=placeFor;if(!h||!ref)return
     await queue(placeTarget==='origin'?{type:'place.set',ref,origin:'other',originPlace:h}:{type:'place.set',ref,place:h});placeHits=[];placeFor='';placeOther='';say('Ort gespeichert. Die Wegzeit rechnet der Mac.',true)}
   else if(d.placeTake){const e=calView().find(x=>x.id===d.placeTake);if(e?.calendarPlace)return findPlace(e.id,e.calendarPlace,'place')}
-  else if(d.placeClear){if(!confirm('Ort entfernen?'))return;await queue({type:'place.set',ref:d.placeClear,place:null});say('Ort entfernt.',true)}
-  else if(d.act==='ev-done'||d.act==='ev-drop'){const id=state.sheet.split(/:(.*)/)[1],e=calView().find(x=>x.id===id);if(!e)return
-    if(d.act==='ev-drop'&&!confirm(`„${e.title}“ entfernen?`))return
-    await queue({type:'event.edit',ref:e.id,rev:e.rev,status:d.act==='ev-done'?'done':'archived'});state.sheet=null;say(d.act==='ev-done'?'Termin abgeschlossen.':'Termin entfernt.',true)}
-  else if(d.act==='ev-chat'){const id=state.sheet.split(/:(.*)/)[1],e=calView().find(x=>(x.id||'g|'+[x.day,x.start,x.title].join('|'))===id);state.sheet=null;sheet()
+  else if(d.placeClear){await queueUndo('Ort entfernt.',{type:'place.set',ref:d.placeClear,place:null})}
+  else if(d.act==='ev-done'||d.act==='ev-drop'){const id=state.sheet.split(/:(.*)/)[1],e=evBy(id);if(!e)return
+    state.sheet=null;await queueUndo(d.act==='ev-done'?'Termin abgeschlossen.':'Termin entfernt.',{type:'event.edit',ref:e.id,rev:e.rev,status:d.act==='ev-done'?'done':'archived'})}
+  else if(d.act==='ev-chat'){const id=state.sheet.split(/:(.*)/)[1],e=evBy(id);state.sheet=null;sheet()
     if(e){openChat();const box=document.querySelector('#chat textarea');if(box){box.value=`Termin „${e.title}“ am ${fmt(e.day)}${e.start?' um '+e.start:''}: `;box.focus()}}return}
   else if(d.act==='chat'){openChat();return}
-  else if(d.act==='wipe'){if(!confirm('Alle Daten auf diesem Gerät löschen?'))return;await clear();data=key=null;ops=[];pics={};etag=picTag='';state.page='start';state.stack=[];say('Gelöscht.')}
+  else if(d.act==='wipe'){if(!await ask('Daten vom iPhone löschen?','Löschen',ops.length?`${plural(ops.length,'Änderung ist','Änderungen sind')} noch nicht am Mac und ${ops.length===1?'geht':'gehen'} verloren.`:'Der Stand am Mac bleibt. Danach musst du neu koppeln.'))return;await clear();data=key=null;ops=[];pics={};etag=picTag='';state.page='start';state.stack=[];say('Gelöscht.')}
   render()})
+/** Prüft Tag und Uhrzeit, bevor etwas an den Mac geht. */
+function timeProblem(date,start,end){
+  if(!date)return'Wähle einen Tag.'
+  if(Boolean(start)!==Boolean(end))return'Gib Beginn und Ende an.'
+  if(start&&end<=start)return end<'06:00'&&start>'17:00'?'Über Mitternacht geht noch nicht. Leg zwei Termine an oder setz das Ende auf 23:59.':'Das Ende liegt vor dem Beginn.'
+  if(date<today()||date===today()&&start&&start<=clockNow())return'Dieser Zeitpunkt ist schon vorbei.'
+  return''
+}
+// Ende wandert mit dem Beginn mit, die Dauer bleibt gleich.
+document.addEventListener('focusin',e=>{const f=e.target.form;if(e.target.name==='start'&&e.target.type==='time'&&f?.elements.end)f.dataset.from=e.target.value})
+document.addEventListener('change',e=>{const f=e.target.form;if(e.target.name!=='start'||e.target.type!=='time'||!f?.elements.end||!/^(?:appt|ev-edit)$/.test(f.dataset.form))return
+  const mins=t=>Number(t.slice(0,2))*60+Number(t.slice(3)),was=f.dataset.from||'',end=f.elements.end,length=was&&end.value>was?mins(end.value)-mins(was):60;if(!e.target.value)return
+  const next=Math.min(23*60+59,mins(e.target.value)+length);end.value=String(Math.floor(next/60)).padStart(2,'0')+':'+String(next%60).padStart(2,'0');f.dataset.from=e.target.value},true)
+document.addEventListener('input',e=>{if(e.target.id==='q'){state.query=e.target.value;$('hits').innerHTML=searchList()}})
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('[role=button]')){e.preventDefault();e.target.click()}
+  if(e.key==='Escape'&&state.sheet)closeSheet()
+  // Tab bleibt im offenen Blatt.
+  if(e.key==='Tab'&&state.sheet&&!document.querySelector('.ask-box')){const all=[...$('sheet').querySelectorAll('button,input,select,textarea,a[href],summary')].filter(x=>!x.disabled&&x.offsetParent);const first=all[0],last=all.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}}})
 document.addEventListener('submit',async e=>{
   e.preventDefault()
   const form=e.target,f=Object.fromEntries(new FormData(form)),kind=form.dataset.form,id=form.dataset.id,text=v=>String(v??'').trim()
-  if(kind==='shop'||kind==='stock'){if(!text(f.name))return;await queue({type:kind+'.add',id:fresh(),name:text(f.name),quantity:qtyOf(f)});document.activeElement?.blur()}
+  // Abgeschickte Formulare werden nach dem Neuzeichnen nicht wieder gefüllt; bei einem Fehler bleiben die Eingaben stehen.
+  form.dataset.sent='1'
+  const bad=message=>{delete form.dataset.sent;const box=form.querySelector('#sheet-error');if(box){box.textContent=message;box.hidden=false;box.scrollIntoView({block:'nearest'})}else say(message)}
+  const cents=()=>{const n=centsOf(f.amount);return n>0&&n<=(kind==='receipt'?1_000_000:10_000_000)?n:0},noAmount=()=>bad(centsOf(f.amount)>0?`Höchstens ${kind==='receipt'?'10.000':'100.000'} €. Prüfe das Komma.`:'Gib einen Betrag ein, zum Beispiel 12,50.')
+  if(f.amount!==undefined&&f.unit!==undefined&&text(f.amount)&&!/^(?:\d+(?:[.,]\d+)?|½|¼|¾)$/.test(text(f.amount)))return bad('Die Menge ist eine Zahl, zum Beispiel 2 oder 0,5.')
+  if(kind==='shop'||kind==='stock'){const name=text(f.name);if(!name)return bad('Welcher Artikel?')
+    const there=(kind==='shop'?shop().list:shop().stock).find(i=>lower(i.name)===lower(name)),had=there&&splitQty(there.quantity),n=v=>Number(String(v).replace(',','.'))
+    if(there&&kind==='shop'){
+      // Schon auf der Liste: gleiche Einheit wird addiert statt still ersetzt.
+      const sum=text(f.amount)&&had.amount&&had.unit===f.unit&&n(had.amount)>0&&n(f.amount)>0?String(Math.round((n(had.amount)+n(f.amount))*1000)/1000).replace('.',',')+' '+f.unit:qtyOf(f)
+      if(sum&&sum!==there.quantity)await queue({type:'shop.edit',id:there.id,quantity:sum,was:there.quantity??''})
+      say(`${there.name} steht schon auf der Liste${sum?`, jetzt ${sum}`:''}.`,true)
+    }else{await queue({type:kind+'.add',id:fresh(),name,quantity:qtyOf(f)});if(state.sheet)say('Auf der Einkaufsliste.',true)}
+    if(!state.sheet){render();return document.querySelector(`#view form[data-form=${kind}] [name=name]`)?.focus()}}
   // Bei Mengen schickt das iPhone mit, was es zuletzt gesehen hat; hat der Mac sie inzwischen selbst geändert, entscheidest du dort.
   if(kind==='list-edit')await queue({type:'shop.edit',id,quantity:qtyOf(f),...(text(f.name)&&{name:text(f.name)}),...(f.category&&{category:f.category}),was:shop().list.find(i=>i.id===id)?.quantity??''})
   if(kind==='stock-edit')await queue({type:'stock.edit',id,quantity:qtyOf(f),status:f.status,location:f.location,...(text(f.name)&&{name:text(f.name)}),...(f.category&&{category:f.category}),...(text(f.expiry)&&{expiry:text(f.expiry)}),was:shop().stock.find(i=>i.id===id)?.quantity??''})
@@ -1076,7 +1262,7 @@ document.addEventListener('submit',async e=>{
     if(Object.keys(changed).length){await queue({type:'profile.set',fields:changed});say(offline?'Gespeichert. Geht an den Mac, sobald er erreichbar ist.':'Profil gespeichert.',true)}else say('Keine Änderung.',true);return render()}
   if(kind==='routine'){const r=planningView().routine||{},next={morning:text(f.morning),evening:text(f.evening),ready:Math.max(0,Math.min(240,Number(f.ready)||0)),notify:f.notify==='on'}
     const changed=Object.fromEntries(Object.entries(next).filter(([k,v])=>v!==r[k]));if(Object.keys(changed).length){await queue({type:'planning.set',routine:changed,was:Object.fromEntries(Object.keys(changed).map(k=>[k,data.profile.planning.routine[k]]))});say('Gespeichert.',true)};return render()}
-  if(kind==='block-new'){const days=new FormData(form).getAll('days').map(Number);if(!text(f.title)||!days.length||!f.start||!f.end||f.end<=f.start){say('Name, mindestens ein Tag und eine gültige Zeit fehlen.');return}
+  if(kind==='block-new'){const days=new FormData(form).getAll('days').map(Number);if(!text(f.title)||!days.length||!f.start||!f.end||f.end<=f.start)return bad('Name, mindestens ein Tag und eine gültige Zeit fehlen.')
     const p=planningView();await queue({type:'planning.set',rev:data.profile.planning.rev,blocksWas:data.profile.planning.blocks,blocks:[...p.blocks,{title:text(f.title),days,start:f.start,end:f.end,category:f.category,travel:f.travel==='on'}]});say('Feste Zeit hinzugefügt.',true);return render()}
   if(kind==='quiet'){await queue({type:'notify.set',quiet:{on:f.on==='on',from:f.from,to:f.to}});say('Ruhezeit gespeichert.',true);return render()}
   if(kind==='rem'){if(!text(f.title))return
@@ -1086,24 +1272,34 @@ document.addEventListener('submit',async e=>{
     else{const{due_date,...rest}=values;await queue({type:'reminder.add',id:fresh(),...rest,due:due_date});say('Erinnerung angelegt.',true)}}
   if(kind==='appt'){if(!text(f.title))return
     const alert=v=>v===''||v===undefined?null:Number(v)
-    if(apptDraft.place&&f.origin==='other'&&!apptDraft.other){$('sheet-error').textContent='Suche den Ort, von dem du losgehst.';$('sheet-error').hidden=false;return}
+    if(apptDraft.place&&f.origin==='other'&&!apptDraft.other)return bad('Suche den Ort, von dem du losgehst.')
+    const wrong=timeProblem(f.date,f.allDay==='on'?'':f.start,f.allDay==='on'?'':f.end);if(wrong)return bad(wrong)
+    if(f.repeat&&f.repeat!=='none'&&(!f.until||f.until<f.date||(Date.parse(f.until)-Date.parse(f.date))/864e5>366))return bad('Wähle, bis wann sich der Termin wiederholt, höchstens ein Jahr.')
     await queue({type:'event.create',id:fresh(),title:text(f.title),date:text(f.date),allDay:f.allDay==='on',start:text(f.start),end:text(f.end),repeat:f.repeat||'none',until:text(f.until),alert1:alert(f.alert1),alert2:alert(f.alert2),category:f.category||undefined,note:text(f.note),
       ...(apptDraft.place&&{place:apptDraft.place,origin:f.origin||'home',mode:f.mode||'transit',...(f.origin==='other'&&{originPlace:apptDraft.other})})})
-    apptDraft={values:{},place:null,other:null};say(offline?'Termin vorgemerkt. Er geht an den Mac, sobald er erreichbar ist.':'Termin angelegt.',true)}
+    apptDraft={values:{},place:null,other:null};state.day=text(f.date);say(offline?'Termin vorgemerkt. Er geht an den Mac, sobald er erreichbar ist.':`Termin am ${fmt(f.date)} eingetragen.`,true)}
   if(kind==='place-search'){if(!text(f.q))return;return findPlace(id,text(f.q),form.dataset.target||'place')}
   if(kind==='place-route'){const e=calView().find(x=>x.id===id),p=e&&placeOf(e);if(!p)return
     if(f.origin==='other'&&!p.other){placeOther=id;placeFor=id;placeTarget='origin';placeHits=[];say('Suche jetzt den Ort, von dem du losgehst.');return sheet()}
     await queue({type:'place.set',ref:id,origin:f.origin,mode:f.mode});say('Weg gespeichert.',true);return sheet()}
-  if(kind==='ev-edit'){const e=calView().find(x=>x.id===id);if(!e||!text(f.title))return;if(text(f.title)!==e.title)await queue({type:'event.edit',ref:id,rev:e.rev,title:text(f.title)})}
+  if(kind==='ev-edit'){const e=evBy(id);if(!e||!text(f.title))return
+    const moved=f.date!==e.day||(f.start||'')!==(e.start||'')||(f.end||'')!==(e.end||''),wrong=moved&&timeProblem(f.date,f.start,f.end);if(wrong)return bad(wrong)
+    const title=text(f.title)!==e.title&&text(f.title)
+    if(moved||title){await queue({type:'event.edit',ref:e.id,rev:e.rev,...(title&&{title}),...(moved&&{from:{day:e.day,start:e.start},date:f.date,start:f.start||'',end:f.end||''})});if(moved&&state.page==='cal')state.day=f.date;say(moved?`Verschoben auf ${fmt(f.date)}${f.start?', '+f.start:''}.`:'Gespeichert.',true)}}
+  if(kind==='trip-new'){if(!text(f.destination)||!text(f.departure))return bad('Ziel und Startort fehlen.')
+    if(f.end<f.start)return bad('Die Rückreise liegt vor der Hinreise.');if((Date.parse(f.end)-Date.parse(f.start))/864e5>30)return bad('Höchstens 31 Tage am Stück.');if(f.transport==='flight'&&f.luggage==='open')return bad('Wähle beim Flug dein Gepäck.')
+    await queue({type:'trip.create',id:fresh(),destination:text(f.destination),departure:text(f.departure),start:f.start,end:f.end,people:Number(f.people)||1,transport:f.transport,luggage:f.luggage});say('Reise angelegt.',true)}
+  if(kind==='project-new'){const steps=text(f.steps).split('\n').map(text).filter(Boolean);if(!text(f.title))return bad('Das Projekt braucht einen Namen.');if(steps.length>20)return bad('Höchstens 20 Schritte auf einmal.')
+    await queue({type:'project.create',id:fresh(),title:text(f.title),area:f.area,date:text(f.date),steps:steps.map(x=>x.slice(0,120))});state.seg.projects=['uni','arbeit','privat'].indexOf(f.area);say('Projekt angelegt.',true)}
   if(kind==='task-new'){if(!text(f.title))return
     const p=f.project?data.projects?.find(x=>x.id===f.project):null
     if(p)await queue({type:'project.add',project:p.id,rev:p.rev,title:text(f.title),date:text(f.due)})
     else await queue({type:'task.add',id:fresh(),title:text(f.title),area:f.area||'uni',due:text(f.due),priority:f.priority||'medium',detail:text(f.detail)})
     state.sheet=null;sheet();say(p?'Als Schritt in „'+p.title+'“ angelegt.':'Aufgabe angelegt.',true);return render()}
-  if(kind==='task-edit'){const t=tasksView().find(x=>x.id===id);if(!t||!text(f.title))return;await queue({type:'task.edit',ref:id,rev:t.rev,title:text(f.title),due:text(f.due),area:f.area,...(f.priority&&{priority:f.priority})})}
+  if(kind==='task-edit'){const t=tasksView().find(x=>x.id===id);if(!t||!text(f.title))return;await queue({type:'task.edit',ref:id,rev:t.rev,title:text(f.title),due:text(f.due),area:f.area,...(f.priority&&{priority:f.priority})});say('Gespeichert.',true)}
   if(kind==='order-deadline'){const o=data.orders?.find(x=>x.id===state.id);if(!o||!text(f.day))return;await queue({type:'order.decide',order:o.id,action:'deadline',value:text(f.day)});say('Rückgabefrist gespeichert.',true);return render()}
   if(kind==='event'){if(!text(f.title)||!text(f.day))return;await queue({type:'event.add',title:text(f.title),day:text(f.day),start:text(f.start),end:text(f.end)});say('Gesendet: Pilot schlägt den Termin am Mac vor.',true)}
-  if(kind==='spend'){const cents=Math.round(parseFloat(text(f.amount).replace(/\./g,'').replace(',','.'))*100);if(!(cents>0)){$('sheet-error').textContent='Gib einen Betrag ein, z. B. 12,50.';$('sheet-error').hidden=false;return}await queue({type:'money.add',title:text(f.title)||'Ausgabe',cents,category:f.category,date:text(f.date)});say(`${euro(cents)} gespeichert.`,true)}
+  if(kind==='spend'){if(!cents())return noAmount();await queue({type:'money.add',title:text(f.title)||'Ausgabe',cents:cents(),category:f.category,date:text(f.date)});say(`${euro(cents())} gespeichert.`,true)}
   if(kind==='act-move'){const [tripId,ref]=id.split('|'),t=data.travel.find(x=>x.id===tripId);await queue({type:'trip.move',trip:tripId,rev:t.rev,items:[ref],date:f.date,period:f.period})}
   if(kind==='dtitle'){const [tripId,date]=id.split('|'),t=data.travel.find(x=>x.id===tripId);if(!text(f.title))return;await queue({type:'trip.title',trip:tripId,rev:t.rev,date,title:text(f.title)})}
   if(kind==='garment'){const [category,garmentType='']=String(f.kind).split(/\|(.*)/),next={name:text(f.name),category,garmentType,color:text(f.color),brand:text(f.brand),size:text(f.size)};if(!next.name||!category)return
@@ -1118,32 +1314,35 @@ document.addEventListener('submit',async e=>{
     if(state.sheet!=='find:'+id)return
     if(!got){found.note=$('status').textContent;say('');return sheet()}
     found.list=got.found||[]
-    if(link&&found.list[0]){const h=found.list[0];garmentShot={...(h.token&&{token:h.token,picture:h.picture}),draft:{...h.draft,name:h.name,brand:h.brand}};state.sheet='garment:'}
+    if(link&&found.list[0]){const h=found.list[0];garmentShot={web:true,...(h.token&&{token:h.token,picture:h.picture}),draft:{...h.draft,name:h.name,brand:h.brand}};state.sheet='garment:'}
     else if(!found.list.length)found.note='Dazu kam kein sauberes Bild. Versuche es mit Marke oder mach ein Foto.'
     return sheet()}
-  if(kind==='sale'){const asking=text(f.asking)?Math.round(parseFloat(text(f.asking).replace(/\./g,'').replace(',','.'))*100):null,original=text(f.original)?Math.round(Number(text(f.original).replace(',','.'))):null,quantity=Number(f.quantity)||1
-    if(asking!==null&&!(asking>0)||original!==null&&!(original>0)||quantity<1||quantity>20){$('sheet-error').textContent='Prüfe Preis und Anzahl.';$('sheet-error').hidden=false;return}
+  if(kind==='sale'){const asking=text(f.asking)?centsOf(f.asking):null,original=text(f.original)?Math.round(centsOf(f.original)/100):null,quantity=Number(f.quantity)||1
+    if(asking!==null&&!(asking>0)||original!==null&&!(original>0)||quantity<1||quantity>20)return bad('Prüfe Preis und Anzahl.')
     await queue({type:'sale.save',id,condition:f.condition,flaws:text(f.flaws),original,priceClass:f.priceClass,quantity,asking,...(asking===null&&{estimate:true})});say('Gespeichert.',true)}
-  if(kind==='scent'){const fd=new FormData(form),occasions=fd.getAll('occasions'),seasons=fd.getAll('seasons');if(!occasions.length||!seasons.length){$('sheet-error').textContent='Wähle mindestens einen Anlass und eine Jahreszeit.';$('sheet-error').hidden=false;return}await queue({type:'scent.tags',id,occasions,seasons});say('Gespeichert.',true)}
+  if(kind==='scent'){const fd=new FormData(form),occasions=fd.getAll('occasions'),seasons=fd.getAll('seasons');if(!occasions.length||!seasons.length)return bad('Wähle mindestens einen Anlass und eine Jahreszeit.');await queue({type:'scent.tags',id,occasions,seasons});say('Gespeichert.',true)}
+  if(kind==='pieces'){keepNames();const list=pieces_.filter(p=>p.on);if(list.some(p=>!text(p.draft.name)))return bad('Gib jedem Teil einen Namen.')
+    const made=list.map(p=>{const x=p.show==='painted'?p.painted:p;shots[x.token]=x.picture;return{type:'wardrobe.add',id:fresh(),name:text(p.draft.name),category:p.draft.category,garmentType:p.draft.garmentType||'',color:p.draft.color||'',brand:p.draft.brand||'',size:'',token:x.token}})
+    await queue(...made);pieces_=[];state.closet='';say(plural(made.length,'Teil liegt','Teile liegen')+' im Schrank.',true)}
   if(kind==='garmentpic'&&garmentShot?.token){shots[garmentShot.token]=garmentShot.picture;await queue({type:'wardrobe.photo',id,token:garmentShot.token});garmentShot=null;say('Neues Foto gespeichert.',true)}
-  if(kind==='receipt'&&receipt){const cents=Math.round(parseFloat(text(f.amount).replace(/\./g,'').replace(',','.'))*100);if(!(cents>0)){$('sheet-error').textContent='Gib die Summe vom Bon ein.';$('sheet-error').hidden=false;return}
+  if(kind==='receipt'&&receipt){if(!cents())return noAmount()
     const rows=new FormData(form).getAll('row').map(n=>receipt.rows[Number(n)]).filter(Boolean)
-    await queue({type:'money.receipt',operation:receipt.operation,title:text(f.title)||'Einkauf',cents,date:text(f.date),rows});receipt=null;say(`Kassenbon über ${euro(cents)} gebucht.`,true)}
-  if(kind==='pair'){if(!await adopt(f.code)){say('Das ist kein gültiger Schlüssel.');return}state.sheet=null;state.page='start';state.stack=[];render(true);return update(false)}
-  if(kind==='step-new'){if(!text(f.title))return;const p=data.projects.find(x=>x.id===state.id);await queue({type:'project.add',project:p.id,rev:p.rev,title:text(f.title),date:text(f.date)});document.activeElement?.blur()}
+    await queue({type:'money.receipt',operation:receipt.operation,title:text(f.title)||'Einkauf',cents:cents(),date:text(f.date),rows});receipt=null;say(`Kassenbon über ${euro(cents())} gebucht.`,true)}
+  if(kind==='pair'){if(!await adopt(f.code))return bad('Das ist kein gültiger Schlüssel.');state.sheet=null;state.page='start';state.stack=[];render(true);return update(false)}
+  if(kind==='step-new'){if(!text(f.title))return bad('Wie heißt der Schritt?');const p=projectsView().find(x=>x.id===state.id);await queue({type:'project.add',project:p.id,rev:p.rev,title:text(f.title),date:text(f.date)});document.activeElement?.blur()}
   if(kind==='job-edit'){const j=jobsView().find(x=>x.id===id);if(!j)return;await queue({type:'job.edit',id,rev:j.rev,status:f.status,followUp:text(f.followUp)});say('Gespeichert.',true)}
-  if(kind==='job-new'){if(!text(f.company)||!text(f.role))return;await queue({type:'job.add',id:fresh(),company:text(f.company),role:text(f.role),location:text(f.location),applied:text(f.applied)})}
-  if(kind==='money-edit'){const [mid,month]=id.split('|'),e=data.money.months.flatMap(x=>x.entries).find(x=>x.id===mid&&x.month===month),cents=Math.round(parseFloat(text(f.amount).replace(/\./g,'').replace(',','.'))*100)
-    if(!e)return;if(!(cents>0)){$('sheet-error').textContent='Gib einen Betrag ein.';$('sheet-error').hidden=false;return}
-    await queue({type:'money.edit',id:mid,rev:e.rev,month,title:text(f.title),cents,category:f.category||'',date:text(f.date)})}
+  if(kind==='job-new'){if(!text(f.company)||!text(f.role))return;await queue({type:'job.add',id:fresh(),company:text(f.company),role:text(f.role),location:text(f.location),applied:text(f.applied)});state.seg.jobs=0;say('Bewerbung angelegt.',true)}
+  if(kind==='money-edit'){const [mid,month]=id.split('|'),e=data.money.months.flatMap(x=>x.entries).find(x=>x.id===mid&&x.month===month)
+    if(!e)return;if(!cents())return noAmount()
+    await queue({type:'money.edit',id:mid,rev:e.rev,month,title:text(f.title),cents:cents(),category:f.category||'',date:text(f.date)});say('Gespeichert.',true)}
   if(kind==='ask'){if(!text(f.text))return;await queue({type:'pilot.ask',text:text(f.text)});form.reset();say('An Pilot gesendet.',true)}
   if(kind==='recipe'){
     const lines=v=>text(v).split('\n').map(text).filter(Boolean)
     const ingredients=lines(f.ingredients).map(line=>{const m=line.match(/^((?:\d+(?:[.,/]\d+)?|½|¼|¾)\s*(?:(?:g|kg|ml|l|EL|TL|Stk\.?|Stück|Prisen?|Dosen?|Bund|Zehen?|Packung(?:en)?|x)(?=\s))?)\s+(.+)$/i);return m?{name:m[2],quantity:m[1].trim()}:{name:line,quantity:''}})
     const steps=lines(f.steps)
     const problem=ingredients.length>30||steps.length>12?'Höchstens 30 Zutaten und 12 Schritte.':steps.some(s=>s.length>280)?'Ein Schritt darf höchstens 280 Zeichen lang sein.':ingredients.some(i=>i.name.length>90)?'Eine Zutat ist zu lang.':!ingredients.length||!steps.length||!text(f.title)?'Name, Zutaten und Schritte fehlen noch.':''
-    if(problem){$('sheet-error').textContent=problem;$('sheet-error').hidden=false;return}
-    await queue({type:'recipe.add',id:fresh(),title:text(f.title),servings:Number(f.servings)||2,ingredients,steps})
+    if(problem)return bad(problem)
+    await queue({type:id?'recipe.edit':'recipe.add',id:id||fresh(),title:text(f.title),servings:Number(f.servings)||2,ingredients,steps});say(id?'Gespeichert.':'Rezept gespeichert.',true)
   }
   state.sheet=null;render()})
 // Kassenbon: Foto am iPhone verkleinern, am Mac lokal lesen lassen, dann hier prüfen und buchen.
@@ -1169,12 +1368,27 @@ document.addEventListener('change',async e=>{if(!e.target.matches?.('[data-order
 document.addEventListener('change',async e=>{
   if(!e.target.matches?.('[data-receipt]'))return
   const file=e.target.files?.[0];e.target.value='';if(!file)return
-  say('Kassenbon wird am Mac gelesen …')
+  state.sheet=null;sheet();say('Kassenbon wird am Mac gelesen …')
   try{
     const res=await fetch('/receipt',{method:'POST',headers:{'content-type':'image/jpeg','x-lifepilot-write':data.write},body:await shrink(file)})
     if(!res.ok){say(res.status===422?'Auf dem Foto war kein Bon lesbar. Fotografiere ihn gerade und näher.':res.status===403?'Finanzen sind am Mac nicht für das iPhone freigegeben.':'Der Mac konnte den Bon gerade nicht lesen. '+(await res.text()).slice(0,120));return}
     receipt=await res.json();say('');state.sheet='receipt:';sheet()
   }catch{say('Mac nicht erreichbar. Fotografiere den Bon später noch einmal.')}
+})
+// Mehrere Teile auf einmal: der Mac lässt sie vom Modell benennen und schneidet jedes einzeln aus. Vorher wird gefragt.
+document.addEventListener('change',async e=>{
+  if(e.target.dataset?.pieces===undefined)return
+  const files=[...e.target.files||[]].slice(0,8);e.target.value='';if(!files.length||!data?.write)return
+  if(!await ask(files.length===1?'Foto auswerten?':`${files.length} Fotos auswerten?`,'Auswerten','Dein gewähltes KI-Modell erkennt darauf alle Teile. Achte darauf, dass nur Kleidung zu sehen ist.','primary'))return
+  pieces_=[];state.sheet='pieces:'
+  for(const[n,file]of files.entries()){
+    piecesBusy=files.length>1?`Foto ${n+1} von ${files.length} wird gelesen …`:'Teile werden erkannt …';showPieces();if(!n)sheet()
+    try{
+      const res=await fetch('/pieces',{method:'POST',signal:AbortSignal.timeout(140_000),headers:{'content-type':'image/jpeg','x-lifepilot-write':data.write,'x-lifepilot-consent':'model'},body:await shrink(file)})
+      if(res.ok){keepNames();pieces_.push(...(await res.json()).pieces.filter(p=>p.picture).map(p=>({...p,on:true,show:'own'})))}else say(res.status===404||res.status===405?'Aktualisiere LifePilot zuerst am Mac.':(await res.text()).slice(0,200))
+    }catch{say('Mac nicht erreichbar. Versuche es gleich noch einmal.');break}
+  }
+  piecesBusy='';if(state.sheet==='pieces:'){if(pieces_.length)showPieces();else{state.sheet=null;sheet()}}
 })
 // Kleidungsstück: Foto verkleinern, am Mac lokal freistellen lassen, hier prüfen und erst dann ablegen.
 document.addEventListener('change',async e=>{
@@ -1205,8 +1419,8 @@ async function enablePush(){
 document.addEventListener('toggle',e=>{const k=e.target.dataset?.k;if(k)e.target.open?state.open.add(k):state.open.delete(k)},true)
 // Gesten: vom linken Rand zurück, seitlich Reiter wechseln, Blatt nach unten schließen. Aktualisiert wird unsichtbar im Hintergrund.
 // Ungesicherte Eingaben im Blatt: vor dem Wegwischen oder Danebentippen nachfragen (HIG sheets.md › Mobile).
-const sheetDirty=()=>[...document.querySelectorAll('#sheet form input,#sheet form textarea,#sheet form select')].some(el=>el.type==='checkbox'||el.type==='radio'?el.checked!==el.defaultChecked:el.tagName==='SELECT'?[...el.options].some(o=>o.selected!==o.defaultSelected):el.value!==el.defaultValue)
-const closeSheet=()=>{if(sheetDirty()&&!confirm('Eingaben verwerfen?'))return;state.sheet=null;sheet()}
+const sheetDirty=()=>(state.sheet==='pieces:'&&pieces_.length>0)||(state.sheet==='painting:')||[...document.querySelectorAll('#sheet form input,#sheet form textarea,#sheet form select')].some(el=>el.type==='checkbox'||el.type==='radio'?el.checked!==el.defaultChecked:el.tagName==='SELECT'?[...el.options].some(o=>o.selected!==o.defaultSelected):el.value!==el.defaultValue)
+const closeSheet=async()=>{const from=state.sheet;if(sheetDirty()&&!await ask(from==='pieces:'?'Erkannte Teile verwerfen?':from==='painting:'?'Produktbild abbrechen?':'Eingaben verwerfen?',from==='painting:'?'Schließen':'Verwerfen'))return;if(state.sheet!==from)return;if(from==='pieces:')pieces_=[];state.sheet=null;render()}
 let swipe
 document.addEventListener('touchstart',e=>{
   const t=e.touches[0],inView=e.target.closest('#view'),inSheet=e.target.closest('.panel .head')

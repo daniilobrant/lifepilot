@@ -41,6 +41,26 @@ export async function prepareFullOutfitPhoto(image: Buffer) {
   return (await processPhoto(image,'full')).photo
 }
 
+/** Ausschnitte aus einem aufrecht stehenden JPEG, mit etwas Rand. Angaben als Anteile der Bildgröße. */
+export async function cropPhoto(image: Buffer, boxes: { left: number, top: number, width: number, height: number }[]) {
+  return turn(() => inFolder(async directory => {
+    const path = join(directory,'ganz.jpg')
+    await writeFile(path,image,{mode:0o600,flag:'wx'})
+    const { stdout } = await execute('/usr/bin/sips',['-g','pixelWidth','-g','pixelHeight',path],{timeout:8_000})
+    const [width,height] = [/pixelWidth: (\d+)/u,/pixelHeight: (\d+)/u].map(side => Number(side.exec(stdout)?.[1]))
+    if (!width || !height) throw new Problem(422,'Das Foto konnte nicht verarbeitet werden.')
+    const crops: Buffer[] = []
+    for (const [index,box] of boxes.entries()) {
+      const edge = .03, left = Math.max(0,box.left-edge), top = Math.max(0,box.top-edge), right = Math.min(1,box.left+box.width+edge), bottom = Math.min(1,box.top+box.height+edge)
+      const output = join(directory,index+'.jpg')
+      await execute('/usr/bin/sips',['-c',String(Math.max(40,Math.floor((bottom-top)*height))),String(Math.max(40,Math.floor((right-left)*width))),
+        '--cropOffset',String(Math.max(1,Math.floor(top*height))),String(Math.max(1,Math.floor(left*width))),path,'--out',output],{timeout:8_000})
+      crops.push(await readFile(output))
+    }
+    return crops
+  }))
+}
+
 /** Nummerierter Kontaktbogen (JPEG): zuerst die Vorlage, dann die Treffer 1, 2, 3 … */
 export async function garmentSheet(images: Buffer[]) {
   return turn(() => inFolder(async directory => {

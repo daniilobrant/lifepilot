@@ -79,6 +79,41 @@ export function createAppointment(store: Store, input: AppointmentInput, actor =
   })
 }
 
+/**
+ * Tag oder Uhrzeit eines eigenen Termins ändern. Bei Serien zählt nur der gezeigte Tag („from“ ist der gesehene Beginn).
+ * Termine, die LifePilot nach Google übertragen hat, verschiebt weiterhin Pilot, damit beide Kalender gleich bleiben.
+ */
+export function moveAppointment(store: Store, id: string, input: { from?: unknown, date?: unknown, start?: unknown, end?: unknown }, actor = 'ui') {
+  const task = store.workspace.get(id), from = input.from as { day?: unknown, start?: unknown } | undefined
+  const date = input.date, start = clock(input.start), end = clock(input.end)
+  if (!isDate(date)) throw new Problem(400, 'Wähle einen gültigen Tag.')
+  if ((start || end) && (!start || !end || end <= start)) throw new Problem(400, 'Das Ende muss nach dem Beginn liegen.')
+  const slots = store.db.prepare("SELECT id,at,ends_at FROM schedule WHERE task_id=? AND kind='slot' AND state<>'dismissed' ORDER BY at").all(id) as { id: string, at: string, ends_at: string }[]
+  store.transaction(() => {
+    if (!slots.length) {
+      if (task.due_date !== date) store.workspace.update(id, task.revision, { due_date: date }, actor)
+      if (start) store.workspace.addSchedule(id, 'slot', berlinInstant(date + 'T' + start), berlinInstant(date + 'T' + end), actor, true)
+      return
+    }
+    if (!start) throw new Problem(400, 'Gib Beginn und Ende an.')
+    const seen = isDate(from?.day) && clock(from?.start) ? berlinInstant(from.day + 'T' + clock(from.start)) : ''
+    const slot = slots.length === 1 ? slots[0]! : slots.find(row => Date.parse(row.at) === Date.parse(seen))
+    if (!slot) throw new Problem(409, 'Dieser Termin wurde am Mac inzwischen verschoben.')
+    if (store.db.prepare("SELECT 1 FROM google_appointment_sync WHERE slot_id=? AND event_id IS NOT NULL AND removed=0").get(slot.id)) throw new Problem(409, 'Dieser Termin steht auch in Google. Verschieb ihn mit Pilot, dann ändern sich beide.')
+    const at = berlinInstant(date + 'T' + start), until = berlinInstant(date + 'T' + end)
+    if (at === slot.at && until === slot.ends_at) return
+    store.workspace.moveSlot(slot.id, id, slot.at, slot.ends_at, at, until, actor, true)
+    if (slots.length === 1 && task.due_date !== date) store.workspace.update(id, store.workspace.get(id).revision, { due_date: date }, actor)
+    // Hinweise wandern mit: gleicher Vorlauf, neuer Zeitpunkt, nur in der Zukunft.
+    const alerts = store.db.prepare('SELECT minutes FROM event_alerts WHERE task_id=?').all(id) as { minutes: number }[]
+    for (const minutes of new Set(alerts.map(row => row.minutes))) {
+      store.db.prepare('DELETE FROM event_alerts WHERE task_id=? AND at=? AND sent=0').run(id, new Date(Date.parse(slot.at) - minutes * 60_000).toISOString())
+      const next = new Date(Date.parse(at) - minutes * 60_000).toISOString()
+      if (next > new Date().toISOString()) store.db.prepare('INSERT OR IGNORE INTO event_alerts (task_id,at,minutes) VALUES (?,?,?)').run(id, next, minutes)
+    }
+  })
+}
+
 /** Fällige Termin-Hinweise (für die Mitteilungen). */
 export function dueEventAlerts(store: Store, at = new Date()) {
   return store.db.prepare(`SELECT a.task_id,a.at,a.minutes,t.title,

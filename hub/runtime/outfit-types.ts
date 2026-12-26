@@ -22,7 +22,9 @@ export type WardrobeCategory = keyof typeof wardrobeCategories
 export type OutfitStyle = typeof outfitStyles[number]
 export type WardrobeDraft = { name: string, category: WardrobeCategory, color: string, material: string, fit: string,
   season: string, tags: string, source: string, brand?: string, retailer?:string, model?: string, size?:string, garmentType?:string }
-export type WardrobeItem = WardrobeDraft & { id: string, hasPhoto: boolean, orderState?:'ordered'|'review', saleState?:'selling'|'sorted', photoOrigin?:'own'|'web'|'unknown' }
+export type WardrobeItem = WardrobeDraft & { id: string, hasPhoto: boolean, orderState?:'ordered'|'review', saleState?:'selling'|'sorted', photoOrigin?:'own'|'web'|'unknown',
+  /** Zeigt ein gezeichnetes Produktbild; das echte Foto liegt daneben. */
+  painted?:boolean }
 export const preferredCuts = ['Schmal', 'Gerade', 'Locker', 'Oversized', 'Tailliert'] as const
 export const bodyShapes = ['Schmal', 'Mittlere Statur', 'Kräftig'] as const
 export const bodyProportions = ['Schultern und Hüfte ähnlich breit', 'Schultern breiter als Hüfte',

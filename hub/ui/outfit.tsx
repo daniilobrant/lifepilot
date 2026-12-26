@@ -15,7 +15,7 @@ import { bodyProportions, bodyShapes, itemOccasion, outfitDayparts, outfitSlot, 
 
 type Api = <T>(path: string, payload?: object, timeout?: number) => Promise<T>
 type Tab = 'Styling-Studio' | 'Kleiderschrank' | 'Meine Looks' | 'Verkaufen' | 'Parfüm' | 'Urlaubsgarderobe'
-type Overview = OutfitOverview & { weatherPlace: string }
+type Overview = OutfitOverview & { weatherPlace: string, canPaint?: boolean }
 const tabs: Tab[] = ['Styling-Studio', 'Kleiderschrank', 'Meine Looks', 'Urlaubsgarderobe', 'Parfüm', 'Verkaufen']
 const series = (from: number, to: number, step = 1) =>
   Array.from({length:Math.floor((to-from)/step)+1},(_,i)=>from+i*step)
@@ -94,7 +94,7 @@ function WardrobeMenu({title,children}:{title:string,children:ReactNode}){
 
 const lookTitle=(look:Outfit)=>/^rund um /iu.test(look.title)?'':look.title.replace(/\s+·\s+(?:Schlicht|Auffällig|Eleganz|Streetwear)$/u,'')
 
-function Board({ look, wardrobe, imageVersion, actions }: { look: Outfit, wardrobe: WardrobeItem[], imageVersion: number, actions?: ReactNode }) {
+function Board({ look, wardrobe, imageVersion, actions, onSwap }: { look: Outfit, wardrobe: WardrobeItem[], imageVersion: number, actions?: ReactNode, onSwap?: (item: WardrobeItem) => void }) {
   const pieces = look.itemIds.map(id => wardrobe.find(item => item.id === id)).filter((item): item is WardrobeItem => Boolean(item))
   if (!pieces.length && !look.rationale) return <div className="outfit-actions">{actions}</div>
   return <article className="outfit-board">
@@ -121,12 +121,17 @@ function Board({ look, wardrobe, imageVersion, actions }: { look: Outfit, wardro
         </dl> : <p>{look.fragrance.reason}</p>}</div>
     </section>:null}
     <div className="outfit-look-grid" data-count={pieces.length}>{outfitSlotOrder.flatMap(slot=>pieces.filter(item=>outfitSlot(item)===slot))
-      .map(item=><Piece key={item.id} item={item} imageVersion={imageVersion}/>)}</div>
+      .map(item=>onSwap ? <div key={item.id} className="outfit-swap"><Piece item={item} imageVersion={imageVersion}/>
+        {wardrobe.some(other=>!look.itemIds.includes(other.id)&&!other.orderState&&!other.saleState&&outfitSlot(other)===slotOf(item)) ? <button type="button" aria-label={garmentTitle(item)+' tauschen'} title="Tauschen" onClick={()=>onSwap(item)}>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9h13l-3.5-3.5M20 15H7l3.5 3.5"/></svg></button> : null}</div>
+        : <Piece key={item.id} item={item} imageVersion={imageVersion}/>)}</div>
     {look.tips.length ? <details className="outfit-tips"><summary>Styling-Tipps<span>{look.tips.length}</span></summary><ul>{look.tips.map(tip => <li key={tip}>{tip}</li>)}</ul></details> : null}
     {actions ? <div className="outfit-actions">{actions}</div> : null}
   </article>
 }
 
+const slotOf = outfitSlot
+const thumb = <path d="M7 11v9H4v-9zM7 11l4-7.5c1.6 0 2.6 1.2 2.3 2.8L12.8 9H18a2 2 0 0 1 2 2.4l-1.4 7A2 2 0 0 1 16.6 20H7"/>
 const importFormats = 'image/png,image/jpeg,image/webp,image/heic,image/heif,.heic,.heif'
 
 async function sendOutfitImage<T>(path: string, file: File, codex=false): Promise<T> {
@@ -314,6 +319,25 @@ export function OutfitAssistant({ api, initialPlan, initialChoice, initialError,
   },[api,day,tab])
   const [choice,setChoice] = useState<OutfitChoice | undefined>(initialChoice)
   const [deck,setDeck] = useState<OutfitChoice[]>(initialChoice?[initialChoice]:[])
+  const [votes,setVotes] = useState<Record<string,number>>({})
+  // Outfit des Tages: steht schon da, bis du selbst etwas zusammenstellst.
+  useEffect(()=>{
+    if(initialChoice||initialPlan)return
+    let active=true
+    void api<Partial<OutfitChoice>>('/outfits/today').then(result=>{ if(active&&result.look&&result.proposal){ const day={look:result.look,proposal:result.proposal}; setChoice(old=>old??day); setDeck(old=>old.length?old:[day]) } }).catch(()=>undefined)
+    return ()=>{active=false}
+  },[api])
+  function replaceChoice(next: OutfitChoice) { setDeck(list=>list.map(entry=>entry===choice?next:entry)); setChoice(next) }
+  function vote(value: 1|-1) {
+    if(!choice)return
+    const current=choice, next=votes[current.proposal]===value?0:value
+    void perform(async()=>{
+      await api('/outfits/vote',{items:current.look.itemIds,vote:next,confirm:true})
+      setVotes(list=>({...list,[current.proposal]:next}))
+      setNotice(next===1?'Gemerkt. Solche Teile kommen öfter dran.':next===-1?'Gemerkt. Diese Kombination kommt nicht wieder.':'')
+      if(next===-1&&deck.length>1){ const left=deck.filter(entry=>entry!==current); setDeck(left); setChoice(left[Math.min(deck.indexOf(current),left.length-1)]) }
+    })
+  }
   const board=useRef<HTMLDivElement>(null)
   const [savedLooks,setSavedLooks] = useState<string[]>([])
   const saved=Boolean(choice&&savedLooks.includes(choice.proposal))
@@ -503,7 +527,10 @@ export function OutfitAssistant({ api, initialPlan, initialChoice, initialError,
               <span className="outfit-deck-pieces">{entry.look.itemIds.flatMap(key=>overview.wardrobe.filter(item=>item.id===key&&item.category!=='accessory')).slice(0,4)
                 .map(item=>item.hasPhoto ? <img key={item.id} src={photoPath(item.id)+'&v='+imageVersion} alt=""/> : <GarmentArt key={item.id} item={item}/>)}</span>
               <span className="outfit-deck-title">{lookTitle(entry.look)||'Look '+(index+1)}</span></button>)}</nav> : null}
-          <Board look={choice.look} wardrobe={overview.wardrobe} imageVersion={imageVersion} actions={<>
+          <Board look={choice.look} wardrobe={overview.wardrobe} imageVersion={imageVersion} onSwap={busy?undefined:item=>void perform(async()=>replaceChoice(await api<OutfitChoice>('/outfits/swap',{proposal:choice.proposal,item:item.id,confirm:true})))} actions={<>
+          <span className="outfit-votes" role="group" aria-label="Gefällt dir der Look?">{([[1,'Gefällt mir'],[-1,'Gefällt mir nicht']] as const).map(([value,label])=>
+            <button key={value} type="button" aria-label={label} title={label} aria-pressed={votes[choice.proposal]===value} disabled={busy} onClick={()=>vote(value)}>
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" style={value<0?{transform:'rotate(180deg)'}:undefined}>{thumb}</svg></button>)}</span>
           <button type="button" disabled={busy || !ready} onClick={generate}>Neue Looks</button>
           <button type="button" className="outfit-primary" disabled={busy || saved} onClick={()=>void perform(async ()=>{
             await api('/outfits/save',{proposal:choice.proposal,confirm:true})
@@ -539,9 +566,9 @@ export function OutfitAssistant({ api, initialPlan, initialChoice, initialError,
           <h3>Aussortierte Sachen <span>{sortedItems.length}</span></h3>{wardrobeGrid(sortedItems)}
         </section> : null}
       </> : null}
-      {overview && searching ? <WardrobeAdd key="search" api={api} cloudImages={cloudImages} imageVersion={imageVersion} profile={overview.profile} items={searching}
+      {overview && searching ? <WardrobeAdd key="search" api={api} cloudImages={cloudImages} canPaint={Boolean(overview.canPaint)} imageVersion={imageVersion} profile={overview.profile} items={searching}
         onSaved={reload} onClose={()=>setSearching(undefined)}/> : null}
-      {overview && editor !== undefined ? <WardrobeAdd key={editor?.id ?? 'new'} api={api} cloudImages={cloudImages} imageVersion={imageVersion}
+      {overview && editor !== undefined ? <WardrobeAdd key={editor?.id ?? 'new'} api={api} cloudImages={cloudImages} canPaint={Boolean(overview.canPaint)} imageVersion={imageVersion}
         profile={overview.profile} items={editor ? [editor] : []} onSaved={reload} onClose={()=>setEditor(undefined)}/> : null}
       {wardrobeRemoval ? <dialog ref={wardrobeRemovalDialog} className="task-dialog card wardrobe-remove-dialog"
         aria-labelledby="wardrobe-remove-title" onCancel={event=>{event.preventDefault();setWardrobeRemoval(undefined)}}>

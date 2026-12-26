@@ -67,8 +67,8 @@ test('iPhone-App im Browser: koppeln, Aufgabe anlegen, Tagespunkt verschieben, E
   // Aufgabe anlegen
   await run(`document.querySelector('[data-tab=tasks]').click()`)
   // „Neue Aufgabe“ öffnet ein Blatt wie am Mac (Bereich, Fälligkeit, Priorität, Projekt).
-  await until(`!!document.querySelector('[data-sheet^="tasknew:"]')`, 'Knopf Neue Aufgabe')
-  await run(`document.querySelector('[data-sheet^="tasknew:"]').click()`)
+  await until(`document.querySelector("#add")?.dataset.to?.startsWith("tasknew:")`, 'Knopf Neue Aufgabe')
+  await run(`document.querySelector('#add:not([hidden])').click()`)
   await until(`!!document.querySelector('form[data-form=task-new]')`, 'Aufgabenformular')
   await run(`(()=>{const f=document.querySelector('form[data-form=task-new]');f.title.value='Literatur besorgen';f.querySelector('input[name=priority][value=high]').checked=true;f.requestSubmit()})()`)
   await until(`document.querySelector('#view').innerText.includes('Literatur besorgen')`, 'neue Aufgabe sichtbar')

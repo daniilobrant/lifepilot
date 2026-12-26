@@ -1,12 +1,12 @@
+import { amountNumber } from '../runtime/amount-text.ts'
 import { useState, type FormEvent } from 'react'
 import { budgetCategories, type FinanceGoal, type FinanceOverview } from '../runtime/finance-types.ts'
 
 type Api = <T>(path: string, payload?: object, timeout?: number) => Promise<T>
 const euroText = (cents: number | null | undefined) => cents ? String(cents / 100).replace('.', ',') : ''
 const toCents = (text: string, label: string): number | null => {
-  const raw = text.trim().replace(/\./gu, '').replace(',', '.')
-  if (raw === '') return null
-  const value = Number(raw)
+  if (text.trim() === '') return null
+  const value = amountNumber(text)
   if (!Number.isFinite(value) || value < 0 || value > 1_000_000) throw new Error(`${label}: Gib einen Betrag zwischen 0 und 1.000.000 € ein.`)
   return Math.round(value * 100)
 }

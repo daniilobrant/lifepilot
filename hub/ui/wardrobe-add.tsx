@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { confirmImageTransfer } from './image-consent.ts'
+import { confirmImageTransfer, confirmPainting } from './image-consent.ts'
+import { WardrobePieces } from './wardrobe-pieces.tsx'
 import { productDisplayName } from './presentation.tsx'
 import { GarmentArt } from './garment-art.tsx'
 import { garmentTitle } from '../runtime/garment-title.ts'
@@ -9,7 +10,7 @@ import { emptyWardrobe, outfitSlot, outfitSlots, preferredCuts, wardrobeCategori
 type Api = <T>(path: string, payload?: object, timeout?: number) => Promise<T>
 type Shot = { photoToken: string, name: string, source: string, draft: Partial<WardrobeDraft>, exact?: boolean, branded?: boolean, colors?: string[], sizes?: string[] }
 type Analysis = { draft: Partial<WardrobeDraft>, photoToken?: string, usable?: boolean, modelFailed?: boolean }
-type Job = { key: string, label: string, state: 'wait'|'read'|'search'|'ready'|'failed', draft: WardrobeDraft, own?: string, usable: boolean,
+type Job = { key: string, label: string, state: 'wait'|'read'|'search'|'ready'|'failed', draft: WardrobeDraft, own?: string, painted?: string, painting?: boolean, usable: boolean,
   shots: Shot[], picked: string, problem?: string, file?: File, sizeSet?: boolean, colors: string[], sizes: string[], item?: WardrobeItem, shared?: boolean, typed?: boolean, open?: boolean, slow?: boolean }
 
 const formats = 'image/png,image/jpeg,image/webp,image/heic,image/heif,.heic,.heif'
@@ -56,14 +57,15 @@ function Choice({ label, value, options, limit, onChange }: { label: string, val
 }
 
 /** items: vorhandene Teile bearbeiten. Mehrere auf einmal heißt: nacheinander ein Produktfoto suchen und nachfragen. */
-export function WardrobeAdd({ api, items, profile, cloudImages, imageVersion, onSaved, onClose }: {
-  api: Api, items: WardrobeItem[], profile: StyleProfile, cloudImages: boolean, imageVersion: number, onSaved: () => Promise<void>, onClose: () => void,
+export function WardrobeAdd({ api, items, profile, cloudImages, canPaint, imageVersion, onSaved, onClose }: {
+  api: Api, items: WardrobeItem[], profile: StyleProfile, cloudImages: boolean, canPaint: boolean, imageVersion: number, onSaved: () => Promise<void>, onClose: () => void,
 }) {
   const dialog = useRef<HTMLDialogElement>(null), title = useRef<HTMLHeadingElement>(null)
   const batch = items.length>1
   const [jobs,setJobs] = useState<Job[]>(() => items.map(item => ({ key:item.id, label:item.name, state:batch ? 'wait' : 'ready', draft:{...item,color:productColorName(item.color)},
     usable:true, shots:[], picked:'keep', sizeSet:true, colors:[], sizes:[], item })))
   const [term,setTerm] = useState('')
+  const [group,setGroup] = useState<File[]>()
   const [brand,setBrand] = useState('')
   const [way,setWay] = useState<typeof ways[number]['key']>('photo')
   const [refine,setRefine] = useState('')
@@ -176,11 +178,24 @@ export function WardrobeAdd({ api, items, profile, cloudImages, imageVersion, on
       patch(job.key,{ state:'ready', own:seen.photoToken, shared:false, usable:seen.usable!==false, picked:seen.usable===false ? job.picked : 'own', problem:seen.usable===false ? 'Auf dem Foto ist eine Person. Leg das Teil flach hin oder häng es auf.' : undefined })
     } catch (reason) { patch(job.key,{ state:'ready', problem:explain(reason) }) }
   }
+  async function paint() {
+    if (!confirmPainting()) return
+    const { key, own, draft } = job
+    patch(key,{ painting:true, problem:undefined })
+    try {
+      const made = await api<{photoToken: string}>('/outfits/paint',{ ...(own ? { photoToken:own, part:draft.name.slice(0,160) } : { item:item!.id }), confirm:true },130_000)
+      patch(key,{ painted:made.photoToken, picked:'painted', painting:false })
+    } catch (reason) { patch(key,{ painting:false, problem:explain(reason) }) }
+  }
+  async function restore() {
+    setError('')
+    try { await api('/outfits/original',{ item:item!.id, confirm:true }); await onSaved(); onClose() } catch (reason) { setError(explain(reason)) }
+  }
   async function next(save: boolean) {
     setError('')
     if (save) {
       setSaving(true)
-      const token = job.picked==='own' ? job.own : job.picked==='keep' || job.picked==='none' ? undefined : job.picked || undefined
+      const token = job.picked==='own' ? job.own : job.picked==='painted' ? job.painted : job.picked==='keep' || job.picked==='none' ? undefined : job.picked || undefined
       try { await api('/outfits/item',{ draft:job.draft, item:item?.id, photoToken:token, ...(item?.hasPhoto && job.picked==='none' && { removePhoto:true }), confirm:true }) }
       catch (reason) { setError(explain(reason)); setSaving(false); return }
       setSaving(false); setStored(count => count+1)
@@ -194,10 +209,11 @@ export function WardrobeAdd({ api, items, profile, cloudImages, imageVersion, on
 
   const busy = job && (job.state==='read' || job.state==='wait')
   const sure = job?.shots[0]?.exact
-  const heading = item && !batch ? 'Teil bearbeiten' : !job ? 'Teile hinzufügen' : busy ? 'Foto wird erkannt' : job.shots.length ? sure ? 'Ist es dieses Teil?' : 'Welches Teil ist es?' : 'Neues Teil'
+  const heading = group ? 'Mehrere Teile' : item && !batch ? 'Teil bearbeiten' : !job ? 'Teile hinzufügen' : busy ? 'Foto wird erkannt' : job.shots.length ? sure ? 'Ist es dieses Teil?' : 'Welches Teil ist es?' : 'Neues Teil'
   const tiles = job ? [
-    ...(item && job.picked!==undefined ? [{ value:'keep', src:item.hasPhoto ? garmentPhoto(item.id,imageVersion) : undefined, caption:item.hasPhoto ? 'Aktuelles Foto' : 'Symbolbild' }] : []),
+    ...(item && job.picked!==undefined ? [{ value:'keep', src:item.hasPhoto ? garmentPhoto(item.id,imageVersion) : undefined, caption:item.painted ? 'Produktbild' : item.hasPhoto ? 'Aktuelles Foto' : 'Symbolbild' }] : []),
     ...(job.own && job.usable ? [{ value:'own', src:preparedPath(job.own), caption:'Mein Foto' }] : []),
+    ...(job.painted ? [{ value:'painted', src:preparedPath(job.painted), caption:'Produktbild' }] : []),
     ...job.shots.map((shot,index) => ({ value:shot.photoToken, src:preparedPath(shot.photoToken), caption:shot.exact && index===0 ? 'Bester Treffer' : productDisplayName(shot.name) })),
     ...(!item || item.hasPhoto ? [{ value:'none', src:undefined, caption:'Symbolbild' }] : []),
   ] : []
@@ -210,7 +226,7 @@ export function WardrobeAdd({ api, items, profile, cloudImages, imageVersion, on
         {(!item || batch) && (jobs.length>1 || stored>0) ? <small>{[jobs.length ? `Noch ${jobs.length}` : '',stored ? `${stored} abgelegt` : ''].filter(Boolean).join(' · ')}</small> : null}</div>
       <button type="button" className="icon-button" aria-label="Schließen" onClick={onClose} disabled={saving}><span aria-hidden="true">✕</span></button>
     </header>
-    {!job ? <div className="ward-dialog-body">
+    {group ? <WardrobePieces api={api} files={group} canPaint={canPaint} onSaved={onSaved} onClose={onClose} onBack={() => setGroup(undefined)}/> : !job ? <div className="ward-dialog-body">
       {stored ? <p className="ward-note" role="status">{stored===1 ? 'Teil liegt im Kleiderschrank.' : stored+' Teile liegen im Kleiderschrank.'}</p> : null}
       <div className="ward-ways" role="group" aria-label="Wie willst du das Teil hinzufügen?">{ways.map(entry =>
         <button type="button" key={entry.key} aria-pressed={way===entry.key} onClick={() => { setWay(entry.key); setTerm('') }}>
@@ -221,7 +237,10 @@ export function WardrobeAdd({ api, items, profile, cloudImages, imageVersion, on
         <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3v10H4z"/><circle cx="12" cy="13.2" r="3.4"/></svg>
         <strong>Fotos auswählen</strong><span>Bis zu 40 auf einmal, ein Teil pro Foto. Flach hingelegt oder am Bügel klappt es am besten, auch das Etikett oder ein Screenshot hilft.</span>
         <input type="file" accept={formats} multiple onChange={event => { addFiles(event.currentTarget.files); event.currentTarget.value = '' }}/>
-      </label> : <form className="ward-search" data-way={way} onSubmit={event => { event.preventDefault(); void lookUp(term.trim(),way==='name' ? brand.trim() : '') }}>
+      </label> : null}
+      {way==='photo' ? cloudImages ? <label className="ward-file ward-many">Ein Foto mit mehreren Teilen
+        <input type="file" accept={formats} multiple onChange={event => { const list = Array.from(event.currentTarget.files ?? []).slice(0,8); event.currentTarget.value = ''; if (list.length) setGroup(list) }}/></label> : null
+        : <form className="ward-search" data-way={way} onSubmit={event => { event.preventDefault(); void lookUp(term.trim(),way==='name' ? brand.trim() : '') }}>
         {way==='link' ? <label>Produktlink<input key="link" type="url" autoFocus required pattern="https://.*" title="Der Link beginnt mit https://" maxLength={2000} value={term} onChange={event => setTerm(event.target.value)} placeholder="https://"/></label> :
           <label>Was ist es?<input key="name" type="search" autoFocus maxLength={420} value={term} onChange={event => setTerm(event.target.value)} placeholder="z. B. weißes T-Shirt oder 501"/></label>}
         {way==='name' ? <label>Marke (optional)<input type="text" autoComplete="off" maxLength={70} value={brand} onChange={event => setBrand(event.target.value)} placeholder="z. B. Levi’s"/></label> : null}
@@ -235,11 +254,14 @@ export function WardrobeAdd({ api, items, profile, cloudImages, imageVersion, on
             <button type="button" role="radio" key={tile.value} aria-checked={job.picked===tile.value} className="ward-shot" onClick={() => choose(tile.value)}>
               <GarmentImage src={tile.src} alt="" item={job.draft}/><span>{tile.caption}</span></button>)}</div> : null}
           {job.state==='search' ? <div className="ward-working" role="status"><progress aria-label="Produktfotos werden gesucht"/><span>{job.slow ? 'Der schnelle Suchdienst macht kurz Pause. Eine gründlichere Suche läuft, das dauert etwa 30 Sekunden.' : 'Produktfotos ohne Person werden gesucht …'}</span></div> : null}
+          {job.painting ? <div className="ward-working" role="status"><progress aria-label="Produktbild entsteht"/><span>Dein Produktbild entsteht, das dauert etwa 40 Sekunden …</span></div> : null}
           {job.problem ? <p className="ward-note" role="status">{job.problem}</p> : null}
           {job.state!=='failed' ? <>
             <div className="ward-tools">
               <button type="button" disabled={job.state==='search' || job.draft.name.trim().length<3} onClick={searchAgain}>{job.shots.length ? 'Nochmal suchen' : 'Produktfoto suchen'}</button>
               <label className="ward-file">{job.own || item?.hasPhoto ? 'Anderes Foto' : 'Eigenes Foto'}<input type="file" accept={formats} onChange={event => { void replaceOwn(event.currentTarget.files?.[0]); event.currentTarget.value = '' }}/></label>
+              {canPaint && !job.painted && (job.own ? job.usable : item?.hasPhoto && !item.painted) ? <button type="button" disabled={job.painting} onClick={() => void paint()}>Produktbild erstellen</button> : null}
+              {item?.painted && !batch ? <button type="button" onClick={() => void restore()}>Original zurückholen</button> : null}
             </div>
             {job.shots.length || job.problem ? <label className="ward-refine">Nicht dabei? Genauer suchen<input type="search" maxLength={120} value={refine} onChange={event => setRefine(event.target.value)}
               placeholder="Marke, Modell oder Merkmal" onKeyDown={event => { if (event.key==='Enter' && refine.trim().length>=3) { event.preventDefault(); searchAgain() } }}/></label> : null}
@@ -265,7 +287,7 @@ export function WardrobeAdd({ api, items, profile, cloudImages, imageVersion, on
       <footer className="ward-dialog-foot">
         <span>{busy || !job.draft.name ? '' : !job.picked ? 'Wähl ein Bild oder das Symbolbild.' : 'Kommt zu „'+outfitSlots[outfitSlot(job.draft)]+'“'}</span>
         <button type="button" disabled={saving} onClick={() => item && !batch ? onClose() : void next(false)}>{item && !batch ? 'Abbrechen' : jobs.length>1 ? 'Überspringen' : 'Zurück'}</button>
-        {job.state!=='failed' ? <button type="submit" form="ward-form" className="outfit-primary" disabled={Boolean(busy) || saving || !job.draft.name.trim() || !job.picked}>{saving ? 'Speichert …' : item ? 'Speichern' : 'Ablegen'}</button> : null}
+        {job.state!=='failed' ? <button type="submit" form="ward-form" className="outfit-primary" disabled={Boolean(busy) || saving || job.painting || !job.draft.name.trim() || !job.picked}>{saving ? 'Speichert …' : item ? 'Speichern' : 'Ablegen'}</button> : null}
       </footer>
     </>}
   </dialog>

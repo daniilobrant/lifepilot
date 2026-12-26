@@ -1,3 +1,4 @@
+import { amountNumber } from './amount-text.ts'
 import { randomUUID } from 'node:crypto'
 import { Ajv } from 'ajv'
 import { runStructuredCodex } from '../adapters/codex.ts'
@@ -22,7 +23,7 @@ function text(value:unknown, max:number, required=false):string|null {
 /** Zahl größer null, auch als Text mit Komma („52,3“). */
 function amount(value:unknown, optional=true):number|null|undefined {
   if(value==null||value==='') return optional?null:undefined
-  const number=typeof value==='number'?value:Number(String(value).trim().replace(/\./gu,'').replace(',','.'))
+  const number=typeof value==='number'?value:amountNumber(value)
   return Number.isFinite(number)&&number>=0&&number<=1e9?Math.round(number*1e6)/1e6:undefined
 }
 export const valueOf=(quantity:number|null, price:number|null, fallback:number)=>quantity!==null&&price!==null?Math.round(quantity*price*100):fallback

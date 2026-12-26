@@ -25,12 +25,12 @@ const demo: WardrobeDraft[] = [
 
 function itemRows(store: Store): WardrobeItem[] {
   return store.db.prepare(`SELECT w.id,w.name,w.category,w.color,w.material,w.fit,w.season,w.tags,w.source,w.brand,w.retailer,w.model,w.size,
-    w.garment_type AS garmentType,w.photo IS NOT NULL AS hasPhoto,w.photo_origin AS photoOrigin,(SELECT o.merchant FROM clothing_orders o WHERE o.id=purchase.order_id) AS merchant,sale.state AS saleState,
+    w.garment_type AS garmentType,w.photo IS NOT NULL AS hasPhoto,w.photo_origin AS photoOrigin,EXISTS(SELECT 1 FROM wardrobe_originals original WHERE original.item_id=w.id) AS painted,(SELECT o.merchant FROM clothing_orders o WHERE o.id=purchase.order_id) AS merchant,sale.state AS saleState,
     CASE WHEN purchase.decision='pending' THEN CASE WHEN purchase.arrived=1 THEN 'review' ELSE 'ordered' END END AS orderState
     FROM wardrobe_items w LEFT JOIN clothing_order_items purchase ON purchase.wardrobe_id=w.id
     LEFT JOIN wardrobe_sales sale ON sale.wardrobe_id=w.id
     WHERE (purchase.decision IS NULL OR purchase.decision='kept') AND (sale.state IS NULL OR sale.state IN ('selling','sorted')) ORDER BY w.rowid`)
-    .all().map(({merchant,...row}) => ({...row,brand:garmentBrand(row,String(merchant ?? '')),hasPhoto:Boolean(row.hasPhoto),orderState:row.orderState??undefined,saleState:row.saleState??undefined}) as WardrobeItem)
+    .all().map(({merchant,...row}) => ({...row,brand:garmentBrand(row,String(merchant ?? '')),hasPhoto:Boolean(row.hasPhoto),painted:Boolean(row.painted),orderState:row.orderState??undefined,saleState:row.saleState??undefined}) as WardrobeItem)
 }
 function record(value: unknown) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Problem(400,'Ungültige Outfit-Eingabe.')
@@ -105,27 +105,62 @@ export function saveStyle(store: Store, value: unknown) {
 function checkPhotoSpace(store: Store, bytes: number) {
   const size = Number(store.db.prepare(`SELECT
     (SELECT coalesce(sum(length(photo)),0) FROM wardrobe_items) +
+    (SELECT coalesce(sum(length(photo)),0) FROM wardrobe_originals) +
     (SELECT coalesce(sum(length(photo)),0) FROM outfit_profile) +
     (SELECT coalesce(sum(length(photo)),0) FROM outfit_look_photos) AS total`).get()?.total)
   if (size + bytes > maxPhotos) throw new Problem(409,'Der lokale Fotospeicher ist voll.')
 }
 
-export function attachOutfitPhoto(store: Store, item: string, image: Uint8Array, mime: string, origin:'own'|'web'|'unknown'='unknown') {
+export function attachOutfitPhoto(store: Store, item: string, image: Uint8Array, mime: string, origin:'own'|'web'|'unknown'='unknown', original?: Uint8Array) {
   if (item !== 'profile' && !idPattern.test(item)) throw new Problem(400,'Ungültiges Fotoziel.')
   const prior = outfitPhoto(store,item)?.photo.length ?? 0
-  checkPhotoSpace(store,image.byteLength-prior)
+  checkPhotoSpace(store,image.byteLength+(original?.byteLength ?? 0)-prior)
   if (item === 'profile') {
     store.db.prepare(`INSERT INTO outfit_profile (singleton,details,photo,mime) VALUES (1,?,?,?)
       ON CONFLICT(singleton) DO UPDATE SET photo=excluded.photo,mime=excluded.mime`).run(JSON.stringify(emptyStyle),image,mime)
-  } else if (!store.db.prepare('UPDATE wardrobe_items SET photo=?,mime=?,photo_origin=? WHERE id=?').run(image,mime,origin,item).changes) {
+  } else if (!store.db.prepare('UPDATE wardrobe_items SET photo=?,mime=?,photo_origin=? WHERE id=?').run(image,mime,original ? 'own' : origin,item).changes) {
     throw new Problem(404,'Kleidungsstück nicht gefunden.')
-  }
+  } else if (original) {
+    // `origin` beschreibt hier das echte Foto; das gezeichnete gilt immer als eigenes.
+    // Gezeichnetes Produktbild: das echte Foto bleibt daneben liegen und lässt sich zurückholen.
+    store.db.prepare(`INSERT INTO wardrobe_originals VALUES (?,?,?,?) ON CONFLICT(item_id) DO UPDATE SET photo=excluded.photo,mime=excluded.mime,photo_origin=excluded.photo_origin`).run(item,original,original[0]===0x89?'image/png':'image/jpeg',origin)
+  } else store.db.prepare('DELETE FROM wardrobe_originals WHERE item_id=?').run(item)
   return { saved:true }
 }
 
 /** Foto entfernen: Das Teil bleibt und zeigt wieder sein Symbolbild. */
 export function detachOutfitPhoto(store: Store, item: string) {
   if (!store.db.prepare("UPDATE wardrobe_items SET photo=NULL,mime=NULL,photo_origin='unknown' WHERE id=?").run(item).changes) throw new Problem(404,'Kleidungsstück nicht gefunden.')
+  store.db.prepare('DELETE FROM wardrobe_originals WHERE item_id=?').run(item)
+}
+
+/** Echtes Foto hinter einem gezeichneten Produktbild, sonst das vorhandene Foto. */
+export function originalPhoto(store: Store, item: string) {
+  const row = idPattern.test(item) ? store.db.prepare('SELECT photo,mime,photo_origin AS origin FROM wardrobe_originals WHERE item_id=?').get(item) : undefined
+  return row as { photo: Uint8Array, mime: string, origin: 'own'|'web'|'unknown' } | undefined
+}
+export function restoreOutfitPhoto(store: Store, item: string) {
+  const original = originalPhoto(store,item)
+  if (!original) throw new Problem(409,'Dieses Teil zeigt schon das echte Foto.')
+  return attachOutfitPhoto(store,item,original.photo,original.mime,original.origin)
+}
+
+const votedPieces = (items: string[]) => [...items].sort().join(' ')
+/** Daumen hoch oder runter für eine Kombination; 0 nimmt die Bewertung zurück. */
+export function voteLook(store: Store, items: unknown, vote: unknown) {
+  if (!Array.isArray(items) || !items.length || items.length>16 || items.some(item => typeof item!=='string' || !idPattern.test(item)) || ![-1,0,1].includes(vote as number)) throw new Problem(400,'Ungültige Bewertung.')
+  const key = votedPieces(items)
+  if (vote===0) store.db.prepare('DELETE FROM outfit_votes WHERE pieces=?').run(key)
+  else store.db.prepare('INSERT INTO outfit_votes VALUES (?,?,?) ON CONFLICT(pieces) DO UPDATE SET vote=excluded.vote,at=excluded.at').run(key,vote as number,new Date().toISOString())
+  store.db.exec('DELETE FROM outfit_votes WHERE pieces NOT IN (SELECT pieces FROM outfit_votes ORDER BY at DESC LIMIT 400)')
+  return { vote }
+}
+/** Was gefallen hat und was nicht: abgelehnte Kombinationen kommen nicht wieder, beliebte Teile etwas öfter. */
+function taste(store: Store) {
+  const rows = store.db.prepare('SELECT pieces,vote FROM outfit_votes ORDER BY at DESC LIMIT 200').all() as { pieces: string, vote: number }[], weight = new Map<string,number>()
+  for (const row of rows) for (const item of row.pieces.split(' ')) weight.set(item,(weight.get(item) ?? 0)-row.vote)
+  const rejected = new Set(rows.filter(row => row.vote<0).map(row => row.pieces))
+  return { lean:(item: WardrobeItem) => Math.max(-2,Math.min(2,weight.get(item.id) ?? 0)), rejected:(items: WardrobeItem[]) => rejected.has(votedPieces(items.map(item => item.id))) }
 }
 
 export function outfitPhoto(store: Store,item: string) {
@@ -243,7 +278,7 @@ function lookTitle(occasion:string,temperature:number|undefined,wet:boolean,dayp
 }
 
 export class OutfitStudio {
-  private proposals = new Map<string,{ look:Outfit, at:number }>()
+  private proposals = new Map<string,{ look:Outfit, at:number, tried?:string[] }>()
   private shown: string[][] = []
   /** Zuletzt gezeigte und gespeicherte Teile rücken nach hinten, damit nicht jeden Tag derselbe Look kommt. */
   private freshness(store:Store) {
@@ -261,6 +296,28 @@ export class OutfitStudio {
     return this.propose(looks[variant%looks.length])
   }
 
+  /** Ein Teil gegen das nächstbeste aus demselben Bereich tauschen, der Rest bleibt. Läuft nur lokal. */
+  swap(store:Store,key:string,item:string) {
+    const value=this.proposals.get(key)
+    if(!value||Date.now()-value.at>proposalTtl) throw new Problem(409,'Der Vorschlag ist abgelaufen. Erstelle einen neuen Look.')
+    const wardrobe=itemRows(store).filter(entry=>!entry.orderState&&!entry.saleState), old=wardrobe.find(entry=>entry.id===item)
+    if(!old||!value.look.itemIds.includes(item)) throw new Problem(404,'Dieses Teil gehört nicht zum Look.')
+    const rest=value.look.itemIds.filter(id=>id!==item).flatMap(id=>wardrobe.filter(entry=>entry.id===id)), taken=new Set(value.look.itemIds)
+    const kind=itemOccasion(old), like=taste(store).lean
+    const options=wardrobe.filter(entry=>!taken.has(entry.id)&&outfitSlot(entry)===outfitSlot(old)&&(old.category!=='outer'||outerWeight(entry)===outerWeight(old)))
+      .map(entry=>({entry,score:paletteScore(entry,rest,value.look.style)-like(entry)*2+(itemOccasion(entry)===kind?4:0)+(isSportItem(entry)===isSportItem(old)?0:-12)}))
+      .sort((left,right)=>right.score-left.score).map(option=>option.entry)
+    if(!options.length) throw new Problem(409,'Dafür liegt nichts anderes im Schrank.')
+    let tried=[...(value.tried ?? []),item]
+    // Sind alle einmal drangewesen, geht es von vorn los.
+    const next=options.find(entry=>!tried.includes(entry.id)) ?? (tried=[item],options[0])
+    const itemIds=value.look.itemIds.map(id=>id===item?next.id:id), pieces=itemIds.flatMap(id=>wardrobe.filter(entry=>entry.id===id))
+    const look:Outfit={...value.look,itemIds,rationale:lookIdea(pieces,value.look.style),tips:value.look.tips,prompt:''}
+    const made=this.propose(look)
+    this.proposals.get(made.proposal)!.tried=tried
+    return made
+  }
+
   /** Hinterlegt einen Look als Vorschlag, der 20 Minuten lang gespeichert werden kann. */
   propose(look:Outfit) {
     this.shown=[look.itemIds,...this.shown].slice(0,8)
@@ -270,6 +327,9 @@ export class OutfitStudio {
     this.proposals.set(proposal,{look,at:Date.now()})
     return {look,proposal}
   }
+
+  /** Outfit des Tages: bleibt unter derselben Kennung gültig, solange es angezeigt wird, und zählt nicht als gezeigt. */
+  keep(key:string,look:Outfit) { this.proposals.delete(key); this.proposals.set(key,{look,at:Date.now()+12*3600_000}); return key }
 
   /** Bis zu zwölf sichtbar verschiedene, stimmige Looks, der beste zuerst. */
   compose(store:Store, value:unknown, calendarOccasion = '', weather?: OutfitWeather) {
@@ -418,9 +478,10 @@ export class OutfitStudio {
       }
       rest.push(pool(candidates,category))
     }
-    const fresh=this.freshness(store), fixed=[...chosen]
+    const recent=this.freshness(store), {lean,rejected}=taste(store), fresh=(item:WardrobeItem)=>recent(item)+lean(item)*1.5, fixed=[...chosen]
+    const liked=<T extends {items:WardrobeItem[]}>(list:T[])=>{const left=list.filter(entry=>!rejected(entry.items));return left.length?left:list}
     // Looks mit und ohne Strick sind verschieden lang. Verglichen wird deshalb je Aufbau, danach reihum gemischt.
-    const groups=tops.map(top=>diverse(combine(fixed,[...top,...rest],query.style,fresh),8)).filter(group=>group.some(entry=>entry.items.length))
+    const groups=tops.map(top=>diverse(liked(combine(fixed,[...top,...rest],query.style,fresh)),8)).filter(group=>group.some(entry=>entry.items.length))
     if(!groups.length)throw new Problem(409,'Füge zuerst ein Kleidungsstück zum Kleiderschrank hinzu.')
     const mixed=Array.from({length:8},(_,row)=>groups.flatMap(group=>group[row]??[])).flat().slice(0,12)
     const scents=suitableFragrances(fragranceList(store),{occasion,date,time:query.time,daypart:query.daypart,temperature})

@@ -37,7 +37,9 @@ export type Extras = { events?: ExternalEvent[], holidays?: { date: string, name
   separatePictures?: readonly Area[],
   plans?: { today: DayPlan, tomorrow: DayPlan, week: WeekReview },
   /** Mitteilungs-Einstellungen aus der Kopplung (nur Schalter, keine Inhalte). */
-  notify?: NotifyPrefs }
+  notify?: NotifyPrefs,
+  /** Outfit des Tages (nur Teile und Text) und ob der Mac Produktbilder zeichnen kann. */
+  dayLook?: { proposal: string, look: Record<string, unknown> }, paint?: boolean }
 type Row = Record<string, string | number | null>
 type Json = Record<string, any>
 const text = (value: unknown, limit = 300) => maskContact(scrubSecrets(typeof value === 'string' ? value : '')).slice(0, limit)
@@ -72,7 +74,7 @@ function shopSection(store: Store) {
 /** Alle Teile, deren Bild das iPhone braucht: Schrank, Verkauf und Aussortiertes. */
 export const phonePieces = (store: Store) => outfitOverview(store).wardrobe.filter(item => !item.orderState)
 const piece = (i: WardrobeItem) => ({ id: i.id, title: text(garmentTitle(i), 120), slot: outfitSlot(i), category: i.category, type: text(i.garmentType ?? '', 45),
-  color: text(displayColor(i.color).label, 60), brand: text(i.brand ?? '', 70), size: text(i.size ?? '', 40), photo: i.hasPhoto })
+  color: text(displayColor(i.color).label, 60), brand: text(i.brand ?? '', 70), size: text(i.size ?? '', 40), photo: i.hasPhoto, ...(i.painted && { painted: true }) })
 const usage = (guide?: ScentUsage) => guide ? { character: text(guide.character, 200), purpose: text(guide.purpose, 200), intensity: text(guide.intensity, 200), timing: text(guide.timing, 200), season: text(guide.seasonText, 200) } : undefined
 /** Ein Look fürs iPhone: Teile, Begründung, Duft und Wetterspanne. Ort, Reiseziel, Tragefoto und Modellauftrag bleiben auf dem Mac. */
 export const phoneLook = (look: Outfit) => ({ title: /^rund um /iu.test(look.title) ? 'Dein Outfit' : text(look.title.replace(/\s+·\s+(?:Schlicht|Auffällig|Eleganz|Streetwear)$/u, ''), 120),
@@ -81,6 +83,18 @@ export const phoneLook = (look: Outfit) => ({ title: /^rund um /iu.test(look.tit
   ...(look.fragrance && { scent: { id: look.fragrance.id, name: text(look.fragrance.name, 120), brand: text(look.fragrance.brand, 75), why: text(look.fragrance.usage ? [look.fragrance.usage.character, look.fragrance.usage.timing].filter(Boolean).join(' · ') : look.fragrance.reason, 240) } }) })
 /** Was am iPhone als Kleiderschrank gilt: eigene Teile, ohne noch offene Bestellungen und ohne Aussortiertes. */
 export const phoneWardrobe = (store: Store) => outfitOverview(store).wardrobe.filter(item => !item.orderState && !item.saleState)
+
+/** Eigene LifePilot-Termine: Titel, Zeit, Ortsname, Startpunkt, Verkehrsmittel und Minuten (keine Koordinaten). Kennung und Stand erlauben Änderungen vom iPhone. */
+export function phoneAppointments(store: Store) {
+  const rows = (sql: string) => store.db.prepare(sql).all() as Row[], placeOf = phonePlaces(store)
+  const slots = rows(`select t.id,t.revision,t.title,t.category,s.at,s.ends_at from schedule s join tasks t on t.id=s.task_id
+    where s.kind='slot' and s.state<>'dismissed' and t.kind='appointment' and t.status='open'`)
+    .map(r => ({ id: String(r.id), rev: Number(r.revision), title: text(r.title, 120), category: String(r.category ?? ''), day: berlinDay(new Date(String(r.at))), start: berlinTime(String(r.at)), end: r.ends_at ? berlinTime(String(r.ends_at)) : '', ...placeOf(String(r.id)) }))
+  const whole = rows(`select id,revision,title,category,due_date from tasks t where kind='appointment' and status='open' and due_date is not null
+    and not exists (select 1 from schedule s where s.task_id=t.id and s.kind='slot')`)
+    .map(r => ({ id: String(r.id), rev: Number(r.revision), title: text(r.title, 120), category: String(r.category ?? ''), day: String(r.due_date), start: '', end: '', ...placeOf(String(r.id)) }))
+  return [...slots, ...whole]
+}
 
 export function buildSnapshot(store: Store, selected: readonly Area[], now = new Date(), extras: Extras = {}) {
   const rows = (sql: string, ...args: string[]) => store.db.prepare(sql).all(...args) as Row[]
@@ -93,15 +107,7 @@ export function buildSnapshot(store: Store, selected: readonly Area[], now = new
   if (extras.notify) data.notify = { ...extras.notify, catalog: notifyCatalog() }
 
   if (want('calendar')) {
-    // Ort und Weg eigener Termine: Ortsname, Startpunkt, Verkehrsmittel und Minuten (keine Koordinaten).
-    const placeOf = phonePlaces(store)
-    // Eigene LifePilot-Termine tragen Kennung und Stand, damit das iPhone sie abschließen, umbenennen oder entfernen kann.
-    const slots = rows(`select t.id,t.revision,t.title,t.category,s.at,s.ends_at from schedule s join tasks t on t.id=s.task_id
-      where s.kind='slot' and t.kind='appointment' and t.status='open'`)
-      .map(r => ({ id: String(r.id), rev: Number(r.revision), title: text(r.title, 120), category: String(r.category ?? ''), day: berlinDay(new Date(String(r.at))), start: berlinTime(String(r.at)), end: r.ends_at ? berlinTime(String(r.ends_at)) : '', ...placeOf(String(r.id)) }))
-    const whole = rows(`select id,revision,title,category,due_date from tasks t where kind='appointment' and status='open' and due_date is not null
-      and not exists (select 1 from schedule s where s.task_id=t.id and s.kind='slot')`)
-      .map(r => ({ id: String(r.id), rev: Number(r.revision), title: text(r.title, 120), category: String(r.category ?? ''), day: String(r.due_date), start: '', end: '', ...placeOf(String(r.id)) }))
+    const own = phoneAppointments(store)
     // Google-Termine: nur Titel und Zeit. Ganztägige Termine enden bei Google am Folgetag.
     const external = (extras.events ?? []).flatMap(e => {
       const title = text(e.title, 120)
@@ -111,7 +117,7 @@ export function buildSnapshot(store: Store, selected: readonly Area[], now = new
     })
     // Feiertage im eigenen Bundesland: nur als Markierung, kein Termin.
     const holidays = (extras.holidays ?? []).map(h => ({ title: text(h.name, 80), category: 'holiday', day: h.date, start: '', end: '', holiday: true }))
-    data.calendar = [...holidays, ...slots, ...whole, ...external].filter(e => e.day >= from && e.day <= until).sort((a, b) => (a.day + a.start).localeCompare(b.day + b.start))
+    data.calendar = [...holidays, ...own, ...external].filter(e => e.day >= from && e.day <= until).sort((a, b) => (a.day + a.start).localeCompare(b.day + b.start))
     // Wann muss ich los? Nur Uhrzeiten und Ziel (Uni, Arbeit, Sport); Adressen und Orte bleiben auf dem Mac.
     if (extras.plans) {
       const day = (plan: DayPlan) => ({ day: plan.day, wake: plan.wake ? berlinTime(plan.wake) : '', first: plan.first ? { title: text(plan.first.title, 120), start: berlinTime(plan.first.start) } : null,
@@ -174,7 +180,8 @@ export function buildSnapshot(store: Store, selected: readonly Area[], now = new
   if (want('wardrobe')) {
     const shown = (i: WardrobeItem) => ({ ...piece(i), picture: pictureOf('wardrobe', 'w-' + i.id) }), all = outfitOverview(store), slotOf = new Map(all.wardrobe.map(i => [i.id, outfitSlot(i)]))
     data.wardrobe = phoneWardrobe(store).map(shown)
-    data.outfits = { sorted: all.wardrobe.filter(i => !i.orderState && i.saleState === 'sorted').map(shown),
+    if (extras.paint) data.paint = true
+    data.outfits = { ...(extras.dayLook && { day: extras.dayLook }), sorted: all.wardrobe.filter(i => !i.orderState && i.saleState === 'sorted').map(shown),
       looks: all.looks.map(look => ({ id: look.id, saved: text(look.savedAt, 10), own: look.photoIds.length > 0, ...phoneLook(look) })),
       scents: fragranceList(store).map(f => ({ id: f.id, name: text(f.name, 120), brand: text(f.brand, 75), ml: f.containerMl ?? 0, profile: f.profile, notes: text(f.notes, 180), pairing: text(f.pairing ?? '', 220),
         occasions: f.occasions, seasons: f.seasons, guide: usage(f.guide), picture: pictureOf('wardrobe', 's-' + f.id) })),
@@ -243,7 +250,7 @@ export async function lockKey(code: string, salt: Uint8Array<ArrayBuffer>) {
   return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: lockRounds }, material, 256))
 }
 /** Was zu einem gesperrten Bereich gehört: beim Kalender auch Tagesplan und Wochenrückblick. */
-export const lockedParts = (area: Area): string[] => area === 'calendar' ? ['calendar', 'day', 'week'] : area === 'wardrobe' ? ['wardrobe', 'outfits'] : [area]
+export const lockedParts = (area: Area): string[] => area === 'calendar' ? ['calendar', 'day', 'week'] : area === 'wardrobe' ? ['wardrobe', 'outfits', 'paint'] : [area]
 export type Lock = { areas: Area[], salt: Uint8Array<ArrayBuffer>, key: Uint8Array<ArrayBuffer> }
 
 /** Gesperrte Bereiche zuerst mit dem Code-Schlüssel verschlüsseln, dann alles mit dem Geräteschlüssel. Ohne Code bleiben sie unlesbar. */

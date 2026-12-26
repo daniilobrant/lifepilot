@@ -91,7 +91,8 @@ export function ResalePanel({api,item,wardrobe,onDone}:{api:Api,item?:WardrobeIt
   function card(row:ResaleDraft) {
       const price=euros.format(row.askingPriceCents===null?row.listing.start:row.askingPriceCents/100)
       const preparing=row.state==='selling' && (editing===row.id || !row.condition)
-      const photo='/api/outfits/photo?item='+encodeURIComponent(row.id)
+      // Im Inserat zählt das echte Foto, nicht das gezeichnete Produktbild.
+      const photo='/api/outfits/photo?original=1&item='+encodeURIComponent(row.id)
       return <article key={row.id} className="outfit-inventory resale-card">
         {row.hasPhoto?<img className="resale-photo" src={photo} alt={row.name} loading="lazy"/>:
           <div className="outfit-piece-placeholder resale-photo">Kleidungsstück</div>}

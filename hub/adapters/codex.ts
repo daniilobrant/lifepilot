@@ -14,7 +14,17 @@ import { modelProvider, runStructuredClaude } from './claude.ts'
 
 const codexBundle = '/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app'
 const codex = codexBundle + '/Contents/MacOS/codex'
+export const codexProgram = codex
 const execute = promisify(execFile)
+/** Pfad der Codex CLI, nachdem ihre Signatur bestätigt ist. */
+export async function verifiedCodex(signal: AbortSignal) {
+  try {
+    await execute('/usr/bin/codesign', ['--verify', '--strict',
+      '-R=anchor apple generic and identifier "codex" and certificate leaf[subject.OU] = "2DC432GLL2"', codexBundle],
+    { timeout:8000, maxBuffer:8192, signal })
+  } catch { throw new Error('Die Signatur der installierten Codex CLI konnte nicht bestätigt werden.') }
+  return codex
+}
 const skill = await readFile(new URL('../../agents/lifepilot/skills/alltag/SKILL.md', import.meta.url), 'utf8')
 const travelSkill = await readFile(new URL('../../agents/lifepilot/skills/urlaubsplaner/SKILL.md', import.meta.url), 'utf8')
 const projectSkill=await readFile(new URL('../../agents/lifepilot/skills/projektplaner_skill/SKILL.md',import.meta.url),'utf8')
@@ -243,11 +253,7 @@ export async function runStructuredCodex<T>(prompt: string, contract: object, si
       '--output-schema', contractPath, '--output-last-message', resultPath,
       ...(imagePath ? ['--image', imagePath] : []), '--', '-',
     ]
-    try {
-      await execute('/usr/bin/codesign', ['--verify', '--strict',
-        '-R=anchor apple generic and identifier "codex" and certificate leaf[subject.OU] = "2DC432GLL2"', codexBundle],
-      { timeout:8000, maxBuffer:8192, signal })
-    } catch { throw new Error('Die Signatur der installierten Codex CLI konnte nicht bestätigt werden.') }
+    await verifiedCodex(signal)
     if (signal.aborted) throw new Error('Vorgang abgebrochen.')
     const command = spawn(codex, args, {
       cwd: directory, env: { HOME: process.env.HOME, PATH: '/usr/bin:/bin', TMPDIR: directory },

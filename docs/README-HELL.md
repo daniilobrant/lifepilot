@@ -1,4 +1,4 @@
-# LifePilot 1.7.13
+# LifePilot 1.8.0
 
 <p align="center"><strong>Ansicht wählen:</strong>&nbsp; <a href="../README.md">🌙 Dunkler Modus</a> &nbsp;·&nbsp; ☀️ <strong>Heller Modus</strong> (diese Seite)</p>
 
@@ -210,7 +210,7 @@ Einkaufsliste nach Warengruppen mit Schnellsuche über 400 Artikel, Vorrat mit L
 
 <a href="../docs/screenshots/16-styling.png"><img src="../docs/screenshots/16-styling.png" alt="Styling-Studio mit Outfit-Vorschlag"></a>
 
-Outfits nach Anlass, Tageszeit und Wetter aus dem eigenen Kleiderschrank, mit Basisschicht, Farbpalette und passendem Duft. Dazu Kleiderschrank, Looks, Urlaubsgarderobe, Düfte und Verkaufsentwürfe.
+Outfits nach Anlass, Tageszeit und Wetter aus dem eigenen Kleiderschrank, mit Basisschicht, Farbpalette und passendem Duft. Das Outfit des Tages steht schon bereit, einzelne Teile tauschst du mit einem Klick. Ein Foto mit mehreren Teilen genügt zum Ablegen, und aus einem Handyfoto wird auf Wunsch ein sauberes Produktbild. Dazu Looks, Urlaubsgarderobe, Düfte und Verkaufsentwürfe.
 
 <table>
 <tr>
@@ -275,7 +275,8 @@ LifePilot fürs iPhone: eine verschlüsselte Kopie deiner Daten, die der Mac auf
 - **News:** das zuletzt erstellte Briefing mit Quellen.
 - **Mehr:** Urlaubsplaner, Projekte, Bewerbungen, Posteingang, Einkauf, Bestellungen mit Produktbildern und Finanzen mit Ausgaben und Depot, alles bearbeitbar wie am Mac, nur kompakter.
 - **Einkauf und Vorrat:** Menge mit Einheit zum Auswählen (aus „Knoblauch“ wird „Stück“), Kategorie, Mindesthaltbarkeit, „Einkauf beenden“ wandert in den Vorrat.
-- **Outfit-Assistent:** Looks für Anlass, Termin und Wetter erstellen und speichern, Teile per Foto, Name oder Link ablegen, Koffer packen, Düfte pflegen und Kleidung mit Preisvorschlag und Inseratstext verkaufen.
+- **Suche:** ein Feld für Termine, Aufgaben, Projekte, Bestellungen und mehr.
+- **Outfit-Assistent:** Outfit des Tages auf der Startseite, Looks für Anlass, Termin und Wetter erstellen und speichern, Teile per Foto, Name oder Link ablegen, Koffer packen, Düfte pflegen und Kleidung mit Preisvorschlag und Inseratstext verkaufen.
 - **Bestellungen:** behalten, für jemand anderen behalten, zurückschicken, Rückgabefrist ändern.
 - **Pilot-Chat:** Symbol oben rechts. Schreiben, Sprachnachricht, Datei, Foto oder Kassenbon anhängen, Rückfragen per Knopf beantworten und Änderungen bestätigen, auch Reiseänderungen mit Ja/Nein. Ist eine Antwort fertig, kommt eine Mitteilung.
 - **Widget „Heute“:** für den Home-Bildschirm oder die Heute-Ansicht, siehe unten.

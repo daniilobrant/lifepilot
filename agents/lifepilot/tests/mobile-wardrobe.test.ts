@@ -138,7 +138,7 @@ test('Outfit-Bereich: Looks, Düfte und Verkauf ohne Ort, Quelle, Auftrag und Tr
   const run = (...ops: object[]) => applyPhoneOps(store, phoneOps(ops.map(op)), notes, ['wardrobe'], hooks)
   const now = () => buildSnapshot(store, ['wardrobe']).outfits
   assert.equal(run({ type: 'scent.tags', id: scent.id, occasions: ['Büro'], seasons: ['Winter'] }).applied, 1); assert.deepEqual(now().scents[0].occasions, ['Büro'])
-  assert.equal(run({ type: 'scent.tags', id: scent.id, occasions: ['<script>'], seasons: ['Winter'] }).applied, 0)
+  assert.equal(run({ type: 'scent.tags', id: scent.id, occasions: ['<b>fett</b>'], seasons: ['Winter'] }).applied, 0)
   // Preis ändern geht nur bei einem laufenden Verkauf.
   assert.equal(run({ type: 'sale.save', id, condition: 'Gut' }).applied, 0)
   run({ type: 'sale.start', id }); assert.equal(now().sales[0].state, 'selling')
@@ -183,5 +183,24 @@ test('Outfit-Anfragen: nur bekannte Felder, Schreibnachweis und Freigabe; Code-S
     assert.equal('outfits' in await openSnapshot(readFileSync(s.file('data.bin')), s.key()), false)
     await s.mobile.update(['tasks'], async () => ({}))
     assert.equal((await post(find)).status, 403)
+  } finally { s.end() }
+})
+
+test('Mehrere Teile vom iPhone: nur mit Schreibnachweis, Freigabe und ausdrücklicher Zustimmung', async () => {
+  let calls = 0
+  const s = await server({ pieces: async () => { calls++; return [{ token: 'teil-1', photo: png, clean: true, draft: { name: 'Hemd' } }] } })
+  const photo = Buffer.concat([Buffer.from([0xff, 0xd8]), Buffer.alloc(2000)])
+  const post = (headers: Record<string, string>) => fetch(s.url + '/pieces', { method: 'POST', headers: { 'content-type': 'image/jpeg', 'x-lifepilot-write': s.write(), 'x-lifepilot-consent': 'model', ...headers }, body: new Uint8Array(photo) })
+  try {
+    await s.mobile.update(['wardrobe'], async () => ({}))
+    assert.equal((await post({ 'x-lifepilot-write': 'falsch' })).status, 403)
+    assert.equal((await post({ origin: 'https://example.com' })).status, 403)
+    assert.equal((await post({ 'x-lifepilot-consent': '' })).status, 423)
+    assert.equal(calls, 0)
+    const { pieces } = await (await post({})).json() as { pieces: { token: string, photo?: unknown }[] }
+    assert.deepEqual([pieces.length, pieces[0]!.token, pieces[0]!.photo], [1, 'teil-1', undefined])
+    await s.mobile.update(['tasks'], async () => ({}))
+    assert.equal((await post({})).status, 403)
+    assert.equal(calls, 1)
   } finally { s.end() }
 })

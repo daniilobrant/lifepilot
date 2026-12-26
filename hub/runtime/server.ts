@@ -53,10 +53,10 @@ import { weatherFromChat } from './weather-chat.ts'
 import { fetchOutfitWeather, outfitLocation } from '../connectors/outfit-weather.ts'
 import { outfitGarment, productWardrobeFields, textProductColor } from './outfit-fields.ts'
 import { matchProductPhoto } from './outfit-catalog.ts'
-import { analyzeOutfitPhoto, prepareFullOutfitPhoto, wornKind } from '../connectors/outfit-vision.ts'
+import { analyzeOutfitPhoto, cropPhoto, prepareFullOutfitPhoto, wornKind } from '../connectors/outfit-vision.ts'
 import { styleLooks } from './outfit-stylist.ts'
 import { findPackshots, largerImage, type GarmentQuery } from '../connectors/garment-finder.ts'
-import { OutfitStudio, outfitOverview, saveWardrobe, saveStyle, attachOutfitPhoto, detachOutfitPhoto, outfitPhoto, removeOutfitData, lookPhoto, saveLookPhoto, removeLookPhoto, assignLookPieces } from './outfits.ts'
+import { OutfitStudio, outfitOverview, saveWardrobe, saveStyle, attachOutfitPhoto, detachOutfitPhoto, originalPhoto, outfitPhoto, restoreOutfitPhoto, voteLook, removeOutfitData, lookPhoto, saveLookPhoto, removeLookPhoto, assignLookPieces } from './outfits.ts'
 import { inspectProduct, importProductPhoto, keepSearches, searchProductImages, searchProductPages, photoMime, uploadOutfitPhoto, outfitUploadLimit } from '../connectors/outfit-import.ts'
 import { createServer as createSocketServer } from 'node:net'
 import { adapterToken, prepareAdapterSocket } from './local-adapter.ts'
@@ -74,7 +74,7 @@ import { Store, type Channel } from './store.ts'
 import { connectors } from '../connectors/catalog.ts'
 import { GoogleConnector, googleService, type GoogleEvent } from '../connectors/google.ts'
 import { MacCalendar, holidayCalendar, macCalendarBridge } from '../connectors/mac-calendar.ts'
-import { analyzeCodexImage } from '../adapters/codex-image.ts'
+import { analyzeCodexImage, analyzeCodexPieces } from '../adapters/codex-image.ts'
 import { runCodex } from '../adapters/codex.ts'
 import { claudeAvailable, modelProvider, setModelProvider } from '../adapters/claude.ts'
 import { agentDirectory, type DirectoryEvent, type GoogleStatus } from './agent-directory.ts'
@@ -101,7 +101,9 @@ import { finishAppointmentChange, googleLifePilotCalendar, queueAppointmentChang
 import { refreshInbox, planRefreshedInbox, readInboxFeed } from './refresh-inbox.ts'
 import { displayColor } from './garment-color.ts'
 import { outfitCalendarContext } from './outfit-calendar.ts'
-import { phoneLook } from './mobile-snapshot.ts'
+import type { Outfit } from './outfit-types.ts'
+import { phoneAppointments, phoneLook } from './mobile-snapshot.ts'
+import { canPaint, paintGarment } from '../adapters/codex-paint.ts'
 import { garmentBrand } from './garment-brand.ts'
 import { quickProducts } from '../connectors/product-search.ts'
 import { Mobile } from './mobile.ts'
@@ -199,7 +201,11 @@ mobile.connect({
     const seen = { name: fields.name ?? '', category: fields.category ?? '', garmentType: fields.garmentType ?? '', color: displayColor(fields.color ?? '').label, brand: fields.brand ?? '', size: fields.size ?? '' }
     return personFree ? { draft: seen, person: false, photo, token: stageOutfitPhoto(photo) } : { draft: seen, person: true }
   },
-  garmentPhoto: token => { try { const photo = preparedPhoto(id(token)), origin = preparedPhotos.get(token)?.origin ?? 'own'; preparedPhotos.delete(token); return { photo, origin } } catch { return undefined } },
+  garmentPhoto: token => { try { const photo = preparedPhoto(id(token)), entry = preparedPhotos.get(token); preparedPhotos.delete(token); return { photo, origin: entry?.origin ?? 'own', ...(entry?.original && { original: entry.original }) } } catch { return undefined } },
+  pieces: async photo => (await photoPieces(photo)).map(({ draft, photoToken, clean }) => ({ token: photoToken, photo: preparedPhoto(photoToken), clean,
+    draft: { name: draft.name ?? '', category: draft.category ?? '', garmentType: draft.garmentType ?? '', color: displayColor(draft.color ?? '').label, brand: draft.brand ?? '' } })),
+  dayLook: async () => { const day = await dayLook(); return day && { proposal: day.proposal, look: phoneLook(day.look) } },
+  voted: () => { today = undefined }, paint: canPaint,
   // Outfit-Bereich am iPhone: dieselben Wege wie am Mac, mit denselben Grenzen (Modell bekommt nur Angaben zu Teilen, die Suche nur den Suchtext).
   outfit: async request => {
     if (request.op === 'looks') {
@@ -210,6 +216,11 @@ mobile.connect({
       const result = await composeOutfit({ mode: request.required.length ? 'anchor' : occasion ? 'occasion' : 'inspiration', occasion, required: request.required, date: request.date, variant: 0,
         ...(style && { style }), ...(daypart && { daypart }), ...(context?.time && { time: context.time }), ...(place && { place }), ...(request.trip && { tripId: request.trip }) }, false, true)
       return { looks: [result, ...(result.more ?? [])].map(({ look, proposal }) => ({ proposal, look: phoneLook(look) })) }
+    }
+    if (request.op === 'swap') { const made = outfits.swap(store, request.proposal, request.item); return { looks: [{ proposal: made.proposal, look: phoneLook(made.look) }] } }
+    if (request.op === 'paint') {
+      const token = await paintProduct(request.token || undefined, request.item || undefined, request.part)
+      return { found: [{ token, photo: preparedPhoto(token), name: '', brand: '', detail: '', draft: {} }] }
     }
     if (findingPhotos >= 2) throw new Problem(429, 'Es läuft schon eine Suche. Versuche es gleich erneut.')
     findingPhotos++
@@ -246,20 +257,70 @@ keepSearches(join(data,'bildersuche.json'))
 const outfits = new OutfitStudio()
 const tripCalendarJobs = new Set<string>()
 let subscriptionReviewRunning = false
-const preparedPhotos = new Map<string,{ photo:Buffer, expires:number, origin:'own'|'web', fragranceSource?:string }>()
+const preparedPhotos = new Map<string,{ photo:Buffer, expires:number, origin:'own'|'web', fragranceSource?:string,
+  /** Bei gezeichneten Produktbildern: das echte Foto. Bei Ausschnitten: das Rohbild als bessere Vorlage. */ original?:Buffer, raw?:Buffer }>()
 function preparedPhoto(key: string) {
   const match = preparedPhotos.get(key)
   if (match && match.expires > Date.now()) return match.photo
   preparedPhotos.delete(key)
   throw new Problem(410,'Die Bildvorschau ist abgelaufen. Wähle die Quelle erneut.')
 }
-function stageOutfitPhoto(photo: Buffer, origin:'own'|'web'='own',fragranceSource?:string) {
+function stageOutfitPhoto(photo: Buffer, origin:'own'|'web'='own',fragranceSource?:string,more:{original?:Buffer,raw?:Buffer}={}) {
   for (const [key,entry] of preparedPhotos) if (entry.expires <= Date.now()) preparedPhotos.delete(key)
   const oldest = preparedPhotos.keys().next()
   if (preparedPhotos.size >= 60 && !oldest.done) preparedPhotos.delete(oldest.value)
   const key = randomUUID()
-  preparedPhotos.set(key,{photo,origin,fragranceSource,expires:Date.now()+30*60_000})
+  preparedPhotos.set(key,{photo,origin,fragranceSource,...more,expires:Date.now()+30*60_000})
   return key
+}
+/** Alle Teile auf einem Foto: das Modell nennt sie samt Lage, ausgeschnitten wird je Teil auf dem Mac. Fotos mit Personen gehen nicht hinaus. */
+async function photoPieces(upload:Buffer) {
+  confirmCodexImage(true)
+  const whole=await prepareFullOutfitPhoto(upload)
+  if (!(await analyzeOutfitPhoto(whole)).personFree) throw new Problem(422,'Auf dem Foto ist eine Person. Fotografiere nur die Kleidung.')
+  const seen=await analyzeCodexPieces(whole)
+  if (!seen.length) throw new Problem(422,'Auf dem Foto war kein Kleidungsstück klar erkennbar.')
+  const crops=await cropPhoto(whole,seen.map(piece=>piece.box))
+  return Promise.all(seen.map(async ({draft},index)=>{
+    const cut=await analyzeOutfitPhoto(crops[index]).catch(()=>undefined), raw=crops[index]
+    return {draft:{...draft,...outfitGarment(draft.name ?? '')},clean:Boolean(cut?.clean),photoToken:stageOutfitPhoto(cut?.photo ?? raw,'own',undefined,{raw})}
+  }))
+}
+/** Produktbild zeichnen lassen. Vorlage ist immer das echte Foto; das Ergebnis liegt bereit, bis es bestätigt wird. */
+async function paintProduct(token:string|undefined,item:string|undefined,part:string) {
+  const entry=token ? (preparedPhoto(id(token)),preparedPhotos.get(token)) : undefined
+  const saved=item ? outfitOverview(store).wardrobe.find(piece=>piece.id===item) : undefined
+  const stored=item ? originalPhoto(store,id(item)) ?? outfitPhoto(store,id(item)) : undefined
+  const original=entry ? entry.original ?? entry.photo : stored && Buffer.from(stored.photo)
+  if (!original) throw new Problem(404,'Zu diesem Teil gibt es noch kein Foto.')
+  const source=entry?.raw ?? original
+  // Ohne Farbnamen: der Ton kommt aus dem Foto, ein ungenauer Name würde ihn verfälschen.
+  const text=field(saved ? garmentTitle(saved) : part,160)
+  const origin=entry ? entry.origin : saved?.photoOrigin==='web' ? 'web' : 'own'
+  if (origin==='own' && !(await analyzeOutfitPhoto(source)).personFree) throw new Problem(422,'Auf dem Foto ist eine Person. Fotografiere nur die Kleidung.')
+  const drawn=await paintGarment(source,photoMime(source)==='image/png' ? 'png' : 'jpeg',text || 'Kleidungsstück')
+  const {photo,personFree}=await analyzeOutfitPhoto(drawn)
+  if (!personFree) throw new Problem(502,'Das gezeichnete Bild war nicht brauchbar. Versuche es noch einmal.')
+  return stageOutfitPhoto(photo,origin,undefined,{original,...(entry?.raw && {raw:entry.raw})})
+}
+let today: { key:string, look:Outfit, proposal:string, at:number } | undefined
+/** Outfit des Tages: einmal am Tag lokal gewählt, passend zum ersten Termin mit Anlass und zum Wetter am Wohnort. Ohne Modell. */
+async function dayLook() {
+  const date=dateInBerlin(), wardrobe=outfitOverview(store,acceptance).wardrobe.filter(item=>!item.orderState&&!item.saleState), key=date+'|'+wardrobe.map(item=>item.id).join()
+  if (!wardrobe.some(item=>item.category==='top') || !wardrobe.some(item=>item.category==='bottom')) return undefined
+  if (today?.key===key && Date.now()-today.at<12*3600_000) { today.proposal=outfits.keep(today.proposal,today.look); return today }
+  const google_=acceptance ? [] : await google.calendarRange(berlinInstant(date+'T00:00'),berlinInstant(shiftDay(date,1)+'T00:00')).then(result=>result.events.filter(event=>!event.allDay).map(event=>({title:event.title,at:event.start,category:undefined as string|undefined})),()=>[])
+  const events=[...phoneAppointments(store).filter(event=>event.day===date&&event.start).map(event=>({title:event.title,at:berlinInstant(date+'T'+event.start),category:event.category as string|undefined})),...google_].sort((left,right)=>Date.parse(left.at)-Date.parse(right.at))
+  // Fürs Training zählt die Sportkleidung, nicht das Outfit des Tages.
+  const contexts=events.map(event=>outfitCalendarContext(event.title,event.at,event.category)).filter(entry=>!entry.occasion.startsWith('Sport')), found=contexts.find(entry=>!entry.occasion.startsWith('Alltag')) ?? contexts[0]
+  // Nur die Art des Anlasses, nie der Termintitel: das Outfit steht auch am iPhone, wenn der Kalender dort nicht freigegeben ist.
+  const context=found && {...found,occasion:found.occasion.split(' · ')[0]}
+  const home=personalProfile(store).fields.location, weather=!acceptance && outfitLocation(home) ? await fetchOutfitWeather(home,date).catch(()=>undefined) : undefined
+  const set=outfits.compose(store,{mode:context?.occasion ? 'occasion' : 'inspiration',occasion:context?.occasion ?? '',required:[],date,variant:0,...(context?.style && {style:context.style}),...(context?.daypart && {daypart:context.daypart}),...(context?.time && {time:context.time})},'',weather)
+  if (!set.looks.length) return undefined
+  const look={...set.looks[0],title:'Outfit des Tages'}
+  today={key,look,proposal:outfits.keep(randomUUID(),look),at:Date.now()}
+  return today
 }
 /** Looks zusammenstellen, für den Mac und das iPhone auf demselben Weg. */
 async function composeOutfit(query:unknown,useCalendar:boolean,stylist:boolean):Promise<OutfitChoice> {
@@ -1806,13 +1867,18 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     return reply(res,200,keepFragrance(id(photoToken),draft))
   }
   if (path === '/api/outfits' && method === 'GET') return reply(res, 200, {
-    ...outfitOverview(store, acceptance), weatherPlace: outfitLocation(personalProfile(store).fields.location) ? personalProfile(store).fields.location : '',
+    ...outfitOverview(store, acceptance), canPaint:canPaint(), weatherPlace: outfitLocation(personalProfile(store).fields.location) ? personalProfile(store).fields.location : '',
   })
   if (path === '/api/clothing-orders/photo' && method === 'GET') {
     const photo = orderItemPhoto(store,id(url.searchParams.get('item')))
     if (!photo) throw new Problem(404,'Kein Artikelbild vorhanden.')
     res.writeHead(200,{ 'Content-Type':'image/png', 'Cache-Control':'private, no-store' })
     return res.end(photo)
+  }
+  if (path === '/api/outfits/today' && method === 'GET') { const day=await dayLook(); return reply(res,200,day ? {look:day.look,proposal:day.proposal} : {}) }
+  if (path === '/api/outfits/pieces' && method === 'POST') {
+    if (!imageApproval(req)) throw new Problem(403,'Bestätige zuerst die Übertragung an dein KI-Modell.')
+    return reply(res,200,{pieces:await photoPieces(await uploadOutfitPhoto(req,outfitUploadLimit))})
   }
   if (path === '/api/outfits/prepared-photo' && method === 'GET') {
     const file = preparedPhoto(id(url.searchParams.get('token')))
@@ -1861,7 +1927,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     const target = url.searchParams.get('item')
     const item = target === 'profile' ? target : id(target)
     if (method === 'GET') {
-      const file = outfitPhoto(store,item)
+      const file = url.searchParams.get('original')==='1' ? originalPhoto(store,item) ?? outfitPhoto(store,item) : outfitPhoto(store,item)
       if (!file) throw new Problem(404,'Foto nicht gefunden.')
       res.writeHead(200, { 'Content-Type': file.mime, 'Cache-Control': 'private, no-store' })
       return res.end(file.photo)
@@ -1906,12 +1972,35 @@ async function route(req: IncomingMessage, res: ServerResponse) {
       const photo = key ? preparedPhoto(key) : undefined
       const result = store.transaction(() => {
         const saved = saveWardrobe(store,draft,item === undefined ? undefined : id(item))
-        if (photo) attachOutfitPhoto(store,saved.id,photo,photoMime(photo),key?preparedPhotos.get(key)?.origin:undefined)
+        if (photo) attachOutfitPhoto(store,saved.id,photo,photoMime(photo),key?preparedPhotos.get(key)?.origin:undefined,key?preparedPhotos.get(key)?.original:undefined)
         if (removePhoto) detachOutfitPhoto(store,saved.id)
         return saved
       })
       if (key) preparedPhotos.delete(key)
       return reply(res,200,result)
+    }
+    if (path === '/api/outfits/paint') {
+      const { photoToken, item, part, confirm } = await body(req,['photoToken','item','part','confirm'])
+      confirmLocalChange(confirm)
+      if ((photoToken===undefined)===(item===undefined)) throw new Problem(400,'Wähle genau ein Foto.')
+      return reply(res,200,{photoToken:await paintProduct(photoToken===undefined ? undefined : id(photoToken),item===undefined ? undefined : id(item),field(part ?? '',160))})
+    }
+    if (path === '/api/outfits/original') {
+      const { item, confirm } = await body(req,['item','confirm'])
+      confirmLocalChange(confirm)
+      return reply(res,200,store.transaction(()=>restoreOutfitPhoto(store,id(item))))
+    }
+    if (path === '/api/outfits/vote') {
+      const { items, vote, confirm } = await body(req,['items','vote','confirm'])
+      confirmLocalChange(confirm)
+      const saved=voteLook(store,items,vote)
+      today=undefined
+      return reply(res,200,saved)
+    }
+    if (path === '/api/outfits/swap') {
+      const { proposal, item, confirm } = await body(req,['proposal','item','confirm'])
+      confirmLocalChange(confirm)
+      return reply(res,200,outfits.swap(store,id(proposal),id(item)))
     }
     if (path === '/api/outfits/profile') {
       const { profile, confirm } = await body(req,['profile','confirm'])

@@ -2,6 +2,16 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.8.0 · 26. Dezember 2026
+
+- **Produktbild erstellen:** Aus deinem Foto zeichnet die Bild-KI ein sauberes Produktbild. Foto und Ergebnis stehen nebeneinander, du entscheidest, und das Original lässt sich jederzeit zurückholen. Am Mac und am iPhone.
+- **Mehrere Teile auf einmal:** Ein Foto vom Bett oder Stapel genügt. LifePilot erkennt die Teile, schneidet sie einzeln aus und legt sie nach deiner Prüfung gemeinsam ab.
+- **Outfit des Tages:** steht fertig bereit, passend zu Wetter und Termin, auch auf der Startseite am iPhone.
+- **Daumen und Tauschen:** Einzelne Teile eines Looks tauschen. Abgelehnte Kombinationen kommen nicht wieder, beliebte Teile öfter.
+- **iPhone, neu:** Suche über alle Bereiche, Termine verschieben, Reisen und Projekte anlegen, Rezepte ändern, Bewerbungen löschen, aus einer Mail eine Aufgabe oder Erinnerung machen.
+- **iPhone, sicherer:** „Rückgängig“ nach dem Löschen und Abhaken, geprüfte Beträge, Uhrzeiten und Mengen, Eingaben bleiben beim Abgleich stehen.
+- **iPhone, Darstellung:** kleine Bildschirme und große Schrift ohne abgeschnittene Knöpfe.
+
 ## v1.7.13 · 26. Dezember 2026
 
 - **Outfit-Assistent am iPhone:** der ganze Bereich mit sechs Reitern: Outfit, Schrank, Looks, Urlaub, Parfüm und Verkaufen.
