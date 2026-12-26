@@ -98,11 +98,11 @@ function OrderCard({order,api,onChanged,onTask}:{
         </div>
         {!cancelled && item.arrived && item.decision!=='returned' ? <div className="order-item-actions">
           {item.decision==='pending' ? <>
-            <button type="button" className="primary" disabled={busy} onClick={()=>change('kept',item.id)}>
-              {item.draft.isClothing===false?'Ja, behalten':'Ja, behalten und hinzufügen'}</button>
+            <button type="button" disabled={busy} title={item.draft.isClothing===false?undefined:'Kommt in deinen Kleiderschrank'} onClick={()=>change('kept',item.id)}>
+              Behalten</button>
             {item.draft.isClothing!==false ? <button type="button" disabled={busy} title="Wird gebucht, kommt aber nicht in deinen Kleiderschrank"
-              onClick={()=>change('kept_other',item.id)}>Behalten, nicht für mich</button>:null}
-            <button type="button" disabled={busy} onClick={()=>change('return',item.id)}>Nein, zurückgeben</button>
+              onClick={()=>change('kept_other',item.id)}>Für jemand anderen</button>:null}
+            <button type="button" disabled={busy} onClick={()=>change('return',item.id)}>Zurückgeben</button>
           </>:null}
           {item.decision==='kept' && item.draft.isClothing!==false ? item.forOther ?
             <button type="button" disabled={busy} onClick={()=>change('kept',item.id)}>Doch in meinen Kleiderschrank</button> :

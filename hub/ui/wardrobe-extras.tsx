@@ -1,3 +1,4 @@
+import {ask,FormWindow,removal} from './dialog.tsx'
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { fragranceProfiles, fragranceOccasions, fragranceSeasons, fragranceTimes, saleConditions, priceClasses,
   type Fragrance, type FragranceDraft, type ResaleDraft } from '../runtime/wardrobe-extras-types.ts'
@@ -120,13 +121,13 @@ export function ResalePanel({api,item,wardrobe,onDone}:{api:Api,item?:WardrobeIt
           {row.state==='selling' ? <>
             {!preparing ? <button type="button" disabled={busy} onClick={()=>setEditing(row.id)}>Zustand bearbeiten</button> : null}
             <button type="button" disabled={busy} onClick={()=>{
-              if(window.confirm(row.name+' als verkauft markieren?'))void perform(()=>change(row.id,'sold'))
+              void ask({title:'„'+row.name+'“ als verkauft markieren?',text:'Das Teil verschwindet aus deinen Outfit-Vorschlägen.',action:'Verkauft'}).then(yes=>{if(yes)void perform(()=>change(row.id,'sold'))})
             }}>Als verkauft markieren</button>
           </> : null}
           {row.state==='selling' ? <button type="button" disabled={busy} onClick={()=>void perform(()=>change(row.id,'restore'))}>Verkauf stoppen</button> :
             <button type="button" className="resale-remove" disabled={busy} onClick={()=>{
-              if(window.confirm(row.name+' endgültig entfernen? Das Teil verschwindet aus LifePilot.'))void perform(()=>change(row.id,'delete'))
-            }}>Endgültig entfernen</button>}
+              void ask(removal(row.name)).then(yes=>{if(yes)void perform(()=>change(row.id,'delete'))})
+            }}>Löschen</button>}
         </div>
       </article>
   }
@@ -167,7 +168,6 @@ export function FragrancePanel({api,names=[]}:{api:Api,names?:string[]}) {
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
   const [notice,setNotice]=useState('')
-  const [removing,setRemoving]=useState<string>()
   useEffect(()=>{
     let active=true
     void api<Fragrance[]>('/outfits/fragrances').then(rows=>{if(active)setRows(rows)}).catch(error=>{if(active)setError(errorMessage(error))})
@@ -298,14 +298,13 @@ export function FragrancePanel({api,names=[]}:{api:Api,names?:string[]}) {
         {item.pairing && <div><dt>Styling</dt><dd>{item.pairing}</dd></div>}
       </dl> : item.occasions.length>0 && <p>{item.occasions.join(' · ')}</p>}
       <div className="outfit-actions">
-        {removing!==item.id && <button type="button" aria-expanded={editingTags?.id===item.id} onClick={()=>setEditingTags(editingTags?.id===item.id?undefined:item)}>Bearbeiten</button>}
-        {removing===item.id ? <><button type="button" disabled={busy} onClick={()=>void perform(async()=>{
-          await api('/outfits/fragrances',{remove:item.id,confirm:true});setRows(rows=>rows.filter(row=>row.id!==item.id));setRemoving(undefined)
-        })}>Ja, entfernen</button><button type="button" onClick={()=>setRemoving(undefined)}>Abbrechen</button></> :
-          <button type="button" onClick={()=>setRemoving(item.id)}>Entfernen</button>}
+        <button type="button" aria-expanded={editingTags?.id===item.id} onClick={()=>setEditingTags(editingTags?.id===item.id?undefined:item)}>Bearbeiten</button>
+        <button type="button" className="danger" disabled={busy} onClick={()=>void ask(removal(item.name)).then(yes=>{if(yes)void perform(async()=>{
+          await api('/outfits/fragrances',{remove:item.id,confirm:true});setRows(rows=>rows.filter(row=>row.id!==item.id))
+        })})}>Löschen</button>
       </div>
     </article>)}</div>
-    {editingTags && <form className="outfit-form" onSubmit={event=>{
+    {editingTags && <FormWindow title={editingTags.name} onClose={()=>setEditingTags(undefined)} busy={busy}><form className="outfit-form" onSubmit={event=>{
       event.preventDefault()
       void perform(async()=>{
         const {id:scent,occasions,seasons}=editingTags
@@ -313,15 +312,14 @@ export function FragrancePanel({api,names=[]}:{api:Api,names?:string[]}) {
         setRows(rows=>rows.map(row=>row.id===updated.id?updated:row));setEditingTags(undefined)
       })
     }}>
-      <h3>{editingTags.name}</h3>
       {([['occasions','Anlässe',fragranceOccasions],['seasons','Jahreszeiten',fragranceSeasons]] as const).map(([key,title,options])=>
         <fieldset key={key}><legend>{title}</legend><div className="outfit-chips">{options.map(value=>
           <label key={value} className="outfit-check"><input type="checkbox" checked={editingTags[key].includes(value)}
             onChange={()=>setEditingTags(current=>current?{...current,[key]:current[key].includes(value)?
               current[key].filter(choice=>choice!==value):[...current[key],value]}:undefined)}/>{value}</label>)}</div></fieldset>)}
       <div className="outfit-actions"><button type="button" onClick={()=>setEditingTags(undefined)}>Abbrechen</button>
-        <button type="submit" className="outfit-primary" disabled={busy}>Speichern</button></div>
-    </form>}
+        <button type="submit" className="primary" disabled={busy}>Speichern</button></div>
+    </form></FormWindow>}
   </section>
 }
 

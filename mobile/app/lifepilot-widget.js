@@ -13,12 +13,12 @@ const updateFile = fm.joinPath(fm.libraryDirectory(), "lifepilot-widget-update.t
 // ——— Farben wie in der LifePilot-App (hell/dunkel folgt dem iPhone) ———
 const c = (light, dark) => Color.dynamic(new Color(light), new Color(dark))
 const C = {
-  bg: c("#f5f3ee", "#161719"), card: c("#fcfbf8", "#1F2022"), line: c("#e4e0d8", "#393B3E"),
-  ink: c("#1e2421", "#EFF0F2"), muted: c("#656e68", "#B0B3B6"), mint: c("#2f5d46", "#5EBB80"),
-  soft: c("#d7e9da", "#173C27"), softInk: c("#244934", "#9DE8B7"), red: c("#ca3c56", "#FF8F80"),
-  work: c("#ca3c56", "#FF8F80"), uni: c("#b98512", "#E8C25A"), free: c("#30935a", "#5EBB80"), holiday: c("#7b6243", "#C9A66B"), rem: c("#6a4bc4", "#B9A4FF"),
+  bg: c("#f3f4f6", "#161719"), card: c("#ffffff", "#1F2022"), line: c("#e2e5e8", "#393B3E"),
+  ink: c("#16191b", "#EFF0F2"), muted: c("#5a6268", "#B0B3B6"), mint: c("#1f6b47", "#5EBB80"),
+  soft: c("#dcefe4", "#173C27"), softInk: c("#14492f", "#9DE8B7"), red: c("#b3261e", "#FF8F80"),
+  work: c("#dd6b10", "#F0913F"), uni: c("#c79a00", "#E5C13A"), free: c("#30935a", "#5EBB80"), holiday: c("#7b6243", "#C9A66B"), rem: c("#6a4bc4", "#B9A4FF"),
 }
-const serif = size => new Font("Georgia-Bold", size)
+const title = size => Font.semiboldSystemFont(size)
 const sans = (size, weight = "regular") => weight === "bold" ? Font.semiboldSystemFont(size) : weight === "medium" ? Font.mediumSystemFont(size) : Font.systemFont(size)
 const mono = size => Font.semiboldMonospacedSystemFont(size)
 const categoryColor = cat => cat === "work" ? C.work : cat === "uni" ? C.uni : cat === "leisure" || cat === "free" ? C.free : C.mint
@@ -137,7 +137,7 @@ function highlight(w, d, events) {
 function header(w, d, offline, big) {
   const row = w.addStack(); row.topAlignContent()
   const left = row.addStack(); left.layoutVertically(); left.spacing = 1
-  text(left, d ? greeting(d.hour ?? new Date().getHours(), d.name) : "LifePilot", serif(big ? 19 : 15), C.ink)
+  text(left, d ? greeting(d.hour ?? new Date().getHours(), d.name) : "LifePilot", title(big ? 19 : 15), C.ink)
   text(left, d ? longDate(d.day) + (offline ? " · Stand " + d.updated : "") : "", sans(11.5, "medium"), offline ? C.red : C.muted)
   if (d && d.holiday) text(left, "Feiertag · " + d.holiday, sans(11, "bold"), C.holiday)
   row.addSpacer()

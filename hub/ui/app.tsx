@@ -1,3 +1,6 @@
+import {Icon,iconPaths,reminderIcons,type IconName} from './icon.tsx'
+import {QuickSearch,type QuickEntry} from './quick-search.tsx'
+import {ask,FilePick,FormWindow,SafeArea} from './dialog.tsx'
 import { PlanningPanel } from './planning-settings.tsx'
 import { PhonePanel } from './phone-settings.tsx'
 import {BulkApproval,approveEach} from './bulk-approval.tsx'
@@ -13,8 +16,8 @@ import {briefingClock,calendarWeek,visibleOnStart} from './home-briefing.ts'
 import {DepartureNote,WeekCard} from './day-plan.tsx'
 import {calendarLanes} from './calendar-lanes.ts'
 import {quickReplyFor} from './chat-quick-replies.ts'
-import {followUpSuggestions,starterGroups} from './chat-suggestions.ts'
-import {DateInput,TimeInput} from './presentation.tsx'
+import {followUpSuggestions,pageQuestions,starterGroups} from './chat-suggestions.ts'
+import {DateInput,dueText,TimeInput} from './presentation.tsx'
 import {MAX_CHAT_INPUT} from '../runtime/model-payload.ts'
 import { MailFinance } from './mail-finance.tsx'
 import { OrderApprovals, OrderTracker } from './clothing-orders.tsx'
@@ -23,6 +26,7 @@ import type { GroceryAnswer } from '../runtime/grocery-types.ts'
 import { DepotPage } from './depot.tsx'
 import { FinanceForm, FinancePanel, FinanceTabs } from './finance.tsx'
 import { NewsPage } from './news.tsx'
+import { UniCalculator } from './uni-rechner.tsx'
 import { financeKinds, money, type FinanceChange } from '../runtime/finance-types.ts'
 import type { TripChangeResult, TripChatPlan } from '../runtime/trip-types.ts'
 import { TravelPlanner } from './travel.tsx'
@@ -73,47 +77,12 @@ const inFlight = new Set<State>(['queued', 'running'])
 const openStates = new Set<State>(['permission', 'queued', 'running', 'review'])
 const navigation = [
   { title: 'Übersicht', links: [['Start', 'home'], ['Kalender', 'calendar'], ['Aufgaben','listtodo'], ['Posteingang', 'inbox'], ['News', 'news']] },
-  { title: 'Planen', links: [['Projekte','folder'], ['Bewerbungen', 'briefcase'], ['Urlaubsplaner', 'plane']] },
-  { title: 'Persönlich', links: [['Finanzen & Abos','wallet'], ['Vorrat & Einkauf','basket'], ['Outfit-Assistent', 'shirt'], ['Bestellungstracker', 'basket']] },
+  { title: 'Planen', links: [['Projekte','folder'], ['Unirechner','cap'], ['Bewerbungen', 'briefcase'], ['Urlaubsplaner', 'plane']] },
+  { title: 'Persönlich', links: [['Finanzen & Abos','wallet'], ['Vorrat & Einkauf','basket'], ['Outfit-Assistent', 'shirt'], ['Bestellungstracker', 'parcel']] },
   { title: 'Werkzeuge', links: [['Skills', 'wand']] },
 ] as const
 type Page = typeof navigation[number]['links'][number][0] | 'Einstellungen'
 
-const iconPaths = {
-  envelope:'M3 5h18v14H3z M3 6l9 7 9-7',
-  parcel:'M3 6l9-3 9 3v12l-9 3-9-3z M3 6l9 3 9-3M12 9v12m-5-16 9 3v6',
-  chef:'M5 15a4 4 0 0 1 1-8 6 6 0 0 1 12 0 4 4 0 0 1 1 8v6H5zm0 2h14',
-  clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 7v5l4 2',
-  listtodo:'m3 6 2 2 3-4m3 3h10M4 13h3v3H4zm7 1h10M4 20h3m4 0h10',
-  folder:'M3 6h7l2 2h9v12H3z M7 12h10m-10 4h7',
-  basket: 'M3 9h18l-2 11H5z M8 9l4-6 4 6M9 13v3m6-3v3',
-  camera: 'M3 7h5l2-3h4l2 3h5v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0z',
-  wallet: 'M3 6h16v13H3z M3 6l12-3v3m4 5h2v5h-5a2.5 2.5 0 0 1 0-5z',
-  leaf: 'M20 4c-4 3-9 0-13 4a7 7 0 0 0 10 10c4-4 1-9 3-14ZM3 21l8-8',
-  home: 'm3 10 9-7 9 7v10H3z M9 20v-7h6v7',
-  calendar: 'M4 5h16v16H4z M8 3v4m8-4v4M4 10h16m-12 5h2m4 0h2',
-  news: 'M4 4h13v16H6a2 2 0 0 1-2-2zM17 8h3v10a2 2 0 0 1-2 2M8 8h5M8 12h5M8 16h5',
-  inbox: 'M3 13 6 5h12l3 8v6H3z M3 13h5l2 3h4l2-3h5',
-  briefcase: 'M8 7V5h8v2M3 7h18v13H3z M3 12h18m-11 0v2h4v-2',
-  paperclip: 'm9 13 6-6a2 2 0 0 1 3 3l-8 8a4 4 0 0 1-6-6l9-9',
-  plane: 'M17 3c2-1 4 1 3 3l-5 6 3 7-2 2-5-6-4 3v3l-2 1-2-5-2-2 1-2 5 1 3-3-7-5 2-2 8 3z',
-  shirt: 'm8 4-5 3 2 5 3-1v9h8v-9l3 1 2-5-5-3a4 4 0 0 1-8 0Z',
-  trend: 'M3 17l6-6 4 4 8-8M15 7h6v6',
-  card: 'M3 6h18v12H3zM3 10h18M7 15h4',
-  scan: 'M4 8V5a1 1 0 0 1 1-1h3m8 0h3a1 1 0 0 1 1 1v3m0 8v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3m4-4h8m-8 3h5',
-  refresh: 'M20 12a8 8 0 1 1-2.5-5.8M20 4v4h-4',
-  hanger: 'M12 6a2 2 0 1 1 2 2c-1 .5-2 1-2 2v1L3 17h18l-9-6',
-  map: 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14m6-12v14',
-  sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19',
-  wand: 'm3 18 2 2L19 6l-2-2ZM13 8l3 3M5 3v6M2 6h6m12 7v6m-3-3h6',
-  settings: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-5v2m0 14v2M3 12h2m14 0h2M6 6l1 1m10 10 1 1m0-12-1 1M7 17l-1 1',
-  chat: 'M20 11a8 8 0 0 1-8 8H4l2-4a8 8 0 1 1 14-4Z',
-  plus: 'M12 5v14M5 12h14',
-  search: 'm20 20-4-4m2-5a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z',
-  pencil: 'M4 20h4L19 9l-4-4L4 16z M13 7l4 4',
-  moon: 'M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z',
-  bell: 'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0',
-} as const
 
 /** Einkäufe, Versand und Retouren bilden in der Anzeige eine Kategorie. */
 type ShownLabel = Exclude<keyof typeof inboxLabelNames, 'shipping' | 'returns'>
@@ -124,11 +93,6 @@ const mailLabelIcons = {
   newsletter:'envelope', careers:'briefcase', finance:'wallet', travel:'plane', learning:'wand', orders:'basket', shipping:'parcel',
   returns:'parcel', accounts:'settings', personal:'chat', leisure:'calendar', housing:'home', university:'listtodo', work:'briefcase', review:'search',
 } as const satisfies Record<keyof typeof inboxLabelNames, keyof typeof iconPaths>
-
-function Icon({ name }: { name: keyof typeof iconPaths }) {
-  return <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-    strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={iconPaths[name]} /></svg>
-}
 
 function Loading({ label }: { label: string }) {
   return <div className="loading" role="status"><span>{label}</span><progress aria-label={label} /></div>
@@ -190,7 +154,7 @@ const resolveTheme = (choice: ThemeChoice): Theme => choice === 'auto' ? (system
 systemDark.addEventListener('change', () => { if (storedChoice() === 'auto') applyTheme(resolveTheme('auto')) })
 function applyTheme(theme: Theme) {
   document.documentElement.dataset.theme = theme
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#161719' : '#f5f3ee')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#161719' : '#f3f4f6')
   document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', theme)
 }
 
@@ -307,24 +271,16 @@ function GoogleSettings({onMailConnectionChange}: {onMailConnectionChange:()=>vo
           {entry.connected&&entry.since?<small className="google-since">Angemeldet am {signInFormat.format(new Date(entry.since))}</small>:null}</div>
         {entry.expired ? <button type="button" className="primary" disabled={busy} onClick={()=>void connect(entry.service)}>Neu anmelden</button> : null}
         {entry.connected ? <details className="google-manage"><summary>Verwalten</summary><div className="google-actions"><button type="button" disabled={busy} onClick={()=>void connect(entry.service)}>Erneut anmelden</button><button type="button" disabled={busy} onClick={()=>void act(async()=>{
-          if (!window.confirm(googleNames[entry.service]+' lokal von LifePilot trennen? Die Berechtigung bei Google kannst du in deinem Google-Konto widerrufen.')) return
+          if (!await ask({title:googleNames[entry.service]+' trennen?',text:'LifePilot verliert den Zugriff auf diesem Mac. Die Berechtigung bei Google kannst du in deinem Google-Konto widerrufen.',action:'Trennen',danger:true})) return
           setStatus(await api('/google/disconnect',{service:entry.service,confirm:true}))
           if (entry.service==='gmail'||entry.service==='gmail-content') onMailConnectionChange()
         })}>Trennen</button></div></details> : entry.configured ?
           <button type="button" disabled={busy} onClick={()=>void connect(entry.service)}>Mit Google anmelden</button> :
-          <label>OAuth-Clientdatei<input type="file" accept=".json,application/json" disabled={busy} onChange={event=>{
-            const file=event.currentTarget.files?.[0]
-            event.currentTarget.value=''
-            if (file) void configure(entry.service,file)
-          }}/></label>}
-        {!entry.connected && entry.configured && <details><summary>OAuth-Clientdatei ersetzen</summary>
-          <input type="file" aria-label={googleNames[entry.service]+' Clientdatei ersetzen'} accept=".json,application/json" disabled={busy} onChange={event=>{
-            const file=event.currentTarget.files?.[0]
-            event.currentTarget.value=''
-            if (file) void configure(entry.service,file)
-          }}/></details>}
+          <details className="google-setup"><summary>Einrichten</summary><p>Einmalig nötig: Lade die Zugangsdatei aus deinem Google-Projekt herunter und wähle sie hier aus. <a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener noreferrer">Google-Projekt öffnen</a></p>
+            <FilePick label="Zugangsdatei auswählen" accept=".json,application/json" disabled={busy} onPick={files=>void configure(entry.service,files[0])}/></details>}
+        {!entry.connected && entry.configured && <details className="google-setup"><summary>Zugangsdatei ersetzen</summary>
+          <FilePick label="Zugangsdatei auswählen" accept=".json,application/json" disabled={busy} onPick={files=>void configure(entry.service,files[0])}/></details>}
       </article>)}
-    {status?.some(entry=>!entry.configured) && <p><a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener noreferrer">OAuth-Client in Google Cloud öffnen</a></p>}
   </section>
 }
 
@@ -335,8 +291,8 @@ function OkDone() {
     <ul aria-label="Bereiche ohne offene Punkte">{Object.entries(okAreas).map(([area, name]) => <li key={area} data-for={area}>{name}</li>)}</ul></div>
 }
 
-function Section({ title, icon, children, className }: { title: string, icon: string, children: ReactNode, className?: string }) {
-  return <section className={className ? 'section ' + className : 'section'}><h2><span aria-hidden>{icon}</span>{title}</h2>{children}</section>
+function Section({ title, icon, children, className }: { title: string, icon: IconName, children: ReactNode, className?: string }) {
+  return <section className={className ? 'section ' + className : 'section'}><h2><Icon name={icon}/>{title}</h2>{children}</section>
 }
 
 const inboxTopics = { returns: 'Retoure', deadlines: 'Frist', orders: 'Bestellung', appointments: 'Termin' }
@@ -645,17 +601,17 @@ function CalendarOverview({ today, openTask, openTrip, onReminder, onAppointment
   }
   /** Feiertag im Bundesland aus dem Wohnort (Profil), nur als Markierung des Tages. */
   function holidayOf(date:string){ return current?.holidays?.find(item=>item.date===date)?.name }
-  const HolidayBand=({date}:{date:string})=>{const name=holidayOf(date);return name?<p className="holiday-band"><span aria-hidden>◆</span> Feiertag · {name}</p>:null}
+  const HolidayBand=({date}:{date:string})=>{const name=holidayOf(date);return name?<p className="holiday-band"><Icon name="sun"/> Feiertag · {name}</p>:null}
   /** Erinnerungen: schmale Zeile oben am Tag, mit Glocke – kein Termin, blockiert keine Zeit. */
   const remindersOf=(date:string)=>current?.reminders?.filter(item=>item.day===date)??[]
   const [ticked,setTicked]=useState<Set<string>>(new Set())
   async function tickReminder(id:string){setTicked(value=>new Set([...value,id]));try{await api('/reminders',{action:'done',id,done:true,confirm:true})}catch{setTicked(value=>{const next=new Set(value);next.delete(id);return next})}}
   const ReminderBand=({date,compact=false}:{date:string,compact?:boolean})=>{const rows=remindersOf(date).filter(item=>!ticked.has(item.id+'|'+item.day)&&!ticked.has(item.id));if(!rows.length)return null
-    return <div className={'reminder-band'+(compact?' compact':'')} role="group" aria-label={'Erinnerungen am '+dayLabel(date)}>{rows.slice(0,compact?2:6).map(item=>
+    if(compact)return <button type="button" className="quiet reminder-count" title={rows.map(item=>item.title).join(', ')} aria-label={rows.length+(rows.length===1?' Erinnerung':' Erinnerungen')+' am '+dayLabel(date)} onClick={()=>clickDay(date)}><Icon name="bell"/>{rows.length}</button>
+    return <div className={'reminder-band'} role="group" aria-label={'Erinnerungen am '+dayLabel(date)}>{rows.slice(0,6).map(item=>
       <div key={item.id+item.day} className="reminder-line" data-kind={item.kind} title={'Erinnerung · '+(item.time?item.time+' · ':'')+item.title}>
-        {compact?null:<input type="checkbox" className="reminder-done" aria-label={item.title+' erledigt'} onChange={()=>void tickReminder(item.id)}/>}
-        <button type="button" className="quiet reminder-open" onClick={()=>onReminder?.(item.id)}><span aria-hidden>🔔</span>{compact?null:<span aria-hidden>{item.icon}</span>}{item.time?<small>{item.time}</small>:null}<span className="reminder-line-title">{item.title}</span></button></div>)}
-      {compact&&rows.length>2?<button type="button" className="reminder-line more" onClick={()=>clickDay(date)}>+{rows.length-2}</button>:null}</div>}
+        <input type="checkbox" className="reminder-done" aria-label={item.title+' erledigt'} onChange={()=>void tickReminder(item.id)}/>
+        <button type="button" className="quiet reminder-open" onClick={()=>onReminder?.(item.id)}><Icon name={reminderIcons[item.kind]??'bell'}/>{item.time?<small>{item.time}</small>:null}<span className="reminder-line-title">{item.title}</span></button></div>)}</div>}
   const selectedDay = activeDay < firstDay || activeDay > lastDay ? today : activeDay
   const agenda = mode === 'week' ? entriesFor(selectedDay) : []
   const todayHasWork=Boolean(briefing?.remaining||briefing&&entriesFor(today).some(item=>
@@ -671,29 +627,29 @@ function CalendarOverview({ today, openTask, openTrip, onReminder, onAppointment
     setDayView(true)
   }
   return <section className="card settings calendar-overview" aria-label="Kalenderübersicht">
-    <div className="editor-title"><h2>{mode==='week'?'Aktuelle Woche · KW '+calendarWeek(today):dayView?dayLabel(selectedDay):monthName.format(new Date(month))}</h2>
+    <div className="editor-title"><h2>{mode==='week'?'Diese Woche · KW '+calendarWeek(today):dayView?dayLabel(selectedDay):monthName.format(new Date(month))}</h2>
       {mode === 'month' ? <div className="actions">
         {dayView?<button type="button" onClick={()=>setDayView(false)}>Monat</button>:null}
         <button aria-label={dayView?'Vorheriger Tag':'Vorheriger Monat'} onClick={() => {
           if(dayView)clickDay(shiftDay(selectedDay,-1))
           else setMonth(value=>monthShift(value,-1))
         }}>‹</button>
-        {onReminder||onAppointment?<div className="calendar-add">
-          <button type="button" className="primary calendar-plus" aria-label="Neu: Termin oder Erinnerung" aria-expanded={addOpen} title="Neu" onClick={()=>setAddOpen(value=>!value)}><Icon name="plus"/></button>
-          {addOpen?<div className="calendar-add-menu" role="menu">
-            {onAppointment?<button type="button" role="menuitem" onClick={()=>{setAddOpen(false);onAppointment(dayView?selectedDay:activeDay)}}><span aria-hidden>📅</span><span><strong>Termin</strong><small>mit Zeit, Ort, Hinweisen</small></span></button>:null}
-            {onReminder?<button type="button" role="menuitem" onClick={()=>{setAddOpen(false);onReminder('new')}}><span aria-hidden>🔔</span><span><strong>Erinnerung</strong><small>ohne Zeitblock, mit Mitteilung</small></span></button>:null}
-          </div>:null}
-        </div>:null}
-        <button onClick={() => {setMonth(currentMonth);setActiveDay(today)}}>Heute</button>
+                <button onClick={() => {setMonth(currentMonth);setActiveDay(today)}}>Heute</button>
         <button aria-label={dayView?'Nächster Tag':'Nächster Monat'} onClick={() => {
           if(dayView)clickDay(shiftDay(selectedDay,1))
           else setMonth(value=>monthShift(value,1))
         }}>›</button>
-      </div> : <button className="quiet" onClick={onCalendar}>Kalender öffnen <span aria-hidden>→</span></button>}
+{onReminder||onAppointment?<div className="calendar-add">
+          <button type="button" className="primary calendar-plus" aria-label="Neu: Termin oder Erinnerung" aria-expanded={addOpen} title="Neu" onClick={()=>setAddOpen(value=>!value)}><Icon name="plus"/></button>
+          {addOpen?<div className="calendar-add-menu" role="menu">
+            {onAppointment?<button type="button" role="menuitem" onClick={()=>{setAddOpen(false);onAppointment(dayView?selectedDay:activeDay)}}><Icon name="calendar"/><span><strong>Termin</strong><small>mit Zeit, Ort, Hinweisen</small></span></button>:null}
+            {onReminder?<button type="button" role="menuitem" onClick={()=>{setAddOpen(false);onReminder('new')}}><Icon name="bell"/><span><strong>Erinnerung</strong><small>ohne Zeitblock, mit Mitteilung</small></span></button>:null}
+          </div>:null}
+        </div>:null}
+      </div> : <button className="quiet" onClick={onCalendar}>Kalender <span aria-hidden>→</span></button>}
     </div>
-    <div className="actions calendar-legend" aria-label="Kalenderfarben">{Object.entries(categoryLabels).map(([key, label]) =>
-      <span data-category={key} key={key}>{label}</span>)}{current?.holidays?<span data-category="holiday">Feiertage</span>:null}<span data-category="reminder">🔔 Erinnerungen</span></div>
+    {mode==='month'?<div className="calendar-legend" aria-label="Kalenderfarben">{Object.entries(categoryLabels).map(([key, label]) =>
+      <span data-category={key} key={key}>{label}</span>)}{current?.holidays?<span data-category="holiday">Feiertage</span>:null}<span data-category="reminder">Erinnerungen</span></div>:null}
     {calendarError ? <p role="alert">{calendarError}</p> : calendarLoading||!current ? <Loading label={mode==='week'?'Briefing wird aktualisiert …':'Kalender wird geladen …'} /> : null}
     {current?.calendarIncomplete ? <p className="calendar-notice">Google-Termine sind nur teilweise verfügbar.</p> : null}
     {mode === 'week' ? <>
@@ -714,6 +670,7 @@ function CalendarOverview({ today, openTask, openTrip, onReminder, onAppointment
         showTomorrow?'Für heute stehen keine Sachen an.':'Heute stehen keine Sachen an.'}</p>:null}
       {current ? <div className="week-agenda" aria-label={'Termine am ' + fullDayFormat.format(new Date(selectedDay))}>
         <HolidayBand date={selectedDay}/>
+        <DayBand entries={agenda} now={selectedDay===today?briefing?.now??new Date():undefined} open={openEntry}/>
         <ReminderBand date={selectedDay}/>
         {agenda.length ? <ul>{agenda.map(item => {
           const content = <><span className="agenda-time">{item.at ? clockFormat.format(new Date(item.at)) : '–'}</span>
@@ -729,7 +686,7 @@ function CalendarOverview({ today, openTask, openTrip, onReminder, onAppointment
           {briefing?.tomorrowItems.map((item,index)=><li key={index}>{item}</li>)}</ul>
         {!entriesFor(tomorrow).length&&!briefing?.tomorrowItems.length?<p>Keine Einträge.</p>:null}
       </div>:null}
-    </> : dayView ? current && <><HolidayBand date={selectedDay}/><ReminderBand date={selectedDay}/><CalendarDay entries={entriesFor(selectedDay)} open={openEntry} /></> : <div className="calendar-month">
+    </> : dayView ? current && <><HolidayBand date={selectedDay}/><DayBand entries={entriesFor(selectedDay)} now={selectedDay===today?new Date():undefined} open={openEntry}/><ReminderBand date={selectedDay}/><CalendarDay entries={entriesFor(selectedDay)} open={openEntry} /></> : <div className="calendar-month">
       {weekdays.map(day => <span className="calendar-weekday" key={day}>{day}</span>)}
       {Array.from({ length: days }, (_, offset) => {
         const date = shiftDay(firstDay, offset)
@@ -751,15 +708,39 @@ function CalendarOverview({ today, openTask, openTrip, onReminder, onAppointment
         </div>
       })}
     </div>}
-    {peek?<dialog open className="calendar-peek card" aria-labelledby="calendar-peek-title">
-      <h3 id="calendar-peek-title">{peek.title.replace(/ · (?:Google|Mac) Kalender$/u,'')}</h3>
+    {peek?<FormWindow title={peek.title.replace(/ · (?:Google|Mac) Kalender$/u,'')} onClose={()=>setPeek(undefined)} guard={false}>
       <p>{peek.at?fullDayFormat.format(new Date(peek.at))+' · '+clockFormat.format(new Date(peek.at))+(peek.endsAt?'–'+clockFormat.format(new Date(peek.endsAt)):''):'Ganztägig'}</p>
       <p className="muted">{peek.source?'Aus dem '+peek.source+'. Termine aus den letzten und nächsten 60 Tagen übernimmt LifePilot automatisch und du kannst sie dort bearbeiten.':'Dieser Eintrag stammt aus einem anderen Bereich.'}</p>
-      <div className="actions"><button type="button" onClick={()=>setPeek(undefined)}>Schließen</button></div>
-    </dialog>:null}
+      </FormWindow>:null}
   </section>
 }
 
+
+const bandStart=7,bandEnd=22
+const berlinHour=(value:string|Date)=>{const [hour,minute]=clockFormat.format(new Date(value)).split(':').map(Number);return hour+minute/60}
+/** Tagesband: der Tag als Zeitstrahl von 7 bis 22 Uhr. Farbige Blöcke sind Termine, die Linie ist jetzt. */
+function DayBand({entries,now,open}:{entries:CalendarEntry[],now?:Date,open:(item:CalendarEntry)=>void}){
+  const place=(hour:number)=>(Math.min(bandEnd,Math.max(bandStart,hour))-bandStart)/(bandEnd-bandStart)*100
+  const rows=entries.filter(item=>item.at&&item.endsAt)
+  if(!rows.length)return null
+  const hour=now?berlinHour(now):undefined
+  const lanes:number[]=[]
+  const placed=rows.map(item=>{
+    const from=berlinHour(item.at!),until=Math.max(from+.25,berlinHour(item.endsAt!)<from?24:berlinHour(item.endsAt!))
+    let lane=lanes.findIndex(end=>end<=from)
+    if(lane<0)lane=lanes.length
+    lanes[lane]=until
+    return {item,from,until,lane}
+  })
+  return <div className="day-band" role="group" aria-label="Tagesverlauf von 7 bis 22 Uhr">
+    <div className="day-band-track" style={{height:lanes.length*30+4}}>
+      {placed.map(({item,from,until,lane})=><button type="button" key={item.key} className="day-band-block calendar-entry" data-category={item.category} title={clockFormat.format(new Date(item.at!))+' '+item.title}
+        style={{left:place(from)+'%',width:Math.max(2.5,place(until)-place(from))+'%',top:lane*30+2}} onClick={()=>open(item)}><span>{item.title.replace(/ · (?:Google|Mac) Kalender$/u,'')}</span></button>)}
+      {hour!==undefined&&hour>=bandStart&&hour<=bandEnd?<i className="day-band-now" style={{left:place(hour)+'%'}} aria-hidden/>:null}
+    </div>
+    <div className="day-band-hours" aria-hidden>{[7,10,13,16,19,22].map(value=><span key={value} style={{left:place(value)+'%'}}>{value}</span>)}</div>
+  </div>
+}
 
 function CalendarDay({entries,open}:{entries:CalendarEntry[],open:(item:CalendarEntry)=>void}){
   if(!entries.length)return <p className="empty">Keine Einträge für diesen Tag.</p>
@@ -899,12 +880,8 @@ function ChatQuickReply({questions,choices,onAnswer,onOther,busy}:{questions:str
 function CalendarConflictDialog({confirmation,busy,error,onConfirm,onCancel}:{
   confirmation:CalendarConfirmation,busy:boolean,error?:string,onConfirm:()=>void,onCancel:()=>void
 }){
-  const dialog=useRef<HTMLDialogElement>(null)
-  useEffect(()=>{dialog.current?.showModal()},[])
   const hasConflicts=confirmation.conflicts.length>0
-  return <dialog ref={dialog} className="task-dialog card calendar-conflict-dialog" aria-labelledby="calendar-conflict-title"
-    onCancel={event=>{event.preventDefault();if(!busy)onCancel()}}>
-    <h2 id="calendar-conflict-title">{hasConflicts?'Terminüberschneidung':'Kalenderprüfung'}</h2>
+  return <FormWindow title={hasConflicts?'Terminüberschneidung':'Kalenderprüfung'} onClose={onCancel} busy={busy} guard={false}><div className="calendar-conflict-dialog">
     {hasConflicts?<><p>Diese Termine finden ganz oder teilweise gleichzeitig statt.</p>
       <ul>{confirmation.conflicts.map(item=><li key={item.key}><strong>{item.title}</strong>
         <span>{formatDate(dateInBerlin(new Date(item.at)))} · {clockFormat.format(new Date(item.at))}–{clockFormat.format(new Date(item.endsAt))}
@@ -916,10 +893,10 @@ function CalendarConflictDialog({confirmation,busy,error,onConfirm,onCancel}:{
     <div className="actions">
       <button type="button" autoFocus disabled={busy} onClick={onCancel}>Abbrechen</button>
       <button type="button" disabled={busy} className="primary" onClick={onConfirm}>
-        {hasConflicts?'Trotz Überschneidung bestätigen':'Planung bestätigen'}
+        {hasConflicts?'Trotzdem eintragen':'Eintragen'}
       </button>
     </div>
-  </dialog>
+  </div></FormWindow>
 }
 
 function FinanceProposal({run, change, index, mutate}:{run:Run,change:FinanceChange,index:number,mutate:(path:string,payload:object)=>Promise<unknown>}) {
@@ -1051,11 +1028,11 @@ function RunDetail({ run, mutate, busy, onReply, actionError, modelName, googleW
         <label>Dauer in Minuten<input name="minutes" type="number" defaultValue={run.result?.tasks[0]?.blocks?.[0]?.minutes ?? 30} min={5} max={480} required /></label>
         <button disabled={busy || !googleWrite}>Termin in LifePilot und Google ändern</button>
       </form>
-      <button type="button" disabled={busy || !googleWrite} onClick={() => {
-        if (window.confirm('Diesen Termin aus LifePilot und Google Kalender entfernen?')) {
+      <button type="button" className="danger" disabled={busy || !googleWrite} onClick={async () => {
+        if (await ask({title:'Termin löschen?',text:'Er verschwindet aus LifePilot und Google Kalender.',action:'Löschen',danger:true})) {
           void mutate('/google/appointment-change',{run:run.id,operation:'remove',confirm:true})
         }
-      }}>Termin entfernen</button>
+      }}>Termin löschen</button>
     </details> : null}
     {run.googleSync === 'removed' ? <p role="status">Der Termin wurde aus LifePilot und Google entfernt.</p> : null}
     {run.googleSync === 'pending' ? <div className="approval"><p>In LifePilot gespeichert. Die Google-Bestätigung steht aus.</p>
@@ -1115,7 +1092,7 @@ function App() {
   const [reminderEdit, setReminderEdit] = useState<string>()
   const [appointmentDay, setAppointmentDay] = useState<string>()
   const [reminderKey, setReminderKey] = useState(0)
-  const [settingsSection, setSettingsSection] = useState<'Übersicht' | 'Profil' | 'Planung' | 'iPhone' | 'Verbindungen'>(opensGoogle ? 'Verbindungen' : 'Profil')
+  const [settingsSection, setSettingsSection] = useState<'Allgemein' | 'Profil' | 'Planung' | 'iPhone' | 'Verbindungen'>(opensGoogle ? 'Verbindungen' : 'Profil')
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null)
   const [newConversation, setNewConversation] = useState(()=>!viewQuery.get('run')&&sessionStorage.getItem('lifepilot-chat')==='closed')
   const [replyTo, setReplyTo] = useState<{ id: string, turn: number } | null>(null)
@@ -1129,8 +1106,6 @@ function App() {
   })
   const [taskScheduleFocus,setTaskScheduleFocus]=useState(false)
   const [taskId, setTaskId] = useState<string | null>(null)
-  const taskDialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => { taskDialog.current?.showModal() }, [taskId])
   const [synthetic, setSynthetic] = useState(false)
   const [input, setInput] = useState('')
   const [doc, setDoc] = useState<SourceNote>()
@@ -1161,7 +1136,6 @@ function App() {
     try { localStorage.setItem('lifepilot-seen-mails', JSON.stringify([...next].slice(-400))) } catch { /* Ohne Speicher bleibt die Markierung bis zum Neuladen aus. */ }
     return next
   })
-  const [mailToTrash, setMailToTrash] = useState<{id:string,account:string}>()
   const [trashingMail, setTrashingMail] = useState(false)
   const [trashFeedback, setTrashFeedback] = useState<{text:string,error?:boolean}>()
   const [inboxFeedError, setInboxFeedError] = useState('')
@@ -1219,7 +1193,7 @@ function App() {
     const selection=++fileRevision.current
     setReadingFile(true);setDoc(undefined);setDocError('');setSynthetic(false)
     try {
-      const result=await scanGroceryFile(file,/\b(?:kassenbon|quittung|einkaufsbon)\b/iu.test(input),false,snapshot?.cloudModel === true && confirmImageTransfer())
+      const result=await scanGroceryFile(file,/\b(?:kassenbon|quittung|einkaufsbon)\b/iu.test(input),false,snapshot?.cloudModel === true && await confirmImageTransfer())
       const data=result.text||result.rows.map(item=>[item.name,item.quantity,item.status==='low'?'wird knapp':''].filter(Boolean).join(' · ')).join('\n')
       if(!data)throw Error('Auf dem Bild waren keine Artikel klar erkennbar.')
       if(selection===fileRevision.current) {
@@ -1494,7 +1468,7 @@ function App() {
         <button type="button" className="quiet" onClick={()=>openTask(task.id)}>{task.title}</button>
         {project?<small>Projekt · {project}</small>:null}
       </div>
-      {task.due_date?<time dateTime={task.due_date} data-overdue={task.status==='open'&&task.due_date<today||undefined}>{formatDate(task.due_date)}</time>:null}
+      {task.due_date?<time dateTime={task.due_date} data-overdue={task.status==='open'&&task.due_date<today||undefined} title={formatDate(task.due_date)}>{checked?formatDate(task.due_date):dueText(task.due_date,today)}</time>:null}
     </>
   }
   function openDraft(message: string) {
@@ -1685,7 +1659,7 @@ function App() {
   }, [watchInbox, page])
 
   async function trashInboxMail(item: AttentionMail, account: string) {
-    if (!window.confirm(`„${item.subject}“ in den Gmail-Papierkorb verschieben?`)) return
+    if (!await ask({title:'Mail in den Papierkorb?',text:`„${item.subject}“ liegt danach im Gmail-Papierkorb.`,action:'In den Papierkorb',danger:true})) return
     setTrashingMail(true)
     setTrashFeedback(undefined)
     try {
@@ -1695,7 +1669,6 @@ function App() {
       setLoadingInboxFeed(false)
       setInboxFeed(current => current?.account === account ?
         {...current,messages:current.messages.filter(mail => mail.id !== item.id)} : current)
-      setMailToTrash(undefined)
       setTrashFeedback({text:'E-Mail in den Gmail-Papierkorb verschoben.'})
     } catch (reason) {
       setTrashFeedback({text:reason instanceof Error ? reason.message : 'Die E-Mail konnte nicht verschoben werden.',error:true})
@@ -1722,7 +1695,8 @@ function App() {
     return <>
       {!compact && trashFeedback ? <p role={trashFeedback.error?'alert':'status'}>{trashFeedback.text}</p> : null}
       {loadingInboxFeed && !inboxFeed ? <Loading label="Gmail wird geladen …" /> : null}
-      {inboxFeedError ? <p role="alert">Gmail konnte nicht aktualisiert werden. {inboxFeedError}
+      {inboxFeedError && !inboxFeed && !compact ? <div className="empty-state" role="alert"><Icon name="inbox"/><h2>Gmail ist nicht verbunden</h2><p>{inboxFeedError}</p>
+        <button type="button" className="primary" onClick={() => navigate('Einstellungen')}>Verbindung prüfen</button></div> : inboxFeedError ? <p role="alert">Gmail konnte nicht aktualisiert werden. {inboxFeedError}
         {' '}{/Anmeldung/u.test(inboxFeedError) ? <button className="quiet" onClick={() => void openGoogleSignIn('gmail-content').catch(() => navigate('Einstellungen'))}>Gmail neu anmelden</button> : null}
         {' '}<button className="quiet" onClick={() => navigate('Einstellungen')}>Verbindung prüfen</button></p> : null}
       {inboxFeed?.loadedAt ? <small>Zuletzt aktualisiert <time dateTime={inboxFeed.loadedAt}>{clockFormat.format(new Date(inboxFeed.loadedAt))} Uhr</time></small> : null}
@@ -1733,10 +1707,10 @@ function App() {
           onClick={()=>setMailFilter(current=>current===label?'':label)}><Icon name={mailLabelIcons[label]}/><span>{shownLabelName(label)}</span><small>{count}</small></button>)}
       </div> : null}
       {messages?.length ? <ul className="inbox-feed-list">
-        {messages.map(item => <li key={item.id} className="inbox-mail" data-important={item.important && !seenMails.has(item.id) ? 'true' : undefined}>
+        {messages.map(item => <li key={item.id} className="inbox-mail" data-label={shownLabel(item.label)} data-important={item.important && !seenMails.has(item.id) ? 'true' : undefined}>
           <details onToggle={event => { if (event.currentTarget.open) markSeen(item.id) }}>
             <summary>
-              <span className="inbox-mail-main"><strong>{item.subject}</strong><small className="inbox-sender">{item.from}{item.forwardedBy ? <em> · weitergeleitet</em> : null}</small>
+              <span className="inbox-type"><Icon name={mailLabelIcons[item.label]}/></span><span className="inbox-mail-main"><strong>{item.subject}</strong><small className="inbox-sender">{item.from}{item.forwardedBy ? <em> · weitergeleitet</em> : null}</small>
                 <span className="inbox-row-meta">
                   <small className="inbox-category" data-category={item.label}>{shownLabelName(item.label) || (item.category && mailCategoryNames[item.category])}</small>
                   {item.course ? <small>Vorlesung · {item.course}</small> : null}
@@ -1766,20 +1740,12 @@ function App() {
                 <div><dt>Bereich</dt><dd>{shownLabelName(item.label) || (item.category && mailCategoryNames[item.category]) || 'Allgemein'}{!compact ? <button type="button" className="inbox-edit" aria-label="Bereich ändern" title="Bereich ändern" onClick={() => { setRelabelError(''); setEditingMail(item.id) }}><Icon name="pencil"/></button> : null}</dd></div>
               </dl>
               <div className="inbox-mail-footer">
-              {account && (mailToTrash?.id === item.id && mailToTrash.account === account ?
-                <div className="actions">
-                  <button type="button" className="quiet" disabled={trashingMail} onClick={() => setMailToTrash(undefined)}>Abbrechen</button>
-                  <button type="button" className="inbox-trash-confirm" disabled={trashingMail} onClick={() => void trashInboxMail(item,account)}>In den Papierkorb</button>
-                </div> : <button type="button" className="quiet" disabled={trashingMail}
-                  aria-label={`E-Mail löschen: ${item.subject}`} onClick={() => {
-                    setTrashFeedback(undefined)
-                    setMailToTrash({id:item.id,account})
-                  }}>Löschen</button>)}
+              {account && <button type="button" className="danger" disabled={trashingMail} aria-label={`E-Mail löschen: ${item.subject}`} onClick={() => {setTrashFeedback(undefined);void trashInboxMail(item,account)}}>Löschen</button>}
               </div>
             </div>
           </details>
         </li>)}
-      </ul> : inboxFeed ? <p className="empty">{compact ? 'Keine Nachrichten von Personen, die deine Aufmerksamkeit brauchen.' : 'Keine relevanten Nachrichten gefunden.'}</p> : null}
+      </ul> : inboxFeed ? compact ? <p className="empty">Nichts, was gerade auf dich wartet.</p> : <div className="empty-state"><Icon name="inbox"/><h2>Alles gelesen</h2><p>In den letzten 7 Tagen war keine wichtige Mail dabei.</p></div> : null}
     </>
   }
 
@@ -1807,9 +1773,24 @@ function App() {
     if (name === 'Urlaubsplaner') setTravelRequest(undefined)
     setPage(name)
   }
+  const [quickOpen,setQuickOpen]=useState(false)
+  const [pilotOpen,setPilotOpen]=useState(()=>localStorage.getItem('lifepilot-pilot')!=='closed')
+  function togglePilot(open:boolean){localStorage.setItem('lifepilot-pilot',open?'open':'closed');setPilotOpen(open)}
+  useEffect(()=>{
+    const press=(event:KeyboardEvent)=>{if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){event.preventDefault();setQuickOpen(true)}}
+    addEventListener('keydown',press)
+    return ()=>removeEventListener('keydown',press)
+  },[])
+  const quickEntries=():QuickEntry[]=>[
+    ...navigation.flatMap(group=>group.links.map(([name])=>({title:name,detail:'Bereich',open:()=>navigate(name)}))),
+    {title:'Einstellungen',detail:'Bereich',open:()=>navigate('Einstellungen')},
+    ...tasks.filter(task=>task.status!=='archived'&&task.status!=='done').map(task=>({title:task.title,detail:'Aufgabe',open:()=>openTask(task.id)})),
+    ...(projects?.projects??[]).filter(project=>project.status==='active').map(project=>({title:project.title,detail:'Projekt',open:()=>showProject(project.id)})),
+  ]
   function openPlanning(){setSettingsSection('Planung');navigate('Einstellungen')}
 
-  return <div className="shell">
+  return <div className="shell" data-pilot={pilotOpen?undefined:'closed'}>
+    {quickOpen?<QuickSearch entries={quickEntries()} onClose={()=>setQuickOpen(false)} onAsk={canChat?text=>{togglePilot(true);askPilot(text)}:undefined}/>:null}
     {calendarApproval?<CalendarConflictDialog confirmation={calendarApproval.confirmation} busy={busy}
       error={error?.path===calendarApproval.path?error.message:undefined}
       onCancel={()=>setCalendarApproval(undefined)}
@@ -1819,6 +1800,7 @@ function App() {
       <button className="brand" type="button" aria-label="LifePilot Start" onClick={() => navigate('Start')}>
         <span className="mark"><Icon name="leaf" /></span><strong>LifePilot</strong>
       </button>
+      <button type="button" className="quick-open" aria-label="Suchen" title="Suchen (⌘K)" onClick={()=>setQuickOpen(true)}><Icon name="search"/><span className="nav-label">Suchen</span><kbd>⌘K</kbd></button>
       <div className="nav-groups">{navigation.map(group => <section key={group.title} className="nav-group">
         <h2>{group.title}</h2>
         {group.links.map(([name, icon]) => <button key={name} aria-label={name} title={name}
@@ -1832,7 +1814,7 @@ function App() {
     </nav>
     <main id="main-content" tabIndex={-1}>
       <header className="topbar">
-        <a className="layout-jump" href="#agent-chat"><Icon name="chat" />Zu Pilot</a>
+        {pilotOpen?<a className="layout-jump" href="#agent-chat"><Icon name="chat" />Zu Pilot</a>:null}
       </header>
       <div className="main-content">
         {offline && !sessionExpired ? <p role="alert" className="banner">{offline}</p> : null}
@@ -1842,19 +1824,19 @@ function App() {
         </section> : null}
         {error && !(runError || composerError) ? <p role="alert" className="banner">{error.message}</p> : null}
         {!snapshot && !offline ? <Loading label="LifePilot wird verbunden …" /> : null}
-        {snapshot ? <>
+        {snapshot ? <SafeArea key={page}>
           {page === 'Start' ? <div className="heading start-heading">
             <div className="editor-title"><h1>{dayState.greeting}{briefingName?', '+briefingName:''}.</h1>
-              <button type="button" disabled={!!offline} onClick={()=>{setBriefingVersion(value=>value+1);void refresh()}}>Briefing aktualisieren</button>
+              <button type="button" className="icon-button" aria-label="Aktualisieren" title="Aktualisieren" disabled={!!offline} onClick={()=>{setBriefingVersion(value=>value+1);void refresh()}}><Icon name="refresh"/></button>
             </div>
             <time dateTime={today}>{fullDayFormat.format(new Date(today))}</time>
             <DepartureNote api={api} refreshKey={String(briefingVersion)} onSettings={openPlanning}/>
           </div> : <div className="heading"><h1>{page}</h1></div>}
-          {page === 'Kalender' ? <section className="card departure-card" aria-labelledby="departure-title"><h2 id="departure-title">Wann muss ich los?</h2>
-            <DepartureNote both api={api} refreshKey={calendarUpdateKey} onSettings={openPlanning}/></section> : null}
           {page === 'Kalender' ? <CalendarOverview key={page} mode="month" today={today} openTask={openTask} openTrip={id=>{setTravelSelection(id);navigate('Urlaubsplaner')}}
             updateKey={calendarUpdateKey+':'+reminderKey} lectureNotices={lectureNotices} onReminder={setReminderEdit} onAppointment={setAppointmentDay} /> : null}
-          {page === 'Kalender' ? <details className="card settings reminders-card"><summary>🔔 Alle Erinnerungen</summary>
+          {page === 'Kalender' ? <details className="card settings departure-card"><summary><Icon name="clock"/>Wann muss ich los?</summary>
+            <DepartureNote both api={api} refreshKey={calendarUpdateKey} onSettings={openPlanning}/></details> : null}
+          {page === 'Kalender' ? <details className="card settings reminders-card"><summary><Icon name="bell"/>Alle Erinnerungen</summary>
             <RemindersList key={reminderKey} api={api} mutate={async (path,payload)=>{const value=await mutate(path,payload);setReminderKey(value=>value+1);return value}} today={today} busy={busy||!!offline}/></details> : null}
           {appointmentDay ? <AppointmentForm api={api} day={appointmentDay} close={()=>setAppointmentDay(undefined)} saved={()=>{setReminderKey(value=>value+1);void refresh()}}/> : null}
           {reminderEdit ? <ReminderDialog key={reminderEdit} api={api} id={reminderEdit} today={today} close={()=>setReminderEdit(undefined)} changed={()=>setReminderKey(value=>value+1)}/> : null}
@@ -1866,8 +1848,9 @@ function App() {
             updateKey={JSON.stringify([calendarUpdateKey,projectRefresh,projectRunRefresh,inboxFeed?.loadedAt])}/>:null}
           {page==='Projekte'?<>
             {projectsError?<p role="alert">{projectsError}</p>:projects?<ProjectsPanel overview={projects} save={saveProject} saveEditor={saveProjectEditor} mail={decideProject} approveMails={approveProjectMails} error={error?.path.startsWith('/projects')?error.message:undefined}
-              work={goProjectWork} busy={busy||!!offline} selected={projectSelection} tasks={tasks} openTask={openTask} addTask={id=>{setTaskProject(id);requestAnimationFrame(()=>document.querySelector('.project-task-create')?.scrollIntoView({block:'center'}))}}/>:<Loading label="Projekte werden geladen …"/>}
+              work={goProjectWork} busy={busy||!!offline} selected={projectSelection} tasks={tasks} openTask={openTask} addTask={setTaskProject}/>:<Loading label="Projekte werden geladen …"/>}
           </>:null}
+          {page === 'Unirechner' ? <UniCalculator/> : null}
           {page === 'Posteingang' ? <>
             <section className="card settings" aria-label="Relevante Nachrichten">
               <div className="editor-title inbox-header"><h2>Wichtig für dich · letzte 7 Tage</h2>
@@ -1887,11 +1870,15 @@ function App() {
           </> : null}
           {page === 'Start' ? <>
             <WeekCard api={api} refreshKey={String(briefingVersion)}/>
-            <div className="start-grid briefing-grid">
+            <div className="start-grid briefing-grid"><div className="start-column">
               <CalendarOverview key="start-week" mode="week" today={today} openTask={openTask} onReminder={setReminderEdit} openTrip={id=>{setTravelSelection(id);navigate('Urlaubsplaner')}} updateKey={calendarUpdateKey+':'+reminderKey}
                 briefing={briefing} lectureNotices={lectureNotices} onCalendar={()=>navigate('Kalender')}/>
-              <Section title="Aufgaben mit Frist" icon="◷">
-                {visibleDeadlines.length?<ul className="deadline-list">{visibleDeadlines.map(({task,project})=>project?
+              <Section title="Erinnerungen" icon="bell" className="reminders-section">
+                <RemindersWeek api={api} today={today} refresh={calendarUpdateKey+':'+reminderKey} open={id=>id?setReminderEdit(id):navigate('Kalender')}/>
+              </Section>
+              </div><div className="start-column">
+              <Section title="Aufgaben mit Frist" icon="listtodo">
+                {visibleDeadlines.length?<ul className="deadline-list">{visibleDeadlines.slice(0,6).map(({task,project})=>project?
                   <ProjectDeadlineRow key={'project:'+project.id} item={project} open={showProject} busy={busy||!!offline||projects?.projects.find(entry=>entry.id===project.projectId)?.status==='archived'}
                     toggle={async value=>{
                       const owner=projects?.projects.find(entry=>entry.id===project.projectId)
@@ -1899,12 +1886,10 @@ function App() {
                         saveProject({projectIntent:'update_step',completed:value},owner,project.id))
                     }}/>:task?<li key={'task:'+task.id} className={task.status==='done'?'done':''}>
                       {homeTaskFields(task)}
-                    </li>:null)}</ul>:<p className="empty">Keine offenen Fristen in den nächsten sieben Tagen.</p>}
+                    </li>:null)}</ul>:<p className="empty">Keine Fristen in den nächsten sieben Tagen.</p>}
+                <button type="button" className="quiet section-more" onClick={()=>navigate('Aufgaben')}>{visibleDeadlines.length>6?'Alle '+visibleDeadlines.length+' ansehen':'Alle Aufgaben'} →</button>
               </Section>
-              <Section title="Erinnerungen" icon="🔔" className="reminders-section">
-                <RemindersWeek api={api} today={today} refresh={calendarUpdateKey+':'+reminderKey} open={id=>id?setReminderEdit(id):navigate('Kalender')}/>
-              </Section>
-              <Section title="Wartet auf dein OK" icon="◇" className="ok-section">
+              <Section title="Wartet auf dein OK" icon="check" className="ok-section">
                 {waiting.filter(run=>run.approvals.some(item=>item.action==='adopt'&&item.state==='pending')&&
                   (run.state==='review')).map(run=><details key={'run:'+run.id} className="briefing-approval" data-area="pilot">
                     <summary>{run.projectChange?.data.title??run.result?.summary??run.input}</summary>
@@ -1922,7 +1907,7 @@ function App() {
                   description="LifePilot übernimmt die angezeigten Pilot-Vorschläge. Kalenderänderungen werden lokal ausgeführt."/>
                 <OkDone/>
               </Section>
-            </div>
+            </div></div>
             {inboxFeed?.messages.some(item=>item.important) ? <section className="card settings start-inbox">
               <div className="editor-title"><h2>Wichtige Nachrichten</h2><button className="quiet" onClick={() => navigate('Posteingang')}>Posteingang öffnen →</button></div>
               {inboxFeedContents(true)}
@@ -1931,43 +1916,43 @@ function App() {
           {page==='Bestellungstracker' ? <OrderTracker focusId={boardSource?.source_type==='order'?boardSource.source_id:undefined} api={api} refreshKey={inboxFeed?.loadedAt+':'+orderRefreshKey} onTask={openTask} onUpdate={()=>void refresh()} /> : null}
           {page==='Kalender' ? <>
             {!snapshot.acceptance ? <NewTask mutate={mutate} projects={projects?.projects} onAdded={openTask} disabled={busy || !!offline} /> : null}
-            {notices.length ? <Section title="Fällige Erinnerungen" icon="•">{notices.map(item => <div className="run-row card" key={item.id}>
+            {notices.length ? <Section title="Fällige Erinnerungen" icon="bell">{notices.map(item => <div className="run-row card" key={item.id}>
               <button className="quiet" onClick={() => openTask(item.task_id)}>{tasks.find(task => task.id === item.task_id)?.title}</button>
               <button onClick={() => void mutate('/schedule/' + item.id + '/dismiss', { confirm: true })}>Ausblenden</button>
             </div>)}</Section> : null}
           </> : null}
           {page === 'Skills' ? <>
-            {waiting.length ? <Section title="Freigaben" icon="◇">{waiting.map(run => <RunRow key={run.id} run={run} onClick={() => { show(run.id); document.getElementById('agent-chat')?.focus() }} />)}<BulkApproval items={pendingAdoptions} disabled={busy||!!offline} approve={approvePilotProposals}
+            {waiting.length ? <Section title="Freigaben" icon="check">{waiting.map(run => <RunRow key={run.id} run={run} onClick={() => { show(run.id); document.getElementById('agent-chat')?.focus() }} />)}<BulkApproval items={pendingAdoptions} disabled={busy||!!offline} approve={approvePilotProposals}
               description="LifePilot übernimmt die offenen Pilot-Vorschläge. Kalenderänderungen werden lokal ausgeführt."/></Section> : null}
             {(()=>{
               // Nur echte Skills: Pilot-Skills im Chat (agents/lifepilot/skills) oder Abläufe, die ein Modell nutzen. Reine Funktionen stehen in ihrem Bereich.
               const list = ([
-                ['Kalenderplanung','calendar','Plant Termine, Zeitfenster und wiederkehrende Serien aus deinen Aufträgen und bereitet Kalenderänderungen zur Freigabe vor.','Kalender',()=>navigate('Kalender')],
-                ['Smart Planning','wand','Findet freie Zeitfenster anhand deiner Aufgaben, Kalender und festen Zeiten.','Planung anfragen',()=>openDraft('Welche freien Zeitfenster habe ich diese Woche?')],
-                ['Deadline Guardian','clock','Zeigt offene und überfällige Fristen und setzt neue Fristen auf Wunsch.','Fristen prüfen',()=>openDraft('Welche Fristen sind offen oder überfällig?')],
-                ['E-Mail-Manager','envelope','Ordnet Mails ein und schlägt Termine (auch Teams- und Zoom-Einladungen mit Link), Fristen und Ausgaben vor. Liest dabei nur die neueste Nachricht einer Mail-Kette.','Posteingang',()=>navigate('Posteingang')],
-                ['Antwortvorschläge','chat','Erkennt Mails, die auf deine Antwort warten, und schreibt auf Knopfdruck drei passende Antwortentwürfe zum Kopieren.','Start',()=>navigate('Start')],
-                ['Mail-Tiefenprüfung','scan','Liest bei Hinweisen auf Zahlung, Bestellung, Abo oder Frist die ganze Mail und ordnet sie ein.','Posteingang',()=>navigate('Posteingang')],
-                ['News-Briefing','news','Fasst Wirtschaft, Technik, Politik, Aktien, Regionales und Sport mit Quellen zusammen.','News',()=>navigate('News')],
-                ['Wetter & Feiertage','sun','Beantwortet Wetterfragen und kennt die Feiertage deines Wohnorts.','Wetter fragen',()=>openDraft('Wie wird das Wetter morgen?')],
-                ['Projektplaner','folder','Plant Projekte mit Unterpunkten, Prioritäten und Fristen, getrennt nach Uni, Arbeit und Privat.','Projekte',()=>navigate('Projekte')],
-                ['Unirechner','listtodo','Holt den Studienplan aus der Prüfungsordnung deiner Hochschule oder liest deine Leistungsübersicht aus. Gewichtung, Pflicht- und Wahlmodule, Auslandssemester, Ziel und benötigte Noten, gerechnet wird lokal.','Projekte',()=>navigate('Projekte')],
-                ['Bewerbungsmanager','briefcase','Ordnet Bewerbungen, Rückmeldungen und Gespräche ein.','Bewerbungen',()=>navigate('Bewerbungen')],
-                ['Stellensuche','search','Findet passende Stellen, liest Ausschreibungen und erstellt Anschreiben und Lebenslauf aus belegten Fakten.','Bewerbungen',()=>navigate('Bewerbungen')],
-                ['Urlaubsplaner','plane','Plant Reisen mit Tagesplan, Buchungen, Packliste und Reiseguide.','Reisen',()=>navigate('Urlaubsplaner')],
-                ['Finanzen & Abos','wallet','Schlägt Buchungen vor, führt dein Monatsbudget und erkennt wiederkehrende Ausgaben.','Finanzen & Abos',()=>navigate('Finanzen & Abos')],
-                ['Abo-Prüfung','refresh','Sucht für deine Abos günstigere Alternativen und prüft Kündigungsfristen.','Abos prüfen',()=>{setFinanceTab('Finanzen');navigate('Finanzen & Abos')}],
-                ['PayPal-Zahlungen','card','Ordnet erkannte PayPal-Belege Ausgaben zu. Nichts zählt, bevor du es bestätigst.','Finanzen & Abos',()=>{setFinanceTab('Finanzen');navigate('Finanzen & Abos')}],
-                ['Depot & Sparplan','trend','Beantwortet Fragen zu Depot, Sparplan und Meldungen zu deinen Positionen.','Depot',()=>{setFinanceTab('Depot');navigate('Finanzen & Abos')}],
-                ['Vorrat & Einkauf','basket','Pflegt Vorräte, Einkaufslisten und Artikel vom Kassenbon, passend zu Ernährung und Allergien.','Vorrat & Einkauf',()=>navigate('Vorrat & Einkauf')],
-                ['Kochassistent','chef','Schlägt Rezepte aus deinem Vorrat vor und zeigt fehlende Zutaten.','Rezeptidee anfragen',()=>openDraft('Was kann ich heute aus meinem Vorrat kochen?')],
-                ['Outfit-Assistent','shirt','Kombiniert Kleidungsstücke und Düfte passend zum Anlass.','Styling-Studio',()=>navigate('Outfit-Assistent')],
-                ['Bestellungstracker','parcel','Verfolgt Lieferungen, Retouren und Erstattungen aus deinen Mails.','Bestellungen',()=>navigate('Bestellungstracker')],
-                ['Erinnerungen','bell','Erinnert pünktlich an Tabletten, Anmeldungen, Abos und Retouren, auch per Mitteilung; Pilot legt sie aus „Erinner mich …“ an. Übernimmt auch die Erinnerungen deines Macs.','Im Kalender',()=>navigate('Kalender')],
+                ['Kalenderplanung','calendar','Plant Termine, Zeitfenster und Serien.','Kalender',()=>navigate('Kalender')],
+                ['Erinnerungen','bell','Erinnert pünktlich an Tabletten, Fristen und Retouren.','Kalender',()=>navigate('Kalender')],
+                ['Freie Zeiten','wand','Findet Lücken zwischen Terminen und Aufgaben.','Fragen',()=>openDraft('Welche freien Zeitfenster habe ich diese Woche?')],
+                ['Fristenwächter','clock','Zeigt offene und überfällige Fristen.','Fragen',()=>openDraft('Welche Fristen sind offen oder überfällig?')],
+                ['Mail-Manager','envelope','Ordnet Mails und schlägt Termine, Fristen und Ausgaben vor.','Posteingang',()=>navigate('Posteingang')],
+                ['Antwortvorschläge','chat','Schreibt drei Antwortentwürfe zum Kopieren.','Start',()=>navigate('Start')],
+                ['Mail-Tiefenprüfung','scan','Liest bei Zahlung, Bestellung oder Frist die ganze Mail.','Posteingang',()=>navigate('Posteingang')],
+                ['News-Briefing','news','Fasst deine Themen mit Quellen zusammen.','News',()=>navigate('News')],
+                ['Wetter & Feiertage','sun','Kennt Wetter und Feiertage an deinem Wohnort.','Fragen',()=>openDraft('Wie wird das Wetter morgen?')],
+                ['Projektplaner','folder','Plant Projekte mit Schritten und Fristen.','Projekte',()=>navigate('Projekte')],
+                ['Unirechner','cap','Rechnet Schnitt, Ziel und benötigte Noten lokal aus.','Unirechner',()=>navigate('Unirechner')],
+                ['Bewerbungsmanager','briefcase','Ordnet Bewerbungen, Rückmeldungen und Gespräche.','Bewerbungen',()=>navigate('Bewerbungen')],
+                ['Stellensuche','search','Findet Stellen und schreibt Anschreiben und Lebenslauf.','Bewerbungen',()=>navigate('Bewerbungen')],
+                ['Urlaubsplaner','plane','Plant Tage, Buchungen, Packliste und Reiseguide.','Reisen',()=>navigate('Urlaubsplaner')],
+                ['Finanzen & Abos','wallet','Führt dein Monatsbudget und erkennt Abos.','Finanzen',()=>navigate('Finanzen & Abos')],
+                ['Abo-Prüfung','refresh','Sucht günstigere Alternativen und Kündigungsfristen.','Finanzen',()=>{setFinanceTab('Finanzen');navigate('Finanzen & Abos')}],
+                ['PayPal-Zahlungen','card','Ordnet Belege Ausgaben zu, erst nach deinem OK.','Finanzen',()=>{setFinanceTab('Finanzen');navigate('Finanzen & Abos')}],
+                ['Depot & Sparplan','trend','Beantwortet Fragen zu Depot und Sparplan.','Depot',()=>{setFinanceTab('Depot');navigate('Finanzen & Abos')}],
+                ['Vorrat & Einkauf','basket','Pflegt Vorrat und Einkaufsliste, liest Kassenbons.','Einkauf',()=>navigate('Vorrat & Einkauf')],
+                ['Kochassistent','chef','Schlägt Rezepte aus deinem Vorrat vor.','Fragen',()=>openDraft('Was kann ich heute aus meinem Vorrat kochen?')],
+                ['Outfit-Assistent','shirt','Kombiniert Kleidung und Duft passend zum Anlass.','Outfit',()=>navigate('Outfit-Assistent')],
+                ['Bestellungstracker','parcel','Verfolgt Lieferungen, Retouren und Erstattungen.','Bestellungen',()=>navigate('Bestellungstracker')],
               ] as const)
               // Reihenfolge wie die linke Leiste.
               const groups: Array<[string, string[]]> = [
-                ['Übersicht', ['Kalenderplanung','Erinnerungen','Smart Planning','Deadline Guardian','E-Mail-Manager','Antwortvorschläge','Mail-Tiefenprüfung','News-Briefing','Wetter & Feiertage']],
+                ['Übersicht', ['Kalenderplanung','Erinnerungen','Freie Zeiten','Fristenwächter','Mail-Manager','Antwortvorschläge','Mail-Tiefenprüfung','News-Briefing','Wetter & Feiertage']],
                 ['Planen', ['Projektplaner','Unirechner','Bewerbungsmanager','Stellensuche','Urlaubsplaner']],
                 ['Persönlich', ['Finanzen & Abos','Abo-Prüfung','PayPal-Zahlungen','Depot & Sparplan','Vorrat & Einkauf','Kochassistent','Outfit-Assistent','Bestellungstracker']],
               ]
@@ -1979,10 +1964,9 @@ function App() {
                   <div className="skill-grid">
                     {titles.map(name => list.find(([title]) => title === name)).filter(Boolean).map(entry => {
                       const [title,icon,description,label,action] = entry!
-                      return <section className="card skill-card" key={title}>
-                        <span className="skill-icon"><Icon name={icon}/></span><h3>{title}</h3><p>{description}</p>
-                        {action&&<button type="button" onClick={action}>{label}</button>}
-                      </section>
+                      return <button type="button" className="card skill-row" key={title} onClick={action}>
+                        <span className="skill-icon"><Icon name={icon}/></span><span><strong>{title}</strong><small>{description}</small></span><em>{label==='Fragen'?'Pilot fragen':label} ›</em>
+                      </button>
                     })}
                   </div>
                 </section>)
@@ -2003,9 +1987,8 @@ function App() {
           {page === 'Outfit-Assistent' ? <OutfitAssistant cloudImages={snapshot.cloudModel === true} key={outfitRequest?.run ?? 'studio'} api={api} initialPlan={outfitRequest?.plan} initialChoice={outfitRequest?.choice} initialError={outfitRequest?.error} fragranceNames={outfitRequest?.fragranceNames} initialRequired={outfitRequest?.required} onOpenPlanner={()=>navigate('Urlaubsplaner')} /> : null}
           {page === 'Bewerbungen' ? <Applications initialId={boardSource?.source_type==='application'?boardSource.source_id:undefined} api={api} onBack={() => setPage('Skills')} /> : null}
           {page === 'Einstellungen' ? <>
-            <nav className="actions settings-tabs" aria-label="Einstellungsbereiche">
-              {(['Profil','Planung','Übersicht','Verbindungen','iPhone'] as const).map(item=><button type="button" key={item}
-                className={settingsSection===item?'primary':undefined} aria-pressed={settingsSection===item}
+            <nav className="segmented" aria-label="Einstellungsbereiche">
+              {(['Profil','Planung','Allgemein','Verbindungen','iPhone'] as const).map(item=><button type="button" key={item} aria-pressed={settingsSection===item}
                 onClick={()=>setSettingsSection(item)}>{item}</button>)}
             </nav>
             {settingsSection==='Profil' ? <><ProfilePanel api={api} /></> : null}
@@ -2013,7 +1996,7 @@ function App() {
             {settingsSection==='iPhone' ? <PhonePanel api={api} /> : null}
             {settingsSection==='Verbindungen' && !snapshot.acceptance ? <GoogleSettings onMailConnectionChange={clearInboxFeed} /> : null}
             {settingsSection==='Verbindungen' && snapshot.acceptance ? <p>Google-Verbindungen sind im persönlichen Profil verfügbar.</p> : null}
-            {settingsSection==='Übersicht' ? <>
+            {settingsSection==='Allgemein' ? <>
             <PersonalAccountOverview version={snapshot.version} testMode={snapshot.acceptance}/>
             <AppearanceSettings/>
             <div className="card settings"><h2>Agenten-Chat</h2>
@@ -2038,24 +2021,24 @@ function App() {
             </details>
             </> : null}
           </> : null}
-        </> : null}
-        {taskProject&&page==='Projekte'?<section className="card settings project-task-create" aria-label="Projektaufgabe anlegen">
-          <button type="button" className="quiet" onClick={()=>setTaskProject(undefined)}>Schließen</button>
+        </SafeArea> : null}
+        {taskProject&&page==='Projekte'?<FormWindow title="Neue Projektaufgabe" onClose={()=>setTaskProject(undefined)}>
           <NewTask expanded projects={projects?.projects} projectId={taskProject} mutate={mutate} disabled={busy||!!offline}
             onAdded={id=>{setTaskProject(undefined);openTask(id)}}/>
-        </section>:null}
-        {currentTask ? <dialog className="task-dialog card" aria-label="Aufgabe oder Termin bearbeiten" ref={taskDialog}
-          onCancel={event => { event.preventDefault(); setTaskId(null) }}>
+        </FormWindow>:null}
+        {currentTask ? <FormWindow title={currentTask.title} onClose={() => setTaskId(null)}>
           {error && currentTask && (error.path.startsWith('/tasks/') || error.path.startsWith('/schedule')) ? <p role="alert">{error.message}</p> : null}
           <TaskEditor key={currentTask.id + ':' + currentTask.revision} task={currentTask} tasks={tasks} schedule={schedule} projects={projects?.projects} openSchedule={taskScheduleFocus}
             mutate={mutate} onClose={() => setTaskId(null)} loadHistory={id => api('/tasks/' + id)} />
-        </dialog> : null}
+        </FormWindow> : null}
       </div>
     </main>
+    {pilotOpen?null:<button type="button" className="pilot-open" onClick={()=>togglePilot(true)}><Icon name="chat"/>Pilot</button>}
     <aside className="chat" id="agent-chat" tabIndex={-1} aria-label="LifePilot Chat">
       <header className="chat-head"><span className="mark pilot-mark" aria-hidden>P</span><div><strong>Pilot</strong><small>Dein Assistent</small></div>
           <a className="layout-jump" href="#main-content">Zum Inhalt</a>
           <button type="button" className="quiet" onClick={()=>{resetConversation();requestAnimationFrame(()=>composer.current?.focus())}}>Neuer Chat</button>
+          <button type="button" className="icon-button close-button pilot-close" aria-label="Pilot einklappen" title="Pilot einklappen" onClick={()=>togglePilot(false)}><Icon name="panel"/></button>
       </header>
       <div className="conversation" aria-live="polite">
         {snapshot?.chatMode==='disabled' ? <div className="actions">
@@ -2076,9 +2059,9 @@ function App() {
           }:undefined} actionError={runError} onReply={
           canChat && mayReply && focus.turn < 24 && !activeReply ? () => chooseReply(focus) : undefined
         } /> :
-          canChat ? <><p className="empty">Hier erscheinen dein Auftrag und die Vorschläge von LifePilot.</p>
-            {starterGroups.map(group=><div className="chat-starters" role="group" aria-label={'Startfragen: '+group.title} key={group.title}><small>{group.title}</small>
-              <div className="actions chat-quick-replies">{group.items.map(text=><button type="button" className="chat-starter" disabled={busy||!!offline} key={text} onClick={()=>askPilot(text)}>{text}</button>)}</div></div>)}</> : null}
+          canChat ? <><p className="empty">Frag mich etwas oder gib mir eine Aufgabe.</p>
+            <div className="chat-starters" role="group" aria-label="Startfragen"><div className="actions chat-quick-replies">{(pageQuestions[page]??pageQuestions.Start!).map(text=><button type="button" className="chat-starter" disabled={busy||!!offline} key={text} onClick={()=>askPilot(text)}>{text}</button>)}</div>
+              <details className="chat-more"><summary>Mehr Fragen</summary>{starterGroups.map(group=><div key={group.title}><small>{group.title}</small><div className="actions chat-quick-replies">{group.items.map(text=><button type="button" className="chat-starter" disabled={busy||!!offline} key={text} onClick={()=>askPilot(text)}>{text}</button>)}</div></div>)}</details></div></> : null}
         {focus?.result?.skill==='outfit' && focus.result.skillData && 'fragrances' in focus.result.skillData &&
           !focus.result.questions.length && ['review','accepted'].includes(focus.state) ? <section className="approval" aria-label="Duftaufnahme">
             <ul>{focus.result.skillData.fragrances.map(name=><li key={name}>{name}</li>)}</ul>

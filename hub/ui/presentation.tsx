@@ -8,6 +8,26 @@ export function displayDay(value:string) {
   return Number.isNaN(date.valueOf())?'':dayFormat.format(date)
 }
 
+const shortDayFormat=new Intl.DateTimeFormat('de-DE',{weekday:'short',day:'numeric',month:'numeric',timeZone:'UTC'})
+/** Fristen überall gleich: „3 Tage überfällig“, „Heute“, „Morgen“, sonst „Di., 29.12.“; außerhalb des Jahres mit Jahreszahl. */
+export function dueText(day:string,today:string){
+  const gap=Math.round((Date.parse(day)-Date.parse(today))/86_400_000)
+  if(Number.isNaN(gap))return ''
+  if(gap<0)return gap===-1?'1 Tag überfällig':-gap+' Tage überfällig'
+  if(gap===0)return 'Heute'
+  if(gap===1)return 'Morgen'
+  return gap<300?shortDayFormat.format(new Date(day)):displayDay(day)
+}
+export function DueDate({day,today,done=false}:{day:string,today:string,done?:boolean}){
+  return <time className="due-date" dateTime={day} title={displayDay(day)} data-due={done?undefined:day<today?'late':day===today?'today':undefined}>{done?displayDay(day):dueText(day,today)}</time>
+}
+/** Fortschritt als Ring mit Zahl in der Mitte. */
+export function ProgressRing({done,total,label}:{done:number,total:number,label:string}){
+  const part=total?done/total*100:0
+  return <span className="progress-ring" role="img" aria-label={label+': '+done+' von '+total}><svg viewBox="0 0 36 36" aria-hidden="true">
+    <circle cx="18" cy="18" r="15.5" className="ring-track"/><circle cx="18" cy="18" r="15.5" className="ring-value" pathLength="100" strokeDasharray={part+' 100'} transform="rotate(-90 18 18)"/></svg><b>{done}/{total}</b></span>
+}
+
 export function monthAtOffset(month:string,offset:number) {
   const date=new Date(month+'-01T00:00:00Z')
   date.setUTCMonth(date.getUTCMonth()+offset)

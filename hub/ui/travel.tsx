@@ -1,3 +1,5 @@
+import {Icon} from './icon.tsx'
+import {ask,FormWindow,removal} from './dialog.tsx'
 import {TripAddressField,TripDateField,TripPlaceField,TravelChoices} from './travel-fields.tsx'
 import {DateInput,TimeInput} from './presentation.tsx'
 import {MapExportPanel} from './travel-maps.tsx'
@@ -98,6 +100,15 @@ function RouteLink({ destination, origin, mode, label='Route öffnen' }: {
 function inDestination(place:string|undefined,destination:string) {
   if (!place) return undefined
   return place.includes(',') || place.toLowerCase().includes(destination.split(',')[0].trim().toLowerCase()) ? place : place+', '+destination
+}
+/** Mehrere Tage sammeln: Datum wählen, erscheint als Marke, × nimmt es wieder weg. */
+function DayList({name,label}:{name:string,label:string}){
+  const [days,setDays]=useState<string[]>([])
+  const [day,setDay]=useState('')
+  return <div className="day-list"><label>{label}<span className="day-list-add"><DateInput value={day} onChange={event=>setDay(event.target.value)}/>
+    <button type="button" disabled={!day} onClick={()=>{setDays(list=>[...new Set([...list,day])].sort());setDay('')}}>Hinzufügen</button></span></label>
+    <input type="hidden" name={name} value={days.join(',')}/>
+    {days.length?<ul>{days.map(item=><li key={item}>{showDay(item)}<button type="button" className="quiet" aria-label={showDay(item)+' entfernen'} onClick={()=>setDays(list=>list.filter(entry=>entry!==item))}>×</button></li>)}</ul>:null}</div>
 }
 function dates(value:FormDataEntryValue|null) { return String(value??'').trim().split(/[,\s]+/u).filter(Boolean) }
 function errorMessage(reason:unknown) { return reason instanceof Error ? reason.message : 'Die Änderung konnte nicht gespeichert werden.' }
@@ -205,8 +216,8 @@ function WindowFinder({ api, plan, entries, onChoose }: { api:Api, plan?:TripCha
         <label className="data-check"><input type="checkbox" checked={known} onChange={event=>setKnown(event.target.checked)} /> Arbeitstage angeben</label>
         {known ? <fieldset className="travel-days"><legend>Reguläre Arbeitstage</legend>{weekdays.map(([label,value])=>
           <label key={label} className="data-check"><input type="checkbox" name="workday" value={value} /> {label}</label>)}</fieldset>:null}
-        <label>Genehmigter Urlaub<input name="approved" maxLength={1100} placeholder="YYYY-MM-DD, …" /></label>
-        <label>Zusätzliche Schichten<input name="shiftWork" maxLength={1100} placeholder="YYYY-MM-DD, …" /></label>
+        <DayList name="approved" label="Genehmigter Urlaub"/>
+        <DayList name="shiftWork" label="Zusätzliche Schichten"/>
         {entries.length ? <label>Unterkunft einer Reise abgleichen<select name="tripId" defaultValue="">
           <option value="">Ohne Unterkunft</option>{entries.map(entry=><option key={entry.id} value={entry.id}>{entry.destination} · {showDay(entry.start)}</option>)}
         </select></label>:null}
@@ -332,6 +343,20 @@ function PackRow({entry,mutate,busy,wardrobe,temperature}:{entry:TripPlan['packi
   </div>
 }
 
+/** Wie lange noch bis zur Reise. */
+function tripCountdown(start:string,end:string){
+  const today=dateInBerlin(),gap=Math.round((Date.parse(start)-Date.parse(today))/86_400_000)
+  return today>end?'Vorbei':gap<0?'Du bist unterwegs':gap===0?'Heute geht’s los':gap===1?'Morgen geht’s los':'In '+gap+' Tagen'
+}
+const ticketDay=(day:string)=>new Intl.DateTimeFormat('de-DE',{weekday:'short',day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(day))
+function TripTicket({from,to,start,end,days,people,mode}:{from:string,to:string,start:string,end:string,days:number,people:number,mode?:string}){
+  return <div className="trip-ticket"><div className="trip-ticket-route">
+      <div><small>Von</small><strong>{from.split(',')[0]}</strong><span>{ticketDay(start)}</span></div>
+      <Icon name="plane"/>
+      <div><small>Nach</small><h2>{to.split(',')[0]}</h2><span>bis {ticketDay(end)}</span></div></div>
+    <div className="trip-ticket-stub"><strong>{tripCountdown(start,end)}</strong><span>{days} Tage · {people} {people===1?'Person':'Personen'}{mode?' · '+mode:''}</span></div></div>
+}
+
 function TripGuide({ plan,mutate,busy,api,wardrobe=[] }: { plan:TripPlan,mutate?:Patch,busy?:boolean,api?:Api,wardrobe?:WardrobeItem[] }) {
   const [section,setSection]=useState<'Tagesplan'|'Tipps'|'Vorbereitung'|'Buchungen'>('Tagesplan')
   const {arrival,draft}=plan
@@ -339,8 +364,8 @@ function TripGuide({ plan,mutate,busy,api,wardrobe=[] }: { plan:TripPlan,mutate?
   const lodging=draft.stayAddress || (confirmed.length===1 ? confirmed[0].location || confirmed[0].name : '') || draft.stay
   return <div className="travel-stack">
     <section className="card travel-intro">
-      <h2>{plan.draft.destination}</h2><p>{showDay(plan.draft.start)} – {showDay(plan.draft.end)} · {plan.days.length} Tage · {plan.draft.people} {plan.draft.people===1?'Person':'Personen'}</p>
-      <p>{plan.overview}</p>
+      <TripTicket from={draft.departure} to={draft.destination} start={draft.start} end={draft.end} days={plan.days.length} people={draft.people} mode={arrival.mode ? modes[arrival.mode] : undefined}/>
+      {/ vom \d{4}-/.test(plan.overview)?null:<p>{plan.overview}</p>}
       {mutate ? <details className="travel-inline-details"><summary>Reisezeitraum ändern</summary>
         <form key={draft.start+draft.end} className="travel-compact-form" onSubmit={event=>{
           event.preventDefault()
@@ -388,7 +413,7 @@ function TripGuide({ plan,mutate,busy,api,wardrobe=[] }: { plan:TripPlan,mutate?
         </div>
       </div>
     </section>
-    <nav className="travel-guide-tabs actions" aria-label="Reiseabschnitte">
+    <nav className="segmented" aria-label="Reiseabschnitte">
       {(['Tagesplan','Tipps','Vorbereitung','Buchungen'] as const).map(label=>
         <button type="button" aria-pressed={section===label} onClick={()=>setSection(label)} key={label}>{label}</button>)}
     </nav>
@@ -405,7 +430,7 @@ function TripGuide({ plan,mutate,busy,api,wardrobe=[] }: { plan:TripPlan,mutate?
           {day.activities.filter(entry=>entry.period===period).map(entry=><div className="travel-activity" key={entry.id}>
           <p>{entry.text}</p><RouteLink origin={plan.bookings.find(stay=>stay.kind==='stay' && stay.status==='confirmed' && stay.date<=day.date && (stay.until??stay.date)>=day.date)?.location || draft.stayAddress}
             destination={inDestination(entry.place,draft.destination)} />
-          {mutate ? <details className="travel-inline-details"><summary>Tagespunkt bearbeiten</summary>
+          {mutate ? <details className="travel-inline-details"><summary>Ort und Zeit ändern</summary>
             <div className="travel-inline-panel travel-editor-stack">
               <form onSubmit={event=>{
                 event.preventDefault()
@@ -539,7 +564,6 @@ export function TravelPlanner({ api, plan, handoff, initialId, cloudGuide, onSel
   const [current,setCurrent]=useState<Trip>()
   const [preview,setPreview]=useState<TripPreview>()
   const [calendarOffer,setCalendarOffer]=useState(false)
-  const [removing,setRemoving]=useState(false)
   const [mapOpen,setMapOpen]=useState(false)
   const [outfitOpen,setOutfitOpen]=useState(false)
   const [wardrobe,setWardrobe]=useState<WardrobeItem[]>([])
@@ -626,7 +650,7 @@ export function TravelPlanner({ api, plan, handoff, initialId, cloudGuide, onSel
     fire(async()=>setPreview(await api<TripPreview>('/trips/guide',{preview:draft.id,confirm:true},335000)))
   }
   function open(id:string) {
-    fire(async()=>{setCurrent(await api('/trips/'+id));onSelect(id);setRemoving(false);setCalendarOffer(false);setView('trip')})
+    fire(async()=>{setCurrent(await api('/trips/'+id));onSelect(id);setCalendarOffer(false);setView('trip')})
   }
   async function change(patch:object) {
     if (!current) return
@@ -637,23 +661,21 @@ export function TravelPlanner({ api, plan, handoff, initialId, cloudGuide, onSel
     })
   }
   return <div className="travel-stack travel-space">
-    <nav className="actions" aria-label="Urlaubsplaner">
-      <button type="button" disabled={busy} aria-pressed={view==='list'||view==='trip'} className={view==='list'||view==='trip'?'primary':undefined} onClick={()=>{setView('list');setError('');onSelect(undefined)}}>Meine Reisen</button>
-      <button type="button" disabled={busy} aria-pressed={view==='new'||view==='preview'} className={view==='new'||view==='preview'?'primary':undefined} onClick={()=>{setView(preview?'preview':'new');setError('');if(!preview)setWindow(undefined);onSelect(undefined)}}>Neue Reise</button>
-      <button type="button" disabled={busy} aria-pressed={view==='windows'} className={view==='windows'?'primary':undefined} onClick={()=>{setView('windows');setError('')}}>Freie Reisezeiträume</button>
+    <nav className="segmented" aria-label="Urlaubsplaner">
+      <button type="button" disabled={busy} aria-pressed={view==='list'||view==='trip'} onClick={()=>{setView('list');setError('');onSelect(undefined)}}>Meine Reisen</button>
+      <button type="button" disabled={busy} aria-pressed={view==='new'||view==='preview'} onClick={()=>{setView(preview?'preview':'new');setError('');if(!preview)setWindow(undefined);onSelect(undefined)}}>Neue Reise</button>
+      <button type="button" disabled={busy} aria-pressed={view==='windows'} onClick={()=>{setView('windows');setError('')}}>Freie Zeiträume</button>
     </nav>
     {error ? <p role="alert" className="banner">{error}</p>:null}
     {feedback ? <p role="status" className="banner">{feedback}</p>:null}
-    {view==='list' ? <section className="card travel-stack"><h2>Meine Reisen</h2>
+    {view==='list' ? <section className="card travel-stack">
       {loadingEntries ? <p role="status">Reisen werden geladen …</p> : !entries.length ? <p>Hier erscheinen laufende und anstehende Reisen.</p> : (['ongoing','upcoming'] as const).map(status=>{
         const group=entries.filter(entry=>entry.status===status)
         if (!group.length) return null
         return <section className="travel-stack" key={status}><h3>{status==='ongoing'?'Laufend':'Anstehend'}</h3>
           {group.map(entry=><button type="button" className="travel-card travel-trip-row" key={entry.id} onClick={()=>open(entry.id)}>
-            <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
-              <rect x="4" y="7" width="16" height="12" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m-11 5h16"/>
-            </svg>
-            <span><strong>{entry.destination}</strong><small>{showDay(entry.start)} – {showDay(entry.end)}</small></span><span aria-hidden="true">›</span>
+            <Icon name="plane"/>
+            <span><strong>{entry.destination}</strong><small>{showDay(entry.start)} – {showDay(entry.end)}</small></span><b>{tripCountdown(entry.start,entry.end)}</b><span aria-hidden="true">›</span>
           </button>)}</section>
       })}
     </section>:null}
@@ -706,7 +728,11 @@ export function TravelPlanner({ api, plan, handoff, initialId, cloudGuide, onSel
             const updated=await api<Trip>('/trips/packing-weather',{tripId:current.id,confirm:true},25000)
             setCurrent(updated);setFeedback('Der Duftvorschlag berücksichtigt jetzt das Wetter am Reiseziel.')
           })}
-          onRemove={()=>setRemoving(true)}
+          onRemove={()=>void ask({title:'Reise nach '+current.draft.destination+' löschen?',text:'Der zugehörige Kalenderblock verschwindet '+(current.googleCalendar?'auch aus Google Kalender.':'ebenfalls.'),action:'Löschen',danger:true}).then(yes=>{if(yes)fire(async()=>{
+            await api('/trips/remove',{tripId:current.id,confirm:true},45000)
+            setCurrent(undefined);onSelect(undefined);setView('list');setCalendarOffer(false)
+            setEntries(await api('/trips'));setFeedback('Reise gelöscht.')
+          })})}
         />
         </div>
       </div>
@@ -720,17 +746,6 @@ export function TravelPlanner({ api, plan, handoff, initialId, cloudGuide, onSel
             setCalendarOffer(false);setFeedback('Der Reiseblock steht jetzt auch in Google Kalender.')
           })}>Ja, in Google Kalender eintragen</button>
           {!current.googleCalendar ? <button type="button" disabled={busy} onClick={()=>setCalendarOffer(false)}>Nur LifePilot</button> : null}
-        </div>
-      </section> : null}
-      {removing ? <section className="card travel-stack">
-        <p>Reise und zugehörigen Kalenderblock {current.googleCalendar?'auch aus Google Kalender ':''}entfernen?</p>
-        <div className="actions">
-          <button type="button" disabled={busy} onClick={()=>fire(async()=>{
-            await api('/trips/remove',{tripId:current.id,confirm:true},45000)
-            setCurrent(undefined);onSelect(undefined);setView('list');setRemoving(false);setCalendarOffer(false)
-            setEntries(await api('/trips'));setFeedback('Reise und Kalenderblock entfernt.')
-          })}>Reise und Kalenderblock entfernen</button>
-          <button type="button" disabled={busy} onClick={()=>setRemoving(false)}>Abbrechen</button>
         </div>
       </section> : null}
       <TripGuide key={current.id} plan={current} mutate={change} busy={busy} api={api} wardrobe={wardrobe} />

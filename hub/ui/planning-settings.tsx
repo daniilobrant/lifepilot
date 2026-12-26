@@ -1,3 +1,4 @@
+import { TimeInput } from './presentation.tsx'
 import { useEffect, useState, type FormEvent } from 'react'
 import { blockCategories, blockCategoryNames, estimateTravel, placeNames, travelModes, type BlockCategory, type BlockSuggestion, type Destination,
   type PlaceHit, type PlanningSettings, type PlanningValues, type Spot, type Stop, type TravelMode, type WeekBlock } from '../runtime/planning-types.ts'
@@ -185,8 +186,8 @@ export function PlanningPanel({ api }: { api: Api }) {
           <div className="profile-chips" role="group" aria-label="Wochentage">{weekdays.map((name, index) => <button type="button" key={name} className="profile-chip"
             aria-pressed={draft.days.includes(index + 1)} onClick={() => setDraft({ ...draft, days: draft.days.includes(index + 1) ? draft.days.filter(day => day !== index + 1) : [...draft.days, index + 1] })}>{name}</button>)}</div>
           <div className="planning-times">
-            <label>Von<input type="time" value={draft.start} onChange={event => setDraft({ ...draft, start: event.target.value })} /></label>
-            <label>Bis<input type="time" value={draft.end} onChange={event => setDraft({ ...draft, end: event.target.value })} /></label>
+            <label>Von<TimeInput value={draft.start} onChange={event => setDraft({ ...draft, start: event.target.value })} /></label>
+            <label>Bis<TimeInput value={draft.end} onChange={event => setDraft({ ...draft, end: event.target.value })} /></label>
           </div>
           <label className="planning-check"><input type="checkbox" checked={draft.travel} onChange={event => setDraft({ ...draft, travel: event.target.checked })} />Hin- und Rückweg freihalten</label>
           <div className="planning-actions">
@@ -227,8 +228,8 @@ export function PlanningPanel({ api }: { api: Api }) {
         <label>Vom Aufstehen bis zum Losgehen (Minuten)<input type="number" min={0} max={240} step={5} value={form.routine.ready}
           onChange={event => change({ routine: { ...form.routine, ready: Math.min(240, Math.max(0, Math.round(Number(event.target.value) || 0))) } })} /></label>
         <div className="planning-times">
-          <label>Morgenbriefing<input type="time" value={form.routine.morning} onChange={event => change({ routine: { ...form.routine, morning: event.target.value } })} /></label>
-          <label>Vorabend<input type="time" value={form.routine.evening} onChange={event => change({ routine: { ...form.routine, evening: event.target.value } })} /></label>
+          <label>Morgenbriefing<TimeInput value={form.routine.morning} onChange={event => change({ routine: { ...form.routine, morning: event.target.value } })} /></label>
+          <label>Vorabend<TimeInput value={form.routine.evening} onChange={event => change({ routine: { ...form.routine, evening: event.target.value } })} /></label>
         </div>
         <label className="planning-check"><input type="checkbox" checked={form.routine.notify} onChange={event => change({ routine: { ...form.routine, notify: event.target.checked } })} />Als Mitteilung auf dem Mac</label>
         <small>Morgens: Termine, Fristen, Wetter und wann du los musst. Am Vorabend: Aufstehzeit und erster Weg, sonntags mit Wochenausblick. Für das Wetter geht nur dein Wohnort an Open-Meteo. Leeres Uhrzeitfeld schaltet das Briefing aus.</small>

@@ -1,3 +1,4 @@
+import {ask,FilePick} from './dialog.tsx'
 import { useEffect, useRef, useState } from 'react'
 import { Chips } from './personal-profile.tsx'
 import { SettingsDrawer } from './settings-button.tsx'
@@ -221,7 +222,6 @@ function ProfileDialog({ state, api, onClose, onChange, setNotice }: { state: Jo
   const [link, setLink] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [confirmRemove, setConfirmRemove] = useState(false)
   const set = <K extends keyof JobCriteria>(key: K, value: JobCriteria[K]) => setCriteria(current => ({ ...current, [key]: value }))
   const running = state.task.running
   const importing = running && (state.task.kind === 'structure' || state.task.kind === 'linkedin')
@@ -257,7 +257,7 @@ function ProfileDialog({ state, api, onClose, onChange, setNotice }: { state: Jo
     setNotice(next.model ? 'Lebenslauf gespeichert. Die Stationen werden automatisch ausgelesen.' : 'Lebenslauf gespeichert. Prüfe die erkannten Stationen.')
   })
   const readLinkedin = () => run(async () => { onChange(await api<JobState>('/jobs/linkedin', { url: link, confirm: true }, 20000)) })
-  const removeCv = () => run(async () => { onChange(await api<JobState>('/jobs/cv/remove', { confirm: true }, 20000)); setConfirmRemove(false) })
+  const removeCv = () => run(async () => { onChange(await api<JobState>('/jobs/cv/remove', { confirm: true }, 20000)); undefined })
 
   function patch<K extends 'studium' | 'erfahrung' | 'projekte' | 'sprachen'>(key: K, index: number, change: Partial<CvData[K][number]>) {
     setData(current => ({ ...current, [key]: current[key].map((item, position) => position === index ? { ...item, ...change } : item) }))
@@ -274,15 +274,12 @@ function ProfileDialog({ state, api, onClose, onChange, setNotice }: { state: Jo
       <section className="jobs-block">
         <h4>Werdegang</h4>
         <p className="muted">Lade deinen Lebenslauf hoch, füge dein LinkedIn-Profil als Link ein oder trage alles selbst ein. Danach kannst du jede Station anpassen.</p>
-        <div className="jobs-sources" role="tablist" aria-label="Quelle des Werdegangs">
+        <div className="segmented" role="tablist" aria-label="Quelle des Werdegangs">
           {([['upload', 'Lebenslauf hochladen'], ['linkedin', 'LinkedIn-Link'], ['manual', 'Selbst eintragen']] as [Kind, string][]).map(([key, label]) =>
-            <button key={key} type="button" role="tab" aria-selected={source === key} className={source === key ? 'active' : ''} onClick={() => setSource(key)}>{label}</button>)}
+            <button key={key} type="button" role="tab" aria-selected={source === key} aria-pressed={source === key} onClick={() => setSource(key)}>{label}</button>)}
         </div>
         {source === 'upload' ? <div className="jobs-source-panel">
-          <label className={'jobs-file' + (busy || importing ? ' disabled' : '')}><span className="button-like primary">PDF, DOCX oder Text auswählen</span>
-            <input type="file" accept=".pdf,.docx,.txt,application/pdf,text/plain" disabled={busy || importing} onChange={event => {
-              const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''; if (file) void upload(file)
-            }} /></label>
+          <FilePick label="PDF, DOCX oder Text auswählen" accept=".pdf,.docx,.txt,application/pdf,text/plain" disabled={busy || importing} onPick={files => void upload(files[0])}/>
           <p className="muted">Die Datei wird lokal gelesen und gespeichert. Zum automatischen Ausfüllen geht der Text einmalig an das freigegebene Modell{state.model ? '' : ' (hier nicht verfügbar, die Stationen werden dann nur einfach erkannt)'}.</p>
         </div> : null}
         {source === 'linkedin' ? <div className="jobs-source-panel">
@@ -293,8 +290,7 @@ function ProfileDialog({ state, api, onClose, onChange, setNotice }: { state: Jo
         </div> : null}
         {source === 'manual' ? <p className="muted jobs-source-panel">Füge unten Stationen hinzu. Du kannst später jederzeit eine Datei oder einen Link ergänzen.</p> : null}
         {sourceName ? <p className="jobs-current">Gespeicherte Quelle: <strong>{sourceName}</strong>{' '}
-          {confirmRemove ? <><button className="quiet" type="button" disabled={busy} onClick={removeCv}>Wirklich entfernen</button><button className="quiet" type="button" onClick={() => setConfirmRemove(false)}>Abbrechen</button></>
-            : <button className="quiet" type="button" onClick={() => setConfirmRemove(true)}>Entfernen</button>}</p> : null}
+          <button className="quiet" type="button" disabled={busy} onClick={() => void ask({title:'Gespeicherte Quelle entfernen?',text:'Deine Stationen bleiben erhalten.',action:'Entfernen',danger:true}).then(yes => { if (yes) void removeCv() })}>Entfernen</button></p> : null}
       </section>
 
       <Group title="Studium & Ausbildung" count={data.studium.length} onAdd={() => setData(current => ({ ...current, studium: [...current.studium, { kind: '', degree: '', school: '', period: '', note: '' }] }))} addLabel="Station hinzufügen">

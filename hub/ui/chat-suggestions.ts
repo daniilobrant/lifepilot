@@ -7,6 +7,22 @@ export const starterGroups=[
   {title:'Planen',items:['Wann habe ich 2 Stunden frei?','Stand meiner Projekte?','Stand meiner Bewerbungen?','Wann ist meine nächste Reise?']},
   {title:'Persönlich',items:['Was bleibt mir übrig?','Wie steht mein Depot?','Was koche ich mit meinem Vorrat?','Was fehlt beim Einkauf?','Was ziehe ich heute an?','Offene Rückgaben?']},
 ]
+/** Drei Fragen, die zur offenen Seite passen. */
+export const pageQuestions:Record<string,string[]|undefined>={
+  Start:['Was steht heute an?','Welche Fristen kommen?','Was ziehe ich heute an?'],
+  Kalender:['Was steht heute an?','Wann habe ich 2 Stunden frei?','Wann ist meine nächste Reise?'],
+  Aufgaben:['Welche Fristen kommen?','Wann habe ich 2 Stunden frei?','Stand meiner Projekte?'],
+  Posteingang:['Prüf meine Mails','Welche Fristen kommen?','Offene Rückgaben?'],
+  News:['Aktuelle News?','Wie wird das Wetter morgen?','Gibt es Meldungen zu meinen Positionen?'],
+  Projekte:['Stand meiner Projekte?','Wann habe ich 2 Stunden frei?','Welche Fristen kommen?'],
+  Unirechner:['Stand meiner Projekte?','Welche Fristen kommen?','Wann habe ich 2 Stunden frei?'],
+  Bewerbungen:['Stand meiner Bewerbungen?','Prüf meine Mails','Welche Fristen kommen?'],
+  Urlaubsplaner:['Wann ist meine nächste Reise?','Wie wird das Wetter morgen?','Was ziehe ich heute an?'],
+  'Finanzen & Abos':['Was bleibt mir übrig?','Wie steht mein Depot?','Wie hoch ist meine Sparquote?'],
+  'Vorrat & Einkauf':['Was koche ich mit meinem Vorrat?','Was fehlt beim Einkauf?','Was bleibt mir übrig?'],
+  'Outfit-Assistent':['Was ziehe ich heute an?','Wie wird das Wetter morgen?','Was steht heute an?'],
+  Bestellungstracker:['Offene Rückgaben?','Prüf meine Mails','Was bleibt mir übrig?'],
+}
 export const starterSuggestions=starterGroups.flatMap(group=>group.items)
 
 type Follow={text:string,skip:RegExp}

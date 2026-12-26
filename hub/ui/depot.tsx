@@ -1,3 +1,6 @@
+import {Icon} from './icon.tsx'
+import {DateInput} from './presentation.tsx'
+import {ask,FormWindow,removal} from './dialog.tsx'
 import { useEffect, useRef, useState } from 'react'
 import { money } from '../runtime/finance-types.ts'
 import { depotCategories, depotColors, depotSectors, investedCents, type Candidate, type DepotCategory, type DepotSector, type DepotState, type Holding } from '../runtime/depot-types.ts'
@@ -112,7 +115,7 @@ function HoldingForm({api,form,setForm,done,cancel}:{api:Api,form:Form,setForm:(
   const set=(patch:Partial<Form>)=>setForm({...form,...patch})
   async function search() {
     if(query.trim().length<2){setError('Gib mindestens zwei Zeichen ein.');return}
-    if(!window.confirm('Der Suchbegriff „'+query.trim()+'“ wird mit Websuche über das Modell deines Profils aufgelöst. Es werden keine Beträge oder Stückzahlen gesendet. Fortfahren?')) return
+    if(!await ask({title:'Suchbegriff online nachschlagen?',text:'„'+query.trim()+'“ geht mit Websuche an das Modell deines Profils. Beträge und Stückzahlen werden nicht gesendet.',action:'Suchen'})) return
     setSearching(true);setError('');setResults(undefined)
     try { setResults((await api<{results:Candidate[]}>('/depot/search',{query:query.trim(),confirm:true},120_000)).results) }
     catch(reason){setError(failure(reason,'Die Suche ist fehlgeschlagen.'))}
@@ -126,7 +129,7 @@ function HoldingForm({api,form,setForm,done,cancel}:{api:Api,form:Form,setForm:(
       done(await api<DepotState>('/depot/holding',{id:form.id,confirm:true,holding:{name:form.name,isin:form.isin,symbol:form.symbol,category:form.category,sector:form.sector,quantity,buyPrice,buyDate:form.buyDate||null,price}}))
     } catch(reason){setError(failure(reason,'Die Position konnte nicht gespeichert werden.'))}
   }
-  return <section className="card settings depot-editor"><h2>{form.id?'Position bearbeiten':'Position hinzufügen'}</h2>
+  return <FormWindow wide title={form.id?'Position bearbeiten':'Neue Position'} onClose={cancel}><div className="depot-editor">
     {!form.id?<div className="depot-search">
       <input aria-label="Aktie, ETF oder Krypto suchen" value={query} maxLength={60} placeholder="Aktie, ETF oder Krypto suchen (Name, Kürzel oder ISIN)" onChange={event=>setQuery(event.target.value)} onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();void search()}}}/>
       <button type="button" disabled={searching} onClick={()=>void search()}>{searching?'Suche läuft …':'Suchen'}</button>
@@ -140,20 +143,20 @@ function HoldingForm({api,form,setForm,done,cancel}:{api:Api,form:Form,setForm:(
       <label>Branche<select value={form.sector} onChange={event=>set({sector:event.target.value as DepotSector})}>{depotSectors.map(name=><option key={name}>{name}</option>)}</select></label>
       <label>Stückzahl<input inputMode="decimal" value={form.quantity} onChange={event=>set({quantity:event.target.value})}/></label>
       <label>Kaufkurs (€ je Stück)<input inputMode="decimal" value={form.buyPrice} onChange={event=>set({buyPrice:event.target.value})}/></label>
-      <label>Kaufdatum<input type="date" max={today()} value={form.buyDate} onChange={event=>set({buyDate:event.target.value})}/></label>
+      <label>Kaufdatum<DateInput max={today()} value={form.buyDate} onChange={event=>set({buyDate:event.target.value})}/></label>
       <label>Aktueller Kurs (€)<input inputMode="decimal" value={form.price} onChange={event=>set({price:event.target.value})}/></label>
       <label>ISIN<input value={form.isin} maxLength={12} onChange={event=>set({isin:event.target.value.toUpperCase()})}/></label>
     </div>
     {error?<p role="alert">{error}</p>:null}
-    <div className="actions"><button type="button" className="primary" onClick={()=>void save()}>Speichern</button><button type="button" onClick={cancel}>Abbrechen</button></div>
-  </section>
+    <div className="actions"><button type="button" onClick={cancel}>Abbrechen</button><button type="button" className="primary" onClick={()=>void save()}>{form.id?'Speichern':'Hinzufügen'}</button></div>
+  </div></FormWindow>
 }
 
 function ImportPreview({api,items,setItems,done,cancel}:{api:Api,items:Recognized[],setItems:(items:Recognized[])=>void,done:(state:DepotState)=>void,cancel:()=>void}) {
   const [error,setError]=useState('')
   const [removeMissing,setRemoveMissing]=useState(false)
   const update=(index:number,patch:Partial<Recognized>)=>setItems(items.map((item,i)=>i===index?{...item,...patch}:item))
-  return <section className="card settings depot-editor"><h2>Erkannte Positionen prüfen</h2>
+  return <FormWindow wide title="Erkannte Positionen prüfen" onClose={cancel}><div className="depot-editor">
     <p className="depot-hint">Bekannte Positionen werden aktualisiert, ihre Kaufdaten bleiben erhalten. Neue Positionen werden angelegt; Kaufkurs und Datum trägst du danach über „Bearbeiten“ ein. Der Screenshot selbst wird nicht gespeichert.</p>
     <div className="depot-rows">{items.map((item,index)=><div className="depot-row" key={index}>
       <input aria-label="Name" value={item.name} maxLength={80} onChange={event=>update(index,{name:event.target.value})}/>
@@ -164,10 +167,10 @@ function ImportPreview({api,items,setItems,done,cancel}:{api:Api,items:Recognize
     </div>)}</div>
     <label className="depot-check"><input type="checkbox" checked={removeMissing} onChange={event=>setRemoveMissing(event.target.checked)}/>Positionen, die im Screenshot fehlen, aus dem Depot entfernen</label>
     {error?<p role="alert">{error}</p>:null}
-    <div className="actions"><button type="button" className="primary" disabled={!items.length} onClick={async()=>{
+    <div className="actions"><button type="button" onClick={cancel}>Abbrechen</button><button type="button" className="primary" disabled={!items.length} onClick={async()=>{
       try{done(await api<DepotState>('/depot/import',{positions:items,removeMissing,confirm:true}))}catch(reason){setError(failure(reason,'Die Positionen konnten nicht übernommen werden.'))}
-    }}>Übernehmen</button><button type="button" onClick={cancel}>Abbrechen</button></div>
-  </section>
+    }}>Übernehmen</button></div>
+  </div></FormWindow>
 }
 
 export function DepotPage({api}:{api:Api}) {
@@ -177,7 +180,6 @@ export function DepotPage({api}:{api:Api}) {
   const [recognized,setRecognized]=useState<Recognized[]>()
   const [busy,setBusy]=useState(false)
   const [mode,setMode]=useState<'Kategorie'|'Branche'|'Position'>('Branche')
-  const [removing,setRemoving]=useState('')
   const input=useRef<HTMLInputElement>(null)
   const load=()=>api<DepotState>('/depot',undefined,10_000).then(setState,reason=>setError(failure(reason,'Das Depot konnte nicht geladen werden.')))
   useEffect(()=>{void load()},[api])
@@ -188,7 +190,7 @@ export function DepotPage({api}:{api:Api}) {
   },[state])
 
   async function recognise(file:File) {
-    if(!window.confirm('Den Screenshot zur Erkennung an das Modell deines Profils senden? Er enthält Depotpositionen und Beträge. Gespeichert wird nur das Ergebnis, das du bestätigst.')) return
+    if(!await ask({title:'Screenshot auslesen lassen?',text:'Er geht zur Erkennung an das Modell deines Profils und enthält Depotpositionen und Beträge. Gespeichert wird nur das Ergebnis, das du bestätigst.',action:'Senden'})) return
     setBusy(true);setError('')
     try {
       const response=await fetch('/api/depot/recognize',{method:'POST',headers:{'Content-Type':'application/octet-stream','X-LifePilot-Confirm':'codex-image'},body:await prepare(file),signal:AbortSignal.timeout(125_000)})
@@ -200,7 +202,7 @@ export function DepotPage({api}:{api:Api}) {
   }
   async function startNews() {
     setError('')
-    if(!window.confirm('Für den Überblick werden nur die Namen, Kategorien und Branchen deiner Positionen per Websuche über das Modell abgefragt, keine Beträge oder Stückzahlen. Fortfahren?')) return
+    if(!await ask({title:'Überblick erstellen?',text:'Nur Namen, Kategorien und Branchen deiner Positionen gehen mit Websuche an das Modell. Beträge und Stückzahlen werden nicht gesendet.',action:'Erstellen'})) return
     try { setState(await api<DepotState>('/depot/news',{confirm:true},15_000)) }
     catch(reason){setError(failure(reason,'Der Überblick konnte nicht gestartet werden.'))}
   }
@@ -232,7 +234,10 @@ export function DepotPage({api}:{api:Api}) {
     {state&&!state.job.running&&state.job.missing>0&&state.job.updatedAt?<p role="status">Für {state.job.missing} Position(en) wurde kein Kurs gefunden. Sie behalten ihren bisherigen Wert.</p>:null}
     {form?<HoldingForm api={api} form={form} setForm={setForm} done={applied} cancel={()=>setForm(undefined)}/>:null}
     {recognized?<ImportPreview api={api} items={recognized} setItems={setRecognized} done={applied} cancel={()=>setRecognized(undefined)}/>:null}
-    {!state?<p role="status">Depot wird geladen …</p>:<>
+    {!state?<p role="status">Depot wird geladen …</p>:!holdings.length?<section className="card empty-state"><Icon name="trend"/><h2>Noch kein Depot</h2>
+      <p>Trage deine Aktien, ETFs oder Kryptowerte ein. Danach siehst du Wert, Aufteilung und Verlauf.</p>
+      <div className="actions"><button type="button" className="primary" disabled={busy} onClick={()=>{setForm(blank());setRecognized(undefined);setError('')}}>+ Position</button>
+        <button type="button" disabled={busy||!state.recognition} title={state.recognition?undefined:'Die Bilderkennung ist in diesem Profil gesperrt.'} onClick={()=>input.current?.click()}>{busy?'Wird gelesen …':'Screenshot importieren'}</button></div></section>:<>
       <div className="depot-top">
         <section className="card settings depot-total"><div className="editor-title"><h2>Depotwert</h2><div className="finance-head-actions">
           <button className="inline-action" type="button" disabled={!state?.recognition||!holdings.length||state?.job.running} title={state?.recognition?undefined:'Die Kursabfrage ist in diesem Profil gesperrt.'} onClick={()=>void refresh()}>{state?.job.running?'Kurse werden abgefragt …':'Kurse aktualisieren'}</button></div></div><strong>{holdings.length?money(total):'–'}</strong>
@@ -257,11 +262,9 @@ export function DepotPage({api}:{api:Api}) {
             <div className="finance-entry-title"><strong>{item.name}</strong><small>{[item.category,item.sector,item.quantity!==null&&num(item.quantity)+' Stück',item.buyPrice!==null&&'Kauf '+eur(item.buyPrice)+(item.buyDate?' am '+day(item.buyDate):''),item.price!==null&&'Kurs '+eur(item.price)].filter(Boolean).join(' · ')}</small></div>
             <strong>{money(item.valueCents)}</strong>
             <small className={diff===null?'':diff>=0?'depot-up':'depot-down'}>{diff===null||!cost?'':percent(diff/cost*100)}</small>
-            {removing===item.id?<div className="actions"><button type="button" onClick={async()=>{
-              try{applied(await api<DepotState>('/depot/holding/remove',{id:item.id,confirm:true}));setRemoving('')}catch(reason){setError(failure(reason,'Entfernen fehlgeschlagen.'))}
-            }}>Entfernen bestätigen</button><button type="button" onClick={()=>setRemoving('')}>Abbrechen</button></div>:
-              <div className="actions"><button type="button" className="quiet" onClick={()=>{setForm(toForm(item));setRecognized(undefined)}}>Bearbeiten</button>
-                <button type="button" className="quiet" aria-label={item.name+' entfernen'} onClick={()=>setRemoving(item.id)}>×</button></div>}
+                          <div className="actions"><button type="button" className="quiet" onClick={()=>{setForm(toForm(item));setRecognized(undefined)}}>Bearbeiten</button>
+                <button type="button" className="quiet" aria-label={item.name+' entfernen'} onClick={()=>void ask(removal(item.name)).then(async yes=>{if(!yes)return
+                  try{applied(await api<DepotState>('/depot/holding/remove',{id:item.id,confirm:true}))}catch(reason){setError(failure(reason,'Löschen fehlgeschlagen.'))}})}>×</button></div>
           </div></li>})}</ul>
       </section>
       <section className="card settings depot-news"><div className="editor-title"><h2>Schlagzeilen &amp; Ausblick</h2>

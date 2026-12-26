@@ -2,6 +2,15 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.9.0 · 27. Dezember 2026
+
+- **Neuer Look auf Mac und iPhone:** klar und weiß, dieselben Farben, Schriftstufen, Knöpfe und Symbole in allen Bereichen, hell und dunkel.
+- **Einheitliche Formulare:** am Mac ein Fenster in der Mitte mit höchstens zwei Spalten, am iPhone ein Blatt von unten. Ungespeicherte Eingaben gehen nicht ohne Nachfrage verloren.
+- **Aufklappen, Datum und Fristen** sehen überall gleich aus. Rot steht nur noch für überfällig, Fehler und Löschen.
+- **Suche mit ⌘K** am Mac springt zu Bereichen, Aufgaben und Projekten.
+- **Bereiche neu geordnet:** Projekte mit Fortschrittsring und nächstem Schritt, Bewerbungen mit Stand als Punkte, Einkauf als Regal, News mit Aufmacher, Reise als Ticket mit Countdown.
+- **Feste Design-Regeln** in `docs/DESIGN.md`, ein Test meldet Abweichungen.
+
 ## v1.8.0 · 26. Dezember 2026
 
 - **Produktbild erstellen:** Aus deinem Foto zeichnet die Bild-KI ein sauberes Produktbild. Foto und Ergebnis stehen nebeneinander, du entscheidest, und das Original lässt sich jederzeit zurückholen. Am Mac und am iPhone.

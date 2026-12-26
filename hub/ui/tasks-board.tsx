@@ -1,5 +1,7 @@
+import {ask,FormWindow,removal} from './dialog.tsx'
 import {useEffect,useRef,useState,type FormEvent} from 'react'
-import {DateInput,displayDay} from './presentation.tsx'
+import {DateInput,displayDay,DueDate} from './presentation.tsx'
+import {Icon} from './icon.tsx'
 import {projectAreas,projectPriorities,priorityRank,type ProjectArea,type ProjectPriority} from '../runtime/project-types.ts'
 import {areaCategory,taskPriorities,sourceLabels,type BoardItem,type BoardSourcePatch} from '../runtime/tasks-board-types.ts'
 import {shiftDay} from '../runtime/values.ts'
@@ -26,7 +28,7 @@ function QuickEntry({area,busy,create,close,today}:{area:ProjectArea,busy:boolea
     if(await create('/tasks',{title:String(form.get('title')??'').trim(),date:form.get('date')||null,
       detail:form.get('notes')??'',kind:'task',category:areaCategory[area],priority:taskPriorities[priority],confirm:true}))close()
   }
-  return <form className="board-quick" onSubmit={submit}>
+  return <FormWindow title={"Neue Aufgabe · "+projectAreas[area]} onClose={close} busy={busy}><form className="board-quick" onSubmit={submit}>
     <label>Titel<input name="title" maxLength={120} required autoFocus/></label>
     <div className="board-form-options">
       <label>Frist<DateInput name="date" aria-label="Frist" required defaultValue={shiftDay(today,7)}/></label>
@@ -34,10 +36,9 @@ function QuickEntry({area,busy,create,close,today}:{area:ProjectArea,busy:boolea
         {Object.entries(projectPriorities).map(([key,label])=><option key={key} value={key}>{label}</option>)}
       </select></label>
     </div>
-    <details><summary>Notizen</summary><label>Notizen<textarea name="notes" maxLength={360} rows={2}/></label></details>
-    <div className="actions"><button type="submit" className="primary" disabled={busy}>Speichern</button>
-      <button type="button" onClick={close}>Abbrechen</button></div>
-  </form>
+    <details><summary>Notizen</summary><label><span className="sr-only">Notizen</span><textarea name="notes" maxLength={360} rows={2}/></label></details>
+    <div className="actions"><button type="button" onClick={close}>Abbrechen</button><button type="submit" className="primary" disabled={busy}>Hinzufügen</button></div>
+  </form></FormWindow>
 }
 
 function BoardCard({item,today,busy,complete,open,source,options,schedule,remove}:{
@@ -47,20 +48,16 @@ function BoardCard({item,today,busy,complete,open,source,options,schedule,remove
   const menu=useRef<HTMLDetailsElement>(null)
   function action(handler:()=>void){if(menu.current)menu.current.open=false;handler()}
   return <li className="board-item" data-completed={item.completed}>
-    <div className="board-item-title">
       <input type="checkbox" checked={item.completed} aria-label={item.title+(item.completed?' wieder öffnen':' abhaken')} disabled={busy}
         onChange={event=>complete(event.target.checked)}/>
-      <button type="button" className="quiet board-title" onClick={open}>{item.title}</button>
-    </div>
-    <div className="board-item-meta">
-      {item.due_date?<time className="board-chip" dateTime={item.due_date}>Frist · {displayDay(item.due_date)}</time>:
-        item.completed?null:<button type="button" className="quiet board-chip board-soon" onClick={open}>Frist setzen</button>}
-      {!item.completed&&item.due_date&&item.due_date<today?<span className="board-chip board-soon">Überfällig</span>:null}
-      {!item.completed&&item.due_date&&item.due_date>=today&&item.due_date<=shiftDay(today,2)?<span className="board-chip board-soon">Bald fällig</span>:null}
-      <span className="project-badge" data-priority={item.priority}>{projectPriorities[item.priority]}</span>
-      {sourceLabels[item.source_type]?<button type="button" className="quiet board-chip board-source" onClick={source}>
-        {sourceLabels[item.source_type]}{item.source_label?' · '+item.source_label:''}
-      </button>:null}
+      <div className="board-item-text">
+        <button type="button" className="quiet board-title" onClick={open}>{item.title}</button>
+        <div className="board-item-meta">
+          {item.due_date?<DueDate day={item.due_date} today={today} done={item.completed}/>:item.completed?null:<button type="button" className="link" onClick={open}>Frist setzen</button>}
+          {item.priority==='high'&&!item.completed?<span className="priority-high">Wichtig</span>:null}
+          {sourceLabels[item.source_type]?<button type="button" className="link board-source" title={sourceLabels[item.source_type]+(item.source_label?' · '+item.source_label:'')} onClick={source}>{item.source_label||sourceLabels[item.source_type]}</button>:null}
+        </div>
+      </div>
       <details className="board-menu" ref={menu}>
         <summary aria-label={'Aktionen für '+item.title}>⋯</summary>
         <div>
@@ -68,16 +65,13 @@ function BoardCard({item,today,busy,complete,open,source,options,schedule,remove
           <button type="button" onClick={()=>action(()=>options('area'))}>Bereich wechseln</button>
           <button type="button" onClick={()=>action(()=>options('priority'))}>Priorität ändern</button>
           <button type="button" disabled={item.completed} onClick={()=>action(schedule)}>Im Kalender einplanen</button>
-          <button type="button" onClick={()=>action(remove)}>{item.source_type==='manual'?'Löschen':'Entfernen'}</button>
+          <button type="button" className="danger" onClick={()=>action(remove)}>Löschen</button>
         </div>
       </details>
-    </div>
   </li>
 }
 
 function BoardEdit({item,mode,close,save,busy}:{item:BoardItem,mode:'all'|'area'|'priority',close:()=>void,save:(patch:BoardSourcePatch)=>Promise<boolean>,busy:boolean}){
-  const dialog=useRef<HTMLDialogElement>(null)
-  useEffect(()=>{dialog.current?.showModal()},[])
   async function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault()
     const data=new FormData(event.currentTarget)
@@ -88,18 +82,17 @@ function BoardEdit({item,mode,close,save,busy}:{item:BoardItem,mode:'all'|'area'
     if(data.has('priority'))result.priority=data.get('priority') as ProjectPriority
     if(await save(result))close()
   }
-  return <dialog ref={dialog} className="task-dialog board-edit card" aria-label="Board-Eintrag bearbeiten" onCancel={event=>{event.preventDefault();close()}}>
-    <h2>{item.title}</h2>
+  return <FormWindow title={mode==='all'?'Aufgabe bearbeiten':mode==='area'?'Bereich wechseln':'Priorität ändern'} onClose={close} busy={busy}>
     <form onSubmit={submit}>
       {mode==='all'?<>
         <label>Titel<input name="title" defaultValue={item.title} maxLength={120} required/></label>
-        <label>Stichtag<DateInput name="date" defaultValue={item.due_date??''}/></label>
-        {item.originalDue?<p className="muted">Stichtag an der Quelle · {displayDay(item.originalDue)}</p>:null}
+        <label>Frist<DateInput name="date" defaultValue={item.due_date??''}/></label>
+        {item.originalDue?<p className="muted">Frist an der Quelle · {displayDay(item.originalDue)}</p>:null}
       </>:null}
       <ChoiceFields area={item.area} priority={item.priority} mode={mode}/>
       <div className="actions"><button type="button" onClick={close}>Abbrechen</button><button type="submit" className="primary" disabled={busy}>Speichern</button></div>
     </form>
-  </dialog>
+  </FormWindow>
 }
 
 export function TasksBoard({api,mutate,today,busy,openTask,openProject,openSource,changeProject,planSlot,updateKey}:{
@@ -145,13 +138,20 @@ export function TasksBoard({api,mutate,today,busy,openTask,openProject,openSourc
     }
     return !!await mutation('/tasks-board',{source:item.source_ref,revision:item.sourceRevision??item.revision,patch,confirm:true})
   }
-  const filters={all:'Alle',deadlines:'Diese Woche',high:'Hohe Priorität',done:'Erledigte anzeigen'} as const
+  const filters={all:'Alle',deadlines:'Diese Woche',high:'Hohe Priorität',done:'Erledigt'} as const
   const openCount=entries?.filter(item=>!item.completed).length??0
   const soon=entries?.filter(item=>!item.completed&&item.due_date&&item.due_date>=today&&item.due_date<=shiftDay(today,2)).length??0
   const matching=(entries??[]).filter(item=>{
     if(query&&!([item.title,item.source_label,item.notes].filter(Boolean).join(' ').toLocaleLowerCase('de').includes(query.toLocaleLowerCase('de').trim())))return false
-    return filter==='all'||filter==='deadlines'&&!!item.due_date&&item.due_date<=shiftDay(today,7)||filter==='high'&&item.priority==='high'||filter==='done'&&item.completed
+    return filter==='all'&&!item.completed||filter==='deadlines'&&!!item.due_date&&item.due_date<=shiftDay(today,7)||filter==='high'&&item.priority==='high'||filter==='done'&&item.completed
   })
+  /** Zeitgruppen in jeder Spalte: erst was brennt, dann diese Woche, dann der Rest. */
+  const groups:[string,(item:BoardItem)=>boolean][]=[
+    ['Überfällig',item=>!item.completed&&!!item.due_date&&item.due_date<today],
+    ['Nächste 7 Tage',item=>!item.completed&&!!item.due_date&&item.due_date>=today&&item.due_date<=shiftDay(today,7)],
+    ['Später',item=>!item.completed&&(!item.due_date||item.due_date>shiftDay(today,7))],
+    ['Erledigt',item=>item.completed],
+  ]
   const editing=edit&&entries?.find(item=>item.source_ref===edit.ref)
   function open(item:BoardItem){
     if(item.taskId)openTask(item.taskId)
@@ -162,16 +162,16 @@ export function TasksBoard({api,mutate,today,busy,openTask,openProject,openSourc
     if(item.source_type==='project'&&item.projectId)openProject(item.projectId,item.stepId)
     else openSource(item)
   }
-  function remove(item:BoardItem){
+  async function remove(item:BoardItem){
     if(item.projectId&&!item.taskId){openProject(item.projectId,item.stepId);return}
-    if(window.confirm('„'+item.title+'“ aus Aufgaben entfernen?'))void change(item,{dismissed:true})
+    if(await ask(removal(item.title,'Die Aufgabe verschwindet aus deiner Liste.')))void change(item,{dismissed:true})
   }
   return <>
-    <div className="editor-title board-header"><p>{openCount} offen · {soon} bald fällig</p>
+    <div className="editor-title board-header"><p>{openCount} offen{soon?' · '+soon+' bald fällig':''}</p>
     </div>
     <div className="board-filters">
       {Object.entries(filters).map(([key,label])=><button type="button" key={key} aria-pressed={filter===key}
-        className={filter===key?'primary':undefined} onClick={()=>setFilter(key as keyof typeof filters)}>{label}{key==='all'?' ('+(entries?.length??0)+')':''}</button>)}
+        onClick={()=>setFilter(key as keyof typeof filters)}>{label}{key==='all'?' ('+openCount+')':''}</button>)}
       <input type="search" aria-label="Aufgaben und Fristen durchsuchen" placeholder="Aufgaben durchsuchen …" value={query} onChange={event=>setQuery(event.target.value)}/>
     </div>
     {error?<p role="alert">{error}</p>:!entries?<p role="status">Aufgaben und Fristen werden geladen …</p>:null}
@@ -179,22 +179,20 @@ export function TasksBoard({api,mutate,today,busy,openTask,openProject,openSourc
       const rows=matching.filter(item=>item.area===column)
       return <section className="card board-column" key={column} aria-label={projectAreas[column]}>
         <div className="board-column-heading"><h2>{projectAreas[column]} <small>{rows.length}</small></h2>
-          <button type="button" aria-expanded={area===column} onClick={()=>setArea(current=>current===column?undefined:column)}>+ Hinzufügen</button>
+          <button type="button" className="icon-button" aria-expanded={area===column} onClick={()=>setArea(current=>current===column?undefined:column)} aria-label={'Neue Aufgabe in '+projectAreas[column]} title="Neue Aufgabe"><Icon name="plus"/></button>
         </div>
         {area===column?<QuickEntry key={column} create={mutation} area={column} busy={busy} today={today} close={()=>setArea(undefined)}/>:null}
-        {/* Jede Aufgabe hat eine Frist: eine Liste, nach Frist sortiert; ohne Frist ganz unten mit Hinweis. */}
-        {(['all'] as const).map(kind=>{
-          const cards=rows.sort((a,b)=>Number(a.completed)-Number(b.completed)||(a.due_date??'9999').localeCompare(b.due_date??'9999')||
+        {groups.map(([title,test])=>{
+          const cards=rows.filter(test).sort((a,b)=>(a.due_date??'9999').localeCompare(b.due_date??'9999')||
             priorityRank[a.priority]-priorityRank[b.priority]||a.title.localeCompare(b.title,'de'))
-          return <section className="board-section" key={kind}>
-            {cards.length?<ul>{cards.map(item=><BoardCard key={item.source_ref} item={item} today={today} busy={busy}
+          return cards.length?<section className="board-section" key={title} aria-label={title}><h3>{title}</h3>
+            <ul>{cards.map(item=><BoardCard key={item.source_ref} item={item} today={today} busy={busy}
               complete={value=>void change(item,{completed:value})} open={()=>open(item)} source={()=>showSource(item)}
               options={mode=>{if(mode==='area'&&item.projectId&&!item.taskId)openProject(item.projectId,item.stepId)
                 else setEdit({ref:item.source_ref,mode})}}
-              schedule={()=>item.taskId?openTask(item.taskId,true):planSlot(item)} remove={()=>remove(item)}/>)}</ul>:
-              <p className="empty">Keine Aufgaben.</p>}
-          </section>
+              schedule={()=>item.taskId?openTask(item.taskId,true):planSlot(item)} remove={()=>void remove(item)}/>)}</ul></section>:null
         })}
+        {!rows.length?<p className="empty">{filter==='all'&&!query?'Alles erledigt.':'Nichts gefunden.'}</p>:null}
       </section>
     })}</div>
     {editing&&edit?<BoardEdit key={editing.source_ref} item={editing} mode={edit.mode} busy={busy}

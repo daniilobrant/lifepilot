@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import { routeSteps, upcoming, type DayPlan, type Transit } from '../runtime/day-plan-shared.ts'
 import type { Routine, WeekReview } from '../runtime/day-plan.ts'
@@ -47,19 +48,21 @@ export function WeekCard({ api, refreshKey }: { api: Api, refreshKey: string }) 
   const { week } = overview, next = week.next
   return <section className="card week-card" aria-label="Wochenrückblick und Wochenausblick">
     <div>
-      <h2>Deine Woche</h2>
-      <p className="week-lead">{week.done.count ? count(week.done.count, 'Aufgabe', 'Aufgaben') + ' erledigt · ' : ''}{count(week.events, 'Termin', 'Termine')}</p>
-      {week.done.titles.length ? <details><summary>Erledigt</summary><ul>{week.done.titles.map((title, n) => <li key={n}>{title}</li>)}</ul></details> : null}
+      <WeekFold title="Deine Woche" lead={(week.done.count ? count(week.done.count, 'Aufgabe', 'Aufgaben') + ' erledigt · ' : '') + count(week.events, 'Termin', 'Termine')}
+        rows={week.done.titles.map((title, n) => <li key={n}>{title}</li>)} />
     </div>
     <div>
-      <h2>Nächste Woche</h2>
-      <p className="week-lead">{count(next.events, 'Termin', 'Termine')} · {count(next.deadlines.length, 'Frist', 'Fristen')}{next.wake ? ' · Montag aufstehen um ' + clock(next.wake) : ''}</p>
-      {next.busiest ? <p className="week-hint">Am vollsten: {shortDay(next.busiest.day)} mit {next.busiest.count} Terminen</p> : null}
-      {next.highlights.length || next.deadlines.length ? <details><summary>Einzelheiten</summary><ul>
-        {next.deadlines.map((item, n) => <li key={'d' + n}><strong>Frist {shortDay(item.day)}</strong> {item.title}</li>)}
-        {next.highlights.map((item, n) => <li key={'h' + n}><strong>{shortDay(item.day)} {item.time}</strong> {item.title}</li>)}
-      </ul></details> : null}
+      <WeekFold title="Nächste Woche" lead={count(next.events, 'Termin', 'Termine') + ' · ' + count(next.deadlines.length, 'Frist', 'Fristen') + (next.wake ? ' · Montag aufstehen um ' + clock(next.wake) : '')}
+        hint={next.busiest ? 'Am vollsten: ' + shortDay(next.busiest.day) + ' mit ' + next.busiest.count + ' Terminen' : ''}
+        rows={[...next.deadlines.map((item, n) => <li key={'d' + n}><strong>Frist {shortDay(item.day)}</strong> {item.title}</li>),
+          ...next.highlights.map((item, n) => <li key={'h' + n}><strong>{shortDay(item.day)} {item.time}</strong> {item.title}</li>)]} />
     </div>
     {overview.incomplete ? <small>Ein Teil des Google-Kalenders fehlt in der Auswertung.</small> : null}
   </section>
+}
+
+/** Eine Woche als eine Zeile: Titel und Kurzfassung, der Pfeil rechts öffnet die Einzelheiten. */
+function WeekFold({ title, lead, hint = '', rows }: { title: string, lead: string, hint?: string, rows: ReactNode[] }) {
+  const head = <span><strong>{title}</strong><span className="week-lead">{lead}</span>{hint ? <span className="week-hint">{hint}</span> : null}</span>
+  return rows.length ? <details className="week-fold"><summary>{head}</summary><ul>{rows}</ul></details> : <div className="week-fold">{head}</div>
 }

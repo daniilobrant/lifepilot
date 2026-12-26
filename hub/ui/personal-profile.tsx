@@ -67,7 +67,7 @@ export function ProfilePanel({api}: {api: Api}) {
     setSaved(false)
   }
   const allInterests=interestGroups.flatMap(group=>group.items)
-  const [closed,setClosed]=useState<string[]>([])
+  const [closed,setClosed]=useState<string[]>(()=>[...interestGroups.map(group=>group.title),'Eigene Interessen','Unterwegs mit','Sprachen'])
   const fold=(key:string)=>({open:!closed.includes(key),onToggle:(event:React.SyntheticEvent<HTMLDetailsElement>)=>{const open=event.currentTarget.open;setClosed(current=>open?current.filter(item=>item!==key):current.includes(key)?current:[...current,key])}})
   const foldKeys={interests:[...interestGroups.map(group=>group.title),'Eigene Interessen'],daily:['Unterwegs mit','Sprachen']}
   const toggleAll=(keys:string[])=>setClosed(current=>keys.every(key=>!current.includes(key))?[...new Set([...current,...keys])]:current.filter(key=>!keys.includes(key)))
@@ -103,7 +103,6 @@ export function ProfilePanel({api}: {api: Api}) {
             <label>Stellenbezeichnung<input list="profile-titles" value={fields.jobTitle} maxLength={120} placeholder="Falls nicht in der Liste: einfach eintippen" autoComplete="off" onChange={event=>change('jobTitle',event.target.value)}/></label>
             <datalist id="profile-titles">{jobTitles.map(value=><option key={value} value={value}/>)}</datalist>
           </div>
-          {fields.jobTitle?<div className="profile-chips"><span className="profile-chip profile-chip-fixed">{fields.jobTitle}<button type="button" aria-label="Stellenbezeichnung entfernen" onClick={()=>change('jobTitle','')}>×</button></span></div>:null}
         </section>
         <section className="profile-section"><h3>Interessen <small>{interestCount?interestCount+' gewählt':'Tippe an, was dir gefällt'}</small>
             <button type="button" className="quiet profile-toggle-all" onClick={()=>toggleAll(foldKeys.interests)}>{allOpen(foldKeys.interests)?'Alles zuklappen':'Alles aufklappen'}</button></h3>

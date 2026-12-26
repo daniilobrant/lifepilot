@@ -1,3 +1,4 @@
+import {ask,FilePick,FormWindow} from './dialog.tsx'
 import {SettingsButton,SettingsDrawer} from './settings-button.tsx'
 import {outfitCalendarContext} from '../runtime/outfit-calendar.ts'
 import type {Week} from '../runtime/workspace.ts'
@@ -17,6 +18,8 @@ type Api = <T>(path: string, payload?: object, timeout?: number) => Promise<T>
 type Tab = 'Styling-Studio' | 'Kleiderschrank' | 'Meine Looks' | 'Verkaufen' | 'Parfüm' | 'Urlaubsgarderobe'
 type Overview = OutfitOverview & { weatherPlace: string, canPaint?: boolean }
 const tabs: Tab[] = ['Styling-Studio', 'Kleiderschrank', 'Meine Looks', 'Urlaubsgarderobe', 'Parfüm', 'Verkaufen']
+/** Kurze Reiter, damit alle sechs auch neben dem Pilot-Chat Platz haben. */
+const tabNames: Record<Tab,string> = {'Styling-Studio':'Studio','Kleiderschrank':'Schrank','Meine Looks':'Looks','Urlaubsgarderobe':'Urlaub','Parfüm':'Parfüm','Verkaufen':'Verkaufen'}
 const series = (from: number, to: number, step = 1) =>
   Array.from({length:Math.floor((to-from)/step)+1},(_,i)=>from+i*step)
 const fitFields = [
@@ -164,9 +167,7 @@ function LookPhotos({look,reload}:{look?:Overview['looks'][number],reload:()=>Pr
     } catch (reason) {setError(message(reason))} finally {setBusy(false)}
   }}>
     {!look && <label>Name <input maxLength={120} value={title} onChange={event=>setTitle(event.target.value)} placeholder="Optional"/></label>}
-    <label>{look?.photoIds.length?'Tragefoto ersetzen':'Tragefoto auswählen'}
-      <input type="file" accept={importFormats} disabled={busy} onChange={event=>setFile(event.currentTarget.files?.[0])}/>
-    </label>
+    <FilePick label={look?.photoIds.length?'Tragefoto ersetzen':'Tragefoto auswählen'} accept={importFormats} disabled={busy} onPick={files=>setFile(files[0])} keepName/>
     <div className="outfit-actions"><button type="submit" className="outfit-primary" disabled={busy||!file}>
       {look?'Foto speichern':'Eigenen Look speichern'}</button></div>
     {busy && <progress aria-label="Tragefoto wird gespeichert"/>}
@@ -242,7 +243,7 @@ function FitEditor({ api, overview, imageVersion, reload }: { api: Api, overview
     </label>
   }
   return <section className="outfit-form outfit-settings">
-    <nav className="outfit-chips" aria-label="Outfit-Einstellungen">
+    <nav className="segmented" aria-label="Outfit-Einstellungen">
       {(['Passform','Stil','Referenzfoto'] as const).map(item=><button type="button" key={item}
         disabled={busy} aria-pressed={section===item} onClick={()=>{setSection(item);setFeedback('')}}>{item}</button>)}
     </nav>
@@ -254,9 +255,7 @@ function FitEditor({ api, overview, imageVersion, reload }: { api: Api, overview
           setFile(undefined)
         },'Referenzfoto entfernt.')}>Foto entfernen</button>
       </div> : null}
-      <label>{overview.profilePhoto?'Neues Foto auswählen':'Foto auswählen'}
-        <input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={event=>setFile(event.target.files?.[0])} />
-      </label>
+      <FilePick label={overview.profilePhoto?'Neues Foto auswählen':'Foto auswählen'} accept="image/png,image/jpeg,image/webp" disabled={busy} onPick={files=>setFile(files[0])} keepName/>
       {file ? <small>{file.name}</small> : null}
       <button type="button" className="outfit-primary" disabled={busy || !file} onClick={()=>file && void apply(async()=>{
         await upload('profile',file)
@@ -269,7 +268,7 @@ function FitEditor({ api, overview, imageVersion, reload }: { api: Api, overview
     }}>
       <fieldset disabled={busy}>
         <div className="outfit-form-grid">{(section==='Passform'?fitFields:styleFields).map(field)}</div>
-        <button className="outfit-primary" type="submit">Einstellungen speichern</button>
+        <div className="actions"><button type="button" onClick={event=>event.currentTarget.closest('dialog')?.querySelector<HTMLButtonElement>('.form-window-head button')?.click()}>Abbrechen</button><button className="primary" type="submit">Speichern</button></div>
       </fieldset>
     </form>}
     {feedback ? <p role={failed?'alert':'status'}>{feedback}</p> : null}
@@ -345,14 +344,8 @@ export function OutfitAssistant({ api, initialPlan, initialChoice, initialError,
   const [searching,setSearching] = useState<WardrobeItem[]>()
   const [packingItem,setPackingItem]=useState<string>()
   const [resaleItem,setResaleItem]=useState<WardrobeItem>()
-  const [wardrobeRemoval,setWardrobeRemoval] = useState<WardrobeItem>()
-  const wardrobeRemovalDialog=useRef<HTMLDialogElement>(null)
-  useEffect(()=>{
-    if(wardrobeRemoval && !wardrobeRemovalDialog.current?.open) wardrobeRemovalDialog.current?.showModal()
-  },[wardrobeRemoval])
   const [find,setFind] = useState('')
   const [area,setArea] = useState<OutfitSlot>()
-  const [removing,setRemoving] = useState('')
   const [editLook,setEditLook] = useState<string>()
   const [lookFilter,setLookFilter] = useState('')
   useEffect(() => {
@@ -386,7 +379,7 @@ export function OutfitAssistant({ api, initialPlan, initialChoice, initialError,
   function remove(target: 'item' | 'look', item: string) {
     void perform(async () => {
       await api('/outfits/remove',{target,item,confirm:true})
-      setRemoving('')
+     
       await reload()
     })
   }
@@ -413,7 +406,7 @@ export function OutfitAssistant({ api, initialPlan, initialChoice, initialError,
           <button type="button" disabled={busy || Boolean(item.orderState)}
             onClick={()=>toggleWardrobeSorting(item)}>{item.saleState==='sorted'?'Einsortieren':'Aussortieren'}</button>
           <button type="button" className="wardrobe-remove-action" disabled={busy || Boolean(item.orderState)}
-            onClick={()=>setWardrobeRemoval(item)}>Entfernen</button>
+            onClick={()=>void ask({title:'„'+item.name+'“ löschen?',text:'Das Teil verschwindet dauerhaft aus deinem Kleiderschrank.',action:'Löschen',danger:true}).then(yes=>{if(yes)remove('item',item.id)})}>Löschen</button>
         </WardrobeMenu>
         {item.saleState==='sorted' ? <div className="outfit-actions">
           <button type="button" disabled={busy} onClick={()=>toggleWardrobeSorting(item)}>Zurücklegen</button>
@@ -437,13 +430,13 @@ export function OutfitAssistant({ api, initialPlan, initialChoice, initialError,
   const ready = Boolean(overview?.wardrobe.some(item=>!item.orderState && !item.saleState) && validDay)
 
   return <div className="outfit-space">
-    <div className="outfit-navigation">
-      <nav className="outfit-tabs" aria-label="Outfit-Assistent">
+    <div className="outfit-navigation tab-row">
+      <nav className="segmented" aria-label="Outfit-Assistent">
         {tabs.map(name=><button key={name} type="button" aria-current={tab===name?'page':undefined} onClick={()=>{
-          setPackingItem(undefined);setTab(name); if (name==='Verkaufen') setResaleItem(undefined); setError(''); setNotice(''); setRemoving('')
-        }}>{name}</button>)}
+          setPackingItem(undefined);setTab(name); if (name==='Verkaufen') setResaleItem(undefined); setError(''); setNotice('');
+        }}>{tabNames[name]}</button>)}
       </nav>
-      <SettingsButton open={settingsOpen} onClick={()=>{setSettingsOpen(open=>!open);setError('');setNotice('');setRemoving('')}}/>
+      <SettingsButton open={settingsOpen} onClick={()=>{setSettingsOpen(open=>!open);setError('');setNotice('')}}/>
     </div>
     <div className="outfit-body">
       {loading ? <div className="loading" role="status"><span>Kleiderschrank wird geladen …</span><progress aria-label="Kleiderschrank wird geladen" /></div> : null}
@@ -534,7 +527,7 @@ export function OutfitAssistant({ api, initialPlan, initialChoice, initialError,
           <button type="button" disabled={busy || !ready} onClick={generate}>Neue Looks</button>
           <button type="button" className="outfit-primary" disabled={busy || saved} onClick={()=>void perform(async ()=>{
             await api('/outfits/save',{proposal:choice.proposal,confirm:true})
-            await reload(); setSavedLooks(list=>[...list,choice.proposal]); setNotice(choice.look.trip?'Outfit gespeichert, du findest es unter „Meine Looks“ im Bereich „Urlaub“.':'Outfit gespeichert.')
+            await reload(); setSavedLooks(list=>[...list,choice.proposal]); setNotice(choice.look.trip?'Outfit gespeichert, du findest es unter „Looks“ im Bereich „Urlaub“.':'Outfit gespeichert.')
           })}>{saved?'Gespeichert':'Outfit speichern'}</button>
         </>} /></div> : null}
       </> : null}
@@ -570,18 +563,6 @@ export function OutfitAssistant({ api, initialPlan, initialChoice, initialError,
         onSaved={reload} onClose={()=>setSearching(undefined)}/> : null}
       {overview && editor !== undefined ? <WardrobeAdd key={editor?.id ?? 'new'} api={api} cloudImages={cloudImages} canPaint={Boolean(overview.canPaint)} imageVersion={imageVersion}
         profile={overview.profile} items={editor ? [editor] : []} onSaved={reload} onClose={()=>setEditor(undefined)}/> : null}
-      {wardrobeRemoval ? <dialog ref={wardrobeRemovalDialog} className="task-dialog card wardrobe-remove-dialog"
-        aria-labelledby="wardrobe-remove-title" onCancel={event=>{event.preventDefault();setWardrobeRemoval(undefined)}}>
-        <h2 id="wardrobe-remove-title">Kleidungsstück wirklich entfernen?</h2>
-        <p>„{wardrobeRemoval.name}“ wird dauerhaft aus dem Kleiderschrank gelöscht.</p>
-        <div className="outfit-actions">
-          <button type="button" autoFocus onClick={()=>setWardrobeRemoval(undefined)}>Nein</button>
-          <button type="button" className="wardrobe-remove-action" onClick={()=>{
-            setWardrobeRemoval(undefined)
-            remove('item',wardrobeRemoval.id)
-          }}>Ja, entfernen</button>
-        </div>
-      </dialog> : null}
       {overview && settingsOpen ? <SettingsDrawer title="Einstellungen · Outfit" onClose={()=>setSettingsOpen(false)}><FitEditor api={api} overview={overview} imageVersion={imageVersion} reload={reload} /></SettingsDrawer> : null}
       {overview && tab==='Meine Looks' ? <>
         <details className="outfit-saved"><summary>Eigenen Look als Foto speichern</summary><LookPhotos reload={reload}/></details>
@@ -589,17 +570,13 @@ export function OutfitAssistant({ api, initialPlan, initialChoice, initialError,
           <label>Looks suchen<input type="search" value={lookFilter} onChange={event=>setLookFilter(event.target.value)}
             placeholder="Name, Anlass oder Stil" /></label>
         </div> : null}
-        {editLook && looks.find(look=>look.id===editLook) ? <section className="outfit-options look-editor">
+        {editLook && looks.find(look=>look.id===editLook) ? <FormWindow title={looks.find(look=>look.id===editLook)!.title} onClose={()=>setEditLook(undefined)} guard={false}><section className="look-editor">
           {looks.filter(look=>look.id===editLook).map(look=><div key={look.id}>
-            <div className="outfit-actions"><h3>{look.title}</h3><button type="button" onClick={()=>setEditLook(undefined)}>Schließen</button></div>
-            <LookPhotos look={look} reload={reload}/>
+                        <LookPhotos look={look} reload={reload}/>
             <LookPieces cloudImages={cloudImages} look={look} wardrobe={overview.wardrobe.filter(item=>!item.orderState&&!item.saleState)} api={api} reload={reload}/>
-            <div className="outfit-actions">{removing===look.id ?
-              <><button type="button" disabled={busy} onClick={()=>{remove('look',look.id);setEditLook(undefined)}}>Look endgültig löschen</button>
-                <button type="button" onClick={()=>setRemoving('')}>Abbrechen</button></> :
-              <button type="button" onClick={()=>setRemoving(look.id)}>Look löschen</button>}</div>
+            <div className="outfit-actions"><button type="button" className="danger" disabled={busy} onClick={()=>void ask({title:'„'+look.title+'“ löschen?',text:'Deine Kleidungsstücke bleiben erhalten.',action:'Löschen',danger:true}).then(yes=>{if(yes){remove('look',look.id);setEditLook(undefined)}})}>Look löschen</button></div>
           </div>)}
-        </section> : null}
+        </section></FormWindow> : null}
         {looks.length ? (()=>{
           const tile=(look:typeof looks[number])=>{
             const items=look.itemIds.flatMap(id=>overview.wardrobe.filter(item=>item.id===id))
@@ -616,7 +593,7 @@ export function OutfitAssistant({ api, initialPlan, initialChoice, initialError,
                 <h3>{look.title}</h3>
                 {look.occasion ? <span className="look-meta">{look.occasion}{look.style?' · '+look.style:''}</span> : null}
                 {items.length>0 ? <ul>{items.map(item=><li key={item.id}>{garmentTitle(item)}</li>)}</ul> : <p className="look-empty">Noch keine Teile zugeordnet.</p>}
-                <button type="button" className="travel-small-button" aria-expanded={editLook===look.id} onClick={()=>{setEditLook(editLook===look.id?undefined:look.id);setRemoving('')}}>Bearbeiten</button>
+                <button type="button" className="travel-small-button" aria-expanded={editLook===look.id} onClick={()=>{setEditLook(editLook===look.id?undefined:look.id)}}>Bearbeiten</button>
               </div>
             </article>
           }

@@ -1,3 +1,4 @@
+import {ask} from './dialog.tsx'
 import type {Project} from '../runtime/project-types.ts'
 import {DateInput,displayDay} from './presentation.tsx'
 import {EventPlacePanel} from './event-place.tsx'
@@ -67,7 +68,7 @@ export function NewTask({ mutate, onAdded, disabled, expanded = false, initial, 
       <div className="filters"><label>Art<select value={kind} onChange={event => setKind(event.target.value === 'appointment' ? 'appointment' : 'task')}>
         <option value="task">Aufgabe</option><option value="appointment">Termin</option></select></label>
         <label>{kind === 'appointment' ? 'Datum' : 'Frist'}<DateInput  name="date" key={kind} defaultValue={initial?.date ?? (kind === 'task' ? shiftDay(dateInBerlin(), 7) : undefined)} required /></label></div>
-      <label>Kategorie<select name="category"><option value="">Automatisch zuordnen</option>
+      <label>Bereich<select name="category"><option value="">Automatisch zuordnen</option>
         {Object.entries(categoryLabels).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
       </select></label>
       {kind==='task'&&projects.length?<ProjectField projects={projects} current={projectId}/>:null}
@@ -102,13 +103,12 @@ export function TaskEditor({ task, tasks, schedule, mutate, onClose, loadHistory
     if (saved) onClose()
   }
   async function setStatus(status: 'open' | 'done' | 'archived') {
-    if (status === 'archived' && !window.confirm('Diese Aufgabe aus der Liste entfernen? Ihr Verlauf bleibt erhalten.')) return
+    if (status === 'archived' && !await ask({title:'„'+task.title+'“ löschen?',text:'Die Aufgabe verschwindet aus deiner Liste. Ihr Verlauf bleibt erhalten.',action:'Löschen',danger:true})) return
     if (await change('/tasks/' + task.id + '/edit', { revision: task.revision, confirm: true, patch: { status } })) {
       onClose()
     }
   }
-  return <article className="card settings workspace-editor">
-    <div className="editor-title"><h2>{task.title}</h2><button type="button" onClick={onClose}>Schließen</button></div>
+  return <article className="workspace-editor">
     <form id={'task-edit-'+task.id} onSubmit={save}>
       <div className="editor-grid">
       <label className="editor-wide">Titel<input name="title" defaultValue={task.title} maxLength={120} required /></label>
@@ -128,7 +128,7 @@ export function TaskEditor({ task, tasks, schedule, mutate, onClose, loadHistory
           {Object.entries(priorityNames).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
         </select></label>
       </div>
-      <label>Kategorie<select name="category" defaultValue={task.category ?? ''}><option value="">Ohne Kategorie</option>
+      <label>Bereich<select name="category" defaultValue={task.category ?? ''}><option value="">Ohne Bereich</option>
         {Object.entries(categoryLabels).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
       </select></label>
       <fieldset><legend>Teilaufgaben</legend>
@@ -168,9 +168,10 @@ export function TaskEditor({ task, tasks, schedule, mutate, onClose, loadHistory
     </details> : null}
 
     <div className="actions editor-actions">
-        <button className="primary" form={"task-edit-"+task.id} disabled={busy}>Speichern</button>
+        <button type="button" className="danger" disabled={busy} onClick={() => void setStatus('archived')}>Löschen</button>
         <button type="button" disabled={busy} onClick={() => void setStatus(task.status === 'done' ? 'open' : 'done')}>{task.status === 'done' ? 'Wieder öffnen' : 'Erledigt'}</button>
-        <button type="button" className="quiet" disabled={busy} onClick={() => void setStatus('archived')}>Archivieren</button>
+        <span className="spacer"/><button type="button" onClick={onClose}>Abbrechen</button>
+        <button className="primary" form={"task-edit-"+task.id} disabled={busy}>Speichern</button>
       </div>
   </article>
 }

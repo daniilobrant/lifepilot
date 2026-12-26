@@ -1,3 +1,4 @@
+import {FormWindow} from './dialog.tsx'
 import {useEffect,useRef,useState,type FormEvent} from 'react'
 import {DateInput,TimeInput} from './presentation.tsx'
 import {PlaceSearch} from './event-place.tsx'
@@ -13,7 +14,6 @@ const plusHour=(time:string)=>{const [h,m]=time.split(':').map(Number);return St
 
 /** Neuer Termin wie im Apple Kalender: vorne Titel, Ort, Tag und Zeit; Wiederholen, Hinweise, Weg und Weiteres zum Aufklappen. */
 export function AppointmentForm({api,day,close,saved}:{api:Api,day:string,close:()=>void,saved:()=>void}){
-  const dialog=useRef<HTMLDialogElement>(null)
   const [allDay,setAllDay]=useState(false)
   const [start,setStart]=useState('10:00')
   const [repeat,setRepeat]=useState<keyof typeof repeats>('none')
@@ -22,7 +22,6 @@ export function AppointmentForm({api,day,close,saved}:{api:Api,day:string,close:
   const [other,setOther]=useState<PlaceHit>()
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
-  useEffect(()=>{dialog.current?.showModal()},[])
   async function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault()
     const data=new FormData(event.currentTarget)
@@ -37,12 +36,11 @@ export function AppointmentForm({api,day,close,saved}:{api:Api,day:string,close:
     }catch(reason){setError((reason as Error).message)}finally{setBusy(false)}
   }
   const alertSelect=(name:string)=><select name={name} defaultValue=""><option value="">Keiner</option>{alerts.map(([minutes,label])=><option key={minutes} value={minutes}>{label}</option>)}</select>
-  return <dialog ref={dialog} className="task-dialog board-edit card reminder-form appointment-form" aria-labelledby="appointment-title" onCancel={event=>{event.preventDefault();close()}}>
-    <h2 id="appointment-title">Neuer Termin</h2>
-    <form onSubmit={submit}>
+  return <FormWindow title="Neuer Termin" onClose={close} busy={busy}>
+    <form className="reminder-form appointment-form" onSubmit={submit}>
       <label>Titel<input name="title" maxLength={120} required autoFocus placeholder="Zum Beispiel Zahnarzt"/></label>
       <div className="appointment-place">
-        {place?<p className="appointment-chosen">📍 <strong>{place.label}</strong> <button type="button" className="quiet" onClick={()=>setPlace(undefined)}>Ändern</button></p>
+        {place?<p className="appointment-chosen"><strong>{place.label}</strong> <button type="button" className="quiet" onClick={()=>setPlace(undefined)}>Ändern</button></p>
           :<><span className="field-label">Ort (optional)</span><PlaceSearch label="Ort suchen" onPick={setPlace}/></>}
       </div>
       <label className="reminder-check"><input type="checkbox" checked={allDay} onChange={event=>setAllDay(event.target.checked)}/>Ganztägig</label>
@@ -71,12 +69,12 @@ export function AppointmentForm({api,day,close,saved}:{api:Api,day:string,close:
       </details>:null}
       <details className="reminder-more"><summary>Weitere Angaben</summary>
         <div className="reminder-grid">
-          <label>Kategorie<select name="category" defaultValue=""><option value="">Automatisch</option><option value="work">Arbeit</option><option value="university">Uni</option><option value="leisure">Freizeit</option></select></label>
+          <label>Bereich<select name="category" defaultValue=""><option value="">Automatisch</option><option value="work">Arbeit</option><option value="university">Uni</option><option value="leisure">Freizeit</option></select></label>
           <label className="reminder-wide">Notiz<textarea name="note" maxLength={360} rows={2}/></label>
         </div>
       </details>
       {error?<p role="alert">{error}</p>:null}
       <div className="actions"><span className="spacer"/><button type="button" onClick={close}>Abbrechen</button><button type="submit" className="primary" disabled={busy}>Hinzufügen</button></div>
     </form>
-  </dialog>
+  </FormWindow>
 }

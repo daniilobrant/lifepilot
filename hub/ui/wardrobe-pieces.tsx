@@ -18,7 +18,7 @@ export function WardrobePieces({ api, files, canPaint, onSaved, onClose, onBack 
   const patch = (key: string, change: Partial<Seen>) => setPieces(list => list.map(piece => piece.key===key ? {...piece,...change} : piece))
   async function read() {
     if (started.current) return
-    if (!confirmPieces(files.length)) return onBack()
+    if (!await confirmPieces(files.length)) return onBack()
     started.current = true
     setState('read')
     for (const [index,file] of files.entries()) {
@@ -34,7 +34,7 @@ export function WardrobePieces({ api, files, canPaint, onSaved, onClose, onBack 
     setState('ready')
   }
   async function paint(list: Seen[]) {
-    if (!list.length || !confirmPainting(list.length)) return
+    if (!list.length || !await confirmPainting(list.length)) return
     setError('')
     for (const piece of list) patch(piece.key,{ busy:true })
     const waiting = [...list]

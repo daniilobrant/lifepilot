@@ -1,7 +1,7 @@
 export const projectAreas={uni:'Uni',privat:'Privat',arbeit:'Arbeit'} as const
 export const projectPriorities={high:'Hoch',medium:'Mittel',low:'Niedrig'} as const
 export const priorityRank={high:0,medium:1,low:2} as const
-export const timeframeNames={on_track:'Im Zeitrahmen',checkpoint_soon:'Checkpoint naht',at_risk:'Zeitrahmen knapp'} as const
+export const timeframeNames={on_track:'Im Zeitrahmen',checkpoint_soon:'Bald fällig',at_risk:'Zeit wird knapp'} as const
 export type ProjectArea=keyof typeof projectAreas
 export type ProjectPriority=keyof typeof projectPriorities
 export type ScheduleMode='none'|'deadline'|'checkpoint'

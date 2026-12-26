@@ -1,4 +1,4 @@
-# LifePilot 1.8.0
+# LifePilot 1.9.0
 
 <p align="center"><strong>Ansicht wählen:</strong>&nbsp; <a href="../README.md">🌙 Dunkler Modus</a> &nbsp;·&nbsp; ☀️ <strong>Heller Modus</strong> (diese Seite)</p>
 

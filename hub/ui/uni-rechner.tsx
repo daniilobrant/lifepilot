@@ -1,3 +1,4 @@
+import {ask,FilePick,removal} from './dialog.tsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { parseGrade, emptyUniCalc, formatGrade, goalStatus, neededAverage, neededGrade, range, readUniCalc, replaceSemester, restoreSemester, roundingNames, semesters, stepsFor, summarize, termLabel,
   type Rounding, type Scale, type UniCalc, type UniModule } from '../runtime/uni-calc.ts'
@@ -84,7 +85,7 @@ function ModuleMenu({ module, last, move, rename, remove }: { module: UniModule,
         <label>{module.average ? 'Bezeichnung' : 'Gewählter Kurs'}<input value={name} maxLength={80} placeholder="Name des Kurses" onChange={event => setName(event.target.value)} /></label>
         <button type="submit" disabled={!name.trim()}>Übernehmen</button>
       </form> : null}
-      <button type="button" className="quiet danger" onClick={() => { if (window.confirm('„' + module.name + '“ aus dem Rechner entfernen?')) remove() }}>Kurs entfernen</button>
+      <button type="button" className="quiet danger" onClick={() => { void ask(removal(module.name)).then(yes => { if (yes) remove() }) }}>Kurs entfernen</button>
     </div>
   </details>
 }
@@ -174,10 +175,7 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
     setNotice(fresh ? 'Alle Noten sind leer. Trag sie ein, sobald du einen Kurs geschrieben hast.' : 'Übernommen. Prüf unter „Details und Regeln“, ob die Gewichtung stimmt.')
   }
 
-  const upload = <label className={'file-button' + (state?.model && !busy ? '' : ' disabled')} title={state?.model ? 'Liest Kurse, Credits und Noten aus deiner Leistungsübersicht' : 'Dafür braucht LifePilot den freigegebenen privaten Chat'}>
-    {busy ? 'Wird ausgelesen …' : 'Leistungsübersicht hochladen'}
-    <input type="file" accept=".pdf,.docx,.txt,.png,.jpg,.jpeg,application/pdf" disabled={!state?.model || busy} onChange={event => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''; if (file) void analyse(file) }} />
-  </label>
+  const upload = <FilePick label={busy ? 'Wird ausgelesen …' : 'Leistungsübersicht hochladen'} accept=".pdf,.docx,.txt,.png,.jpg,.jpeg,application/pdf" disabled={!state?.model || busy} onPick={files => void analyse(files[0])}/>
   const planButton = <button type="button" disabled={!state?.model || busy || !draft.university || !draft.program} title="Baut den Studienplan aus der öffentlichen Prüfungsordnung, ohne Noten" onClick={() => void analyse(null)}>{busy ? 'Wird geladen …' : 'Studienplan laden'}</button>
 
   if (!state && !error) return <section className="card uni-calc" aria-busy="true"><p>Unirechner wird geladen …</p></section>
@@ -189,8 +187,8 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
 
   return <section className="uni-calc" aria-label="Unirechner">
     {setup ? <div className="card uni-setup">
-      <div className="uni-title"><h2>Unirechner</h2><button type="button" className="primary" disabled={!configured} onClick={() => setSetup(false)}>Fertig</button></div>
-      <p className="muted">Mit diesen Angaben findet LifePilot die richtige Prüfungsordnung deiner Hochschule.</p>
+      <div className="uni-title"><h2>Dein Studium</h2>{configured ? <button type="button" className="primary" onClick={() => setSetup(false)}>Fertig</button> : null}</div>
+      <p className="muted">Damit findet LifePilot deine Prüfungsordnung.</p>
       <div className="uni-fields">
         <label>Hochschule<input type="search" value={draft.university} maxLength={120} placeholder="Name oder Ort" onChange={event => edit({ ...draft, university: event.target.value })} /></label>
         <label>Studiengang<input type="search" value={draft.program} maxLength={120} placeholder={profileStudy || 'z. B. Betriebswirtschaft'} onChange={event => edit({ ...draft, program: event.target.value })} /></label>
@@ -203,8 +201,8 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
       <div className="uni-actions">{upload}{planButton}{!draft.modules.length ? <button type="button" className="quiet" onClick={() => { edit(demo()); setSetup(false) }}>Beispiel ansehen</button> : null}</div>
       <p className="uni-privacy">An das Modell gehen nur Kursnamen, Credits, Noten und Studiengang. Name, Matrikelnummer und Arbeitgeber bleiben auf deinem Mac. Gerechnet wird lokal.</p>
     </div> : <div className="card uni-head">
-      <div className="uni-head-text"><h2>Unirechner</h2>
-        <p>{[draft.university, draft.program, draft.degree === 'master' ? 'Master' : draft.degree === 'bachelor' ? 'Bachelor' : '', draft.major].filter(Boolean).join(' · ')}</p></div>
+      <div className="uni-head-text"><h2>{draft.program || 'Dein Studium'}</h2>
+        <p>{[draft.university, draft.degree === 'master' ? 'Master' : draft.degree === 'bachelor' ? 'Bachelor' : '', draft.major].filter(Boolean).join(' · ')}</p></div>
       <div className="uni-head-actions">{upload}<button type="button" onClick={() => setSetup(true)}>Ändern</button></div>
     </div>}
     {error ? <p role="alert" className="error uni-message">{error}</p> : null}
@@ -294,7 +292,7 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
               return <tr key={assume}><td>alle {formatGrade(assume)}</td><td>{result.possible ? 'höchstens ' + formatGrade(result.grade) : 'nicht möglich'}</td></tr> })}</tbody></table>
         </> : null}
         <div className="uni-actions">
-          <button type="button" className="quiet" onClick={() => { if (window.confirm('Alle Kurse und Noten im Unirechner löschen?')) { edit({ ...emptyUniCalc(), university: draft.university, program: draft.program, degree: draft.degree, major: draft.major, regulation: draft.regulation, startTerm: draft.startTerm }); setPlanning(false) } }}>Alles zurücksetzen</button>
+          <button type="button" className="quiet" onClick={() => { void ask({title:'Alle Kurse und Noten löschen?',text:'Das lässt sich nicht rückgängig machen.',action:'Löschen',danger:true}).then(yes => { if (yes) { edit({ ...emptyUniCalc(), university: draft.university, program: draft.program, degree: draft.degree, major: draft.major, regulation: draft.regulation, startTerm: draft.startTerm }); setPlanning(false) } }) }}>Alles zurücksetzen</button>
         </div>
       </details>
       <span className="uni-saved" role="status">{saved ? 'Gespeichert' : 'Speichert …'}</span>

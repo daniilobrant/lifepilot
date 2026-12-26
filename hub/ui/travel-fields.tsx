@@ -157,47 +157,7 @@ const dayTitle=new Intl.DateTimeFormat('de-DE',{dateStyle:'full',timeZone:'UTC'}
 const weekDays=['Mo','Di','Mi','Do','Fr','Sa','So']
 
 export function TripDateField({name,label,value,change,min,max}:{name:string,label:string,value:string,change:(value:string)=>void,min?:string,max?:string}) {
-  const id=useId()
-  const trigger=useRef<HTMLButtonElement>(null)
-  const [month,setMonth]=useState('')
-  function close() {setMonth('');trigger.current?.focus()}
-  const first=month+'-01'
-  const offset=month?(new Date(first+'T00:00Z').getUTCDay()+6)%7:0
-  const days=month?Number(shiftDay(monthAtOffset(month,1)+'-01',-1).slice(-2)):0
-  return <div className="trip-date" onBlur={event=>{if (!event.currentTarget.contains(event.relatedTarget)) setMonth('')}}
-    onKeyDown={event=>{if (month&&event.key==='Escape'){event.preventDefault();close()}}}>
-    <label htmlFor={id}>{label}</label>
-    <div className="trip-date-control">
-      <DateInput id={id} name={name} required value={value} min={min} max={max} onChange={event=>change(event.currentTarget.value)}/>
-      <button ref={trigger} type="button" className="icon-button" aria-label={label+' im Kalender wählen'} aria-expanded={Boolean(month)}
-        aria-controls={id+'-calendar'} onClick={()=>setMonth(month?'':(value||min||dateInBerlin()).slice(0,7))}>
-        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
-          <rect x="4" y="6" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v5m8-5v5"/>
-        </svg>
-      </button>
-    </div>
-    <section id={id+'-calendar'} className="trip-date-calendar card" aria-label={label+' Kalender'} hidden={!month}>
-      {month&&<>
-        <header>
-          <button type="button" className="icon-button" aria-label="Vorheriger Kalendermonat" disabled={Boolean(min&&month<=min.slice(0,7))}
-            onClick={()=>setMonth(monthAtOffset(month,-1))}>‹</button>
-          <strong aria-live="polite">{monthTitle.format(new Date(first+'T00:00Z'))}</strong>
-          <button type="button" className="icon-button" aria-label="Nächster Kalendermonat" disabled={Boolean(max&&month>=max.slice(0,7))}
-            onClick={()=>setMonth(monthAtOffset(month,1))}>›</button>
-        </header>
-        <div className="trip-date-days">
-          {weekDays.map(day=><small key={day}>{day}</small>)}
-          {Array.from({length:offset},(_,index)=><span key={'blank'+index}/>)}
-          {Array.from({length:days},(_,index)=>{
-            const day=shiftDay(first,index)
-            return <button key={day} type="button" disabled={Boolean(min&&day<min||max&&day>max)}
-              aria-label={dayTitle.format(new Date(day+'T00:00Z'))} aria-pressed={day===value}
-              onClick={()=>{change(day);close()}}>{index+1}</button>
-          })}
-        </div>
-      </>}
-    </section>
-  </div>
+  return <label>{label}<DateInput required name={name} value={value} min={min} max={max} onChange={event=>change(event.target.value)}/></label>
 }
 
 export function TravelChoices({name,title,options,initial}:{name:string,title:string,options:readonly string[],initial:string}) {

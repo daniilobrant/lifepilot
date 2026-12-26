@@ -1,8 +1,8 @@
-import {UniCalculator} from './uni-rechner.tsx'
+import {ask,CloseButton,discard,removal} from './dialog.tsx'
 import {BulkApproval,type BatchResult} from './bulk-approval.tsx'
 import {useEffect,useRef,useState,type FormEvent} from 'react'
 import type {TaskRow} from '../runtime/workspace.ts'
-import {DateInput,displayDay} from './presentation.tsx'
+import {DateInput,displayDay,DueDate,dueText,ProgressRing} from './presentation.tsx'
 import {dateInBerlin} from '../runtime/values.ts'
 import {projectAreas,projectPriorities,timeframeNames,type Project,type ProjectChange,type ProjectDeadline,type ProjectPlan,
   type ProjectStep,type ProjectStepDraft,type ProjectArea,type ProjectSuggestion,type ProjectsOverview,type ProjectTiming,type ProjectWork} from '../runtime/project-types.ts'
@@ -39,26 +39,26 @@ function ProjectCard({item,open,save,archive,busy}:{item:Project,open:(step?:str
     const form=event.currentTarget,title=String(new FormData(form).get('title')??'').trim()
     if(title&&await save({projectIntent:'add_step',title},item))form.reset()
   }
-  return <article className="card project-card project-compact">
-    <div className="project-card-title">
-      <h3><button type="button" className="quiet" onClick={()=>open()}>{item.title}</button></h3>
-      <Priority priority={item.priority}/>
-      <span className="project-badge" data-timeframe={item.timeframe}>{timeframeNames[item.timeframe]}</span>
-      <span className="project-progress">{done}/{item.steps.length}
-        {item.steps.length?<progress value={done} max={item.steps.length} aria-label="Abgeschlossene Unterpunkte"/>:null}
-      </span>
-      <button type="button" className="icon-button project-edit" aria-label={item.title+' bearbeiten'} title="Projekt bearbeiten" onClick={()=>open()}>{pencil}</button>
-    </div>
-    <Timing item={item}/>
-    {item.steps.length?<ul className="project-checklist compact-checklist">{byDate(item.steps).map(step=><li key={step.id} data-completed={step.completed} className="project-step-row">
+  const steps=byDate(item.steps),next=steps.find(step=>!step.completed),finished=steps.filter(step=>step.completed)
+  const row=(step:Project['steps'][number])=><li key={step.id} data-completed={step.completed} className="project-step-row">
       <input type="checkbox" checked={step.completed} aria-label={step.title} disabled={busy}
         onChange={event=>void save({projectIntent:'update_step',completed:event.target.checked},item,step.id)}/>
       <button type="button" className="quiet project-step-title" onClick={()=>open(step.id)}>{step.title}</button>
-      <Timing item={step}/>
-      <button type="button" className="icon-button project-edit" aria-label={step.title+' bearbeiten'} title="Schritt bearbeiten" onClick={()=>open(step.id)}>{pencil}</button>
-    </li>)}</ul>:null}
+      {step.date&&step.scheduleMode!=='none'?<DueDate day={step.date} today={dateInBerlin()} done={step.completed}/>:null}
+    </li>
+  return <article className="card project-card project-compact">
+    <div className="project-card-title">
+      <ProgressRing done={done} total={item.steps.length} label="Schritte"/>
+      <div><h3><button type="button" className="quiet" onClick={()=>open()}>{item.title}</button></h3>
+        <p>{item.date&&item.scheduleMode!=='none'?<>Ziel <DueDate day={item.date} today={dateInBerlin()}/></>:'Ohne Zieldatum'}{next?' · Als Nächstes: '+next.title:item.steps.length?' · Alle Schritte erledigt':''}</p></div>
+      {item.priority==='high'?<span className="priority-high">Wichtig</span>:null}
+      {item.timeframe!=='on_track'?<span className="project-badge" data-timeframe={item.timeframe}>{timeframeNames[item.timeframe]}</span>:null}
+      <button type="button" className="icon-button project-edit" aria-label={item.title+' bearbeiten'} title="Projekt bearbeiten" onClick={()=>open()}>{pencil}</button>
+    </div>
+    {steps.length>finished.length?<ul className="project-checklist compact-checklist">{steps.filter(step=>!step.completed).map(row)}</ul>:null}
+    {finished.length?<details className="project-finished"><summary>{finished.length} erledigt</summary><ul className="project-checklist compact-checklist">{finished.map(row)}</ul></details>:null}
     <div className="project-compact-actions">
-      <form onSubmit={add}><input aria-label="Schritt schnell hinzufügen" name="title" placeholder="+ Schritt schnell hinzufügen …" maxLength={120} disabled={busy} required/></form>
+      <form onSubmit={add}><input aria-label="Schritt hinzufügen" name="title" placeholder="Schritt hinzufügen" maxLength={120} disabled={busy} required/><button type="submit" className="icon-button" aria-label="Schritt speichern" title="Hinzufügen" disabled={busy}>+</button></form>
       <button type="button" className="quiet" disabled={busy} onClick={archive}>Abschließen</button>
     </div>
   </article>
@@ -114,16 +114,15 @@ function ProjectOverlay({project,focus,close,save,saveEditor,archive,busy,error,
     const plan={projectIntent:project?'update':'create',title,description,area,priority,date:date||null,scheduleMode:mode} as const
     if(await saveEditor(plan,byDate(steps),project?{...project,revision:revision??project.revision}:undefined))close()
   }
-  function cancel(){
-    if(!dirty||window.confirm('Ungespeicherte Eingaben verwerfen?'))close()
-  }
+  const leave=async()=>!dirty||await ask(discard)
+  async function cancel(){if(await leave())close()}
   return <dialog ref={dialog} className="project-overlay card" aria-label={project?'Projekt bearbeiten':'Neues Projekt'}
-    onCancel={event=>{event.preventDefault();cancel()}}>
+    onCancel={event=>{if(event.target!==event.currentTarget)return;event.preventDefault();void cancel()}}>
     <form onSubmit={submit} onChange={()=>setDirty(true)}>
       <header className="project-overlay-header">
         <h2>{project?'Projekt bearbeiten':'Neues Projekt'}</h2>
         <span className="project-badge">{projectAreas[area]}</span><Priority priority={priority}/>
-        <button type="button" className="quiet" aria-label="Schließen" onClick={cancel}>×</button>
+        <CloseButton onClick={()=>void cancel()}/>
       </header>
       <div className="project-overlay-content">
         {error?<p role="alert">{error}</p>:null}
@@ -150,11 +149,11 @@ function ProjectOverlay({project,focus,close,save,saveEditor,archive,busy,error,
           {project?<section className="project-related-tasks">
             <h4>Verknüpfte Aufgaben</h4>
             <ul>{tasks.map(task=><li key={task.id}>
-              <button type="button" className="quiet" onClick={()=>{if(!dirty||window.confirm('Ungespeicherte Eingaben verwerfen?')){close();openTask(task.id)}}}>{task.title}</button>
+              <button type="button" className="quiet" onClick={()=>void leave().then(ok=>{if(ok){close();openTask(task.id)}})}>{task.title}</button>
               {task.due_date?<small>Frist · {displayDate(task.due_date)}</small>:null}
             </li>)}</ul>
-            <button type="button" className="quiet" onClick={()=>{if(!dirty||window.confirm('Ungespeicherte Eingaben verwerfen?')){close();addTask(project.id)}}}>+ Aufgabe anlegen</button>
-            <button type="button" className="quiet" onClick={()=>{if(!dirty||window.confirm('Ungespeicherte Eingaben verwerfen?')){close();work({title:project.title,date:project.date??undefined})}}}>Freie Zeit finden</button>
+            <button type="button" className="quiet" onClick={()=>void leave().then(ok=>{if(ok){close();addTask(project.id)}})}>+ Aufgabe anlegen</button>
+            <button type="button" className="quiet" onClick={()=>void leave().then(ok=>{if(ok){close();work({title:project.title,date:project.date??undefined})}})}>Freie Zeit finden</button>
             <p className="muted">Endgültiges Löschen ist im Archiv verfügbar.</p>
           </section>:null}
         </details>
@@ -198,8 +197,8 @@ function ProjectOverlay({project,focus,close,save,saveEditor,archive,busy,error,
       </div>
       <footer className="project-overlay-footer">
         {project?<button type="button" className="quiet" disabled={busy||moving}
-          onClick={()=>{if(!dirty||window.confirm('Ungespeicherte Eingaben verwerfen und das Projekt archivieren?'))archive({...project,revision:revision??project.revision})}}>Projekt abschließen</button>:null}
-        <button type="button" onClick={cancel}>Abbrechen</button>
+          onClick={()=>void leave().then(ok=>{if(ok)archive({...project,revision:revision??project.revision})})}>Projekt abschließen</button>:null}
+        <span className="spacer"/><button type="button" onClick={()=>void cancel()}>Abbrechen</button>
         <button type="submit" className="primary" disabled={busy||moving}>Speichern</button>
       </footer>
     </form>
@@ -233,9 +232,8 @@ export function ProjectsPanel({overview,save,saveEditor,mail,approveMails,work,b
   selected?:ProjectFocus,tasks:TaskRow[],openTask:(id:string)=>void,addTask:(id:string)=>void
 }){
   const [focus,setFocus]=useState<ProjectFocus>()
-  const [area,setArea]=useState<ProjectArea|'archiv'>('uni')
+  const [area,setArea]=useState<'aktiv'|'archiv'>('aktiv')
   const [toast,setToast]=useState<Project>()
-  const [deleteTarget,setDeleteTarget]=useState<Project>()
   useEffect(()=>{
     if(!toast)return
     const timeout=setTimeout(()=>setToast(undefined),10_000)
@@ -256,46 +254,34 @@ export function ProjectsPanel({overview,save,saveEditor,mail,approveMails,work,b
     if(await save({projectIntent:'complete',completed:false},project))setToast(undefined)
   }
   return <div className="projects-panel">
-    <div className="editor-title projects-summary">
-      <p>{active.length} aktive Projekte · {overview.weekCheckpoints} {overview.weekCheckpoints===1?'Frist':'Fristen'} diese Woche</p>
+    <div className="tab-row">
+    <div className="segmented" role="tablist" aria-label="Projekte">
+      {([['aktiv','Aktiv',active.length],['archiv','Archiv',archived.length]] as const).map(([key,label,count])=>
+        <button key={key} type="button" role="tab" id={'project-tab-'+key} aria-selected={area===key} aria-controls="project-tabpanel" onClick={()=>setArea(key)}>{label} <small>{count}</small></button>)}
+    </div>
       <button type="button" className="primary" onClick={()=>setFocus({area:'uni'})}>+ Neues Projekt</button>
     </div>
-    <div className="project-tabs" role="tablist" aria-label="Bereich">
-      {(['uni','arbeit','privat'] as ProjectArea[]).map(key=>{
-        const count=active.filter(project=>project.area===key).length
-        return <button key={key} type="button" role="tab" id={'project-tab-'+key} aria-selected={area===key} aria-controls="project-tabpanel"
-          className={area===key?'active':''} onClick={()=>setArea(key)}>{projectAreas[key]}<span className="count-badge">{count}</span></button>
-      })}
-      <button type="button" role="tab" id="project-tab-archiv" aria-selected={area==='archiv'} aria-controls="project-tabpanel"
-        className={area==='archiv'?'active':''} onClick={()=>setArea('archiv')}>Archiv<span className="count-badge">{archived.length}</span></button>
-    </div>
+    {overview.weekCheckpoints?<p className="projects-week">{overview.weekCheckpoints} {overview.weekCheckpoints===1?'Frist':'Fristen'} diese Woche</p>:null}
     <section id="project-tabpanel" role="tabpanel" aria-labelledby={'project-tab-'+area} className="project-area">
       {area==='archiv'?<>
-        <div className="editor-title"><h2>Archiv</h2></div>
         {archived.length?<ul className="project-archive-list">{archived.map(project=><li key={project.id}>
           <div><strong>{project.title}</strong><p>{projectAreas[project.area]} · {project.steps.filter(step=>step.completed).length}/{project.steps.length}
             {project.archived_at?' · Abgeschlossen am '+displayDate(project.archived_at.slice(0,10)):''}</p></div>
           <button type="button" disabled={busy} onClick={()=>void restore(project)}>Wiederherstellen</button>
-          <button type="button" className="quiet" disabled={busy} onClick={()=>setDeleteTarget(project)}>Endgültig löschen</button>
-        </li>)}</ul>:<p className="empty">Noch nichts archiviert. Abgeschlossene Projekte erscheinen hier.</p>}
-      </>:(()=>{
-        const rows=active.filter(project=>project.area===area)
-        return <>
-          <div className="editor-title"><h2>{projectAreas[area]}</h2><button type="button" onClick={()=>setFocus({area})}>+ Neues Projekt in {projectAreas[area]}</button></div>
-          {rows.length?rows.map(project=><ProjectCard key={project.id} item={project} save={save} busy={busy}
-            open={step=>setFocus({id:project.id,area,step})} archive={()=>void archive(project)}/>):
-            <p className="empty">Keine aktiven Projekte in diesem Bereich.</p>}
-        </>
-      })()}
-      {area==='uni'?<UniCalculator/>:null}
+          <button type="button" className="quiet" disabled={busy} onClick={()=>void ask(removal(project.title,'Projekt, Checkliste und Mailzuordnungen werden endgültig gelöscht.')).then(async yes=>{
+            if(yes&&await save({projectIntent:'delete'},project))setToast(undefined)})}>Löschen</button>
+        </li>)}</ul>:<p className="empty-state">Noch nichts archiviert. Abgeschlossene Projekte erscheinen hier.</p>}
+      </>:active.length?(['uni','arbeit','privat'] as ProjectArea[]).map(key=>{
+        const rows=active.filter(project=>project.area===key)
+        return rows.length?<section className="project-area-group" key={key}><h2>{projectAreas[key]} <small>{rows.length}</small></h2>
+          {rows.map(project=><ProjectCard key={project.id} item={project} save={save} busy={busy}
+            open={step=>setFocus({id:project.id,area:key,step})} archive={()=>void archive(project)}/>)}</section>:null
+      }):<div className="card empty-state"><h2>Noch kein Projekt</h2><p>Lege ein Ziel mit Schritten und Fristen an.</p></div>}
     </section>
     {toast?<div className="project-toast" role="status"><span>„{toast.title}“ abgeschlossen und ins Archiv verschoben.</span>
       <button type="button" disabled={busy} onClick={()=>void restore(archived.find(item=>item.id===toast.id)??toast)}>Rückgängig</button>
       <button type="button" className="quiet" aria-label="Hinweis schließen" onClick={()=>setToast(undefined)}>×</button>
     </div>:null}
-    {deleteTarget?<ProjectDeleteDialog project={deleteTarget} busy={busy} close={()=>setDeleteTarget(undefined)} remove={async()=>{
-      if(await save({projectIntent:'delete'},deleteTarget)){setDeleteTarget(undefined);setToast(undefined)}
-    }}/>:null}
     {focus&&(!focus.id||editing)?<ProjectOverlay key={(focus.id??'new')+':'+(focus.step??'')+':'+(focus.token??'')}
       project={editing} focus={focus} close={()=>setFocus(undefined)} save={save} saveEditor={saveEditor} archive={project=>void archive(project)}
       busy={busy} error={error} gmail={overview.gmail} tasks={tasks.filter(task=>task.project_id===editing?.id)}
@@ -303,18 +289,6 @@ export function ProjectsPanel({overview,save,saveEditor,mail,approveMails,work,b
   </div>
 }
 
-function ProjectDeleteDialog({project,busy,close,remove}:{project:Project,busy:boolean,close:()=>void,remove:()=>Promise<void>}){
-  const dialog=useRef<HTMLDialogElement>(null)
-  useEffect(()=>{dialog.current?.showModal()},[])
-  return <dialog ref={dialog} className="task-dialog card" aria-label="Projekt endgültig löschen" onCancel={event=>{event.preventDefault();close()}}>
-    <h2>Projekt endgültig löschen</h2>
-    <p>„{project.title}“ samt Checkliste und Mailzuordnungen endgültig löschen?</p>
-    <div className="actions">
-      <button type="button" autoFocus onClick={close}>Abbrechen</button>
-      <button type="button" disabled={busy} onClick={()=>void remove()}>Endgültig löschen</button>
-    </div>
-  </dialog>
-}
 
 export function ProjectDeadlineRow({item,open,toggle,busy}:{item:ProjectDeadline,open:(id:string)=>void,
   toggle:(value:boolean)=>Promise<void>,busy:boolean}){
@@ -325,7 +299,7 @@ export function ProjectDeadlineRow({item,open,toggle,busy}:{item:ProjectDeadline
       {item.title!==item.projectTitle?<small>{item.projectTitle}</small>:null}</button>
     {/* Immer ein festes Datum; eine ungefähre Angabe („Anfang Dezember“) steht nur im Tooltip, damit der Titel Platz behält. */}
     <time dateTime={item.date} data-overdue={!item.completed&&item.date<dateInBerlin()||undefined}
-      title={item.label&&item.label!=='Planungsdatum'?item.label:undefined}>{displayDate(item.date)}</time>
+      title={item.label&&item.label!=='Planungsdatum'?item.label:undefined}>{dueText(item.date,dateInBerlin())}</time>
   </li>
 }
 

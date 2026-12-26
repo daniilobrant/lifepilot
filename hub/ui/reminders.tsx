@@ -1,5 +1,7 @@
+import {Icon,reminderIcons} from './icon.tsx'
+import {ask,FormWindow,removal} from './dialog.tsx'
 import {useEffect,useRef,useState,type FormEvent} from 'react'
-import {DateInput,TimeInput,displayDay} from './presentation.tsx'
+import {DateInput,TimeInput,displayDay,dueText} from './presentation.tsx'
 import {shiftDay} from '../runtime/values.ts'
 import type {Reminder,ReminderKind,ReminderRepeat} from '../runtime/reminders.ts'
 
@@ -21,9 +23,7 @@ const groups=['Überfällig','Heute','Morgen','Nächste 7 Tage','Später'] as co
 /** Formular: vorne nur Titel, Tag und Uhrzeit; Hinweise, Wiederholung und Weiteres zum Aufklappen. */
 export function ReminderForm({item,catalog,today,busy,save,remove,done,close}:{item?:Reminder,catalog:Catalog,today:string,busy:boolean,
   save:(values:Record<string,unknown>)=>Promise<boolean>,remove?:()=>void,done?:()=>Promise<boolean>,close:()=>void}){
-  const dialog=useRef<HTMLDialogElement>(null)
   const [deadline,setDeadline]=useState(item?.deadline??false)
-  useEffect(()=>{dialog.current?.showModal()},[])
   async function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault()
     const data=new FormData(event.currentTarget)
@@ -34,9 +34,8 @@ export function ReminderForm({item,catalog,today,busy,save,remove,done,close}:{i
   }
   const alertSelect=(name:'alert1'|'alert2',value:number|null|undefined)=><select name={name} defaultValue={value===null||value===undefined?'':String(value)}>
     <option value="">Keiner</option>{catalog.alerts.filter(([minutes])=>minutes>0).map(([minutes,label])=><option key={minutes} value={minutes}>{label}</option>)}</select>
-  return <dialog ref={dialog} className="task-dialog board-edit card reminder-form" aria-labelledby="reminder-form-title" onCancel={event=>{event.preventDefault();close()}}>
-    <h2 id="reminder-form-title">{item?'Erinnerung bearbeiten':'Neue Erinnerung'}</h2>
-    <form onSubmit={submit}>
+  return <FormWindow title={item?'Erinnerung bearbeiten':'Neue Erinnerung'} onClose={close} busy={busy}>
+    <form className="reminder-form" onSubmit={submit}>
       <label>Titel<input name="title" defaultValue={item?.title} maxLength={120} required autoFocus placeholder="Zum Beispiel Tablette nehmen"/></label>
       <label className="half">Tag<DateInput name="date" defaultValue={item?.due_date??today} required/></label>
       <label className="half">Uhrzeit<TimeInput name="time" defaultValue={item?.time??''}/></label>
@@ -54,7 +53,7 @@ export function ReminderForm({item,catalog,today,busy,save,remove,done,close}:{i
         <summary>Weitere Angaben</summary>
         <div className="reminder-grid">
           <label>Liste<select name="kind" defaultValue={item?.kind??''}>{item?null:<option value="">Automatisch erkennen</option>}
-            {Object.entries(catalog.kinds).map(([key,[label,icon]])=><option key={key} value={key}>{icon} {label}</option>)}</select></label>
+            {Object.entries(catalog.kinds).map(([key,[label]])=><option key={key} value={key}>{label}</option>)}</select></label>
           <label className="reminder-check"><input type="checkbox" checked={deadline} onChange={event=>setDeadline(event.target.checked)}/>Frist (wichtig, nicht verpassen)</label>
           <label className="reminder-wide">Notiz<textarea name="note" defaultValue={item?.note} maxLength={500} rows={2}/></label>
         </div>
@@ -62,29 +61,29 @@ export function ReminderForm({item,catalog,today,busy,save,remove,done,close}:{i
       </details>
       <div className="actions">
         {remove?<button type="button" className="danger" onClick={remove} disabled={busy}>Löschen</button>:null}
-        {item&&done?<button type="button" onClick={()=>void done().then(ok=>{if(ok)close()})} disabled={busy}>✓ Erledigt</button>:null}
+        {item&&done?<button type="button" onClick={()=>void done().then(ok=>{if(ok)close()})} disabled={busy}>Erledigt</button>:null}
         <span className="spacer"/>
         <button type="button" onClick={close}>Abbrechen</button>
         <button type="submit" className="primary" disabled={busy}>{item?'Speichern':'Hinzufügen'}</button>
       </div>
     </form>
-  </dialog>
+  </FormWindow>
 }
 
 function Row({item,catalog,today,busy,done,open}:{item:Reminder,catalog:Catalog,today:string,busy:boolean,done:(value:boolean)=>void,open:()=>void}){
-  const [label,icon]=catalog.kinds[item.kind]
+  const [label]=catalog.kinds[item.kind]
   const alerts=[item.alert1,item.alert2].filter((value):value is number=>typeof value==='number'&&value>0)
   const source=fromLabel(item.source)
   return <li className="reminder-row" data-kind={item.kind} data-done={item.status==='done'}>
     <input type="checkbox" className="reminder-done" checked={item.status==='done'} disabled={busy}
       aria-label={item.title+(item.status==='done'?' wieder öffnen':' erledigt')} onChange={event=>done(event.target.checked)}/>
     <button type="button" className="quiet reminder-main" onClick={open}>
-      <span className="reminder-title"><span aria-label={label} title={label}>{icon}</span> {item.title}</span>
+      <span className="reminder-title"><span className="reminder-icon" role="img" aria-label={label} title={label}><Icon name={reminderIcons[item.kind]}/></span> {item.title}</span>
       <span className="reminder-meta">
         <span className={item.due_date<today?'reminder-late':undefined}>{item.due_date===today?'Heute':displayDay(item.due_date)}{item.time?' · '+item.time:''}</span>
-        {item.repeat!=='none'?<span className="reminder-chip">↻ {catalog.repeats[item.repeat]}</span>:null}
+        {item.repeat!=='none'?<span className="reminder-chip"><Icon name="repeat"/>{catalog.repeats[item.repeat]}</span>:null}
         {item.deadline?<span className="reminder-chip reminder-deadline">Frist</span>:null}
-        {alerts.length?<span className="reminder-chip">🔔 {alerts.map(minutes=>catalog.alerts.find(([value])=>value===minutes)?.[1]??'').join(', ')}</span>:null}
+        {alerts.length?<span className="reminder-chip"><Icon name="bell"/>{alerts.map(minutes=>catalog.alerts.find(([value])=>value===minutes)?.[1]??'').join(', ')}</span>:null}
         {source?<span className="reminder-chip reminder-source">{source}</span>:null}
       </span>
     </button>
@@ -119,8 +118,8 @@ export function RemindersList({api,mutate,today,busy}:{api:Api,mutate:Mutate,tod
     </div>
     <div className="board-filters reminder-lists" role="group" aria-label="Listen">
       <button type="button" aria-pressed={kind==='all'} className={kind==='all'?'primary':undefined} onClick={()=>setKind('all')}>Alle ({catalog.items.length})</button>
-      {(Object.entries(catalog.kinds) as [ReminderKind,readonly [string,string]][]).map(([key,[label,icon]])=><button type="button" key={key} aria-pressed={kind===key}
-        className={kind===key?'primary':undefined} onClick={()=>setKind(key)}>{icon} {label} ({catalog.items.filter(item=>item.kind===key).length})</button>)}
+      {(Object.entries(catalog.kinds) as [ReminderKind,readonly [string,string]][]).map(([key,[label]])=><button type="button" key={key} aria-pressed={kind===key}
+        className={kind===key?'primary':undefined} onClick={()=>setKind(key)}><Icon name={reminderIcons[key]}/>{label} ({catalog.items.filter(item=>item.kind===key).length})</button>)}
       <input type="search" aria-label="Erinnerungen durchsuchen" placeholder="Suchen …" value={query} onChange={event=>setQuery(event.target.value)}/>
     </div>
     {!shown.length?<section className="card reminders-empty"><p>Keine offenen Erinnerungen{kind!=='all'?' in dieser Liste':''}.</p>
@@ -136,7 +135,7 @@ export function RemindersList({api,mutate,today,busy}:{api:Api,mutate:Mutate,tod
     })}</div>
     {edit?<ReminderForm key={edit==='new'?'new':edit.id} item={edit==='new'?undefined:edit} catalog={catalog} today={today} busy={busy} close={()=>setEdit(undefined)}
       save={values=>edit==='new'?send({action:'add',...values}):send({action:'edit',id:edit.id,revision:edit.revision,...values})}
-      remove={edit==='new'?undefined:()=>{if(window.confirm('„'+edit.title+'“ löschen?'))void send({action:'remove',id:edit.id}).then(ok=>{if(ok)setEdit(undefined)})}}/>:null}
+      remove={edit==='new'?undefined:()=>void ask(removal(edit.title)).then(async yes=>{if(yes&&await send({action:'remove',id:edit.id}))setEdit(undefined)})}/>:null}
   </>
 }
 
@@ -153,11 +152,11 @@ export function RemindersWeek({api,today,open,refresh=''}:{api:Api,today:string,
       <ul className="reminder-week">{week.map(item=><li key={item.id} data-kind={item.kind}>
         <input type="checkbox" className="reminder-done" checked={false} disabled={busy} aria-label={item.title+' erledigt'} onChange={()=>void tick(item)}/>
         <button type="button" className="quiet reminder-main" onClick={()=>open(item.id)}>
-          <span className="reminder-title"><span aria-hidden>{catalog.kinds[item.kind][1]}</span> {item.title}</span>
-          <span className="reminder-meta"><span className={item.due_date<today?'reminder-late':undefined}>{item.due_date===today?'Heute':item.due_date<today?'seit '+displayDay(item.due_date):displayDay(item.due_date)}{item.time?' · '+item.time:''}</span>
-            {item.repeat!=='none'?<span className="reminder-chip">↻ {catalog.repeats[item.repeat]}</span>:null}</span>
+          <span className="reminder-title"><span className="reminder-icon"><Icon name={reminderIcons[item.kind]}/></span> {item.title}</span>
+          <span className="reminder-meta"><span className={item.due_date<today&&item.repeat!=='daily'?'reminder-late':undefined}>{item.repeat==='daily'&&item.due_date<today?'Heute':dueText(item.due_date,today)}{item.time?' · '+item.time:''}</span>
+            {item.repeat!=='none'?<span className="reminder-chip"><Icon name="repeat"/>{catalog.repeats[item.repeat]}</span>:null}</span>
         </button></li>)}</ul>}
-    <button type="button" className="quiet" onClick={()=>open()}>Alle Erinnerungen im Kalender →</button>
+    <button type="button" className="quiet section-more" onClick={()=>open()}>Alle Erinnerungen →</button>
   </>
 }
 
@@ -175,5 +174,5 @@ export function ReminderDialog({api,id,today,close,changed}:{api:Api,id:string|'
   return <>{error?<p role="alert">{error}</p>:null}<ReminderForm item={item} catalog={catalog} today={today} busy={busy} close={close}
     save={values=>item?send({action:'edit',id:item.id,revision:item.revision,...values}):send({action:'add',...values})}
     done={item?()=>send({action:'done',id:item.id,done:true}):undefined}
-    remove={item?()=>{if(window.confirm('„'+item.title+'“ löschen?'))void send({action:'remove',id:item.id}).then(ok=>{if(ok)close()})}:undefined}/></>
+    remove={item?()=>void ask(removal(item.title)).then(async yes=>{if(yes&&await send({action:'remove',id:item.id}))close()}):undefined}/></>
 }

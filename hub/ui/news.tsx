@@ -51,7 +51,7 @@ const hint:Record<NewsCategory,string> = {wirtschaft:'Konjunktur, Unternehmen, M
 function Story({item,open,toggle}:{item:NewsItem,open:boolean,toggle:() => void}) {
   return <li className="news-story" data-open={open||undefined}>
     <button type="button" className="news-headline" aria-expanded={open} onClick={toggle}>
-      <span>{item.headline}</span><span className="news-chevron" aria-hidden="true">{open?'–':'+'}</span>
+      <span>{item.headline}</span><span className="news-chevron" aria-hidden="true"/>
     </button>
     {open?<div className="news-detail">
       <p>{item.details}</p>
@@ -85,22 +85,20 @@ function NewsSettings({api,preferences,close}:{api:Api,preferences:NewsPreferenc
     setSaving(true);setError('')
     try { await savePreferences(api,draft);close() } catch(reason) { setError(reason instanceof Error?reason.message:'Speichern fehlgeschlagen.') } finally { setSaving(false) }
   }
-  return <section className="news-settings" aria-label="News-Einstellungen">
-    <div className="news-settings-head"><div><h2>Was interessiert dich?</h2><p>Gilt ab dem nächsten „News aktualisieren“. Ohne Auswahl bekommst du den allgemeinen Überblick.</p></div>
-      <div className="news-settings-actions"><button type="button" className="quiet" onClick={close}>Abbrechen</button>
-        <button type="button" className="inline-action" disabled={saving} onClick={()=>{void save()}}>Speichern</button></div></div>
-    {error?<p className="news-error" role="alert">{error}</p>:null}
-    <div className="news-settings-grid">
-      {newsCategories.map(id=><fieldset key={id}>
-        <legend>{newsTitles[id]}</legend>
-        <label className="news-check"><input type="checkbox" checked={draft[id].general} onChange={event=>change(id,{general:event.target.checked})}/><span>Allgemeiner Überblick</span></label>
-        <div className="news-checks">{newsOptions[id].map(option=><label className="news-check" key={option}>
-          <input type="checkbox" checked={draft[id].topics.includes(option)}
-            onChange={event=>change(id,{topics:event.target.checked?[...draft[id].topics,option]:draft[id].topics.filter(topic=>topic!==option)})}/><span>{option}</span></label>)}</div>
-        <input type="text" maxLength={120} aria-label={newsTitles[id]+': eigener Schwerpunkt'} placeholder={customHint[id]} value={draft[id].custom} onChange={event=>change(id,{custom:event.target.value})}/>
-      </fieldset>)}
-    </div>
-  </section>
+  return <form className="news-settings" aria-label="News-Einstellungen" onSubmit={event=>{event.preventDefault();void save()}}>
+    <p className="muted">Tippe an, was dich interessiert. Ohne Auswahl bekommst du den allgemeinen Überblick.</p>
+    {newsCategories.map(id=><fieldset key={id}>
+      <legend>{newsTitles[id]}</legend>
+      <div className="news-topics">
+        <button type="button" aria-pressed={draft[id].general} onClick={()=>change(id,{general:!draft[id].general})}>Allgemeiner Überblick</button>
+        {newsOptions[id].map(option=>{const on=draft[id].topics.includes(option)
+          return <button type="button" key={option} aria-pressed={on} onClick={()=>change(id,{topics:on?draft[id].topics.filter(topic=>topic!==option):[...draft[id].topics,option]})}>{option}</button>})}
+      </div>
+      <input type="text" maxLength={120} aria-label={newsTitles[id]+': eigener Schwerpunkt'} placeholder={customHint[id]} value={draft[id].custom} onChange={event=>change(id,{custom:event.target.value})}/>
+    </fieldset>)}
+    {error?<p role="alert">{error}</p>:null}
+    <div className="actions"><button type="button" onClick={close}>Abbrechen</button><button type="submit" className="primary" disabled={saving}>Speichern</button></div>
+  </form>
 }
 
 export function NewsPage({api}:{api:Api}) {
@@ -109,6 +107,12 @@ export function NewsPage({api}:{api:Api}) {
   const [settings,setSettings]=useState(false)
   const running=starting||state?.running===true
   const briefing:NewsBriefing|null=state?.briefing??null
+  const all=(id:NewsCategory)=>briefing?.categories?.[id]??[]
+  const lead=briefing?newsCategories.flatMap(id=>all(id).slice(0,1).map(item=>({id,item})))[0]:undefined
+  const itemsOf=(id:NewsCategory)=>all(id).filter(item=>item!==lead?.item)
+  const filled=newsCategories.filter(id=>itemsOf(id).length)
+  const failed=newsCategories.filter(id=>briefing?.missing?.includes(id)&&!all(id).length)
+  const quiet=newsCategories.filter(id=>briefing&&!all(id).length&&!failed.includes(id))
   return <div className="news">
     <header className="news-toolbar">
       <div>
@@ -124,10 +128,15 @@ export function NewsPage({api}:{api:Api}) {
     {settings&&state?<SettingsDrawer title="Einstellungen · News" onClose={()=>setSettings(false)}><NewsSettings api={api} preferences={state.preferences} close={()=>setSettings(false)}/></SettingsDrawer>:null}
     {running?<div className="loading news-status" role="status"><span>Pilot sucht aktuelle Meldungen. Du kannst solange in andere Bereiche wechseln, das Briefing läuft weiter.</span><progress aria-label="Suche läuft"/></div>:null}
     {error&&!running?<p className="news-status news-error" role="alert">{error}</p>:null}
-    <div className="news-grid">
-      {newsCategories.map(id=><Category key={id} id={id} items={briefing?.categories[id]??[]} loaded={briefing!==null} missing={briefing?.missing?.includes(id)===true}
-        subtitle={id==='regional'?(briefing?.location?briefing.location+' · Landkreis · Bundesland':'Wohnort · Landkreis · Bundesland'):hint[id]}/>)}
-    </div>
-    <p className="news-footnote">Zusammenfassungen werden von Pilot aus Websuche-Ergebnissen erstellt und können Fehler enthalten; maßgeblich ist die verlinkte Quelle. Es wird nur dein Wohnort übermittelt, keine weiteren Profildaten.</p>
+    {lead?<article className="card news-lead"><small>{newsTitles[lead.id]}</small><h2>{lead.item.headline}</h2><p>{lead.item.details}</p>
+      <div className="news-meta"><span>{lead.item.source}{lead.item.published?' · '+day(lead.item.published):''}</span><a href={lead.item.url} target="_blank" rel="noreferrer noopener">Zur Quelle ↗</a></div></article>:null}
+    {!briefing&&state&&!running?<section className="card empty-state"><h2>Noch kein Briefing</h2><p>Pilot sucht Meldungen zu deinen Themen und fasst sie zusammen.</p><button type="button" className="primary" onClick={()=>{void startNews(api)}}>News laden</button></section>:null}
+    {briefing?<div className="news-grid">
+      {filled.map(id=><Category key={id} id={id} items={itemsOf(id)} loaded missing={briefing.missing?.includes(id)===true}
+        subtitle={id==='regional'?(briefing.location?briefing.location+' · Landkreis · Bundesland':''):hint[id]}/>)}
+    </div>:null}
+    {briefing&&quiet.length?<p className="news-quiet"><b>Heute ohne Meldung:</b> {quiet.map(id=>newsTitles[id]).join(', ')}{failed.length?'. Nicht geladen: '+failed.map(id=>newsTitles[id]).join(', ')+'. Starte die Aktualisierung erneut.':''}</p>
+      :failed.length?<p className="news-quiet">Nicht geladen: {failed.map(id=>newsTitles[id]).join(', ')}. Starte die Aktualisierung erneut.</p>:null}
+    <p className="news-footnote">Von Pilot zusammengefasst, Fehler sind möglich. Maßgeblich ist die Quelle. Übermittelt wird nur dein Wohnort.</p>
   </div>
 }

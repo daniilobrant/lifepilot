@@ -1,3 +1,4 @@
+import {ask,FilePick,FormWindow,removal} from './dialog.tsx'
 import {BulkApproval,approveEach} from './bulk-approval.tsx'
 import {DateInput} from './presentation.tsx'
 import { useEffect, useState, type FormEvent } from 'react'
@@ -136,28 +137,17 @@ function ApplicationTracker({ api, onBack, initialId }: { api: Api, onBack: () =
   return <section className="application-space" aria-label="Bewerbungsmanager">
     {error ? <p className="banner" role="alert">{error}</p> : null}
     {notice ? <p className="banner" role="status">{notice}</p> : null}
-    {data ? <dl className="application-metrics">
-      <div><dt>Aktiv</dt><dd>{data.stats.applied + data.stats.reply + data.stats.interview}</dd></div>
-      <div><dt>Zusagen</dt><dd>{data.stats.offer}</dd></div>
-      <div><dt>Absagen</dt><dd>{data.stats.rejected}</dd></div>
-      <div><dt>Zurückgezogen</dt><dd>{data.stats.withdrawn}</dd></div>
-    </dl> : !error ? <p role="status">Bewerbungen werden geladen …</p> : null}
-    {editor ? <form className="card settings application-editor" onSubmit={save}>
-      <div className="editor-title"><h3>{editor.existing ? 'Bewerbung bearbeiten' : editor.source ? 'Mailvorschlag prüfen' : 'Neue Bewerbung'}</h3>
-        <button className="quiet" type="button" disabled={busy} onClick={() => setEditor(undefined)}>Schließen</button></div>
+    {!data ? !error ? <p role="status">Bewerbungen werden geladen …</p> : null : null}
+    {editor ? <FormWindow wide busy={busy} title={editor.existing ? 'Bewerbung bearbeiten' : editor.source ? 'Mailvorschlag prüfen' : 'Neue Bewerbung'} onClose={() => setEditor(undefined)}>
+      <form className="application-editor" onSubmit={save}>
+      {error ? <p role="alert">{error}</p> : null}
       {editor.source ? <p>Quelle · {editor.source.title}</p> : null}
       {editor.source && data?.items.length ? <label>Zu bestehender Bewerbung zuordnen
         <select value={editor.existing?.id ?? ''} disabled={busy} onChange={event => {
           open(editor.source, data.items.find(item => item.id === event.target.value))
         }}><option value="">Neue Bewerbung</option>{data.items.map(item => <option value={item.id} key={item.id}>{item.company} · {item.role}</option>)}</select>
       </label> : null}
-      <label className="application-upload">Screenshot oder Foto auslesen
-        <input type="file" accept="image/png,image/jpeg" disabled={busy} onChange={event => {
-          const file = event.currentTarget.files?.[0]
-          event.currentTarget.value = ''
-          if (file) void upload(file)
-        }} />
-      </label>
+      <FilePick label="Screenshot oder Foto auslesen" accept="image/png,image/jpeg" disabled={busy} onPick={files => void upload(files[0])}/>
       {imageText ? <details><summary>Erkannten Text ansehen</summary><pre className="model-preview">{imageText}</pre></details> : null}
       <div className="application-fields">
         {fields.map(([name, label, maxLength, required]) => <label key={name}>{label}{required ? ' *' : ''}
@@ -169,17 +159,15 @@ function ApplicationTracker({ api, onBack, initialId }: { api: Api, onBack: () =
         <label>Beworben am<DateInput  value={editor.draft.applied_on ?? ''} onChange={event => change('applied_on', event.target.value || null)} /></label>
         <label>Wiedervorlage<DateInput  value={editor.draft.follow_up ?? ''} onChange={event => change('follow_up', event.target.value || null)} /></label>
       </div>
+      <details open={Boolean(editor.draft.description || editor.draft.notes)}><summary>Beschreibung und Notizen</summary>
       <label>Ausführliche Beschreibung<textarea maxLength={2500} value={editor.draft.description} onChange={event => change('description', event.target.value)} /></label>
-      <label>Notizen und nächste Schritte<textarea maxLength={1600} value={editor.draft.notes} onChange={event => change('notes', event.target.value)} /></label>
+      <label>Notizen und nächste Schritte<textarea maxLength={1600} value={editor.draft.notes} onChange={event => change('notes', event.target.value)} /></label></details>
       {editor.existing && history.length ? <details><summary>Statusverlauf</summary><ul>{history.map((event,index) =>
         <li key={index}>{applicationStatuses[event.status]} · {new Date(event.changed_at).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin'})}</li>)}</ul></details> : null}
-      <div className="actions"><button className="primary" disabled={busy}>Bewerbung speichern</button>
-        {editor.existing ? confirmDelete ? <>
-          <span role="alert">Bewerbung bei {editor.existing.company} wirklich löschen? Das lässt sich nicht rückgängig machen.</span>
-          <button type="button" className="travel-danger-action" disabled={busy} onClick={remove}>Ja, löschen</button>
-          <button type="button" disabled={busy} onClick={() => setConfirmDelete(false)}>Abbrechen</button>
-        </> : <button type="button" className="travel-danger-action" disabled={busy} onClick={() => setConfirmDelete(true)}>Bewerbung löschen</button> : null}</div>
-    </form> : null}
+      <div className="actions">
+        {editor.existing ? <button type="button" className="danger" disabled={busy} onClick={() => void ask(removal('Bewerbung bei ' + editor.existing!.company)).then(yes => { if (yes) void remove() })}>Löschen</button> : null}
+        <span className="spacer"/><button type="button" disabled={busy} onClick={() => setEditor(undefined)}>Abbrechen</button><button className="primary" disabled={busy}>Speichern</button></div>
+    </form></FormWindow> : null}
     {(sources.length||batchReviewed) ? <details className="card settings mail-finance disclosure application-suggestions" open>
       <summary><strong>Bewerbungsvorschläge aus Mails</strong><span className="count-badge">{sources.length} offen</span></summary>
       {sources.map(source => {
@@ -198,8 +186,9 @@ function ApplicationTracker({ api, onBack, initialId }: { api: Api, onBack: () =
         description="LifePilot speichert vollständige Bewerbungen und übernimmt neue Status für eindeutig zugeordnete Bewerbungen."/>
     </details> : null}
     <div className="application-toolbar">
-      <label className="application-search">Bewerbungen suchen<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Firma, Stelle oder Ort" /></label>
-      <button type="button" className="primary" disabled={busy} onClick={() => open()}>Bewerbung hinzufügen</button>
+      <p>{data ? data.stats.applied + data.stats.reply + data.stats.interview : 0} laufen{data?.stats.offer ? ' · ' + data.stats.offer + (data.stats.offer === 1 ? ' Zusage' : ' Zusagen') : ''}</p>
+      <label className="application-search"><span className="sr-only">Bewerbungen suchen</span><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Firma, Stelle oder Ort" /></label>
+      <button type="button" className="primary" disabled={busy} onClick={() => open()}>+ Bewerbung</button>
     </div>
     <div className="application-board">
       {applicationGroups.map(({ title, statuses }) => {
@@ -209,12 +198,21 @@ function ApplicationTracker({ api, onBack, initialId }: { api: Api, onBack: () =
           {column.length ? column.map(item => <button className="application-card" type="button" onClick={() => open(undefined,item)} key={item.id}>
             <span className="application-stage" data-stage={item.status}>{applicationStatuses[item.status]}</span>
             <strong>{item.role}</strong><span>{item.company}{item.location ? ' · ' + item.location : ''}</span>
+            <StageDots status={item.status}/>
             {item.follow_up ? <small>Wiedervorlage · {new Intl.DateTimeFormat('de-DE',{timeZone:'UTC'}).format(new Date(item.follow_up))}</small> : null}
           </button>) : <p className="empty">Keine Bewerbungen</p>}
         </section>
       })}
     </div>
   </section>
+}
+
+const stageOrder = ['applied', 'reply', 'interview', 'offer'] as const
+/** Der Weg einer Bewerbung als vier Punkte; bei Absage oder Rückzug bleibt nur die Beschriftung. */
+function StageDots({ status }: { status: ApplicationDraft['status'] }) {
+  const at = stageOrder.findIndex(stage => stage === status)
+  if (at < 0) return null
+  return <span className="stage-dots" role="img" aria-label={'Schritt ' + (at + 1) + ' von 4'}>{stageOrder.map((stage, index) => <i key={stage} data-on={index <= at || undefined} title={applicationStatuses[stage]}/>)}</span>
 }
 
 /** Auf der Startseite unter „Wartet auf dein OK“: Bewerbungen, die LifePilot in Mails erkannt hat, zum Bestätigen. */
@@ -257,9 +255,9 @@ export function Applications({ api, onBack, initialId }: { api: Api, onBack: () 
   const [focus, setFocus] = useState<string>()
   const [settings, setSettings] = useState(false)
   return <div className="applications-tabs-wrap">
-    <div className="application-tabs" role="tablist" aria-label="Bewerbungen">
-      <button role="tab" type="button" aria-selected={tab === 'tracker'} className={tab === 'tracker' ? 'active' : ''} onClick={() => setTab('tracker')}>Bewerbungstracker</button>
-      <button role="tab" type="button" aria-selected={tab === 'jobs'} className={tab === 'jobs' ? 'active' : ''} onClick={() => setTab('jobs')}>Stellensuche</button>
+    <div className="tab-row"><div className="segmented" role="tablist" aria-label="Bewerbungen">
+      <button role="tab" type="button" aria-selected={tab === 'tracker'} className={tab === 'tracker' ? 'active' : ''} onClick={() => setTab('tracker')}>Meine Bewerbungen</button>
+      <button role="tab" type="button" aria-selected={tab === 'jobs'} className={tab === 'jobs' ? 'active' : ''} onClick={() => setTab('jobs')}>Stellensuche</button></div>
       {tab === 'jobs' ? <SettingsButton open={settings} onClick={() => setSettings(open => !open)} /> : null}
     </div>
     {tab === 'tracker' ? <ApplicationTracker api={api} onBack={onBack} initialId={focus ?? initialId} />

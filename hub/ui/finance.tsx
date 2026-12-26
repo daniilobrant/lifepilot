@@ -1,3 +1,4 @@
+import {ask,FormWindow,removal} from './dialog.tsx'
 import {SettingsButton,SettingsDrawer} from './settings-button.tsx'
 import {FinanceSettingsForm} from './finance-settings.tsx'
 import { SubscriptionReviewPanel, startSubscriptionReview, useSubscriptionJob } from './subscription-review.tsx'
@@ -72,9 +73,9 @@ export function FinanceForm({draft,save,cancel,label='Speichern'}: {
           <label>Notiz<input name="note" maxLength={480} defaultValue={draft.note}/></label>
         </div>
       </details>
-      <div className="actions"><button type="submit" className="primary">{label}</button><button type="button" onClick={cancel}>Abbrechen</button></div>
+      {error?<p role="alert">{error}</p>:null}
+      <div className="actions"><button type="button" onClick={cancel}>Abbrechen</button><button type="submit" className="primary">{label}</button></div>
     </fieldset>
-    {error?<p role="alert">{error}</p>:null}
   </form>
 }
 
@@ -125,10 +126,10 @@ function HistoryChart({history}:{history:FinanceOverview['history']}) {
   const unit=Math.pow(10,Math.floor(Math.log10(rawMax)))
   const max=Math.ceil(rawMax/unit*2)*unit/2
   const left=64, right=24, top=16, bottom=188, width=560
-  const step=(width-left-right)/(history.length-1)
-  const x=(index:number)=>left+step*index
+  const step=(width-left-right)/history.length
+  const x=(index:number)=>left+step*(index+.5)
   const y=(value:number)=>bottom-value/max*(bottom-top)
-  const series=[['income','Einnahmen','#42775b'],['spending','Ausgaben','#bc7051']] as const
+  const series=[['income','Einnahmen','var(--positive)'],['spending','Ausgaben','var(--work-marker)']] as const
   return <>
     <div className="finance-trend-legend">{series.map(([key,label,color])=><span key={key}>
       <i style={{background:color}} aria-hidden/>{label}</span>)}</div>
@@ -137,20 +138,17 @@ function HistoryChart({history}:{history:FinanceOverview['history']}) {
         <line x1={left} x2={width-right} y1={y(max*fraction)} y2={y(max*fraction)}/>
         <text x={left-12} y={y(max*fraction)+4} textAnchor="end">{format.format(max*fraction/100)} €</text>
       </g>)}
-      {series.map(([key,label,color])=><g key={key}>
-        {history.slice(1).map((item,i)=>item.hasEntries && history[i].hasEntries ? <line key={item.month}
-          x1={x(i)} y1={y(history[i][key])} x2={x(i+1)} y2={y(item[key])} stroke={color} strokeWidth="2.5" strokeLinecap="round"/> : null)}
-        {history.map((item,i)=>item.hasEntries ? <circle cx={x(i)} cy={y(item[key])} r={i===history.length-1?4.5:3.5} key={item.month} fill={color}>
-          <title>{monthName(item.month)} · {label} {money(item[key])}</title>
-        </circle> : null)}
-      </g>)}
+      {history.map((item,i)=>item.hasEntries?<g key={item.month}>{series.map(([key,label,color],side)=>{
+        const height=Math.max(item[key]?2:0,bottom-y(item[key]))
+        return <rect key={key} x={x(i)+(side?2:-20)} y={bottom-height} width="18" height={height} rx="4" fill={color}><title>{monthName(item.month)} · {label} {money(item[key])}</title></rect>
+      })}</g>:null)}
       {history.map((item,i)=><text key={item.month} className="finance-month-label" x={x(i)} y="218" textAnchor="middle">{monthName(item.month,true)}</text>)}
     </svg>
   </>
 }
 
 export function FinanceTabs({tab,onTab}:{tab:'Finanzen'|'Depot',onTab:(tab:'Finanzen'|'Depot')=>void}) {
-  return <div className="finance-tabs" role="group" aria-label="Bereich wählen">
+  return <div className="segmented" role="group" aria-label="Bereich wählen">
     {(['Finanzen','Depot'] as const).map(name=><button key={name} type="button" aria-pressed={tab===name} onClick={()=>onTab(name)}>{name}</button>)}
   </div>
 }
@@ -164,7 +162,11 @@ export function FinancePanel({api,refreshKey,reviewTools,focus}:{api:Api,refresh
   const [filter,setFilter]=useState('')
   const [settingsOpen,setSettingsOpen]=useState(false)
   const reviewJob=useSubscriptionJob()
-  const [removing,setRemoving]=useState('')
+  async function removeEntry(item:FinanceEntry){
+    if(!await ask(removal(item.title)))return
+    try {await api('/finance/entry',{id:item.id,revision:item.revision,month,remove:true,confirm:true});reload()}
+    catch(reason){setError(errorText(reason))}
+  }
   const url='/finance?'+new URLSearchParams({month})
   useEffect(()=>{
     let current=true
@@ -177,9 +179,12 @@ export function FinancePanel({api,refreshKey,reviewTools,focus}:{api:Api,refresh
     if(entry)setEditor({entry,draft:entry})
   },[focus?.id,view?.totals.month])
   const isCurrent=view?.totals.month===month
+  const today=dateInBerlin()
+  const daysLeft=month===today.slice(0,7)?new Date(Number(month.slice(0,4)),Number(month.slice(5)),0).getDate()-Number(today.slice(8))+1:0
+  const perDay=daysLeft&&view?Math.max(0,Math.floor(view.totals.balance/daysLeft)):undefined
   const reload=()=>setLocalRevision(value=>value+1)
   function selectMonth(value:string) {
-    setMonth(value);setEditor(undefined);setFilter('');setRemoving('');setError('')
+    setMonth(value);setEditor(undefined);setFilter('');setError('')
   }
   function section(kind:FinanceKind, title:string, button:string, children?:ReactNode,variable=false,extra?:ReactNode) {
     const entries=view?.entries.filter(item=>item.kind===kind && (kind!=='income'||Boolean(item.date)===variable) && (kind!=='expense'||!filter||item.category===filter))??[]
@@ -187,18 +192,14 @@ export function FinancePanel({api,refreshKey,reviewTools,focus}:{api:Api,refresh
     return <section className={"card settings finance-section"+(entries.length ? "" : " finance-section-empty")}>
       <div className="editor-title"><h2>{title}</h2><div className="finance-head-actions"><button className="inline-action" type="button" onClick={()=>setEditor({draft:newDraft(kind,month,variable)})}>{button}</button>{extra}</div></div>
       {children}
-      {!entries.length?<p className="empty">Keine Einträge.</p>:<ul className="finance-list">{entries.map(item=><li key={item.id}>
+      {!entries.length?<p className="empty">Noch nichts eingetragen.</p>:<ul className="finance-list">{entries.map(item=><li key={item.id}>
         <div className="finance-entry">
           <button className="quiet finance-entry-title" type="button" onClick={()=>setEditor({draft:item,entry:item})} aria-label={item.title+' bearbeiten'}>
             <strong>{item.title}</strong><small>{[item.category,item.date?.split('-').reverse().join('.'),item.dueDay && 'Abbuchung am '+item.dueDay+'.',
               item.cycle==='yearly' && money(item.cents)+' jährlich',item.local && 'Lokal'].filter(Boolean).join(' · ')}</small>
           </button>
           <strong>{money(monthlyCents(item))}</strong>
-          {removing===item.id?<div className="actions"><button type="button" onClick={async()=>{
-            try {await api('/finance/entry',{id:item.id,revision:item.revision,month,remove:true,confirm:true});setRemoving('');reload()}
-            catch(reason){setError(errorText(reason))}
-          }}>Entfernen bestätigen</button><button type="button" onClick={()=>setRemoving('')}>Abbrechen</button></div>:
-            <button type="button" className="quiet" onClick={()=>setRemoving(item.id)} aria-label={item.title+' entfernen'}>×</button>}
+          <button type="button" className="quiet row-remove" onClick={()=>void removeEntry(item)} aria-label={item.title+' löschen'} title="Löschen">×</button>
         </div>
       </li>)}</ul>}
     </section>
@@ -218,22 +219,22 @@ export function FinancePanel({api,refreshKey,reviewTools,focus}:{api:Api,refresh
     {error?<p role="alert">{error}</p>:null}
     {!isCurrent||!view?<p role="status">Monatsübersicht wird geladen …</p>:<>
       <div className="finance-metrics">
-        <section className="card settings"><h2>Festes Einkommen</h2><strong>{money(view.totals.base)}</strong>
-          <small>Gehalt und andere feste Einnahmen</small></section>
-        <section className="card settings"><h2>Nach Fixkosten &amp; Abos</h2><strong>{money(view.totals.room)}</strong>
-          <small>Fix {money(view.totals.fixed)} · Abos {money(view.totals.subscriptions)}{view.totals.savings>0&&' · Sparplan '+money(view.totals.savings)}</small></section>
         <section className={'card settings finance-balance '+(view.totals.balance<0||view.totals.income&&view.totals.balance/view.totals.income<.1?'negative':
-          view.totals.income&&view.totals.balance/view.totals.income<=.25?'warning':'')}><h2>Monatssaldo</h2><strong>{money(view.totals.balance)}</strong>
+          view.totals.income&&view.totals.balance/view.totals.income<=.25?'warning':'')}><h2>Noch übrig</h2><strong>{money(view.totals.balance)}</strong>
           <small>Variable Einnahmen {money(view.totals.variableIncome)} · Ausgaben {money(view.totals.variable)}</small>
           {view.settings.target!==null && <small>Ziel {money(view.settings.target)} · {view.totals.balance>=view.settings.target?'erreicht':
             money(view.settings.target-view.totals.balance)+' darunter'}</small>}
           {view.totals.income?<progress value={Math.min(view.totals.spending,view.totals.income)} max={view.totals.income} aria-label="Verbrauchtes Monatsbudget"/>:null}</section>
+        {perDay!==undefined?<section className="card settings"><h2>Pro Tag</h2><strong>{money(perDay)}</strong><small>Noch {daysLeft} {daysLeft===1?'Tag':'Tage'} bis Monatsende</small></section>
+          :<section className="card settings"><h2>Festes Einkommen</h2><strong>{money(view.totals.base)}</strong><small>Gehalt und andere feste Einnahmen</small></section>}
+        <section className="card settings"><h2>Nach Fixkosten</h2><strong>{money(view.totals.room)}</strong>
+          <small>Fix {money(view.totals.fixed)} · Abos {money(view.totals.subscriptions)}{view.totals.savings>0&&' · Sparplan '+money(view.totals.savings)}</small></section>
       </div>
-      {editor?<section className="card settings"><h2>{financeKinds[editor.draft.kind]} {editor.entry?'bearbeiten':'eintragen'}</h2>
+      {editor?<FormWindow title={financeKinds[editor.draft.kind]+(editor.entry?' bearbeiten':' eintragen')} onClose={()=>setEditor(undefined)}>
         <FinanceForm key={editor.entry?.id??(editor.draft.kind+Boolean(editor.draft.date))} draft={editor.draft} cancel={()=>setEditor(undefined)} save={async draft=>{
           await api('/finance/entry',{draft,month,id:editor.entry?.id,revision:editor.entry?.revision,confirm:true})
           setEditor(undefined);reload()
-        }}/></section>:null}
+        }}/></FormWindow>:null}
 
       <div className="finance-columns finance-detail-columns">
         {section('income','Fixe Einnahmen','+ Einnahme')}
@@ -244,7 +245,7 @@ export function FinancePanel({api,refreshKey,reviewTools,focus}:{api:Api,refresh
       </div>
       <div className="finance-columns finance-summary-columns"><BudgetChart view={view}/>
         {section('subscription','Abos & Mitgliedschaften','+ Abo',<>{reviewTools}<SubscriptionReviewPanel/></>,false,
-          <button className="inline-action" type="button" disabled={reviewJob.status==='running'} onClick={()=>startSubscriptionReview(api,month)}>{reviewJob.status==='running'?'Suche läuft …':reviewJob.status==='done'?'Neu prüfen':'Abos & Alternativen prüfen'}</button>)}
+          <button className="inline-action" type="button" disabled={reviewJob.status==='running'} onClick={()=>startSubscriptionReview(api,month)}>{reviewJob.status==='running'?'Suche läuft …':reviewJob.status==='done'?'Neu prüfen':'Günstiger?'}</button>)}
       </div>
       <div className="finance-columns finance-detail-columns">
         {section('income','Variable Einnahmen','+ Einnahme',undefined,true)}

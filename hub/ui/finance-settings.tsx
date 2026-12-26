@@ -81,7 +81,7 @@ export function FinanceSettingsForm({ api, settings, insights, onSaved, onClose 
       <label key={category}>{category} (€)<input name={'limit-' + category} inputMode="decimal" defaultValue={euroText(settings.limits[category])} placeholder="kein Limit" /></label>)}
       <input type="hidden" name="limit-Sonstiges" value="" /></div>
     {error ? <p className="banner" role="alert">{error}</p> : null}
-    <div className="actions jobs-sticky"><button type="submit" className="primary" disabled={busy}>Speichern</button><button type="button" onClick={onClose}>Abbrechen</button></div>
+    <div className="actions jobs-sticky"><button type="button" onClick={onClose}>Abbrechen</button><button type="submit" className="primary" disabled={busy}>Speichern</button></div>
   </form>
 }
 

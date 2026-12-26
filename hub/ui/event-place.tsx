@@ -49,7 +49,7 @@ export function EventPlacePanel({taskId}:{taskId:string}){
   return <details className="editor-section event-place" open={chosen||Boolean(place.calendar)||undefined}>
     <summary>Ort &amp; Weg{chosen?' · '+place.label.split(',')[0]:place.calendar?' · '+place.calendar.split(',')[0]:''}</summary>
     {chosen?<div className="event-place-chosen">
-      <p><strong>📍 {place.label}</strong></p>
+      <p><strong>{place.label}</strong></p>
       {place.minutes?<p className="event-place-travel">ca. {place.minutes} Min. {modes[place.mode]} ab {place.from}{place.km?' · '+place.km+' km':''}</p>:
         <p className="muted">Für die Wegzeit fehlt {place.origin==='home'?'deine Wohnadresse (Einstellungen → Planung)':place.origin==='other'?'der Startort':'der Ort unter Einstellungen → Planung'}.</p>}
       <div className="event-place-options">

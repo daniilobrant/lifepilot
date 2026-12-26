@@ -1,3 +1,4 @@
+import {ask} from './dialog.tsx'
 import { useEffect, useState, type FormEvent } from 'react'
 import { areaNames, areas, type Area } from '../runtime/mobile-areas.ts'
 import type { MobileStatus } from '../runtime/mobile.ts'
@@ -137,7 +138,7 @@ export function PhonePanel({ api }: { api: Api }) {
       </details>
       <details className="card settings phone-details"><summary>Adresse und Ausschalten</summary>
         {form}
-        <button type="button" className="quiet phone-off" disabled={Boolean(busy)} onClick={() => { if (window.confirm('iPhone-Zugriff ausschalten und die Kopie auf diesem Mac löschen?')) void act('off', { action: 'disable' }, 'Ausgeschaltet. Lösche die Daten auch in der iPhone-App.') }}>iPhone-Zugriff ausschalten</button>
+        <button type="button" className="quiet phone-off" disabled={Boolean(busy)} onClick={() => { void ask({title:'iPhone-Zugriff ausschalten?',text:'iPhone-Zugriff ausschalten und die Kopie auf diesem Mac löschen?',action:'Ausschalten',danger:true}).then(yes => { if (yes) void act('off', { action: 'disable' }, 'Ausgeschaltet. Lösche die Daten auch in der iPhone-App.') }) }}>iPhone-Zugriff ausschalten</button>
       </details>
     </> : null}
   </div>

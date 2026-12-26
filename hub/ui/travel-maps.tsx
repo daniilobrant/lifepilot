@@ -97,7 +97,7 @@ export function MapExportPanel({api,trip,onClose}:{api:Api,trip:Trip|TripPlan,on
       </form>
     </details>
     <div className="travel-maps-options">
-      <label className="data-check"><input type="checkbox" checked={current.includeStay} onChange={event=>update({...current,includeStay:event.target.checked})}/> 🏠 Unterkunft einbeziehen</label>
+      <label className="data-check"><input type="checkbox" checked={current.includeStay} onChange={event=>update({...current,includeStay:event.target.checked})}/> Unterkunft einbeziehen</label>
       <label className="data-check"><input type="checkbox" checked={current.stayAddress} disabled={!current.includeStay} onChange={event=>update({...current,stayAddress:event.target.checked})}/> Unterkunftsadresse exportieren</label>
       {current.includeStay&&!current.stayAddress?<small>Ohne Freigabe wird die Unterkunft nur mit Name und Stadt exportiert, nicht mit der genauen Adresse.</small>:null}
     </div>

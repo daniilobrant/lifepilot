@@ -1,3 +1,4 @@
+import { CloseButton } from './dialog.tsx'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { confirmImageTransfer, confirmPainting } from './image-consent.ts'
 import { WardrobePieces } from './wardrobe-pieces.tsx'
@@ -121,10 +122,10 @@ export function WardrobeAdd({ api, items, profile, cloudImages, canPaint, imageV
     }
   },[jobs])
 
-  function addFiles(list: FileList|File[]|null) {
+  async function addFiles(list: FileList|File[]|null) {
     const files = Array.from(list ?? []).filter(file => file.type.startsWith('image/') || /\.hei[cf]$/iu.test(file.name)).slice(0,40)
     if (!files.length) return
-    const shared = cloudImages && confirmImageTransfer(files.length)
+    const shared = cloudImages && await confirmImageTransfer(files.length)
     setError('')
     setJobs(current => [...current,...files.map(file => ({ key:crypto.randomUUID(), label:file.name, state:'wait' as const, draft:emptyWardrobe, usable:true, shots:[], picked:'', file, shared, colors:[], sizes:[] }))])
   }
@@ -179,7 +180,7 @@ export function WardrobeAdd({ api, items, profile, cloudImages, canPaint, imageV
     } catch (reason) { patch(job.key,{ state:'ready', problem:explain(reason) }) }
   }
   async function paint() {
-    if (!confirmPainting()) return
+    if (!await confirmPainting()) return
     const { key, own, draft } = job
     patch(key,{ painting:true, problem:undefined })
     try {
@@ -224,7 +225,7 @@ export function WardrobeAdd({ api, items, profile, cloudImages, canPaint, imageV
     <header className="ward-dialog-head">
       <div><h2 id="ward-title" ref={title} tabIndex={-1}>{heading}</h2>
         {(!item || batch) && (jobs.length>1 || stored>0) ? <small>{[jobs.length ? `Noch ${jobs.length}` : '',stored ? `${stored} abgelegt` : ''].filter(Boolean).join(' · ')}</small> : null}</div>
-      <button type="button" className="icon-button" aria-label="Schließen" onClick={onClose} disabled={saving}><span aria-hidden="true">✕</span></button>
+      <CloseButton onClick={onClose} disabled={saving}/>
     </header>
     {group ? <WardrobePieces api={api} files={group} canPaint={canPaint} onSaved={onSaved} onClose={onClose} onBack={() => setGroup(undefined)}/> : !job ? <div className="ward-dialog-body">
       {stored ? <p className="ward-note" role="status">{stored===1 ? 'Teil liegt im Kleiderschrank.' : stored+' Teile liegen im Kleiderschrank.'}</p> : null}
