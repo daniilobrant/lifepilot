@@ -392,7 +392,7 @@ export function OutfitAssistant({ api, initialPlan, initialChoice, initialError,
             onClick={()=>setWardrobeRemoval(item)}>Entfernen</button>
         </WardrobeMenu>
         {item.saleState==='sorted' ? <div className="outfit-actions">
-          <button type="button" disabled={busy} onClick={()=>toggleWardrobeSorting(item)}>Zurück in den Kleiderschrank</button>
+          <button type="button" disabled={busy} onClick={()=>toggleWardrobeSorting(item)}>Zurücklegen</button>
         </div> : null}
       </div>
     ))}</div>

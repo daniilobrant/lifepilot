@@ -47,7 +47,7 @@ function drawing(item: Look): { body: ReactNode, folds?: string } {
   if (has(/rollkragen|turtle/iu)) return { body:<><path d={longBody}/><path d="M146 88 Q144 40 158 36 Q200 26 242 36 Q256 40 254 88 Q200 118 146 88Z"/></>, folds:sleeves+' M152 60 Q200 74 248 60' }
   const collar = has(/polo/iu) ? <path d="M146 80 L200 116 L176 150 L132 98Z M254 80 L200 116 L224 150 L268 98Z"/> : null
   const placket = has(/henley|polo/iu) ? ' M190 120 V190 H210 V120 M200 138 v1 M200 156 v1 M200 174 v1' : ''
-  const long = has(/langarm|long\s?sleeve|pullover|strick|sweat/iu) || has(/henley/iu) && !has(/kurzarm|\bt-?\s?shirt/iu)
+  const long = has(/langarm|long\s?sleeve|pullover|sweat/iu) || has(/strick/iu) && !has(/\bt-?\s?shirt/iu) || has(/henley/iu) && !has(/kurzarm|\bt-?\s?shirt/iu)
   return long ? { body:<><path d={longBody}/>{collar}</>, folds:neck+' '+sleeves+placket } :
     { body:<><path d="M140 90 Q200 125 260 90 L330 125 L372 222 L312 246 L300 212 L303 420 Q200 432 97 420 L100 212 L88 246 L28 222 L70 125Z"/>{collar}</>,
       folds:'M140 90 Q200 145 260 90 M147 98 Q200 136 253 98 M100 212 L104 170 M300 212 L296 170 M99 408 Q200 420 301 408 M150 300 q10 40 2 80 M246 280 q-8 50 4 100'+placket }
