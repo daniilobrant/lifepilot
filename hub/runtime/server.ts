@@ -55,7 +55,7 @@ import { matchProductPhoto } from './outfit-catalog.ts'
 import { analyzeOutfitPhoto, prepareFullOutfitPhoto, wornKind } from '../connectors/outfit-vision.ts'
 import { styleLooks } from './outfit-stylist.ts'
 import { findPackshots, largerImage, type GarmentQuery } from '../connectors/garment-finder.ts'
-import { OutfitStudio, outfitOverview, saveWardrobe, saveStyle, attachOutfitPhoto, outfitPhoto, removeOutfitData, lookPhoto, saveLookPhoto, removeLookPhoto, assignLookPieces } from './outfits.ts'
+import { OutfitStudio, outfitOverview, saveWardrobe, saveStyle, attachOutfitPhoto, detachOutfitPhoto, outfitPhoto, removeOutfitData, lookPhoto, saveLookPhoto, removeLookPhoto, assignLookPieces } from './outfits.ts'
 import { inspectProduct, importProductPhoto, searchProductImages, searchProductPages, photoMime, uploadOutfitPhoto, outfitUploadLimit } from '../connectors/outfit-import.ts'
 import { createServer as createSocketServer } from 'node:net'
 import { adapterToken, prepareAdapterSocket } from './local-adapter.ts'
@@ -1785,14 +1785,16 @@ async function route(req: IncomingMessage, res: ServerResponse) {
       })})
     }
     if (path === '/api/outfits/item') {
-      const { draft, item, confirm, photoToken } = await body(req,['draft','item','confirm','photoToken'])
+      const { draft, item, confirm, photoToken, removePhoto } = await body(req,['draft','item','confirm','photoToken','removePhoto'])
       confirmLocalChange(confirm)
+      if (removePhoto !== undefined && (removePhoto !== true || photoToken !== undefined || item === undefined)) throw new Problem(400,'Ungültige Fotoauswahl.')
       outfitOverview(store, acceptance)
       const key = photoToken === undefined ? undefined : id(photoToken)
       const photo = key ? preparedPhoto(key) : undefined
       const result = store.transaction(() => {
         const saved = saveWardrobe(store,draft,item === undefined ? undefined : id(item))
         if (photo) attachOutfitPhoto(store,saved.id,photo,'image/png',key?preparedPhotos.get(key)?.origin:undefined)
+        if (removePhoto) detachOutfitPhoto(store,saved.id)
         return saved
       })
       if (key) preparedPhotos.delete(key)

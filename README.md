@@ -1,4 +1,4 @@
-# LifePilot 1.7.10
+# LifePilot 1.7.11
 
 <p align="center"><strong>Ansicht wählen:</strong>&nbsp; 🌙 <strong>Dunkler Modus</strong> (diese Seite) &nbsp;·&nbsp; <a href="docs/README-HELL.md">☀️ Heller Modus</a></p>
 

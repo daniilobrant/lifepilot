@@ -2,7 +2,9 @@ import {SettingsButton,SettingsDrawer} from './settings-button.tsx'
 import {outfitCalendarContext} from '../runtime/outfit-calendar.ts'
 import type {Week} from '../runtime/workspace.ts'
 import type {GoogleEvent} from '../connectors/google.ts'
-import {displayColor,productDisplayName} from './presentation.tsx'
+import {displayColor} from './presentation.tsx'
+import {GarmentArt} from './garment-art.tsx'
+import {garmentTitle} from '../runtime/garment-title.ts'
 import {DateInput} from './presentation.tsx'
 import { GarmentImage, WardrobeAdd } from './wardrobe-add.tsx'
 import { FragrancePanel, ResalePanel, TravelOutfits, scentPhotoPath } from './wardrobe-extras.tsx'
@@ -42,14 +44,15 @@ async function upload(item: string, file: File) {
   if (!response.ok) throw Error((await response.json()).error)
 }
 
-function Piece({ item, imageVersion }: { item: WardrobeItem, imageVersion: number }) {
-  const title=productDisplayName(item.name)
+function Piece({ item, imageVersion, onOpen }: { item: WardrobeItem, imageVersion: number, onOpen?: () => void }) {
+  const title=garmentTitle(item)
   const color=displayColor(item.color)
   const slotLabel=outfitSlots[outfitSlot(item)]
   const attributes=[color.label,item.brand||item.fit||item.material].filter(Boolean).join(' · ')
+  const image=<GarmentImage src={item.hasPhoto ? photoPath(item.id)+'&v='+imageVersion : undefined} alt={onOpen?'':title} item={item}/>
   return <article className="outfit-piece">
-    <GarmentImage src={item.hasPhoto ? photoPath(item.id)+'&v='+imageVersion : undefined} alt={title} color={item.color} label={item.garmentType||slotLabel}/>
-    <div className="outfit-piece-info"><h3 title={title}>{title}</h3>
+    {onOpen ? <button type="button" className="ward-open" aria-label={title+' bearbeiten'} onClick={onOpen}>{image}</button> : image}
+    <div className="outfit-piece-info"><h3 title={item.name}>{title}</h3>
       <p className="outfit-piece-attributes" title={attributes}>{item.orderState ? (item.orderState==='ordered'?'Bestellt':'Behalten oder zurückgeben?') : <>
         {color.swatch&&<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5" stroke="currentColor" strokeOpacity=".3" fill={color.swatch}/></svg>}
         <span>{attributes || slotLabel}</span>
@@ -89,12 +92,14 @@ function WardrobeMenu({title,children}:{title:string,children:ReactNode}){
   </details>
 }
 
+const lookTitle=(look:Outfit)=>/^rund um /iu.test(look.title)?'':look.title.replace(/\s+·\s+(?:Schlicht|Auffällig|Eleganz|Streetwear)$/u,'')
+
 function Board({ look, wardrobe, imageVersion, actions }: { look: Outfit, wardrobe: WardrobeItem[], imageVersion: number, actions?: ReactNode }) {
   const pieces = look.itemIds.map(id => wardrobe.find(item => item.id === id)).filter((item): item is WardrobeItem => Boolean(item))
   if (!pieces.length && !look.rationale) return <div className="outfit-actions">{actions}</div>
   return <article className="outfit-board">
     <header className="outfit-board-head">{look.trip ? <span className="outfit-vacation-tag">Urlaub · {look.trip.destination.split(',')[0]}</span> : null}{look.occasion && !/^(?:rund um |freie inspiration)/iu.test(look.occasion) ? <small>{look.occasion}</small> : null}
-      <h2>{/^rund um /iu.test(look.title) ? 'Dein Outfit' : look.title.replace(/\s+·\s+(?:Schlicht|Auffällig|Eleganz|Streetwear)$/u,'')}</h2>{look.rationale ? <p>{look.rationale}</p> : null}</header>
+      <h2>{/^rund um /iu.test(look.title) ? 'Dein Outfit' : lookTitle(look)}</h2>{look.rationale ? <p>{look.rationale}</p> : null}</header>
     {look.date ? <div className="outfit-weather">
       <strong>{new Intl.DateTimeFormat('de-DE',{dateStyle:'long',timeZone:'UTC'}).format(new Date(look.date+'T12:00Z'))}</strong>
       {look.weather ? <>
@@ -372,8 +377,8 @@ export function OutfitAssistant({ api, initialPlan, initialChoice, initialError,
   function wardrobeGrid(items:WardrobeItem[]) {
     return <div className="outfit-wardrobe-grid">{items.map(item=>(
       <div key={item.id} className={item.saleState?'outfit-inventory wardrobe-inactive':'outfit-inventory'}>
-        <Piece item={item} imageVersion={imageVersion} />
-        <WardrobeMenu title={productDisplayName(item.name)}>
+        <Piece item={item} imageVersion={imageVersion} onOpen={()=>setEditor(item)} />
+        <WardrobeMenu title={garmentTitle(item)}>
           <button type="button" onClick={()=>setEditor(item)}>Bearbeiten</button>
           <button type="button" disabled={busy || Boolean(item.orderState || item.saleState)}
             onClick={()=>{setPackingItem(item.id);setTab('Urlaubsgarderobe')}}>Für Reise packen</button>
@@ -459,7 +464,7 @@ export function OutfitAssistant({ api, initialPlan, initialChoice, initialError,
                     if (!items.length) return null
                     const selected=items.find(item=>query.required.includes(item.id))
                     return <section key={slot} className="outfit-anchor-group" aria-label={outfitSlots[slot]}>
-                      <header><strong>{outfitSlots[slot]}</strong><span>{selected ? 'Gewählt: '+productDisplayName(selected.name) : 'Frei – der Assistent wählt'}</span></header>
+                      <header><strong>{outfitSlots[slot]}</strong><span>{selected ? 'Gewählt: '+garmentTitle(selected) : 'Frei – der Assistent wählt'}</span></header>
                       <div className="outfit-anchor-list">
                         {items.map(item=>{
                           const checked=selected?.id===item.id
@@ -475,8 +480,8 @@ export function OutfitAssistant({ api, initialPlan, initialChoice, initialError,
                                 change('required',event.target.checked ? [...others,item.id] : others)
                               }} />
                             <span className="outfit-pick-media">{item.hasPhoto ? <img src={photoPath(item.id)+'&v='+imageVersion} alt="" loading="lazy"/> :
-                              <span className="outfit-pick-swatch" style={color.swatch ? {background:color.swatch} : undefined}/>}</span>
-                            <span className="outfit-pick-text"><span className="outfit-pick-name">{productDisplayName(item.name)}</span>
+                              <GarmentArt item={item}/>}</span>
+                            <span className="outfit-pick-text"><span className="outfit-pick-name">{garmentTitle(item)}</span>
                               {meta ? <small>{meta}</small> : null}</span>
                           </label>
                         })}
@@ -495,9 +500,9 @@ export function OutfitAssistant({ api, initialPlan, initialChoice, initialError,
         {choice ? <div ref={board} className="outfit-result">
           {deck.length>1 ? <nav className="outfit-deck" aria-label="Vorgeschlagene Looks">{deck.map((entry,index)=>
             <button type="button" key={entry.proposal} aria-pressed={entry===choice} onClick={()=>setChoice(entry)}>
-              <span className="outfit-deck-pieces">{entry.look.itemIds.flatMap(key=>overview.wardrobe.filter(item=>item.id===key&&item.hasPhoto&&item.category!=='accessory')).slice(0,4)
-                .map(item=><img key={item.id} src={photoPath(item.id)+'&v='+imageVersion} alt=""/>)}</span>
-              <span>{'Look '+(index+1)}</span></button>)}</nav> : null}
+              <span className="outfit-deck-pieces">{entry.look.itemIds.flatMap(key=>overview.wardrobe.filter(item=>item.id===key&&item.category!=='accessory')).slice(0,4)
+                .map(item=>item.hasPhoto ? <img key={item.id} src={photoPath(item.id)+'&v='+imageVersion} alt=""/> : <GarmentArt key={item.id} item={item}/>)}</span>
+              <span className="outfit-deck-title">{lookTitle(entry.look)||'Look '+(index+1)}</span></button>)}</nav> : null}
           <Board look={choice.look} wardrobe={overview.wardrobe} imageVersion={imageVersion} actions={<>
           <button type="button" disabled={busy || !ready} onClick={generate}>Neue Looks</button>
           <button type="button" className="outfit-primary" disabled={busy || saved} onClick={()=>void perform(async ()=>{
@@ -516,8 +521,8 @@ export function OutfitAssistant({ api, initialPlan, initialChoice, initialError,
             <input type="search" value={find} placeholder="Suchen" onChange={event=>setFind(event.target.value)}/></label>
           <button type="button" className="outfit-primary" onClick={()=>setEditor(null)}>Teile hinzufügen</button>
         </div>
-        {missing.length ? <div className="ward-missing"><span>{missing.length===1 ? 'Ein Teil hat' : missing.length+' Teile haben'} noch kein Produktfoto.</span>
-          <button type="button" onClick={()=>setSearching(missing)}>Fotos suchen</button></div> : null}
+        {missing.length ? <div className="ward-missing"><span>{missing.length===1 ? 'Ein Teil zeigt' : missing.length+' Teile zeigen'} noch ein Symbolbild.</span>
+          <button type="button" onClick={()=>setSearching(missing)}>Produktfotos suchen</button></div> : null}
         <div className="outfit-chips ward-filter" role="group" aria-label="Bereich">
           <button type="button" aria-pressed={!area} onClick={()=>setArea(undefined)}>Alle <span>{active.length}</span></button>
           {outfitSlotOrder.map(slot=>{const count=active.filter(item=>outfitSlot(item)===slot).length
@@ -573,8 +578,8 @@ export function OutfitAssistant({ api, initialPlan, initialChoice, initialError,
             const items=look.itemIds.flatMap(id=>overview.wardrobe.filter(item=>item.id===id))
             const ordered=outfitSlotOrder.map(slot=>({slot,item:items.find(item=>outfitSlot(item)===slot)}))
             const thumb=(item:WardrobeItem|undefined,slot:string)=>item?.hasPhoto ?
-              <img src={photoPath(item.id)+'&v='+imageVersion} alt={productDisplayName(item.name)} title={productDisplayName(item.name)} loading="lazy"/> :
-              <span className="look-thumb-empty" title={item ? productDisplayName(item.name) : outfitSlots[slot as keyof typeof outfitSlots]}>{item ? displayColor(item.color).label || '·' : ''}</span>
+              <img src={photoPath(item.id)+'&v='+imageVersion} alt={garmentTitle(item)} title={garmentTitle(item)} loading="lazy"/> :
+              item ? <GarmentArt item={item} alt={garmentTitle(item)}/> : <span className="look-thumb-empty" title={outfitSlots[slot as keyof typeof outfitSlots]}/>
             const cover=look.photoIds[0]?lookPhotoPath(look.photoIds[0]):''
             return <article key={look.id} className="look-tile">
               <div className="look-media">{cover ? <img className="look-cover" src={cover+(cover.includes('?')?'&':'?')+'v='+imageVersion} alt={look.title} loading="lazy"/> :
@@ -583,7 +588,7 @@ export function OutfitAssistant({ api, initialPlan, initialChoice, initialError,
               <div className="look-body">
                 <h3>{look.title}</h3>
                 {look.occasion ? <span className="look-meta">{look.occasion}{look.style?' · '+look.style:''}</span> : null}
-                {items.length>0 ? <ul>{items.map(item=><li key={item.id}>{productDisplayName(item.name)}</li>)}</ul> : <p className="look-empty">Noch keine Teile zugeordnet.</p>}
+                {items.length>0 ? <ul>{items.map(item=><li key={item.id}>{garmentTitle(item)}</li>)}</ul> : <p className="look-empty">Noch keine Teile zugeordnet.</p>}
                 <button type="button" className="travel-small-button" aria-expanded={editLook===look.id} onClick={()=>{setEditLook(editLook===look.id?undefined:look.id);setRemoving('')}}>Bearbeiten</button>
               </div>
             </article>

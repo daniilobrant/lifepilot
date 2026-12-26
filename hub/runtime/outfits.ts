@@ -122,6 +122,11 @@ export function attachOutfitPhoto(store: Store, item: string, image: Uint8Array,
   return { saved:true }
 }
 
+/** Foto entfernen: Das Teil bleibt und zeigt wieder sein Symbolbild. */
+export function detachOutfitPhoto(store: Store, item: string) {
+  if (!store.db.prepare("UPDATE wardrobe_items SET photo=NULL,mime=NULL,photo_origin='unknown' WHERE id=?").run(item).changes) throw new Problem(404,'Kleidungsstück nicht gefunden.')
+}
+
 export function outfitPhoto(store: Store,item: string) {
   if (item !== 'profile' && !idPattern.test(item)) return undefined
   return (item === 'profile'

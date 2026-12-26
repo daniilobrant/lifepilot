@@ -2765,9 +2765,6 @@ input[type="checkbox"], input[type="radio"] { min-width: 20px; min-height: 20px;
 :root[data-theme="dark"] { --garment:linear-gradient(180deg,#8b918e,#6c7370); }
 .garment { display:block; width:100%; aspect-ratio:4/5; overflow:hidden; background:var(--garment); }
 .garment > img { display:block; width:100%; height:100%; object-fit:contain; background:none; }
-.garment-blank { display:grid; place-content:center; justify-items:center; gap:.6rem; width:100%; height:100%; padding:.75rem; text-align:center; font-size:.82rem; font-weight:600; color:#3c4541; }
-:root[data-theme="dark"] .garment-blank { color:#f4f6f4; }
-.garment-blank i { width:2.6rem; height:2.6rem; border-radius:50%; background:repeating-linear-gradient(45deg,#c9cec9 0 5px,#eef0ec 5px 10px); border:2px solid rgb(255 255 255 / .75); }
 .outfit-piece-occasion { margin:0; font-size:.76rem; line-height:1.1rem; color:var(--mint); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .outfit-space .outfit-inventory { border-radius:16px; }
 .outfit-space .outfit-piece-info { align-content:start; grid-template-rows:none; }
@@ -2867,3 +2864,21 @@ input[type="checkbox"], input[type="radio"] { min-width: 20px; min-height: 20px;
 @media (max-width:560px) { .outfit-space .fragrance-search-form { grid-template-columns:minmax(0,1fr) max-content; } .outfit-space .fragrance-search-form > label:first-child { grid-column:1/-1; } .outfit-space .fragrance-search-form .ward-file { justify-self:start; order:2; } .outfit-space .fragrance-search-form .outfit-primary { order:3; } }
 .ward-missing { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 14px; margin:0 0 12px; padding:.55rem .6rem .55rem 1rem; border:1px solid var(--line); border-radius:14px; background:var(--card); color:var(--muted); font-size:.9rem; }
 .outfit-space .ward-missing button { min-height:36px; padding:.3rem .95rem; border-radius:999px; font-size:.88rem; font-weight:600; white-space:nowrap; }
+
+/* Symbolbild, anklickbare Kacheln und kompakte Angaben im Kleiderschrank. */
+.garment-art { display:block; width:100%; height:100%; }
+.outfit-deck-pieces .garment-art { aspect-ratio:4/5; height:auto; }
+.outfit-deck-title { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.outfit-space button.ward-open { display:block; width:100%; min-height:0; margin:0; padding:0; border:0; border-radius:0 !important; background:none; box-shadow:none; cursor:pointer; }
+.outfit-space button.ward-open:focus-visible { outline:3px solid var(--mint); outline-offset:-3px; }
+.ward-facts { border:1px solid var(--line); border-radius:14px; }
+.ward-facts > summary { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:11px 14px; cursor:pointer; list-style:none; border-radius:14px; }
+.ward-facts > summary::-webkit-details-marker { display:none; }
+.ward-facts > summary > span { display:grid; gap:2px; min-width:0; }
+.outfit-space .ward-facts > summary strong { color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.outfit-space .ward-facts > summary small { text-transform:none; letter-spacing:normal; font-size:.82rem; font-weight:400; color:var(--muted); }
+.ward-facts > summary em { flex:none; font-style:normal; font-size:.86rem; font-weight:600; color:var(--mint); }
+.ward-facts > .ward-fields { padding:4px 14px 14px; }
+@media (max-width:650px) {
+  .outfit-space .outfit-navigation .outfit-tabs { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+}

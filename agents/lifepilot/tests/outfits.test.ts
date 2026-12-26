@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { Store } from '../../../hub/runtime/store.ts'
-import { OutfitStudio, outfitOverview, saveWardrobe, saveStyle, attachOutfitPhoto, outfitPhoto, removeOutfitData, saveLookPhoto, lookPhoto, removeLookPhoto } from '../../../hub/runtime/outfits.ts'
+import { OutfitStudio, outfitOverview, saveWardrobe, saveStyle, attachOutfitPhoto, detachOutfitPhoto, outfitPhoto, removeOutfitData, saveLookPhoto, lookPhoto, removeLookPhoto } from '../../../hub/runtime/outfits.ts'
 import { completeProductMetadata, photoMime, productAddress, productImageResults, productMetadata, publicIPv4, productSearchLinks } from '../../../hub/connectors/outfit-import.ts'
 import { verifyOutput } from '../tools/validate.ts'
 
@@ -442,4 +442,16 @@ test('Urlaubs-Looks tragen die Reise, Sportteile bleiben bei Reiseprogramm drauÃ
     }
     assert.ok(outfitOverview(store).looks.every(look=>look.trip?.destination==='Los Angeles, USA'))
   } finally { store.db.close() }
+})
+
+test('Removing a photo keeps the garment and leaves the symbol image', () => {
+  const folder = mkdtempSync(join(tmpdir(),'lifepilot-photo-')), store = new Store(join(folder,'memory.sqlite3'))
+  try {
+    const { id } = saveWardrobe(store,{ name:'Testteil', category:'top', color:'Rot', material:'', fit:'', season:'', tags:'', source:'' })
+    attachOutfitPhoto(store,id,pixel,'image/png','web')
+    detachOutfitPhoto(store,id)
+    assert.equal(outfitPhoto(store,id),undefined)
+    assert.equal(outfitOverview(store).wardrobe.find(item => item.id===id)?.hasPhoto,false)
+    assert.throws(() => detachOutfitPhoto(store,randomUUID()))
+  } finally { store.db.close(); rmSync(folder,{ recursive:true, force:true }) }
 })

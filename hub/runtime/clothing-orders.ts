@@ -63,7 +63,7 @@ export function mergeDuplicateOrders(store:Store,account:string) {
     if (!inLook) store.db.prepare('DELETE FROM wardrobe_items WHERE id=?').run(row.wardrobe_id)
   }
   // Fotos, die nur über eine zu ungenaue Bildersuche kamen (kein Bild, kein Link, keine Farbe), werden entfernt.
-  store.db.exec(`UPDATE wardrobe_items SET photo=NULL,mime=NULL,photo_origin=NULL WHERE photo IS NOT NULL AND photo_origin='web' AND coalesce(source,'')=''
+  store.db.exec(`UPDATE wardrobe_items SET photo=NULL,mime=NULL,photo_origin='unknown' WHERE photo IS NOT NULL AND photo_origin='web' AND coalesce(source,'')=''
     AND id IN (SELECT wardrobe_id FROM clothing_order_items WHERE coalesce(image_url,'')='' AND coalesce(json_extract(details,'$.source'),'')=''
       AND coalesce(json_extract(details,'$.color'),'')='' AND wardrobe_id IS NOT NULL)`)
   store.db.exec(`UPDATE clothing_order_items SET product_photo=NULL,image_checked=1 WHERE product_photo IS NOT NULL AND coalesce(image_url,'')=''

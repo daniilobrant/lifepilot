@@ -2,6 +2,13 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.7.11 · 26. Dezember 2026
+
+- **Symbolbilder:** Teile ohne sauberes Produktfoto zeigen eine Zeichnung in ihrer Farbe statt einer leeren Fläche. Du kannst sie sofort wählen, während die Suche noch läuft.
+- **Kurze Namen:** „Schwarze Jacke in Lederoptik“ statt Shopname mit Artikelnummer. Der volle Name bleibt gespeichert, eigene Namen bleiben unverändert.
+- **Aufgeräumtes Fenster:** erst das Bild wählen, Angaben sind zugeklappt. Ohne Bildauswahl wird nichts abgelegt.
+- Looks tragen in der Auswahl ihren Titel, ein Klick auf ein Teil öffnet es, die Reiter bleiben in schmalen Fenstern einzeilig.
+
 ## v1.7.10 · 26. Dezember 2026
 
 - **Teile hinzufügen mit drei klaren Wegen:** Foto, Link oder Name. Die einfache Suche für Basics ist zurück, mit Schnellauswahl wie „Weißes T-Shirt“ oder „Blaue Jeans“.
