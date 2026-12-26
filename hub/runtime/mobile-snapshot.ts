@@ -1,6 +1,8 @@
 // Handy-Stand: eine schmale Kopie der lokalen Daten. Nur die hier aufgezählten Felder verlassen die Datenbank.
 import { outfitOverview } from './outfits.ts'
-import { outfitSlot } from './outfit-types.ts'
+import { outfitSlot, type Outfit, type WardrobeItem } from './outfit-types.ts'
+import { fragranceList, resaleList, travelWardrobe } from './wardrobe-extras.ts'
+import type { ScentUsage } from './wardrobe-extras-types.ts'
 import { garmentTitle } from './garment-title.ts'
 import { displayColor } from './garment-color.ts'
 import { groceryEmoji } from './grocery-catalog.ts'
@@ -67,6 +69,16 @@ function shopSection(store: Store) {
   }
 }
 
+/** Alle Teile, deren Bild das iPhone braucht: Schrank, Verkauf und Aussortiertes. */
+export const phonePieces = (store: Store) => outfitOverview(store).wardrobe.filter(item => !item.orderState)
+const piece = (i: WardrobeItem) => ({ id: i.id, title: text(garmentTitle(i), 120), slot: outfitSlot(i), category: i.category, type: text(i.garmentType ?? '', 45),
+  color: text(displayColor(i.color).label, 60), brand: text(i.brand ?? '', 70), size: text(i.size ?? '', 40), photo: i.hasPhoto })
+const usage = (guide?: ScentUsage) => guide ? { character: text(guide.character, 200), purpose: text(guide.purpose, 200), intensity: text(guide.intensity, 200), timing: text(guide.timing, 200), season: text(guide.seasonText, 200) } : undefined
+/** Ein Look fürs iPhone: Teile, Begründung, Duft und Wetterspanne. Ort, Reiseziel, Tragefoto und Modellauftrag bleiben auf dem Mac. */
+export const phoneLook = (look: Outfit) => ({ title: /^rund um /iu.test(look.title) ? 'Dein Outfit' : text(look.title.replace(/\s+·\s+(?:Schlicht|Auffällig|Eleganz|Streetwear)$/u, ''), 120),
+  occasion: /^(?:rund um |freie inspiration)/iu.test(look.occasion) ? '' : text(look.occasion, 120), style: text(look.style, 30), pieces: look.itemIds.slice(0, 12), why: text(look.rationale, 600), tips: look.tips.slice(0, 6).map(tip => text(tip, 240)),
+  day: text(look.date ?? '', 10), weather: look.weather ? `${Math.round(look.weather.min)} bis ${Math.round(look.weather.max)} °C${look.weather.rain ? `, Regen bis ${Math.round(look.weather.rain)} %` : ''}` : '', trip: Boolean(look.trip),
+  ...(look.fragrance && { scent: { id: look.fragrance.id, name: text(look.fragrance.name, 120), brand: text(look.fragrance.brand, 75), why: text(look.fragrance.usage ? [look.fragrance.usage.character, look.fragrance.usage.timing].filter(Boolean).join(' · ') : look.fragrance.reason, 240) } }) })
 /** Was am iPhone als Kleiderschrank gilt: eigene Teile, ohne noch offene Bestellungen und ohne Aussortiertes. */
 export const phoneWardrobe = (store: Store) => outfitOverview(store).wardrobe.filter(item => !item.orderState && !item.saleState)
 
@@ -144,6 +156,8 @@ export function buildSnapshot(store: Store, selected: readonly Area[], now = new
   if (want('travel')) data.travel = rows('select id,revision,plan from trips').map(r => { const p = json(r.plan) as Partial<TripPlan>, d = (p.draft ?? {}) as Json
     return { id: String(r.id), rev: Number(r.revision) || 1, destination: text(d.destination, 100), departure: text(d.departure, 100), start: text(d.start, 10), end: text(d.end, 10), people: Number(d.people) || 0,
       overview: text(p.overview, 600),
+      // Eingepackte Kleidung nur, wenn auch der Kleiderschrank freigegeben ist.
+      ...(want('wardrobe') && { clothes: travelWardrobe(store, String(r.id)) }),
       days: (p.days ?? []).map(x => ({ date: text(x.date, 10), title: text(x.title, 120), activities: (x.activities ?? []).map(a => ({ id: String(a.id), period: text(a.period, 40), text: text(a.text, 600), place: text(a.place, 120), fixed: Boolean(a.booking) })) })),
       // Buchungsnummern bleiben auf dem Mac.
       bookings: (p.bookings ?? []).map(b => ({ kind: bookingKinds[b.kind] ?? '', name: text(b.name, 120), date: text(b.date, 10), until: text(b.until, 10), time: text(b.time, 20),
@@ -157,8 +171,16 @@ export function buildSnapshot(store: Store, selected: readonly Area[], now = new
     steps: p.steps.map(s => ({ id: s.id, title: text(s.title, 160), phase: text(s.phase, 60), done: Boolean(s.completed), date: s.date ?? '', approx: text(s.approxLabel, 60) })) }))
   const pictureOf = (area: Area, key: string) => extras.pictures?.[key] ? (extras.separatePictures?.includes(area) ? 'pic:' + key : extras.pictures[key]) : ''
   // Kleiderschrank: nur, was zum Ansehen und Ablegen nötig ist. Quelle, Preis, Shop, Tags, Körpermaße, Profilfoto und Looks bleiben auf dem Mac.
-  if (want('wardrobe')) data.wardrobe = phoneWardrobe(store).map(i => ({ id: i.id, title: text(garmentTitle(i), 120), slot: outfitSlot(i), category: i.category, type: text(i.garmentType ?? '', 45),
-    color: text(displayColor(i.color).label, 60), brand: text(i.brand ?? '', 70), size: text(i.size ?? '', 40), photo: i.hasPhoto, picture: pictureOf('wardrobe', 'w-' + i.id) }))
+  if (want('wardrobe')) {
+    const shown = (i: WardrobeItem) => ({ ...piece(i), picture: pictureOf('wardrobe', 'w-' + i.id) }), all = outfitOverview(store), slotOf = new Map(all.wardrobe.map(i => [i.id, outfitSlot(i)]))
+    data.wardrobe = phoneWardrobe(store).map(shown)
+    data.outfits = { sorted: all.wardrobe.filter(i => !i.orderState && i.saleState === 'sorted').map(shown),
+      looks: all.looks.map(look => ({ id: look.id, saved: text(look.savedAt, 10), own: look.photoIds.length > 0, ...phoneLook(look) })),
+      scents: fragranceList(store).map(f => ({ id: f.id, name: text(f.name, 120), brand: text(f.brand, 75), ml: f.containerMl ?? 0, profile: f.profile, notes: text(f.notes, 180), pairing: text(f.pairing ?? '', 220),
+        occasions: f.occasions, seasons: f.seasons, guide: usage(f.guide), picture: pictureOf('wardrobe', 's-' + f.id) })),
+      sales: resaleList(store).map(r => ({ id: r.id, slot: slotOf.get(r.id) ?? '', name: text(r.name, 120), state: r.state, condition: r.condition, flaws: text(r.flaws, 350), original: r.originalPrice, asking: r.askingPriceCents, priceClass: r.priceClass, quantity: r.quantity,
+        created: r.created, sold: r.sold ?? '', title: text(r.listing.title, 120), text: text(r.listing.description, 1200), from: r.listing.minimum, to: r.listing.maximum, start: r.listing.start, note: text(r.estimateNote, 240), picture: pictureOf('wardrobe', 'w-' + r.id) })) }
+  }
   if (want('orders')) data.orders = clothingOrders(store).map(o => ({ id: o.id, merchant: text(o.merchant, 80), reference: code(o.reference), status: o.status,
     ordered: o.orderedOn ?? '', shipped: o.shippedOn ?? '', delivered: o.deliveredOn ?? '', estimated: o.estimatedOn ?? '', deadline: o.deadline ?? '', deadlineNote: text(o.deadlineNote ?? '', 200), reminder: Boolean(o.reminder), reminderDay: o.reminderDay ?? '', cancelled: o.cancelledOn ?? '',
     total: o.totals.purchase, refund: o.totals.refund, refundOn: o.totals.refundOn ?? '', tracking: o.tracking.map(code).filter(Boolean).slice(0, 5),
@@ -221,7 +243,7 @@ export async function lockKey(code: string, salt: Uint8Array<ArrayBuffer>) {
   return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: lockRounds }, material, 256))
 }
 /** Was zu einem gesperrten Bereich gehört: beim Kalender auch Tagesplan und Wochenrückblick. */
-export const lockedParts = (area: Area): string[] => area === 'calendar' ? ['calendar', 'day', 'week'] : [area]
+export const lockedParts = (area: Area): string[] => area === 'calendar' ? ['calendar', 'day', 'week'] : area === 'wardrobe' ? ['wardrobe', 'outfits'] : [area]
 export type Lock = { areas: Area[], salt: Uint8Array<ArrayBuffer>, key: Uint8Array<ArrayBuffer> }
 
 /** Gesperrte Bereiche zuerst mit dem Code-Schlüssel verschlüsseln, dann alles mit dem Geräteschlüssel. Ohne Code bleiben sie unlesbar. */

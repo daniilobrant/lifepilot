@@ -12,7 +12,9 @@ import type { Store } from './store.ts'
 import { clothingOrders, orderItemPhoto } from './clothing-orders.ts'
 import { outfitPhoto } from './outfits.ts'
 import { garmentSvg } from './garment-shapes.ts'
-import { areas, buildSnapshot, lockKey, openSnapshot, phonePlaces, phoneWardrobe, seal, sealSnapshot, unseal, type Area, type Extras, type Lock, type PhoneAsk } from './mobile-snapshot.ts'
+import { phoneOutfitRequest, type PhoneFound, type PhoneLook, type PhoneOutfitRequest } from './mobile-outfit.ts'
+import { fragranceList, fragrancePhoto } from './wardrobe-extras.ts'
+import { areas, buildSnapshot, lockKey, openSnapshot, phonePlaces, phonePieces, lockedParts, seal, sealSnapshot, unseal, type Area, type Extras, type Lock, type PhoneAsk } from './mobile-snapshot.ts'
 import { applyPhoneOps, phoneOps, resolveConflict, writableAreas, type SyncMemory } from './mobile-sync.ts'
 import { pushKeys, pushSubscription, sendPush, type PushKeys, type PushOpen, type PushSubscription } from './web-push.ts'
 import { phoneChatRequest, type PhoneChatRequest } from './phone-chat.ts'
@@ -42,7 +44,11 @@ export type MobileHooks = { ask?: (text: string) => string, answers?: (asks: Non
   /** Foto eines Kleidungsstücks lokal am Mac freistellen und erkennen (ohne Modell). `token` nur, wenn kein Mensch im Bild ist. */
   garment?: (photo: Buffer) => Promise<{ draft: Record<string, string>, photo?: Buffer, token?: string, person: boolean }>,
   /** Das zuvor freigestellte Foto einmalig abholen. */
-  garmentPhoto?: (token: string) => Uint8Array | undefined,
+  garmentPhoto?: (token: string) => { photo: Uint8Array, origin: 'own' | 'web' } | undefined,
+  /** Outfit-Bereich: Looks zusammenstellen, Produkte und Düfte suchen. */
+  outfit?: (request: PhoneOutfitRequest) => Promise<{ looks?: PhoneLook[], found?: PhoneFound[] }>,
+  /** Einen gezeigten Vorschlag oder Dufttreffer übernehmen (nur solange er am Mac noch vorliegt). */
+  saveLook?: (proposal: string) => void, saveScent?: (token: string) => void,
   attach?: (file: Buffer, kind: 'doc' | 'photo') => Promise<{ text: string }>,
   /** Pilot-Chat vom iPhone; `own` sind die Aufträge, die das iPhone selbst begonnen hat. */
   chat?: (request: PhoneChatRequest, own: string[]) => Promise<{ started?: string } & Record<string, unknown>> }
@@ -111,15 +117,22 @@ async function thumbnails(store: Store, folder: string) {
   }
   return pictures
 }
+/** Alle Einträge des Kleiderschranks mit Bild, samt Schlüssel in der Bilddatei. */
+const pictured = (snapshot: Record<string, any>): [string, { picture: string }][] => { const { sorted = [], sales = [], scents = [] } = snapshot.outfits ?? {}
+  return [...[...(snapshot.wardrobe ?? []), ...sorted, ...sales].map((item): [string, { picture: string }] => ['w-' + item.id, item]), ...scents.map((item: any): [string, { picture: string }] => ['s-' + item.id, item])] }
 /** Bilder des freigegebenen Kleiderschranks; ohne sauberes Foto die gezeichnete Form in der Farbe des Teils. */
 async function wardrobePictures(store: Store, folder: string) {
   const pictures: Record<string, string> = {}
   let size = 0
-  for (const item of phoneWardrobe(store)) {
+  for (const item of phonePieces(store)) {
     const photo = item.hasPhoto && size < 6_000_000 ? outfitPhoto(store, item.id)?.photo : undefined
     const picture = photo && await phonePicture(photo, folder, 420)
     pictures['w-' + item.id] = picture || 'data:image/svg+xml;base64,' + Buffer.from(garmentSvg(item)).toString('base64')
     size += pictures['w-' + item.id].length
+  }
+  for (const scent of fragranceList(store)) {
+    const photo = fragrancePhoto(store, scent.id)?.photo, picture = photo && await phonePicture(photo, folder, 300)
+    if (picture) pictures['s-' + scent.id] = picture
   }
   return pictures
 }
@@ -278,11 +291,11 @@ export class Mobile {
   /** Nach einer Änderung am Kleiderschrank gleich die passenden Bilder mitschicken, statt auf die nächste Aktualisierung zu warten. */
   private async renewWardrobePictures(snapshot: Record<string, any>, config: Config) {
     const pictures = await wardrobePictures(this.store(), this.folder), locked = config.lock?.areas.includes('wardrobe')
-    for (const item of snapshot.wardrobe as { id: string, picture: string }[]) item.picture = locked ? pictures['w-' + item.id] ?? '' : 'pic:w-' + item.id
+    for (const [key, item] of pictured(snapshot)) item.picture = pictures[key] ? locked ? pictures[key] : 'pic:' + key : ''
     if (locked) return
     const file = join(this.folder, 'pictures.bin')
     const rest = existsSync(file) ? (await unseal(readFileSync(file), keyBytes(config.key))).pictures as Record<string, string> : {}
-    await this.writePictures({ ...Object.fromEntries(Object.entries(rest).filter(([key]) => !key.startsWith('w-'))), ...pictures }, config)
+    await this.writePictures({ ...Object.fromEntries(Object.entries(rest).filter(([key]) => !/^[ws]-/u.test(key))), ...pictures }, config)
   }
   /** Bilder neu gesperrter Bereiche sofort aus der offenen Bilddatei in den gesperrten Teil verschieben. */
   private async lockPictures(snapshot: Record<string, any>, config: Config) {
@@ -290,8 +303,10 @@ export class Mobile {
     if (!existsSync(file) || !locked.some(area => area === 'orders' || area === 'wardrobe')) return
     const pictures = (await unseal(readFileSync(file), keyBytes(config.key))).pictures as Record<string, string>
     const entries = [...(locked.includes('orders') ? ((snapshot.orders ?? []) as { items: { picture: string }[] }[]).flatMap(order => order.items) : []),
-      ...(locked.includes('wardrobe') ? (snapshot.wardrobe ?? []) as { picture: string }[] : [])]
-    for (const entry of entries) if (entry.picture.startsWith('pic:')) { const key = entry.picture.slice(4); entry.picture = pictures[key] ?? ''; delete pictures[key] }
+      ...(locked.includes('wardrobe') ? pictured(snapshot).map(([, item]) => item) : [])]
+    const moved = new Set<string>()
+    for (const entry of entries) if (entry.picture.startsWith('pic:')) { const key = entry.picture.slice(4); entry.picture = pictures[key] ?? ''; moved.add(key) }
+    for (const key of moved) delete pictures[key]
     await this.writePictures(pictures, config)
   }
   /** Schreibt die Bilddatei nur neu, wenn sich die Bilder geändert haben, damit das iPhone sie nicht erneut lädt. */
@@ -426,6 +441,22 @@ export class Mobile {
       return { draft: result.draft, person: result.person, ...(picture && { token: result.token, picture }) }
     } finally { this.cutting = false }
   }
+  /** Outfit-Bereich: nur bei freigegebenem Kleiderschrank, eine Anfrage nach der anderen. Bilder gehen verkleinert ans iPhone. */
+  private async outfit(req: IncomingMessage, config: Config) {
+    this.allowed(req, config, 'application/json')
+    if (!config.areas.includes('wardrobe')) throw new Problem(403, 'Der Kleiderschrank ist nicht für das iPhone freigegeben.')
+    if (!this.hooks.outfit) throw new Problem(423, 'Der Outfit-Assistent ist am Mac gerade nicht verfügbar.')
+    const request = phoneOutfitRequest(await readBody(req))
+    if (request.op === 'looks' && request.trip && !config.areas.includes('travel')) throw new Problem(403, 'Der Urlaubsplaner ist nicht für das iPhone freigegeben.')
+    if (this.cutting) throw new Problem(409, 'Der Mac arbeitet noch an deiner letzten Anfrage.')
+    this.cutting = true
+    try {
+      const { looks, found } = await this.hooks.outfit(request).catch(error => { throw error instanceof Problem && error.message !== 'Die Bildersuche macht gerade eine Pause.' ? error
+        : new Problem(503, request.op === 'looks' ? 'Der Mac konnte gerade keine Looks zusammenstellen. Versuche es gleich noch einmal.' : 'Die Bildersuche nimmt gerade keine Anfragen an. Versuche es in ein paar Minuten noch einmal, füge einen Link ein oder mach ein Foto.') })
+      if (looks) return { looks: looks.slice(0, 6) }
+      return { found: await Promise.all((found ?? []).slice(0, 10).map(async ({ photo, ...hit }) => ({ ...hit, picture: photo ? await phonePicture(photo, this.folder, 420) ?? '' : '' }))) }
+    } finally { this.cutting = false }
+  }
   /** Sprachnachricht (WAV, 16 kHz mono): nur mit freigegebenem Pilot-Chat; die Aufnahme wird nur umgewandelt, nicht gespeichert. */
   private async dictation(req: IncomingMessage, config: Config) {
     this.allowed(req, config, 'audio/wav')
@@ -478,7 +509,7 @@ export class Mobile {
     try {
       const memory = this.memory()
       let result
-      try { result = applyPhoneOps(this.store(), ops, memory, config.areas, { ask: this.hooks.ask, stock: config.areas.includes('shop'), notify: value => this.setNotify(value), garment: this.hooks.garmentPhoto }) } finally { this.write('sync.json', JSON.stringify(memory)) }
+      try { result = applyPhoneOps(this.store(), ops, memory, config.areas, { ask: this.hooks.ask, stock: config.areas.includes('shop'), notify: value => this.setNotify(value), garment: this.hooks.garmentPhoto, saveLook: this.hooks.saveLook, saveScent: this.hooks.saveScent }) } finally { this.write('sync.json', JSON.stringify(memory)) }
       // Nur die vom Handy veränderbaren Teile des vorhandenen Stands werden erneuert; alles andere bleibt, wie es zuletzt am Mac erzeugt wurde.
       // Der Kalender braucht Google-Daten und wird deshalb erst bei der nächsten (automatischen) Aktualisierung erneuert.
       const file = join(this.folder, 'data.bin')
@@ -488,9 +519,9 @@ export class Mobile {
         // Vorhandene Bilder(verweise) übernehmen; neue Fotos folgen mit der nächsten Aktualisierung.
         const pictures: Record<string, string> = {}
         for (const item of ((snapshot.orders ?? []) as { items: { id: string, picture: string }[] }[]).flatMap(order => order.items)) pictures[item.id] = item.picture
-        for (const item of (snapshot.wardrobe ?? []) as { id: string, picture: string }[]) pictures['w-' + item.id] = item.picture
+        for (const [key, item] of pictured(snapshot)) pictures[key] = item.picture
         const renewed = buildSnapshot(this.store(), changed, new Date(), { pictures, asks: changed.includes('pilot') ? this.asks() : [] })
-        for (const area of changed) snapshot[area] = renewed[area]
+        for (const area of changed) for (const part of lockedParts(area)) if (part in renewed || part === area) snapshot[part] = renewed[part]
         const notify = this.config()?.notify
         if (notify) snapshot.notify = { ...notify, catalog: notifyCatalog() }
         // Eigene Termine (abgeschlossen, umbenannt, entfernt) sofort nachziehen; Google-Termine bleiben bis zur nächsten Aktualisierung.
@@ -503,7 +534,7 @@ export class Mobile {
             return task && task.status === 'open' ? [{ ...rest, title: task.title.slice(0, 120), rev: task.revision, ...placeOf(entry.id) }] : []
           })
         }
-        if (ops.some(op => String(op.type).startsWith('wardrobe.')) && changed.includes('wardrobe')) await this.renewWardrobePictures(snapshot, config)
+        if (ops.some(op => /^(?:wardrobe|scent|sale)\./u.test(String(op.type))) && changed.includes('wardrobe')) await this.renewWardrobePictures(snapshot, config)
         this.write('data.bin', await sealSnapshot(snapshot, keyBytes(config.key), lockOf(config)))
       }
       return result
@@ -545,6 +576,7 @@ export class Mobile {
         if (req.method === 'POST' && path === '/attachment') return send(200, 'application/json', JSON.stringify(await this.attachment(req, config)))
         if (req.method === 'POST' && path === '/receipt') return send(200, 'application/json', JSON.stringify(await this.receipt(req, config)))
         if (req.method === 'POST' && path === '/garment') return send(200, 'application/json', JSON.stringify(await this.garment(req, config)))
+        if (req.method === 'POST' && path === '/outfit') return send(200, 'application/json', JSON.stringify(await this.outfit(req, config)))
         if (req.method !== 'GET') return send(405, 'text/plain', 'Nicht erlaubt.')
         if (path === '/data.bin' || path === '/pictures.bin') {
           const file = join(this.folder, path.slice(1))

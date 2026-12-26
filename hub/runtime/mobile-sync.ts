@@ -20,8 +20,8 @@ import { planningSettings, savePlanningSettings } from './planning-settings.ts'
 import { saveEventPlace } from './event-places.ts'
 import { createAppointment } from './appointments.ts'
 import { changeTrip, trip } from './trips.ts'
-import { attachOutfitPhoto, saveWardrobe } from './outfits.ts'
-import { changeResale } from './wardrobe-extras.ts'
+import { attachOutfitPhoto, outfitOverview, removeOutfitData, saveWardrobe } from './outfits.ts'
+import { changeResale, resaleList, saveTravelWardrobe, travelWardrobe, updateFragranceTags } from './wardrobe-extras.ts'
 import { garmentTitle } from './garment-title.ts'
 import { displayColor } from './garment-color.ts'
 import { phoneWardrobe } from './mobile-snapshot.ts'
@@ -34,7 +34,9 @@ export type SyncMemory = { done: string[], ids: Record<string, string>, conflict
   /** Chat-Aufträge, die das iPhone selbst begonnen hat (nur diese darf es sehen und bestätigen). */
   chats?: string[] }
 export type SyncResult = { applied: number, skipped: string[], conflicts?: number }
-export type SyncHooks = { ask?: (text: string) => string, /** Mitteilungs-Schalter in der Kopplung speichern. */ notify?: (value: unknown) => void, /** Zuvor am Mac freigestelltes Foto abholen (einmalig, nur im Arbeitsspeicher). */ garment?: (token: string) => Uint8Array | undefined, /** Hinweis fürs iPhone, ohne die Änderung zu verwerfen. */ hint?: (message: string) => void,
+export type SyncHooks = { ask?: (text: string) => string, /** Mitteilungs-Schalter in der Kopplung speichern. */ notify?: (value: unknown) => void, /** Zuvor am Mac freigestelltes Foto abholen (einmalig, nur im Arbeitsspeicher). */ garment?: (token: string) => { photo: Uint8Array, origin: 'own' | 'web' } | undefined,
+  /** Gezeigten Look-Vorschlag oder Dufttreffer übernehmen. */ saveLook?: (proposal: string) => void, saveScent?: (token: string) => void, /** Hinweis fürs iPhone, ohne die Änderung zu verwerfen. */ hint?: (message: string) => void,
+  /** Ist der Kleiderschrank freigegeben? */ closet?: boolean,
   /** Artikel eines Kassenbons dürfen in den Vorrat (Einkauf freigegeben). */ stock?: boolean }
 type Op = Record<string, unknown>
 
@@ -42,9 +44,10 @@ const known = ['shop.add', 'shop.edit', 'shop.check', 'shop.remove', 'shop.check
   'recipe.servings', 'recipe.remove', 'task.check', 'task.add', 'task.edit', 'task.remove', 'trip.check', 'trip.move', 'trip.remove', 'trip.title',
   'money.add', 'money.receipt', 'money.edit', 'money.remove', 'event.add', 'event.edit', 'pilot.ask', 'order.decide', 'job.edit', 'job.add', 'project.step', 'project.add',
   'reminder.add', 'reminder.edit', 'reminder.done', 'reminder.remove', 'profile.set', 'planning.set', 'notify.set', 'place.set', 'event.create',
-  'wardrobe.add', 'wardrobe.edit', 'wardrobe.photo', 'wardrobe.sort']
+  'wardrobe.add', 'wardrobe.edit', 'wardrobe.photo', 'wardrobe.sort', 'wardrobe.restore',
+  'look.save', 'look.remove', 'scent.add', 'scent.tags', 'scent.remove', 'sale.start', 'sale.save', 'sale.sold', 'sale.stop', 'trip.pack']
 /** Welcher freigegebene Bereich eine Änderung erlaubt. */
-const areaOf = (type: string): Area | 'notify' => type.startsWith('notify.') ? 'notify' : type.startsWith('wardrobe.') ? 'wardrobe' : type.startsWith('reminder.') ? 'reminders' : type.startsWith('profile.') || type.startsWith('planning.') ? 'profile' : type.startsWith('task.') ? 'tasks' : type.startsWith('trip.') ? 'travel' : type.startsWith('money.') ? 'money'
+const areaOf = (type: string): Area | 'notify' => type.startsWith('notify.') ? 'notify' : /^(?:wardrobe|look|scent|sale)\./u.test(type) ? 'wardrobe' : type.startsWith('reminder.') ? 'reminders' : type.startsWith('profile.') || type.startsWith('planning.') ? 'profile' : type.startsWith('task.') ? 'tasks' : type.startsWith('trip.') ? 'travel' : type.startsWith('money.') ? 'money'
   : type.startsWith('event.') || type.startsWith('place.') ? 'calendar' : type.startsWith('pilot.') ? 'pilot' : type.startsWith('order.') ? 'orders' : type.startsWith('job.') ? 'jobs'
   : type.startsWith('project.') ? 'projects' : 'shop'
 export const writableAreas: readonly Area[] = ['shop', 'tasks', 'reminders', 'travel', 'money', 'calendar', 'pilot', 'orders', 'jobs', 'projects', 'profile', 'wardrobe']
@@ -87,8 +90,8 @@ function garment(store: Store, id: string) {
   return item
 }
 function garmentPhoto(store: Store, id: string, token: unknown, hooks: SyncHooks) {
-  const photo = hooks.garment?.(word(token))
-  if (photo) attachOutfitPhoto(store, id, photo, 'image/png', 'own')
+  const found = hooks.garment?.(word(token))
+  if (found) attachOutfitPhoto(store, id, found.photo, 'image/png', found.origin)
   else hooks.hint?.('Ein Foto war am Mac schon abgelaufen. Fotografiere das Teil bitte noch einmal.')
 }
 
@@ -274,6 +277,26 @@ function apply(store: Store, op: Op, memory: SyncMemory, hooks: SyncHooks, force
       return
     }
     case 'wardrobe.photo': { const id = ref(op.id); garment(store, id); return garmentPhoto(store, id, op.token, hooks) }
+    case 'wardrobe.restore': { const id = ref(op.id); if (outfitOverview(store).wardrobe.find(item => item.id === id)?.saleState !== 'sorted') return; return void changeResale(store, id, 'restore', undefined) }
+    case 'look.save': if (!hooks.saveLook) throw new Problem(423, 'Looks lassen sich am Mac gerade nicht speichern.'); return hooks.saveLook(ref(op.proposal))
+    case 'look.remove': return void removeOutfitData(store, 'look', ref(op.id))
+    case 'scent.add': if (!hooks.saveScent) throw new Problem(423, 'Düfte lassen sich am Mac gerade nicht speichern.'); return hooks.saveScent(ref(op.token))
+    case 'scent.tags': return void updateFragranceTags(store, ref(op.id), op.occasions, op.seasons)
+    case 'scent.remove': return void store.db.prepare('DELETE FROM wardrobe_fragrances WHERE id=?').run(ref(op.id))
+    case 'sale.start': { const id = ref(op.id); garment(store, id); return void changeResale(store, id, 'start', undefined) }
+    case 'sale.save': case 'sale.sold': case 'sale.stop': {
+      // Nur Teile, die am Mac noch zum Verkauf stehen; Endgültig entfernen bleibt dem Mac vorbehalten.
+      const id = ref(op.id), row = resaleList(store).find(entry => entry.id === id)
+      if (row?.state !== 'selling') throw new Problem(409, 'Das Teil steht am Mac nicht mehr zum Verkauf.')
+      if (op.type !== 'sale.save') return void changeResale(store, id, op.type === 'sale.sold' ? 'sold' : 'restore', undefined)
+      return void changeResale(store, id, 'selling', { condition: op.condition, flaws: line(op.flaws, 350), originalPrice: op.original ?? null, priceClass: op.priceClass, quantity: op.quantity, estimate: op.estimate === true, askingPriceCents: op.asking ?? null })
+    }
+    case 'trip.pack': {
+      if (hooks.closet === false) throw new Problem(403, 'Der Kleiderschrank ist nicht für das iPhone freigegeben.')
+      const id = trip(store, ref(op.trip)).id, item = ref(op.item), packed = travelWardrobe(store, id)
+      if (op.on === true) { garment(store, item); return void saveTravelWardrobe(store, id, [...packed, item]) }
+      return void saveTravelWardrobe(store, id, packed.filter(entry => entry !== item))
+    }
     case 'wardrobe.sort': { const id = ref(op.id); garment(store, id); return void changeResale(store, id, 'sorted', undefined) }
     case 'job.add': {
       const company = line(op.company, 120), role = line(op.role, 120)
@@ -412,7 +435,7 @@ function apply(store: Store, op: Op, memory: SyncMemory, hooks: SyncHooks, force
 /** Wendet jede Änderung einzeln an. Bereits Verarbeitetes wird nicht wiederholt; Unmögliches wird gemeldet und verworfen; Konflikte warten. */
 export function applyPhoneOps(store: Store, ops: Op[], memory: SyncMemory, allowed: readonly Area[] = writableAreas, hooks: SyncHooks = {}): SyncResult {
   const result: SyncResult = { applied: 0, skipped: [] }
-  hooks = { ...hooks, hint: message => { result.skipped.push(message) } }
+  hooks = { ...hooks, closet: allowed.includes('wardrobe'), hint: message => { result.skipped.push(message) } }
   for (const op of ops) {
     const key = String(op.op)
     if (memory.done.includes(key)) continue

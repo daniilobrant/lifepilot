@@ -17,7 +17,8 @@ import { addTravelWardrobeItem, changeResale, fragranceList, fragrancePhoto, upd
 import { exchangeRate } from './currency.ts'
 import { researchFragrance, normalizedFragranceQuery } from './fragrance-research.ts'
 import type { FragranceDraft } from './wardrobe-extras-types.ts'
-import type { WardrobeDraft } from './outfit-types.ts'
+import { emptyWardrobe, type OutfitChoice, type WardrobeDraft } from './outfit-types.ts'
+import { garmentTitle } from './garment-title.ts'
 import { bookOrderFinance,clothingOrders, changeClothingOrder, clothingPhotoTargets,orderPicture,orderItemPhoto,ordersNeedingPolicy,scanClothingOrders, updateClothingTask, updateReturnDeadline } from './clothing-orders.ts'
 import { policyChecked, savePolicy } from './return-policies.ts'
 import { transcribeDictation, maxDictationBytes } from '../connectors/local-dictation.ts'
@@ -99,6 +100,8 @@ import { recognizeDocument, uploadApplicationImage, uploadChatDocument } from '.
 import { finishAppointmentChange, googleLifePilotCalendar, queueAppointmentChange, syncApprovedAppointment } from './google-appointment.ts'
 import { refreshInbox, planRefreshedInbox, readInboxFeed } from './refresh-inbox.ts'
 import { displayColor } from './garment-color.ts'
+import { outfitCalendarContext } from './outfit-calendar.ts'
+import { phoneLook } from './mobile-snapshot.ts'
 import { garmentBrand } from './garment-brand.ts'
 import { quickProducts } from '../connectors/product-search.ts'
 import { Mobile } from './mobile.ts'
@@ -196,7 +199,38 @@ mobile.connect({
     const seen = { name: fields.name ?? '', category: fields.category ?? '', garmentType: fields.garmentType ?? '', color: displayColor(fields.color ?? '').label, brand: fields.brand ?? '', size: fields.size ?? '' }
     return personFree ? { draft: seen, person: false, photo, token: stageOutfitPhoto(photo) } : { draft: seen, person: true }
   },
-  garmentPhoto: token => { try { const photo = preparedPhoto(id(token)); preparedPhotos.delete(token); return photo } catch { return undefined } },
+  garmentPhoto: token => { try { const photo = preparedPhoto(id(token)), origin = preparedPhotos.get(token)?.origin ?? 'own'; preparedPhotos.delete(token); return { photo, origin } } catch { return undefined } },
+  // Outfit-Bereich am iPhone: dieselben Wege wie am Mac, mit denselben Grenzen (Modell bekommt nur Angaben zu Teilen, die Suche nur den Suchtext).
+  outfit: async request => {
+    if (request.op === 'looks') {
+      const context = request.event ? outfitCalendarContext(request.event.title, request.event.start ? berlinInstant(request.date + 'T' + request.event.start) : undefined, request.event.category) : undefined
+      const occasion = request.occasion || context?.occasion || '', home = personalProfile(store).fields.location
+      const place = request.weather && !request.trip && request.date <= shiftDay(dateInBerlin(), 15) && outfitLocation(home) ? home : undefined
+      const style = request.style ?? context?.style, daypart = request.daypart ?? context?.daypart
+      const result = await composeOutfit({ mode: request.required.length ? 'anchor' : occasion ? 'occasion' : 'inspiration', occasion, required: request.required, date: request.date, variant: 0,
+        ...(style && { style }), ...(daypart && { daypart }), ...(context?.time && { time: context.time }), ...(place && { place }), ...(request.trip && { tripId: request.trip }) }, false, true)
+      return { looks: [result, ...(result.more ?? [])].map(({ look, proposal }) => ({ proposal, look: phoneLook(look) })) }
+    }
+    if (findingPhotos >= 2) throw new Problem(429, 'Es läuft schon eine Suche. Versuche es gleich erneut.')
+    findingPhotos++
+    try {
+      if (request.op === 'scents') {
+        phoneScents.clear()
+        return { found: (await searchFragrances(request.query)).map(({ draft, photoToken }) => { phoneScents.set(photoToken, draft)
+          return { token: photoToken, photo: preparedPhoto(photoToken), name: draft.name, brand: draft.brand, detail: [draft.containerMl && draft.containerMl + ' ml', draft.profile, draft.occasions.join(', ')].filter(Boolean).join(' · '), draft: {} } }) }
+      }
+      const seen = (draft: Partial<WardrobeDraft>) => ({ name: draft.name ? garmentTitle({ ...emptyWardrobe, ...draft }) : '', category: draft.category ?? '', garmentType: draft.garmentType ?? '', color: displayColor(draft.color ?? '').label, brand: draft.brand ?? '' })
+      if (request.op === 'link') {
+        const page = await readProduct(request.address, undefined, true), token = 'photoToken' in page ? page.photoToken : ''
+        if (!page.name) throw new Problem(422, 'Die Seite liefert keine Produktangaben. Such nach dem Namen oder leg das Teil ohne Bild ab.')
+        const draft = seen({ ...page.draft, name: page.name })
+        return { found: [{ token, ...(token && { photo: preparedPhoto(token) }), name: draft.name, brand: draft.brand || garmentBrand({ name: page.name, source: request.address }), detail: '', draft }] }
+      }
+      return { found: (await searchProducts(request.name, request.brand)).map(hit => ({ token: hit.photoToken, photo: preparedPhoto(hit.photoToken), name: hit.name, brand: hit.draft.brand ?? '', detail: hit.branded ? '' : new URL(hit.source).hostname.replace(/^www\d?\./u, ''), draft: seen({ ...hit.draft, name: hit.name }) })) }
+    } finally { findingPhotos-- }
+  },
+  saveLook: proposal => void outfits.save(store, proposal),
+  saveScent: token => { const draft = phoneScents.get(token); if (!draft) throw new Problem(409, 'Der Dufttreffer ist abgelaufen. Such den Duft bitte noch einmal.'); keepFragrance(token, draft); phoneScents.delete(token) },
   // Widget am Home-Bildschirm: das Wichtigste von heute, ohne Orte, Adressen oder Notizen.
   widget: () => widgetData(),
   // Siri: „Wann muss ich los?“ als ein kurzer Satz, ohne Orte oder Adressen.
@@ -227,6 +261,79 @@ function stageOutfitPhoto(photo: Buffer, origin:'own'|'web'='own',fragranceSourc
   preparedPhotos.set(key,{photo,origin,fragranceSource,expires:Date.now()+30*60_000})
   return key
 }
+/** Looks zusammenstellen, für den Mac und das iPhone auf demselben Weg. */
+async function composeOutfit(query:unknown,useCalendar:boolean,stylist:boolean):Promise<OutfitChoice> {
+  if (!query || typeof query!=='object' || Array.isArray(query)) throw new Problem(400,'Ungültige Outfit-Eingabe.')
+  const values = query as Record<string,unknown>
+  if (values.date !== undefined && !isDate(values.date)) throw new Problem(400,'Wähle ein gültiges Datum.')
+  if (values.place !== undefined && !outfitLocation(values.place)) throw new Problem(400,'Gib eine Stadt oder Postleitzahl ein.')
+  const date=values.date as string | undefined ?? dateInBerlin()
+  const place=values.place as string | undefined
+  outfitOverview(store, acceptance)
+  let calendarOccasion = ''
+  if (useCalendar) {
+    if (acceptance) throw new Problem(409,'In diesem Testprofil sind keine Kalender verbunden.')
+    const { events } = await google.calendarRange(berlinInstant(date+'T00:00'),berlinInstant(shiftDay(date,1)+'T00:00'))
+    calendarOccasion = events[0]?.title.replace(/[\x00-\x1f\x7f]/gu,' ').trim().slice(0,110) ?? ''
+  }
+  const weather = place ? await fetchOutfitWeather(place,date).catch(reason=>{
+    if (!(reason instanceof Problem) || reason.status<429) throw reason
+    return undefined
+  }) : undefined
+  const cached=values.tripId===undefined ? undefined : trip(store,id(values.tripId)).packingTemperature
+  const temperature=values.temperature ?? (cached!==undefined && cached>=-40 && cached<=50 ? cached : undefined)
+  if (!stylist) return outfits.generate(store,{...values,date,temperature},calendarOccasion,weather)
+  const set=outfits.compose(store,{...values,date,temperature},calendarOccasion,weather)
+  // Nur die Art des Anlasses geht an das Modell, nie der Wortlaut oder ein Kalendertitel.
+  const picked=cloudModel ? await styleLooks(set.looks,outfitOverview(store).wardrobe,{occasion:set.occasionKind,temperature:set.temperature,wet:set.wet,
+    daypart:typeof values.daypart==='string' ? values.daypart : undefined},runStructuredCodex).catch(()=>undefined) : undefined
+  const [first,...more]=(picked ?? set.looks.slice(0,4)).map((look,index)=>outfits.propose(set.scents.length ? {...look,fragrance:set.scents[index%set.scents.length]} : look))
+  return {...first,more,styled:Boolean(picked)}
+}
+/** Einfache Suche nach Name und Marke. */
+async function searchProducts(text:string,wantedBrand:string) {
+  // Wer Herrenteile im Schrank hat, bekommt keine Damenmode vorgeschlagen und umgekehrt. Die Einordnung bleibt auf dem Mac.
+  const owned=outfitOverview(store).wardrobe.map(entry=>entry.name).join(' '), women=/\b(?:damen\w*|women'?s?|ladies|frauen)\b/iu, men=/\b(?:herren\w*|men'?s?|männer)\b/iu
+  const other=women.test(text)||men.test(text) ? undefined : men.test(owned)&&!women.test(owned) ? women : women.test(owned)&&!men.test(owned) ? men : undefined
+  return (await quickProducts(text,other,wantedBrand)).map(({name,source,photo,color,product,branded}) => {
+    const page=product?.name && outfitGarment(product.name)?.category===outfitGarment(name)?.category ? product : undefined, found=page?.name || name
+    // „T-Shirt von shop.de“ oder ein Artikeltitel sind keine Namen: dann gilt der eigene Suchtext.
+    const title=/\w\.(?:com|de|net|eu|at|ch|co|uk|fr|it|nl|shop|store)\b|[?!]/iu.test(found) ? text : found
+    const metadata:Partial<WardrobeDraft>={...page?.draft}
+    if (page && !textProductColor(page.name) && !metadata.color) metadata.color=textProductColor(name)
+    const draft=productWardrobeFields(title,page?.description,text,metadata,color)
+    return { name:title, source, branded, colors:page?.colors, sizes:page?.sizes, draft:{...draft,brand:branded ? wantedBrand : garmentBrand({name:title,brand:draft.brand,source})}, photoToken:stageOutfitPhoto(photo,'web') }
+  })
+}
+async function searchFragrances(query:string) {
+  const profiles=await researchFragrance(query), deadline=Date.now()+12_000
+  return (await Promise.all(profiles.slice(0,6).map(async ({draft,images}) => {
+    const image=await prepareProductImage(images,deadline,true).catch(()=>undefined)
+    return image ? [{draft,photoToken:stageOutfitPhoto(image.photo,'web',draft.source)}] : []
+  }))).flat().slice(0,6)
+}
+function keepFragrance(key:string,draft:unknown) {
+  const image=preparedPhoto(key), source=preparedPhotos.get(key)?.fragranceSource
+  if (!source || !draft || typeof draft!=='object' || Array.isArray(draft)) throw new Problem(400,'Wähle ein Duft-Produktfoto.')
+  const result=store.transaction(()=>saveFragrance(store,{...draft,source},image,'image/png'))
+  preparedPhotos.delete(key)
+  return result
+}
+/** Produktseite lesen und auf Wunsch gleich ein freigestelltes Bild vorbereiten. */
+async function readProduct(address:unknown,color:string|undefined,prepareImage:boolean) {
+  const product = await inspectProduct(address,color)
+  let note = product.name ? '' : 'Die Produktseite liefert keine Angaben. Ergänze den Namen im Formular.'
+  const waitingForColor = product.colors.length>1 && !('color' in product.draft && product.draft.color)
+  if (prepareImage && !waitingForColor && product.name) {
+    const image = await prepareProductImage([...('gallery' in product?product.gallery:[]),...product.images],Date.now()+17_000,true,{name:product.name})
+    if (image) return {...product,draft:productWardrobeFields(product.name,product.description,'',product.draft,image.draft.color),
+      photoToken:stageOutfitPhoto(image.photo,'web'),note}
+    note = 'Für diese Auswahl ließ sich kein Produktbild laden.'
+  }
+  return {...product,note}
+}
+/** Vom iPhone gefundene Düfte: Die geprüften Angaben bleiben hier, das iPhone nennt nur den Treffer. */
+const phoneScents = new Map<string,FragranceDraft>()
 /** Bestes Bild aus einer Liste: immer freigestellt und ohne Person. Notfalls wird das Teil lokal vom Modelfoto gelöst (garment). */
 async function prepareProductImage(images:string[], deadline:number, useCurl=false, garment?:{category?:string,name:string}) {
   const imageRank=(url:string)=> /packshot|flatlay|freisteller|still[-_]?life|goods_\d+_sub/iu.test(url)?0:
@@ -1686,11 +1793,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     confirmLocalChange(input.confirm)
     const query=field(input.query,500)
     if (query.trim().length<3) throw new Problem(400,'Gib den Duftnamen ein.')
-    const profiles=await researchFragrance(query), deadline=Date.now()+12_000
-    const candidates=(await Promise.all(profiles.slice(0,6).map(async ({draft,images}) => {
-      const image=await prepareProductImage(images,deadline,true).catch(()=>undefined)
-      return image ? [{draft,photoToken:stageOutfitPhoto(image.photo,'web',draft.source)}] : []
-    }))).flat().slice(0,6)
+    const candidates=await searchFragrances(query)
     return reply(res,200,{candidates,query:normalizedFragranceQuery(query)})
   }
   if (path==='/api/outfits/fragrances' && method==='POST') {
@@ -1700,12 +1803,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
       if (!store.db.prepare('DELETE FROM wardrobe_fragrances WHERE id=?').run(id(remove)).changes) throw new Problem(404,'Duft nicht gefunden.')
       return reply(res,200,{removed:true})
     }
-    const key=id(photoToken), image=preparedPhoto(key)
-    const source=preparedPhotos.get(key)?.fragranceSource
-    if (!source || !draft || typeof draft!=='object' || Array.isArray(draft)) throw new Problem(400,'Wähle ein Duft-Produktfoto.')
-    const result=store.transaction(()=>saveFragrance(store,{...draft,source},image,'image/png'))
-    preparedPhotos.delete(key)
-    return reply(res,200,result)
+    return reply(res,200,keepFragrance(id(photoToken),draft))
   }
   if (path === '/api/outfits' && method === 'GET') return reply(res, 200, {
     ...outfitOverview(store, acceptance), weatherPlace: outfitLocation(personalProfile(store).fields.location) ? personalProfile(store).fields.location : '',
@@ -1824,32 +1922,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
       const { query, useCalendar, stylist, confirm } = await body(req,['query','useCalendar','stylist','confirm'])
       confirmLocalChange(confirm)
       if (useCalendar !== undefined && typeof useCalendar !== 'boolean') throw new Problem(400,'Ungültige Kalenderwahl.')
-      if (!query || typeof query!=='object' || Array.isArray(query)) throw new Problem(400,'Ungültige Outfit-Eingabe.')
-      const values = query as Record<string,unknown>
-      if (values.date !== undefined && !isDate(values.date)) throw new Problem(400,'Wähle ein gültiges Datum.')
-      if (values.place !== undefined && !outfitLocation(values.place)) throw new Problem(400,'Gib eine Stadt oder Postleitzahl ein.')
-      const date=values.date as string | undefined ?? dateInBerlin()
-      const place=values.place as string | undefined
-      outfitOverview(store, acceptance)
-      let calendarOccasion = ''
-      if (useCalendar) {
-        if (acceptance) throw new Problem(409,'In diesem Testprofil sind keine Kalender verbunden.')
-        const { events } = await google.calendarRange(berlinInstant(date+'T00:00'),berlinInstant(shiftDay(date,1)+'T00:00'))
-        calendarOccasion = events[0]?.title.replace(/[\x00-\x1f\x7f]/gu,' ').trim().slice(0,110) ?? ''
-      }
-      const weather = place ? await fetchOutfitWeather(place,date).catch(reason=>{
-        if (!(reason instanceof Problem) || reason.status<429) throw reason
-        return undefined
-      }) : undefined
-      const cached=values.tripId===undefined ? undefined : trip(store,id(values.tripId)).packingTemperature
-      const temperature=values.temperature ?? (cached!==undefined && cached>=-40 && cached<=50 ? cached : undefined)
-      if (stylist!==true) return reply(res,200,outfits.generate(store,{...values,date,temperature},calendarOccasion,weather))
-      const set=outfits.compose(store,{...values,date,temperature},calendarOccasion,weather)
-      // Nur die Art des Anlasses geht an das Modell, nie der Wortlaut oder ein Kalendertitel.
-      const picked=cloudModel ? await styleLooks(set.looks,outfitOverview(store).wardrobe,{occasion:set.occasionKind,temperature:set.temperature,wet:set.wet,
-        daypart:typeof values.daypart==='string' ? values.daypart : undefined},runStructuredCodex).catch(()=>undefined) : undefined
-      const [first,...more]=(picked ?? set.looks.slice(0,4)).map((look,index)=>outfits.propose(set.scents.length ? {...look,fragrance:set.scents[index%set.scents.length]} : look))
-      return reply(res,200,{...first,more,styled:Boolean(picked)})
+      return reply(res,200,await composeOutfit(query,useCalendar===true,stylist===true))
     }
     if (path === '/api/outfits/save') {
       const { proposal, confirm } = await body(req,['proposal','confirm'])
@@ -1868,17 +1941,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
       confirmLocalChange(confirm)
       const text=field(query,420).trim(), wantedBrand=brand===undefined ? '' : field(brand,70).trim()
       if (text.length<3) throw new Problem(400,'Gib mindestens drei Zeichen für die Produktsuche ein.')
-      // Wer Herrenteile im Schrank hat, bekommt keine Damenmode vorgeschlagen und umgekehrt. Die Einordnung bleibt auf dem Mac.
-      const owned=outfitOverview(store).wardrobe.map(entry=>entry.name).join(' '), women=/\b(?:damen\w*|women'?s?|ladies|frauen)\b/iu, men=/\b(?:herren\w*|men'?s?|männer)\b/iu
-      const other=women.test(text)||men.test(text) ? undefined : men.test(owned)&&!women.test(owned) ? women : women.test(owned)&&!men.test(owned) ? men : undefined
-      const candidates=(await quickProducts(text,other,wantedBrand)).map(({name,source,photo,color,product,branded}) => {
-        const page=product?.name && outfitGarment(product.name)?.category===outfitGarment(name)?.category ? product : undefined, title=page?.name || name
-        const metadata:Partial<WardrobeDraft>={...page?.draft}
-        if (page && !textProductColor(page.name) && !metadata.color) metadata.color=textProductColor(name)
-        const draft=productWardrobeFields(title,page?.description,text,metadata,color)
-        return { name:title, source, branded, colors:page?.colors, sizes:page?.sizes, draft:{...draft,brand:branded ? wantedBrand : garmentBrand({name:title,brand:draft.brand,source})}, photoToken:stageOutfitPhoto(photo,'web') }
-      })
-      return reply(res,200,{candidates})
+      return reply(res,200,{candidates:await searchProducts(text,wantedBrand)})
     }
     if (path === '/api/outfits/find-photos') {
       const input = await body(req,['item','photoToken','draft','compare','confirm'])
@@ -1891,16 +1954,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
       const { address, prepareImage, confirm, color } = await body(req,['address','prepareImage','confirm','color'])
       confirmLocalChange(confirm)
       if (prepareImage !== undefined && typeof prepareImage !== 'boolean') throw new Problem(400,'Ungültige Bildauswahl.')
-      const product = await inspectProduct(address,color===undefined ? undefined : field(color,100))
-      let note = product.name ? '' : 'Die Produktseite liefert keine Angaben. Ergänze den Namen im Formular.'
-      const waitingForColor = product.colors.length>1 && !('color' in product.draft && product.draft.color)
-      if (prepareImage && !waitingForColor && product.name) {
-        const image = await prepareProductImage([...('gallery' in product?product.gallery:[]),...product.images],Date.now()+17_000,true,{name:product.name})
-        if (image) return reply(res,200,{...product,draft:productWardrobeFields(product.name,product.description,'',product.draft,image.draft.color),
-          photoToken:stageOutfitPhoto(image.photo,'web'),note})
-        note = 'Für diese Auswahl ließ sich kein Produktbild laden.'
-      }
-      return reply(res,200,{...product,note})
+      return reply(res,200,await readProduct(address,color===undefined ? undefined : field(color,100),prepareImage===true))
     }
     if (path === '/api/outfits/import-photo') {
       const { address, item, confirm } = await body(req,['address','item','confirm'])

@@ -11,6 +11,8 @@ import { buildSnapshot, openSnapshot, unseal } from '../../../hub/runtime/mobile
 import { applyPhoneOps, phoneOps, type SyncMemory } from '../../../hub/runtime/mobile-sync.ts'
 import { outfitOverview, outfitPhoto, saveWardrobe } from '../../../hub/runtime/outfits.ts'
 import { garmentSvg } from '../../../hub/runtime/garment-shapes.ts'
+import { phoneOutfitRequest } from '../../../hub/runtime/mobile-outfit.ts'
+import { saveFragrance } from '../../../hub/runtime/wardrobe-extras.ts'
 import { Store } from '../../../hub/runtime/store.ts'
 
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')
@@ -32,7 +34,7 @@ test('Der Kleiderschrank fürs iPhone enthält nur die nötigen Felder und fehlt
 
 test('Anlegen, ändern, Foto und Aussortieren vom iPhone; fremde Felder und Bereiche bleiben außen vor', () => {
   const { store, id } = fixture(), photos = new Map([['foto-1', png]]), notes = memory()
-  const hooks = { garment: (token: string) => { const photo = photos.get(token); photos.delete(token); return photo } }
+  const hooks = { garment: (token: string) => { const photo = photos.get(token); photos.delete(token); return photo && { photo, origin: 'own' as const } } }
   const run = (...ops: object[]) => applyPhoneOps(store, phoneOps(ops.map(op)), notes, ['wardrobe'], hooks)
   assert.equal(run({ type: 'wardrobe.add', id: 'new-1', name: 'Testhose', category: 'bottom', garmentType: 'Hose', color: 'Grau', token: 'foto-1', source: 'https://example.com' }).applied, 1)
   const made = outfitOverview(store).wardrobe.find(item => item.name === 'Testhose')!
@@ -86,7 +88,7 @@ test('Bilder liegen getrennt; mit Code-Sperre verschwinden sie sofort aus der of
 
 test('Fotoweg: nur mit Schreibnachweis, Freigabe und JPEG; mit Person kein Bild, gespeichert wird erst nach Bestätigung', async () => {
   let person = false, calls = 0
-  const s = await server({ garment: async () => { calls++; return person ? { draft: { name: 'Hemd' }, person } : { draft: { name: 'Hemd' }, person, photo: png, token: 'foto-2' } }, garmentPhoto: token => token === 'foto-2' ? png : undefined })
+  const s = await server({ garment: async () => { calls++; return person ? { draft: { name: 'Hemd' }, person } : { draft: { name: 'Hemd' }, person, photo: png, token: 'foto-2' } }, garmentPhoto: token => token === 'foto-2' ? { photo: png, origin: 'own' } : undefined })
   const photo = Buffer.concat([Buffer.from([0xff, 0xd8]), Buffer.alloc(2000)])
   const post = (path: string, body: Buffer | string, headers: Record<string, string> = {}) => fetch(s.url + path, { method: 'POST', headers: { 'content-type': 'image/jpeg', 'x-lifepilot-write': s.write(), ...headers }, body: new Uint8Array(Buffer.from(body)) })
   try {
@@ -120,5 +122,66 @@ test('Bestehende Kopplung bekommt den Kleiderschrank einmal dazu; abgewählt ble
     assert.deepEqual(s.mobile.status().areas, ['tasks', 'wardrobe'])
     await s.mobile.update(['tasks'], async () => ({}))
     assert.deepEqual(s.mobile.status().areas, ['tasks'])
+  } finally { s.end() }
+})
+
+test('Outfit-Bereich: Looks, Düfte und Verkauf ohne Ort, Quelle, Auftrag und Tragefoto; Aussortiertes lässt sich zurückholen', () => {
+  const { store, id } = fixture(), notes = memory(), saved: string[] = []
+  const look = { title: 'Musterlook · Schlicht', occasion: 'Rund um Musterhemd', style: 'Schlicht', itemIds: [id], rationale: 'Ruhige Farben.', tips: ['Ärmel krempeln'], prompt: 'GEHEIM-AUFTRAG', date: '2026-12-26',
+    weather: { place: 'GEHEIM-ORT', date: '2026-12-26', min: 4.4, max: 9.6 }, trip: { id: 'reise', destination: 'GEHEIM-ZIEL' } }
+  store.db.prepare('INSERT INTO outfit_looks VALUES (?,?,?)').run('look-1', JSON.stringify(look), '2026-12-26T10:00:00Z')
+  const scent = saveFragrance(store, { name: 'Musterduft', brand: 'Beispielhaus', notes: 'Zeder', description: 'GEHEIM-BESCHREIBUNG', profile: 'Frisch', containerMl: 50, source: 'https://example.com/GEHEIM', occasions: ['Alltag'], times: ['Tagsüber'], seasons: ['Sommer'] }, png, 'image/png')
+  const data = buildSnapshot(store, ['wardrobe'], new Date(), { write: 'nachweis' })
+  assert.doesNotMatch(JSON.stringify(data), /GEHEIM/u)
+  assert.deepEqual([data.outfits.looks[0].title, data.outfits.looks[0].occasion, data.outfits.looks[0].weather, data.outfits.looks[0].trip], ['Musterlook', '', '4 bis 10 °C', true])
+  const hooks = { saveLook: (proposal: string) => { saved.push(proposal) } }
+  const run = (...ops: object[]) => applyPhoneOps(store, phoneOps(ops.map(op)), notes, ['wardrobe'], hooks)
+  const now = () => buildSnapshot(store, ['wardrobe']).outfits
+  assert.equal(run({ type: 'scent.tags', id: scent.id, occasions: ['Büro'], seasons: ['Winter'] }).applied, 1); assert.deepEqual(now().scents[0].occasions, ['Büro'])
+  assert.equal(run({ type: 'scent.tags', id: scent.id, occasions: ['<script>'], seasons: ['Winter'] }).applied, 0)
+  // Preis ändern geht nur bei einem laufenden Verkauf.
+  assert.equal(run({ type: 'sale.save', id, condition: 'Gut' }).applied, 0)
+  run({ type: 'sale.start', id }); assert.equal(now().sales[0].state, 'selling')
+  assert.equal(run({ type: 'sale.save', id, condition: 'Sehr gut', flaws: '', original: 60, priceClass: 'Marke', quantity: 1, asking: 1850 }).applied, 1)
+  assert.equal(now().sales[0].asking, 1850); assert.match(now().sales[0].text, /Musterhemd/u)
+  run({ type: 'sale.stop', id }); assert.equal(now().sales.length, 0)
+  run({ type: 'wardrobe.sort', id }); assert.equal(now().sorted.length, 1)
+  run({ type: 'wardrobe.restore', id }); assert.equal(now().sorted.length, 0)
+  run({ type: 'sale.start', id }, { type: 'sale.sold', id }); assert.equal(now().sales[0].state, 'sold')
+  // Verkauftes holt das iPhone nicht zurück.
+  assert.equal(run({ type: 'sale.stop', id }).applied, 0); run({ type: 'wardrobe.restore', id }); assert.equal(now().sales[0].state, 'sold')
+  run({ type: 'look.save', proposal: 'vorschlag-1' }); assert.deepEqual(saved, ['vorschlag-1'])
+  run({ type: 'look.remove', id: 'look-1' }); assert.equal(now().looks.length, 0)
+  assert.equal(applyPhoneOps(store, phoneOps([op({ type: 'scent.remove', id: scent.id })]), memory(), ['tasks']).applied, 0); assert.equal(now().scents.length, 1)
+  assert.equal(run({ type: 'trip.pack', trip: 'x', item: id, on: true }).applied, 0)
+  // Koffer packen braucht beide Freigaben.
+  assert.match(applyPhoneOps(store, phoneOps([op({ type: 'trip.pack', trip: 'x', item: id, on: true })]), memory(), ['travel']).skipped.join(), /Kleiderschrank/u)
+})
+
+test('Outfit-Anfragen: nur bekannte Felder, Schreibnachweis und Freigabe; Code-Sperre deckt auch Looks und Düfte', async () => {
+  assert.throws(() => phoneOutfitRequest({ op: 'link', address: 'http://example.com' }), { status: 400 })
+  assert.throws(() => phoneOutfitRequest({ op: 'looks', date: 'morgen', required: [] }), { status: 400 })
+  assert.throws(() => phoneOutfitRequest({ op: 'looks', date: '2026-12-26', required: ['../x'] }), { status: 400 })
+  assert.throws(() => phoneOutfitRequest({ op: 'loeschen' }), { status: 400 })
+  assert.deepEqual(phoneOutfitRequest({ op: 'find', name: 'T-Shirt', brand: '', geheim: 1 }), { op: 'find', name: 'T-Shirt', brand: '' })
+  const seen: unknown[] = []
+  const s = await server({ outfit: async request => { seen.push(request); return { found: [{ token: 'treffer-1', photo: png, name: 'Testhemd', brand: 'Muster', detail: '', draft: {} }] } } })
+  const post = (body: object, headers: Record<string, string> = {}) => fetch(s.url + '/outfit', { method: 'POST', headers: { 'content-type': 'application/json', 'x-lifepilot-write': s.write(), ...headers }, body: JSON.stringify(body) })
+  const find = { op: 'find', name: 'Testhemd', brand: '' }
+  try {
+    saveFragrance(s.store, { name: 'Musterduft', brand: 'Beispielhaus', notes: 'Zeder', description: 'Erfunden', profile: 'Frisch', containerMl: 50, source: 'https://example.com/duft', occasions: ['Alltag'], times: ['Tagsüber'], seasons: ['Sommer'] }, png, 'image/png')
+    await s.mobile.update(['wardrobe'], async () => ({}))
+    assert.ok(Object.keys(await s.pictures()).some(key => key.startsWith('s-')))
+    assert.equal((await post(find, { 'x-lifepilot-write': 'falsch' })).status, 403)
+    assert.equal((await post(find, { origin: 'https://example.com' })).status, 403)
+    assert.equal(seen.length, 0)
+    const hit = (await (await post(find)).json() as { found: { token: string, picture: string }[] }).found[0]
+    assert.equal(hit.token, 'treffer-1'); assert.match(hit.picture, /^data:image\//u)
+    assert.equal((await post({ op: 'looks', date: '2026-12-26', required: [], trip: 'reise-1' })).status, 403)
+    await s.mobile.setLock(['wardrobe'], 'muster-code')
+    assert.deepEqual(Object.keys(await s.pictures()), [])
+    assert.equal('outfits' in await openSnapshot(readFileSync(s.file('data.bin')), s.key()), false)
+    await s.mobile.update(['tasks'], async () => ({}))
+    assert.equal((await post(find)).status, 403)
   } finally { s.end() }
 })

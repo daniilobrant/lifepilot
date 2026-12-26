@@ -1,7 +1,7 @@
 // Handy-App: zeigt den zuletzt geladenen Stand. Kein Modell, kein Chat, keine Verbindung außer zum eigenen Ursprung.
 // Zurück an den Mac gehen ausschließlich die dort erlaubten Änderungen: Einkauf, Vorrat, Rezepte, Aufgaben, Reisen, Ausgaben,
 // Terminwünsche und Aufträge an Pilot. Termine und Aufträge bestätigst du am Mac.
-const P={shirt:'M8 4 3 7l2 4 2-1v10h10V10l2 1 2-4-5-3a4 4 0 0 1-8 0z',camera:'M4 7h4l2-3h4l2 3h4v12H4z M12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',home:'m3 10 9-7 9 7v10H3z M9 20v-7h6v7',calendar:'M4 5h16v16H4z M8 3v4m8-4v4M4 10h16m-12 5h2m4 0h2',listtodo:'m3 6 2 2 3-4m3 3h10M4 13h3v3H4zm7 1h10M4 20h3m4 0h10',news:'M4 4h13v16H6a2 2 0 0 1-2-2zM17 8h3v10a2 2 0 0 1-2 2M8 8h5M8 12h5M8 16h5',more:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',basket:'M3 9h18l-2 11H5z M8 9l4-6 4 6M9 13v3m6-3v3',plane:'M17 3c2-1 4 1 3 3l-5 6 3 7-2 2-5-6-4 3v3l-2 1-2-5-2-2 1-2 5 1 3-3-7-5 2-2 8 3z',inbox:'M3 13 6 5h12l3 8v6H3z M3 13h5l2 3h4l2-3h5',folder:'M3 6h7l2 2h9v12H3z M7 12h10m-10 4h7',briefcase:'M8 7V5h8v2M3 7h18v13H3z M3 12h18m-11 0v2h4v-2',parcel:'M3 6l9-3 9 3v12l-9 3-9-3z M3 6l9 3 9-3M12 9v12m-5-16 9 3v6',wallet:'M3 6h16v13H3z M3 6l12-3v3m4 5h2v5h-5a2.5 2.5 0 0 1 0-5z',gear:'M19.0 10.3 L21.5 10.5 L21.5 13.5 L19.0 13.7 L18.2 15.7 L19.8 17.6 L17.6 19.8 L15.7 18.2 L13.7 19.0 L13.5 21.5 L10.5 21.5 L10.3 19.0 L8.3 18.2 L6.4 19.8 L4.2 17.6 L5.8 15.7 L5.0 13.7 L2.5 13.5 L2.5 10.5 L5.0 10.3 L5.8 8.3 L4.2 6.4 L6.4 4.2 L8.3 5.8 L10.3 5.0 L10.5 2.5 L13.5 2.5 L13.7 5.0 L15.7 5.8 L17.6 4.2 L19.8 6.4 L18.2 8.3Z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',back:'M15 5l-7 7 7 7',chevron:'M9 5l7 7-7 7',plus:'M12 5v14M5 12h14',edit:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',spark:'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z',leaf:'M18 6c-3 2-7 0-10 3a5.5 5.5 0 0 0 8 8c3-3 1-7 2-11ZM6 19l5-5',mic:'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3',send:'M5 12h13M13 6l6 6-6 6',clip:'m9 13 6-6a2 2 0 0 1 3 3l-8 8a4 4 0 0 1-6-6l9-9',camera:'M4 8h3l2-3h6l2 3h3v11H4z M12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',close:'M6 6l12 12M18 6 6 18',stop:'M7 7h10v10H7z',bell:'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0',pin:'M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0'}
+const P={search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M16 16l4 4',link:'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1',bottle:'M10 3h4v3h-4zM8 9h8M7 12a3 3 0 0 1 3-3V6h4v3a3 3 0 0 1 3 3v9H7zM7 14h10',tag:'M4 4h8l8 8-8 8-8-8z M8.5 8.5h.01',shirt:'M8 4 3 7l2 4 2-1v10h10V10l2 1 2-4-5-3a4 4 0 0 1-8 0z',camera:'M4 7h4l2-3h4l2 3h4v12H4z M12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',home:'m3 10 9-7 9 7v10H3z M9 20v-7h6v7',calendar:'M4 5h16v16H4z M8 3v4m8-4v4M4 10h16m-12 5h2m4 0h2',listtodo:'m3 6 2 2 3-4m3 3h10M4 13h3v3H4zm7 1h10M4 20h3m4 0h10',news:'M4 4h13v16H6a2 2 0 0 1-2-2zM17 8h3v10a2 2 0 0 1-2 2M8 8h5M8 12h5M8 16h5',more:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',basket:'M3 9h18l-2 11H5z M8 9l4-6 4 6M9 13v3m6-3v3',plane:'M17 3c2-1 4 1 3 3l-5 6 3 7-2 2-5-6-4 3v3l-2 1-2-5-2-2 1-2 5 1 3-3-7-5 2-2 8 3z',inbox:'M3 13 6 5h12l3 8v6H3z M3 13h5l2 3h4l2-3h5',folder:'M3 6h7l2 2h9v12H3z M7 12h10m-10 4h7',briefcase:'M8 7V5h8v2M3 7h18v13H3z M3 12h18m-11 0v2h4v-2',parcel:'M3 6l9-3 9 3v12l-9 3-9-3z M3 6l9 3 9-3M12 9v12m-5-16 9 3v6',wallet:'M3 6h16v13H3z M3 6l12-3v3m4 5h2v5h-5a2.5 2.5 0 0 1 0-5z',gear:'M19.0 10.3 L21.5 10.5 L21.5 13.5 L19.0 13.7 L18.2 15.7 L19.8 17.6 L17.6 19.8 L15.7 18.2 L13.7 19.0 L13.5 21.5 L10.5 21.5 L10.3 19.0 L8.3 18.2 L6.4 19.8 L4.2 17.6 L5.8 15.7 L5.0 13.7 L2.5 13.5 L2.5 10.5 L5.0 10.3 L5.8 8.3 L4.2 6.4 L6.4 4.2 L8.3 5.8 L10.3 5.0 L10.5 2.5 L13.5 2.5 L13.7 5.0 L15.7 5.8 L17.6 4.2 L19.8 6.4 L18.2 8.3Z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',back:'M15 5l-7 7 7 7',chevron:'M9 5l7 7-7 7',plus:'M12 5v14M5 12h14',edit:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',spark:'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z',leaf:'M18 6c-3 2-7 0-10 3a5.5 5.5 0 0 0 8 8c3-3 1-7 2-11ZM6 19l5-5',mic:'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3',send:'M5 12h13M13 6l6 6-6 6',clip:'m9 13 6-6a2 2 0 0 1 3 3l-8 8a4 4 0 0 1-6-6l9-9',camera:'M4 8h3l2-3h6l2 3h3v11H4z M12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',close:'M6 6l12 12M18 6 6 18',stop:'M7 7h10v10H7z',bell:'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0',pin:'M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0'}
 const $=id=>document.getElementById(id)
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const icon=(n,s=20)=>`<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${P[n]}"/></svg>`
@@ -30,7 +30,7 @@ const jobStates={applied:'Beworben',reply:'Rückmeldung erhalten',interview:'Vor
 const jobGroups=[['Beworben',['applied']],['Im Austausch',['interview','reply']],['Beendet',['offer','rejected','withdrawn']]]
 const kinds={income:'Einnahme',fixed:'Fixkosten',subscription:'Abo',expense:'Ausgabe'}
 const bookingState={confirmed:'bestätigt',pending:'offen',cancelled:'storniert'}
-const areaLabels={calendar:'Kalender',tasks:'Aufgaben',reminders:'Erinnerungen',profile:'Profil & Planung',news:'News',shop:'Einkauf',travel:'Urlaubsplaner',projects:'Projekte',orders:'Bestellungen',inbox:'Posteingang',jobs:'Bewerbungen',money:'Finanzen',pilot:'Pilot-Chat',wardrobe:'Kleiderschrank'}
+const areaLabels={calendar:'Kalender',tasks:'Aufgaben',reminders:'Erinnerungen',profile:'Profil & Planung',news:'News',shop:'Einkauf',travel:'Urlaubsplaner',projects:'Projekte',orders:'Bestellungen',inbox:'Posteingang',jobs:'Bewerbungen',money:'Finanzen',pilot:'Pilot-Chat',wardrobe:'Outfit-Assistent'}
 const periods=['Vormittag','Nachmittag','Abend']
 const spendKinds=['Lebensmittel & Einkauf','Essen & Trinken','Transport & Mobilität','Shopping','Wohnen & Haushalt','Gesundheit & Pflege','Bildung & Arbeit','Freunde & Familie','Sonstiges']
 
@@ -44,8 +44,8 @@ const state={page:'start',id:'',seg:{},day:'',stack:[],open:new Set(),sheet:null
 const unseal=async bytes=>JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12))))
 // Code-Sperre: gesperrte Bereiche liegen doppelt verschlüsselt im Stand. Erst der Code öffnet sie; sein Schlüssel bleibt nur im Arbeitsspeicher.
 const b64=text=>Uint8Array.from(atob(text),c=>c.charCodeAt(0))
-const parts=area=>area==='calendar'?['calendar','day','week']:[area]
-const pageArea={cal:'calendar',tasks:'tasks',reminders:'reminders',news:'news',shop:'shop',recipe:'shop',travel:'travel',trip:'travel',projects:'projects',project:'projects',orders:'orders',order:'orders',inbox:'inbox',jobs:'jobs',money:'money',pilot:'pilot',wardrobe:'wardrobe',garment:'wardrobe'}
+const parts=area=>area==='calendar'?['calendar','day','week']:area==='wardrobe'?['wardrobe','outfits']:[area]
+const pageArea={cal:'calendar',tasks:'tasks',reminders:'reminders',news:'news',shop:'shop',recipe:'shop',travel:'travel',trip:'travel',projects:'projects',project:'projects',orders:'orders',order:'orders',inbox:'inbox',jobs:'jobs',money:'money',pilot:'pilot',wardrobe:'wardrobe',garment:'wardrobe',look:'wardrobe',scent:'wardrobe',sale:'wardrobe'}
 const isLocked=area=>Boolean(data?.lock?.areas.includes(area))&&!(area in data)
 async function openLocked(){
   if(!data?.lock||!codeKey||codeSalt!==data.lock.salt)return false
@@ -126,7 +126,7 @@ async function update(quiet){
 
 async function pictures(){
   const linked=i=>String(i.picture).startsWith('pic:')
-  if(!data?.orders?.some(o=>o.items.some(linked))&&!data?.wardrobe?.some(linked)){
+  if(!data?.orders?.some(o=>o.items.some(linked))&&![...data?.wardrobe||[],...Object.values(data?.outfits||{}).flat()].some(linked)){
     // Bilder nicht mehr freigegeben oder jetzt per Code gesperrt: auch die alte Kopie auf dem iPhone entfernen.
     if(Object.keys(pics).length){pics={};picTag='';await put('pictures',null);await put('picTag','')}
     return
@@ -237,13 +237,42 @@ function wardrobeView(){
   const list=structuredClone(data.wardrobe||[])
   for(const o of ops){
     if(o.type==='wardrobe.add'){const i={id:o.id,title:o.name,category:o.category,type:o.garmentType,color:o.color,brand:o.brand,size:o.size,photo:Boolean(shots[o.token]),picture:shots[o.token]||'',waiting:true};i.slot=slotOf(i);list.push(i);continue}
+    if(o.type==='wardrobe.restore'){const back=data.outfits?.sorted.find(x=>x.id===o.id);if(back)list.push({...back,waiting:true});continue}
     const i=list.find(x=>x.id===o.id);if(!i)continue
-    if(o.type==='wardrobe.sort')list.splice(list.indexOf(i),1)
+    if(o.type==='wardrobe.sort'||o.type==='sale.start')list.splice(list.indexOf(i),1)
     if(o.type==='wardrobe.photo'){i.waiting=true;if(shots[o.token]){i.picture=shots[o.token];i.photo=true}}
     if(o.type==='wardrobe.edit'){i.waiting=true;if(o.name!==undefined)i.title=o.name;if(o.category!==undefined&&o.category!==i.category){i.category=o.category;i.slot=slotOf({...i,type:o.garmentType??i.type})}if(o.garmentType!==undefined)i.type=o.garmentType;for(const k of['color','brand','size'])if(o[k]!==undefined)i[k]=o[k]}
   }
   return list
 }
+// Looks, Düfte, Verkauf und Aussortiertes: Stand vom Mac plus wartende Änderungen.
+const studioLooks={},scentHits={}
+function outfitsView(){
+  const v={sorted:[],looks:[],scents:[],sales:[],...structuredClone(data.outfits||{})}
+  for(const o of ops){
+    if(o.type==='look.save'&&studioLooks[o.proposal]&&!v.looks.some(l=>l.id===o.proposal))v.looks.unshift({id:o.proposal,saved:today(),waiting:true,...studioLooks[o.proposal]})
+    if(o.type==='look.remove')v.looks=v.looks.filter(l=>l.id!==o.id)
+    if(o.type==='scent.add'&&scentHits[o.token]){const h=scentHits[o.token];v.scents.unshift({id:'new-'+o.token,name:h.name,brand:h.brand,ml:0,profile:'',notes:'',pairing:'',occasions:[],seasons:[],picture:h.picture,waiting:true})}
+    if(o.type==='scent.remove')v.scents=v.scents.filter(x=>x.id!==o.id)
+    if(o.type==='scent.tags'){const x=v.scents.find(y=>y.id===o.id);if(x)Object.assign(x,{occasions:o.occasions,seasons:o.seasons})}
+    if(o.type==='wardrobe.sort'){const i=(data.wardrobe||[]).find(x=>x.id===o.id);if(i)v.sorted.push(i)}
+    if(o.type==='wardrobe.restore')v.sorted=v.sorted.filter(x=>x.id!==o.id)
+    if(o.type==='sale.start'){const i=(data.wardrobe||[]).find(x=>x.id===o.id);if(i&&!v.sales.some(x=>x.id===o.id))v.sales.unshift({id:i.id,name:i.title,state:'selling',condition:'Gut',flaws:'',original:null,asking:null,priceClass:'',quantity:1,created:today(),sold:'',slot:i.slot,title:i.title,text:'',from:0,to:0,start:0,note:'',picture:i.picture,waiting:true})}
+    const x=v.sales.find(y=>y.id===o.id);if(!x)continue
+    if(o.type==='sale.sold')Object.assign(x,{state:'sold',sold:today(),waiting:true})
+    if(o.type==='sale.stop')v.sales=v.sales.filter(y=>y!==x)
+    if(o.type==='sale.save')Object.assign(x,{condition:o.condition,flaws:o.flaws,original:o.original,priceClass:o.priceClass,quantity:o.quantity,...(!o.estimate&&{asking:o.asking}),waiting:true})
+  }
+  return v
+}
+/** Teile eines Looks, auch wenn sie inzwischen verkauft oder aussortiert sind. */
+const piecesOf=ids=>{const v=outfitsView(),all=[...wardrobeView(),...v.sorted,...v.sales.map(x=>({...x,title:x.name,gone:true}))];return ids.map(id=>all.find(i=>i.id===id)).filter(Boolean).sort((a,b)=>lookOrder.indexOf(a.slot)-lookOrder.indexOf(b.slot))}
+const lookOrder=['outer','knit','base','bottom','shoes','accessory']
+const packedOf=t=>{let ids=[...t.clothes||[]];for(const o of ops)if(o.type==='trip.pack'&&o.trip===t.id)ids=o.on?[...new Set([...ids,o.item])]:ids.filter(x=>x!==o.item);return ids}
+const euros=n=>(n||0).toLocaleString('de-DE',{style:'currency',currency:'EUR',maximumFractionDigits:0})
+const salePrice=x=>x.asking?euro(x.asking):x.start?'ca. '+euros(x.start):'Preis offen'
+// Das Styling-Studio merkt sich Eingaben und Vorschläge, solange die App offen ist.
+let look_={occasion:'',date:'',daypart:'',style:'',weather:true,event:'',required:[]},deck=[],deckAt=0,deckTrip='',working='',found=null
 const garmentImage=i=>picture(i.picture)?`<img src="${esc(picture(i.picture))}" alt="">`:icon('shirt',44)
 const shotButton=(label,id='',cls='secondary')=>`<label class="${cls} file">${icon('camera',17)} ${label}<input type="file" accept="image/*" data-garment-photo="${esc(id)}" aria-label="${label}"></label>`
 function jobsView(){
@@ -318,6 +347,8 @@ const tick=(value,title,small,on,color)=>`<button class="row${on?' done':''}" da
 const segKey=name=>name||`${state.page}:${state.id}`
 const at=name=>state.seg[segKey(name)]||0
 const seg=(names,name)=>`<div class="seg">${names.map((n,i)=>`<button data-seg="${i}" data-seg-name="${esc(segKey(name))}" aria-pressed="${at(name)===i}">${n}</button>`).join('')}</div>`
+/** Sechs Reiter in zwei Reihen, damit keiner am Rand verschwindet. */
+const segWide=(names,name)=>seg(names,name).replace('class="seg"','class="seg wide"')
 const count=n=>`<em>${n}</em>`
 const bars=(value,max,label)=>`<progress max="${Math.max(1,max)}" value="${Math.max(0,Math.min(value,Math.max(1,max)))}"${label?` aria-label="${esc(label)}"`:''}></progress>`
 const stats=list=>`<div class="card sum">${list.map(([label,value])=>`<div><small>${esc(label)}</small><b>${esc(value)}</b></div>`).join('')}</div>`
@@ -361,6 +392,93 @@ function weekCards(){
 const dueRow=t=>tick('task|'+t.id,t.title,[t.due?(days(t.due)<0?until(t.due):short(t.due)):'',t.source].filter(Boolean).join(' · '),taskDone(t.id),areaColor[t.area])
 const openTasks=()=>tasksView().filter(t=>!taskDone(t.id))
 
+// Outfit-Bereich: sechs Ansichten wie am Mac.
+const scentImage=x=>picture(x.picture)?`<img src="${esc(picture(x.picture))}" alt="">`:icon('bottle',44)
+const garmentCell=(i,attrs,mark='')=>`<button class="garment" ${attrs}><span class="gpic">${garmentImage(i)}${mark}</span><b>${esc(i.title)}</b><small>${esc(i.waiting?'wartet auf den Mac':[i.type,i.size].filter(Boolean).join(' · '))}</small></button>`
+const garmentGroups=(list,cell)=>Object.keys(slots).filter(k=>list.some(i=>i.slot===k)).map(k=>section(slots[k],`<div class="garments">${list.filter(i=>i.slot===k).map(cell).join('')}</div>`)).join('')
+/** Look als Legebild: alle Teile auf einer hellen Fläche, wie nebeneinander ausgelegt. */
+const flatlay=(ids,big)=>{const list=piecesOf(ids).slice(0,6);return`<span class="flat${big?' big':''}" data-n="${list.length}">${list.map(i=>`<span data-slot="${esc(i.slot||'')}">${garmentImage(i)}</span>`).join('')||icon('shirt',40)}</span>`}
+const lookGrid=list=>`<div class="garments">${list.map(l=>`<button class="garment" data-go="look:${esc(l.id)}">${flatlay(l.pieces)}<b>${esc(l.title)}</b><small>${esc(l.waiting?'wartet auf den Mac':[l.occasion,l.style].filter(Boolean)[0]||'')}</small></button>`).join('')}</div>`
+function board(l){
+  const list=piecesOf(l.pieces),meta=[l.occasion,l.day&&fmt(l.day),l.weather].filter(Boolean),bottle=l.scent&&outfitsView().scents.find(x=>x.id===l.scent.id)
+  return flatlay(l.pieces,true)+(meta.length?`<div class="chips tags">${meta.map(m=>pill(m)).join('')}</div>`:'')+(l.why?`<p class="why">${esc(l.why)}</p>`:'')
+    +(list.length?card(list.map(i=>{const body=`<span class="mini-pic">${garmentImage(i)}</span>${inner(i.title,i.gone?(i.state==='sold'?'Verkauft':'Zum Verkauf'):[slots[i.slot],i.color,i.brand].filter(Boolean).join(' · '),'')}`;return i.gone?`<div class="row">${body}</div>`:`<button class="row" data-go="garment:${esc(i.id)}">${body}<span class="next">${icon('chevron',16)}</span></button>`})):empty('Die Teile dieses Looks sind nicht mehr im Schrank.'))
+    +(l.scent?`<${bottle?`button data-go="scent:${esc(bottle.id)}"`:'div'} class="card scent"><span class="mini-pic">${bottle?scentImage(bottle):icon('bottle',26)}</span>${inner(l.scent.name,[l.scent.brand,l.scent.why].filter(Boolean).join(' · '),'')}</${bottle?'button':'div'}>`:'')
+    +(l.tips?.length?`<div class="card">${fold('tips:'+(l.id||'deck'),'Styling-Tipps',plural(l.tips.length,'Hinweis','Hinweise'),`<ul class="tips">${l.tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`)}</div>`:'')
+}
+const thinking=()=>working?`<div class="card thinking" role="status"><i class="spin"></i><b>${esc(working)}</b><small>Das dauert meist unter einer Minute.</small></div>`:''
+const deckView=trip=>{const l=deck[deckAt];if(working||!l||deckTrip!==trip)return''
+  const kept=outfitsView().looks.some(x=>x.id===l.proposal)||l.saved
+  return`<div id="deck">`+(deck.length>1?`<div class="strip deck">${deck.map((x,n)=>`<button data-deck="${n}" aria-pressed="${n===deckAt}" aria-label="Vorschlag ${n+1}: ${esc(x.look.title)}">${flatlay(x.look.pieces)}</button>`).join('')}</div>`:'')+`<h2>${esc(l.look.title)}</h2></div>`+board(l.look)
+    +`<div class="twin">${kept?'<button class="secondary" disabled>Gespeichert</button>':'<button class="primary" data-act="look-save">Look speichern</button>'}<button class="secondary" data-act="look-more">Neue Looks</button></div>`}
+const quickOccasions=['Alltag','Uni','Büro','Date','Feier','Sport']
+function studioTab(v,all){
+  if(!all.length)return empty('Dein Schrank ist noch leer. Lege unter „Schrank“ dein erstes Teil an.')
+  const f=look_,day=f.date>=data.today?f.date:data.today,events=(data.calendar||[]).filter(e=>e.day===day&&!e.holiday&&e.title),usable_=all.filter(i=>!String(i.id).startsWith('new-')),picked=usable_.filter(i=>f.required.includes(i.id))
+  const options=(list,value,first)=>`<option value="">${first}</option>`+list.map(x=>`<option${x===value?' selected':''}>${esc(x)}</option>`).join('')
+  const strip=k=>{const list=usable_.filter(i=>i.slot===k);return list.length?`<p class="label">${slots[k]}</p><div class="strip">${list.map(i=>`<button type="button" class="pick" data-need="${esc(i.id)}" aria-pressed="${f.required.includes(i.id)}" aria-label="${esc(i.title)}"><span class="gpic">${garmentImage(i)}</span></button>`).join('')}</div>`:''}
+  return`<form class="card form studio" data-form="studio"><label>Wofür?<input name="occasion" value="${esc(f.occasion)}" maxlength="110" placeholder="Zum Beispiel: Abendessen mit Freunden" autocomplete="off"></label>
+    <div class="strip quick">${quickOccasions.map(q=>`<button type="button" data-occasion="${q}" aria-pressed="${f.occasion===q}">${q}</button>`).join('')}</div>
+    <div class="pair"><label>Wann<input name="date" type="date" min="${esc(data.today)}" value="${esc(day)}"></label><label>Tageszeit<select name="daypart">${options(['Morgens','Mittags','Abends'],f.daypart,'Egal')}</select></label></div>
+    ${events.length?`<label>Termin aus dem Kalender<select name="event"><option value="">Keiner</option>${events.map(e=>{const key=[e.day,e.start,e.title].join('|');return`<option value="${esc(key)}"${key===f.event?' selected':''}>${esc((e.start||'Ganztägig')+' · '+e.title)}</option>`}).join('')}</select></label>`:''}
+    ${fold('studio-more','Stil, Wetter und Lieblingsteile',[f.style,picked.length&&plural(picked.length,'Teil gewählt','Teile gewählt')].filter(Boolean).join(' · ')||'Optional',`<label>Stil<select name="style">${options(['Schlicht','Auffällig','Eleganz','Streetwear'],f.style,'Wie im Profil')}</select></label><label class="tickline"><input type="checkbox" name="weather"${f.weather?' checked':''}><span>Wetter an meinem Wohnort beachten</span></label><p class="hint">Tippe an, was dabei sein soll. Pro Bereich ein Teil, den Rest ergänzt der Assistent.</p>${Object.keys(slots).map(strip).join('')}`)}
+    <button class="primary"${working||!can('wardrobe')?' disabled':''}>${icon('spark',17)} Outfit erstellen</button></form>`+thinking()+deckView('')
+}
+function closetTab(v,all){
+  const names=Object.keys(slots).filter(k=>all.some(i=>i.slot===k)),pick=state.closet&&names.includes(state.closet)?state.closet:'',shown=all.filter(i=>!pick||i.slot===pick),plain=all.filter(i=>!i.photo).length
+  return(can('wardrobe')?`<div class="ways">${shotButton('Foto')}<button class="secondary" data-sheet="find:name">${icon('search',17)} Name</button><button class="secondary" data-sheet="find:link">${icon('link',17)} Link</button></div>`:'')
+    +(names.length>1?`<div class="strip quick" role="group" aria-label="Bereich"><button data-closet="" aria-pressed="${!pick}">Alle</button>${names.map(k=>`<button data-closet="${k}" aria-pressed="${pick===k}">${slots[k]}${count(all.filter(i=>i.slot===k).length)}</button>`).join('')}</div>`:'')
+    +(garmentGroups(shown,i=>garmentCell(i,`data-go="garment:${esc(i.id)}"`))||empty('Noch keine Teile. Fotografiere dein erstes Kleidungsstück flach ausgebreitet oder such es nach Namen.'))
+    +(plain&&!pick&&all.length?`<p class="note">${plural(plain,'Teil zeigt','Teile zeigen')} noch ein Symbolbild. Öffne es und tippe auf „Foto“.</p>`:'')
+    +(v.sorted.length&&!pick?`<div class="card">${fold('sorted','Aussortiert',plural(v.sorted.length,'Teil','Teile'),`<div class="garments">${v.sorted.map(i=>garmentCell(i,`data-go="garment:${esc(i.id)}"`)).join('')}</div>`)}</div>`:'')
+}
+function looksTab(v){
+  const own=l=>!l.trip&&!l.why&&!l.waiting,groups=[['Für den Urlaub',v.looks.filter(l=>l.trip)],['Aus dem Assistenten',v.looks.filter(l=>!l.trip&&!own(l))],['Eigene Looks',v.looks.filter(own)]].filter(g=>g[1].length)
+  return groups.map(([name,list])=>groups.length>1?section(name,lookGrid(list)):lookGrid(list)).join('')||`<div class="hero"><b>Noch keine Looks</b><span>Lass dir ein Outfit zusammenstellen und speichere, was dir gefällt.</span></div><button class="primary" data-act="studio">Outfit erstellen</button>`
+}
+function tripTab(v,all){
+  if(!data.travel)return empty(isLocked('travel')?'Der Urlaubsplaner ist mit Code geschützt. Entsperre ihn unter „Mehr“.':'Gib den Urlaubsplaner am Mac für das iPhone frei, dann packst du hier deine Kleidung.')
+  const trips=data.travel.filter(t=>!t.end||t.end>=data.today);if(!trips.length)return empty('Keine anstehende Reise. Lege sie im Urlaubsplaner an.')
+  const t=trips.find(x=>x.id===state.wardTrip)||trips[0],ids=packedOf(t),fixed=all.filter(i=>!String(i.id).startsWith('new-')),packed=fixed.filter(i=>ids.includes(i.id)),rest=fixed.filter(i=>!ids.includes(i.id)),edit=can('travel')
+  const cell=on=>i=>garmentCell(i,edit?`data-pack="${esc(i.id)}" aria-pressed="${on}"`:'disabled',on?`<i class="mark">✓</i>`:edit?`<i class="mark add">${icon('plus',15)}</i>`:'')
+  return(trips.length>1?`<div class="strip quick">${trips.map(x=>`<button data-ward-trip="${esc(x.id)}" aria-pressed="${x===t}">${esc(String(x.destination).split(',')[0])}</button>`).join('')}</div>`:'')
+    +`<div class="hero"><b>${esc(String(t.destination).split(',')[0])}</b><span>${esc([t.start&&t.end?fmt(t.start,{day:'numeric',month:'short'})+' bis '+fmt(t.end,{day:'numeric',month:'short'}):'',plural(packed.length,'Teil eingepackt','Teile eingepackt')].filter(Boolean).join(' · '))}</span></div>`
+    +(packed.length&&can('wardrobe')?`<button class="primary" data-trip-look="${esc(t.id)}"${working?' disabled':''}>${icon('spark',17)} Outfit aus dem Koffer</button>`:'')+thinking()+deckView(t.id)
+    +(packed.length?section('Eingepackt',`<div class="garments small">${packed.map(cell(true)).join('')}</div>`):'')
+    +(rest.length?(packed.length?`<div class="card">${fold('pack-more','Dazupacken',plural(rest.length,'Teil im Schrank','Teile im Schrank'),rest.length?garmentGroups(rest,cell(false)).replaceAll('class="garments"','class="garments small"'):'')}</div>`:garmentGroups(rest,cell(false)).replaceAll('class="garments"','class="garments small"')):'')
+}
+function scentTab(v){
+  const hits=found?.kind==='scents'?found.list:[]
+  return(can('wardrobe')?`<form class="adder" data-form="scent-find"><input name="query" value="${esc(found?.kind==='scents'?found.query:'')}" placeholder="Duft suchen, zum Beispiel mit Marke" aria-label="Duftname" maxlength="200" autocomplete="off"><button aria-label="Suchen"${working?' disabled':''}>${icon('search')}</button></form>`:'')+thinking()
+    +(hits.length&&!working?section('Treffer',card(hits.map(h=>`<div class="row"><span class="mini-pic">${h.picture?`<img src="${esc(h.picture)}" alt="">`:icon('bottle',26)}</span>${inner(h.name,[h.brand,h.detail].filter(Boolean).join(' · '),'')}<button class="round plus" data-scent-add="${esc(h.token)}" aria-label="${esc(h.name)} hinzufügen">${icon('plus',18)}</button></div>`))):'')
+    +(v.scents.length?`<div class="garments">${v.scents.map(x=>`<button class="garment" data-go="scent:${esc(x.id)}"><span class="gpic">${scentImage(x)}</span><b>${esc(x.name)}</b><small>${esc(x.waiting?'wartet auf den Mac':[x.brand,x.seasons.length===4?'Ganzjährig':x.seasons.join(', ')].filter(Boolean).join(' · '))}</small></button>`).join('')}</div>`:hits.length||working?'':empty('Noch keine Düfte. Such deinen ersten nach Name und Marke, dann schlägt der Assistent ihn zu passenden Looks vor.'))
+}
+function saleTab(v){
+  const open=v.sales.filter(x=>x.state==='selling'),sold=v.sales.filter(x=>x.state==='sold'),cell=x=>`<button class="garment" data-go="sale:${esc(x.id)}"><span class="gpic">${garmentImage(x)}</span><b>${esc(x.name)}</b><small>${esc(x.waiting?'wartet auf den Mac':x.state==='sold'?(x.asking?euro(x.asking):'verkauft'):salePrice(x))}</small></button>`
+  return(v.sales.length?stats([['Zum Verkauf',String(open.length)],['Verkauft',String(sold.length)],['Eingenommen',euro(sold.reduce((n,x)=>n+(x.asking||0),0))]]):'')
+    +(can('wardrobe')?`<button class="${v.sales.length?'secondary':'primary'}" data-sheet="sellpick:">${icon('tag',17)} Teil verkaufen</button>`:'')
+    +(open.length?section('Zum Verkauf',`<div class="garments">${open.map(cell).join('')}</div>`):v.sales.length?'':empty('Wähle ein Teil. Der Mac schlägt einen Preis vor und schreibt den Text für Vinted oder Kleinanzeigen.'))
+    +(sold.length?section('Verkauft',`<div class="garments">${sold.map(cell).join('')}</div>`):'')
+}
+/** Anfrage an den Mac, die nur dort geht: Looks zusammenstellen, Produkt- und Duftsuche. */
+async function studio(body,note){
+  if(working)return null
+  working=note;say('');render()
+  try{
+    const res=await fetch('/outfit',{method:'POST',signal:AbortSignal.timeout(110_000),headers:{'content-type':'application/json','x-lifepilot-write':data.write},body:JSON.stringify(body)})
+    if(!res.ok){const text=(await res.text()).slice(0,200);say(res.status===404||res.status===405?'Aktualisiere LifePilot zuerst am Mac.':text||'Der Mac konnte die Anfrage gerade nicht bearbeiten.');return null}
+    say('');return await res.json()
+  }catch{say('Der Mac ist gerade nicht erreichbar. Looks und Suche brauchen die Verbindung.');return null}
+  finally{working='';render()}
+}
+async function makeLooks(trip){
+  const f=look_,day=f.date>=data.today?f.date:data.today,e=trip?null:(data.calendar||[]).find(x=>[x.day,x.start,x.title].join('|')===f.event&&x.day===day),t=trip&&data.travel.find(x=>x.id===trip)
+  deck=[];const got=await studio(trip?{op:'looks',occasion:'',date:t.start>data.today?t.start:data.today,required:[],weather:false,trip}
+    :{op:'looks',occasion:f.occasion.trim(),date:day,required:f.required,weather:f.weather,...(f.daypart&&{daypart:f.daypart}),...(f.style&&{style:f.style}),...(e&&{event:{title:e.title,...(e.start&&{start:e.start}),...(e.category&&{category:e.category})}})},'Deine Looks entstehen …')
+  if(!got?.looks?.length)return
+  deck=got.looks;deckAt=0;deckTrip=trip||'';for(const x of deck)studioLooks[x.proposal]=x.look
+  if(state.page==='wardrobe'){render();$('deck')?.scrollIntoView({behavior:'smooth',block:'start'})}
+}
 const pages={
 start:()=>{const now=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}),day=today(),events=calView()
   const next=events.find(e=>e.day>day||(e.day===day&&(!e.start||(e.end||e.start)>=now)))
@@ -430,7 +548,7 @@ reminders:()=>{if(!data.reminders)return['Erinnerungen','',empty('Erinnerungen s
 news:()=>{const n=data.news?.items||[],names=[...new Set(n.map(x=>x.category))],pick=names[at()-1]
   return['News',data.news?.created?'Briefing vom '+new Date(data.news.created).toLocaleDateString('de-DE'):'Kein Briefing',seg(['Alle',...names.map(x=>esc(x[0].toUpperCase()+x.slice(1)))])+card(n.filter(x=>!pick||x.category===pick).map(x=>fold('news:'+x.headline,x.headline,x.source,`<p>${esc(x.summary)}</p><p>${esc(x.details)}</p>${x.url?`<p><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Quelle öffnen</a></p>`:''}`)))]},
 more:()=>{const tile=(p,i,n,s)=>`<button class="tile" data-go="${p}"><i>${icon(i)}</i><b>${n}</b><small>${esc(isLocked(pageArea[p])?'mit Code':s)}</small></button>`,have=(k,x)=>data[k]||isLocked(k)?x:''
-  return['Mehr','Alle weiteren Bereiche',`<h2>Planen</h2><div class="tiles">${have('travel',tile('travel','plane','Urlaubsplaner',plural(data.travel?.length,'Reise','Reisen')))}${have('projects',tile('projects','folder','Projekte',`${data.projects?.length} aktiv`))}${have('jobs',tile('jobs','briefcase','Bewerbungen',`${data.jobs?.length} gesamt`))}${have('inbox',tile('inbox','inbox','Posteingang',`${data.inbox?.length} wichtig`))}</div><h2>Persönlich</h2><div class="tiles">${have('shop',tile('shop','basket','Einkauf',`${data.shop?shop().list.length:0} auf der Liste`))}${have('orders',tile('orders','parcel','Bestellungen',`${data.orders?.length} gesamt`))}${have('money',tile('money','wallet','Finanzen','mit Depot'))}${have('wardrobe',tile('wardrobe','shirt','Kleiderschrank',plural(data.wardrobe?wardrobeView().length:0,'Teil','Teile')))}</div><h2>LifePilot</h2><div class="tiles">${can('pilot')?`<button class="tile" data-act="chat"><i>${icon('leaf')}</i><b>Pilot-Chat</b><small>${offline?'Mac nicht erreichbar':'Schreiben oder sprechen'}</small></button>`:''}${tile('settings','gear','Einstellungen','Aktualisieren, Darstellung')}</div>`]},
+  return['Mehr','Alle weiteren Bereiche',`<h2>Planen</h2><div class="tiles">${have('travel',tile('travel','plane','Urlaubsplaner',plural(data.travel?.length,'Reise','Reisen')))}${have('projects',tile('projects','folder','Projekte',`${data.projects?.length} aktiv`))}${have('jobs',tile('jobs','briefcase','Bewerbungen',`${data.jobs?.length} gesamt`))}${have('inbox',tile('inbox','inbox','Posteingang',`${data.inbox?.length} wichtig`))}</div><h2>Persönlich</h2><div class="tiles">${have('shop',tile('shop','basket','Einkauf',`${data.shop?shop().list.length:0} auf der Liste`))}${have('orders',tile('orders','parcel','Bestellungen',`${data.orders?.length} gesamt`))}${have('money',tile('money','wallet','Finanzen','mit Depot'))}${have('wardrobe',tile('wardrobe','shirt','Outfit-Assistent',data.wardrobe?[plural(wardrobeView().length,'Teil','Teile'),data.outfits?.looks.length&&plural(outfitsView().looks.length,'Look','Looks')].filter(Boolean).join(' · '):''))}</div><h2>LifePilot</h2><div class="tiles">${can('pilot')?`<button class="tile" data-act="chat"><i>${icon('leaf')}</i><b>Pilot-Chat</b><small>${offline?'Mac nicht erreichbar':'Schreiben oder sprechen'}</small></button>`:''}${tile('settings','gear','Einstellungen','Aktualisieren, Darstellung')}</div>`]},
 
 shop:()=>{const s=shop(),tab=at('shop')
   const adder=(kind,name)=>`<form class="adder grocery" data-form="${kind}"><input name="name" placeholder="${name}" aria-label="${name}" maxlength="90" autocomplete="off"><input name="amount" class="amount" inputmode="decimal" placeholder="Menge" aria-label="Menge" maxlength="8" autocomplete="off"><select name="unit" class="unit" aria-label="Einheit">${units.map(u=>`<option>${u}</option>`).join('')}</select><button aria-label="Hinzufügen">${icon('plus')}</button></form>`
@@ -503,15 +621,29 @@ order:()=>{const o=(data.orders?ordersView():[]).find(x=>x.id===state.id);if(!o)
     section(plural(o.items.length,'Artikel','Artikel'),card(o.items.map(i=>`<div class="item">${picture(i.picture)?`<img src="${esc(picture(i.picture))}" alt="${esc(i.name)}">`:`<span class="nopic">${icon('parcel',26)}</span>`}<span class="t"><b>${esc(i.name)}</b><small>${esc([i.brand,i.color,i.size&&'Größe '+i.size].filter(Boolean).join(' · '))}</small><span class="line">${i.cents!=null?`<strong>${euro(i.cents)}</strong>`:''}${pill(!i.arrived&&i.decision==='pending'?(o.status==='cancelled'?'Storniert':'Noch nicht da'):i.forOther?'Für jemand anderen':decisions[i.decision],i.decision==='kept'?'good':i.decision==='return'?'warn':'')}</span>${acts(i)}</span></div>`),'Keine Artikel erkannt.'))+arrive+due+
     (facts.length?section('Details',`<div class="card"><dl>${facts.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div>`):'')]},
 
-wardrobe:()=>{const all=wardrobeView(),names=Object.keys(slots).filter(k=>all.some(i=>i.slot===k)),pick=names[at('wardrobe')-1],shown=all.filter(i=>!pick||i.slot===pick)
-  const cell=i=>`<button class="garment" data-go="garment:${esc(i.id)}"><span class="gpic">${garmentImage(i)}</span><b>${esc(i.title)}</b><small>${esc(i.waiting?'wartet auf den Mac':[i.type,i.size].filter(Boolean).join(' · '))}</small></button>`
-  const adder=can('wardrobe')?`<div class="twin">${shotButton('Foto')}<button class="secondary" data-sheet="garment:">${icon('plus',17)} Ohne Foto</button></div>`:''
-  return['Kleiderschrank',plural(all.length,'Teil','Teile'),(names.length>1?seg(['Alle'+count(all.length),...names.map(k=>slots[k]+count(all.filter(i=>i.slot===k).length))],'wardrobe'):'')+waiting()+adder
-    +(names.filter(k=>!pick||k===pick).map(k=>{const hit=shown.filter(i=>i.slot===k);return section(slots[k],`<div class="garments">${hit.map(cell).join('')}</div>`)}).join('')||empty('Noch keine Teile. Fotografiere dein erstes Kleidungsstück flach ausgebreitet.'))]},
-garment:()=>{const i=wardrobeView().find(x=>x.id===state.id);if(!i)return['Kleidungsstück','',empty('Dieses Teil ist nicht mehr im Kleiderschrank.')]
-  const facts=[['Art',i.type],['Farbe',i.color],['Marke',i.brand],['Größe',i.size]].filter(x=>x[1])
-  return[i.title,i.waiting?'wartet auf den Mac':slots[i.slot]||'',`<div class="gpic big">${garmentImage(i)}</div>`+(facts.length?`<div class="card"><dl>${facts.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div>`:'')
-    +(can('wardrobe')&&!String(i.id).startsWith('new-')?`<div class="twin"><button class="secondary" data-sheet="garment:${esc(i.id)}">${icon('edit',17)} Bearbeiten</button>${shotButton(i.photo?'Neues Foto':'Foto',i.id)}</div><button class="danger" data-act="garment-sort">Aussortieren</button>`:'')]},
+wardrobe:()=>{const tab=at('wardrobe'),v=outfitsView(),all=wardrobeView()
+  const views=[studioTab,closetTab,looksTab,tripTab,scentTab,saleTab]
+  return['Outfit-Assistent',[plural(all.length,'Teil','Teile'),v.looks.length&&plural(v.looks.length,'Look','Looks')].filter(Boolean).join(' · '),
+    segWide(['Outfit','Schrank'+count(all.length),'Looks'+(v.looks.length?count(v.looks.length):''),'Urlaub','Parfüm'+(v.scents.length?count(v.scents.length):''),'Verkaufen'+(v.sales.filter(x=>x.state==='selling').length?count(v.sales.filter(x=>x.state==='selling').length):'')],'wardrobe')+waiting()+views[tab](v,all)]},
+garment:()=>{const v=outfitsView(),old=v.sorted.find(x=>x.id===state.id),i=wardrobeView().find(x=>x.id===state.id)||old;if(!i)return['Kleidungsstück','',empty('Dieses Teil ist nicht mehr im Kleiderschrank.')]
+  const facts=[['Art',i.type],['Farbe',i.color],['Marke',i.brand],['Größe',i.size]].filter(x=>x[1]),worn=v.looks.filter(l=>l.pieces.includes(i.id)),fixed=!String(i.id).startsWith('new-')
+  return[i.title,i.waiting?'wartet auf den Mac':old?'Aussortiert':slots[i.slot]||'',`<div class="gpic big">${garmentImage(i)}</div>`+(old?'':fixed?`<button class="primary" data-act="look-with">${icon('spark',17)} Outfit damit erstellen</button>`:'')
+    +(facts.length?`<div class="card"><dl>${facts.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div>`:'')
+    +(worn.length?section('In deinen Looks',lookGrid(worn)):'')
+    +(!can('wardrobe')||!fixed?'':old?`<button class="secondary" data-act="garment-back">In den Schrank zurück</button>`:`<div class="twin"><button class="secondary" data-sheet="garment:${esc(i.id)}">${icon('edit',17)} Bearbeiten</button>${shotButton(i.photo?'Neues Foto':'Foto',i.id)}</div><div class="twin"><button class="secondary" data-act="sale-start">${icon('tag',17)} Verkaufen</button><button class="secondary" data-act="garment-sort">Aussortieren</button></div>`)]},
+look:()=>{const l=outfitsView().looks.find(x=>x.id===state.id);if(!l)return['Look','',empty('Diesen Look gibt es nicht mehr.')]
+  return[l.title,l.waiting?'wartet auf den Mac':'Gespeichert am '+fmt(l.saved,{day:'numeric',month:'long'}),board(l)+(l.own?'<p class="note">Dein Tragefoto bleibt auf dem Mac.</p>':'')+(can('wardrobe')&&!l.waiting?'<button class="danger" data-act="look-drop">Look löschen</button>':'')]},
+scent:()=>{const x=outfitsView().scents.find(y=>y.id===state.id);if(!x)return['Duft','',empty('Diesen Duft gibt es nicht mehr.')]
+  const g=x.guide||{},facts=[['Charakter',g.character||x.profile],['Wofür',g.purpose||x.occasions.join(', ')],['Intensität',g.intensity],['Wann',g.timing],['Jahreszeit',g.season||x.seasons.join(', ')],['Duftnoten',x.notes],['Passt zu',x.pairing],['Größe',x.ml?x.ml+' ml':'']].filter(f=>f[1])
+  return[x.name,x.waiting?'wartet auf den Mac':x.brand,`<div class="gpic big">${scentImage(x)}</div>`+(facts.length?`<div class="card facts">${facts.map(([a,b])=>`<div><small>${a}</small><p>${esc(b)}</p></div>`).join('')}</div>`:'')
+    +(can('wardrobe')&&!x.waiting?`<button class="secondary" data-sheet="scent:${esc(x.id)}">${icon('edit',17)} Anlässe und Jahreszeiten</button><button class="danger" data-act="scent-drop">Duft entfernen</button>`:'')]},
+sale:()=>{const x=outfitsView().sales.find(y=>y.id===state.id);if(!x)return['Verkauf','',empty('Dieses Teil steht nicht mehr zum Verkauf.')]
+  const hero=`<div class="gpic big">${garmentImage(x)}</div>`
+  if(x.state==='sold')return[x.name,'Verkauft'+(x.sold?' am '+fmt(x.sold,{day:'numeric',month:'long'}):''),hero+stats([['Preis',x.asking?euro(x.asking):'nicht erfasst'],['Neupreis',x.original?euros(x.original):'–']])]
+  return[x.name,x.waiting?'wartet auf den Mac':'Zum Verkauf seit '+fmt(x.created,{day:'numeric',month:'long'}),hero
+    +`<div class="card price"><small>${x.asking?'Dein Preis':'Preisvorschlag'}</small><b>${esc(salePrice(x))}</b>${x.to?`<small>Üblich sind ${esc(euros(x.from))} bis ${esc(euros(x.to))}</small>`:''}${can('wardrobe')?`<button class="secondary" data-sheet="sale:${esc(x.id)}">${icon('edit',17)} Zustand und Preis</button>`:''}</div>`
+    +(x.text?section('Inserat',`<div class="card listing"><b>${esc(x.title)}</b><p>${esc(x.text)}</p><button class="secondary" data-act="sale-copy">${icon('clip',17)} Text kopieren</button></div>`)+`<div class="twin"><a class="primary" href="https://www.vinted.de/items/new" target="_blank" rel="noopener noreferrer">Vinted öffnen</a><a class="secondary" href="https://www.kleinanzeigen.de/p-anzeige-aufgeben.html" target="_blank" rel="noopener noreferrer">Kleinanzeigen</a></div>`:empty('Den Inseratstext schreibt der Mac beim nächsten Abgleich.'))
+    +(can('wardrobe')?`<div class="twin"><button class="secondary" data-act="sale-sold">Verkauft</button><button class="secondary" data-act="sale-stop">Doch behalten</button></div>`:'')]},
 pilot:()=>{const asks=data.pilot||[],waitingAsks=ops.filter(o=>o.type==='pilot.ask'||o.type==='event.add')
   const form=can('pilot')?`<form class="ask" data-form="ask"><textarea name="text" rows="3" maxlength="600" placeholder="Zum Beispiel: Verschieb den Zahnarzt auf Freitag" aria-label="Auftrag an Pilot"></textarea><button class="primary">An Pilot senden</button></form><p class="note">Pilot bearbeitet den Auftrag am Mac. Änderungen bestätigst du dort unter „Wartet auf dein OK“.</p>`:''
   const pending=waitingAsks.map(o=>row(o.type==='event.add'?`Termin: ${o.title}`:o.text,'Wird beim nächsten Abgleich an den Mac geschickt',pill('wartet','warn')))
@@ -685,14 +817,27 @@ function sheet(){
     if(!id||now){
       const value=d.category?d.category+'|'+(d.garmentType||''):'',known=Object.entries(garmentTypes).some(([c,[,t]])=>t.some(n=>c+'|'+n===value))
       const kinds=`<select name="kind" required><option value="">Bitte wählen</option>${value&&!known?`<option value="${esc(value)}" selected>${esc(d.garmentType||garmentTypes[d.category]?.[0]||'')}</option>`:''}${Object.entries(garmentTypes).map(([c,[label,types]])=>`<optgroup label="${esc(label)}">${types.map(n=>`<option value="${c}|${esc(n)}"${c+'|'+n===value?' selected':''}>${esc(n)}</option>`).join('')}</optgroup>`).join('')}</select>`
-      const shot=now||!garmentShot?'':garmentShot.token?`<div class="gpic shot"><img src="${esc(garmentShot.picture)}" alt="Freigestelltes Foto"></div>`:`<p class="note">Auf dem Foto ist eine Person zu sehen. Breite das Teil flach aus und fotografiere es noch einmal, oder lege es mit Symbolbild ab.</p>`
-      html=`<form data-form="garment" data-id="${esc(id||'')}">${head(now?'Teil bearbeiten':'Neues Teil')}${shot}<label>Name<input name="name" value="${esc(d.name||'')}" maxlength="120" placeholder="Zum Beispiel: Blaues Leinenhemd" autocomplete="off" required></label><div class="pair"><label>Art${kinds}</label><label>Farbe<input name="color" value="${esc(d.color||'')}" maxlength="60" autocomplete="off"></label></div><div class="pair"><label>Marke<input name="brand" value="${esc(d.brand||'')}" maxlength="70" autocomplete="off"></label><label>Größe<input name="size" value="${esc(d.size||'')}" maxlength="40" autocomplete="off"></label></div><button class="primary">${now?'Speichern':'Ablegen'}</button>${!now&&garmentShot?shotButton('Neues Foto'):''}</form>`
+      const shot=now||!garmentShot||!garmentShot.token&&!garmentShot.person?'':garmentShot.token?`<div class="gpic shot"><img src="${esc(garmentShot.picture)}" alt="Bild des Teils"></div>`:`<p class="note">Auf dem Foto ist eine Person zu sehen. Breite das Teil flach aus und fotografiere es noch einmal, oder lege es mit Symbolbild ab.</p>`
+      html=`<form data-form="garment" data-id="${esc(id||'')}">${head(now?'Teil bearbeiten':'Neues Teil')}${shot}<label>Name<input name="name" value="${esc(d.name||'')}" maxlength="120" placeholder="Zum Beispiel: Blaues Leinenhemd" autocomplete="off" required></label><div class="pair"><label>Art${kinds}</label><label>Farbe<input name="color" value="${esc(d.color||'')}" maxlength="60" autocomplete="off"></label></div><div class="pair"><label>Marke<input name="brand" value="${esc(d.brand||'')}" maxlength="70" autocomplete="off"></label><label>Größe<input name="size" value="${esc(d.size||'')}" maxlength="40" autocomplete="off"></label></div><button class="primary">${now?'Speichern':'Ablegen'}</button>${!now&&garmentShot?shotButton(garmentShot.token?'Anderes Foto':'Foto aufnehmen'):''}</form>`
     }
   }
   if(kind==='garmentpic'&&garmentShot){
     html=garmentShot.token?`<form data-form="garmentpic" data-id="${esc(id)}">${head('Neues Foto')}<div class="gpic shot"><img src="${esc(garmentShot.picture)}" alt="Freigestelltes Foto"></div><button class="primary">Dieses Bild verwenden</button>${shotButton('Noch einmal fotografieren',id)}</form>`
       :`<div>${head('Neues Foto')}<p class="note">Auf dem Foto ist eine Person zu sehen. Breite das Teil flach aus und fotografiere es noch einmal.</p>${shotButton('Noch einmal fotografieren',id)}</div>`
   }
+  if(kind==='find'&&data.wardrobe){
+    const link=id==='link',hits=found?.kind==='garments'?found.list:[]
+    html=`<form data-form="find" data-id="${esc(id)}">${head(link?'Link einfügen':'Nach Name suchen')}${link?`<label>Produktlink<input name="address" type="url" inputmode="url" placeholder="https://" maxlength="2000" autocomplete="off" required></label>`
+      :`<label>Was ist es?<input name="name" value="${esc(found?.name||'')}" maxlength="120" placeholder="Zum Beispiel: Weißes T-Shirt" autocomplete="off" required></label><label>Marke (optional)<input name="brand" value="${esc(found?.brand||'')}" maxlength="70" placeholder="Damit findet die Suche eher das Original" autocomplete="off"></label>`}
+      ${working?`<div class="thinking"><i class="spin"></i><b>${esc(working)}</b></div>`:`<button class="primary">${icon(link?'link':'search',17)} ${link?'Produkt laden':'Bilder suchen'}</button>`}
+      ${found?.note?`<p class="note">${esc(found.note)}</p>`:''}${hits.length&&!working?`<p class="hint">Welches Bild passt?</p><div class="garments small">${hits.map((h,n)=>`<button type="button" class="garment" data-hit="${n}"><span class="gpic">${h.picture?`<img src="${esc(h.picture)}" alt="">`:icon('shirt',40)}</span><b>${esc(h.name)}</b><small>${esc(h.brand||h.detail)}</small></button>`).join('')}</div>`:''}
+      ${working?'':'<button type="button" class="link" data-act="garment-plain">Ohne Bild ablegen</button>'}</form>`
+  }
+  if(kind==='sellpick'&&data.wardrobe){const list=wardrobeView().filter(i=>!String(i.id).startsWith('new-'));html=`<div>${head('Was möchtest du verkaufen?')}${garmentGroups(list,i=>garmentCell(i,`data-sell="${esc(i.id)}"`)).replaceAll('class="garments"','class="garments small"')||empty('Dein Schrank ist leer.')}</div>`}
+  if(kind==='sale'&&data.wardrobe){const x=outfitsView().sales.find(y=>y.id===id),list=a=>a.map(n=>[n,n])
+    if(x)html=`<form data-form="sale" data-id="${esc(id)}">${head('Zustand und Preis')}<label>Zustand${sel('condition',list(['Neu mit Etikett','Neu ohne Etikett','Sehr gut','Gut','Mit Gebrauchsspuren']),x.condition||'Gut')}</label><label>Preisklasse${sel('priceClass',list(['Basic / Fast Fashion','Marke','Premium / Designer','Sneaker / Sammlerstück','Vintage']),x.priceClass)}</label><div class="pair"><label>Neupreis in €<input name="original" inputmode="numeric" value="${x.original||''}" placeholder="Optional" maxlength="6"></label><label>Anzahl<input name="quantity" inputmode="numeric" value="${x.quantity||1}" maxlength="2"></label></div><label>Mängel<input name="flaws" value="${esc(x.flaws)}" maxlength="350" placeholder="Zum Beispiel: kleiner Fleck am Ärmel" autocomplete="off"></label><label>Dein Preis in €<input name="asking" inputmode="decimal" value="${x.asking?esc((x.asking/100).toFixed(2).replace('.',',')):''}" placeholder="Leer lassen für den Vorschlag" maxlength="9"></label><p class="error" id="sheet-error" hidden></p><button class="primary">Speichern</button></form>`}
+  if(kind==='scent'&&data.wardrobe){const x=outfitsView().scents.find(y=>y.id===id),group=(name,title,all,on)=>`<fieldset><legend>${title}</legend><div class="chips">${all.map(o=>`<label class="chipbox"><input type="checkbox" name="${name}" value="${esc(o)}"${on.includes(o)?' checked':''}><span>${esc(o)}</span></label>`).join('')}</div></fieldset>`
+    if(x)html=`<form data-form="scent" data-id="${esc(id)}">${head(x.name)}${group('occasions','Anlässe',['Alltag','Büro','Sport & Freizeit','Date','Feier'],x.occasions)}${group('seasons','Jahreszeiten',['Frühling','Sommer','Herbst','Winter'],x.seasons)}<p class="error" id="sheet-error" hidden></p><button class="primary">Speichern</button></form>`}
   if(kind==='receipt'&&receipt){
     const r=receipt,stock=can('shop')
     html=`<form data-form="receipt">${head('Kassenbon prüfen')}<label>Betrag in €<input name="amount" inputmode="decimal" value="${r.cents?esc((r.cents/100).toFixed(2).replace('.',',')):''}" placeholder="Summe vom Bon" required></label><label>Bezeichnung<input name="title" maxlength="120" value="Einkauf"></label><label>Datum<input name="date" type="date" value="${esc(r.date||today())}" required></label>${r.rows.length&&stock?`<fieldset><legend>In den Vorrat</legend>${r.rows.map((name,n)=>`<label class="tickline"><input type="checkbox" name="row" value="${n}" checked><span>${esc(name)}</span></label>`).join('')}</fieldset>`:''}<p class="note">Das Foto wurde auf dem Mac nur gelesen, nicht gespeichert. Gebucht wird als Ausgabe unter „Lebensmittel & Einkauf“.</p><p class="error" id="sheet-error" hidden></p><button class="primary">Buchen</button></form>`
@@ -700,7 +845,7 @@ function sheet(){
   if(!html)state.sheet=null
   $('sheet').hidden=!html;$('sheet').innerHTML=html?`<div class="panel">${html}</div>`:''
 }
-const APP_VERSION='1.7 · App 36'
+const APP_VERSION='1.7 · App 37'
 // Profil, Planung und Mitteilungen: Stand vom Mac plus wartende Änderungen (gehen raus, sobald der Mac erreichbar ist).
 function profileView(){const fields={...(data.profile?.fields||{})};for(const o of ops)if(o.type==='profile.set')for(const[k,c]of Object.entries(o.fields||{}))fields[k]=c.value;return fields}
 function planningView(){const p=structuredClone(data.profile?.planning||{routine:{},blocks:[]});for(const o of ops)if(o.type==='planning.set'){if(o.routine)Object.assign(p.routine,o.routine);if(o.blocks)p.blocks=o.blocks};return p}
@@ -852,7 +997,19 @@ document.addEventListener('click',async e=>{
     return render(saved?.scroll||true)
   }
   if(d.go)return go(d.go)
-  if(d.sheet!==undefined){if(d.sheet.startsWith('garment:'))garmentShot=null;if(d.sheet.startsWith('appt:'))apptDraft={values:{},place:null,other:null};state.sheet=d.sheet;return sheet()}
+  if(d.need){look_.required=look_.required.includes(d.need)?look_.required.filter(x=>x!==d.need):[...look_.required.filter(x=>wardrobeView().find(i=>i.id===x)?.slot!==wardrobeView().find(i=>i.id===d.need)?.slot),d.need]
+    const rows=[...document.querySelectorAll('.studio .strip:not(.quick)')].map(x=>x.scrollLeft);render();document.querySelectorAll('.studio .strip:not(.quick)').forEach((x,n)=>{x.scrollLeft=rows[n]||0});return}
+  if(d.occasion){look_.occasion=look_.occasion===d.occasion?'':d.occasion;return render()}
+  if(d.deck!==undefined){deckAt=Number(d.deck);const left=document.querySelector('.deck')?.scrollLeft||0;render();const strip=document.querySelector('.deck');if(strip)strip.scrollLeft=left;return}
+  if(d.closet!==undefined){state.closet=d.closet;const left=b.parentElement.scrollLeft;render();const strip=document.querySelector('#view .strip.quick');if(strip)strip.scrollLeft=left;return}
+  if(d.wardTrip){state.wardTrip=d.wardTrip;return render()}
+  if(d.tripLook)return makeLooks(d.tripLook)
+  if(d.act==='look-more')return makeLooks(deckTrip)
+  if(d.act==='studio'||d.act==='look-with'){if(d.act==='look-with'){look_.required=[state.id];look_.event='';look_.occasion='';state.seg.wardrobe=0;go('wardrobe');return makeLooks('')}state.seg.wardrobe=0;return render(true)}
+  if(d.act==='garment-plain'){const f=b.form,name=f?.elements.name?.value||'',brand=f?.elements.brand?.value||'';garmentShot={draft:{name,brand}};state.sheet='garment:';return sheet()}
+  if(d.hit!==undefined){const h=found?.list[Number(d.hit)];if(!h)return;garmentShot={token:h.token,picture:h.picture,draft:{...h.draft,name:h.draft.name||h.name,brand:h.brand||h.draft.brand}};state.sheet='garment:';return sheet()}
+  if(d.act==='sale-copy'){const x=outfitsView().sales.find(y=>y.id===state.id);return navigator.clipboard.writeText([x.title,x.text,'Preis: '+(x.asking?euro(x.asking):euros(x.start))].join('\n\n')).then(()=>say('Inseratstext kopiert.',true),()=>say('Kopieren ging nicht.'))}
+  if(d.sheet!==undefined){if(d.sheet.startsWith('find:'))found=null;if(d.sheet.startsWith('garment:'))garmentShot=null;if(d.sheet.startsWith('appt:'))apptDraft={values:{},place:null,other:null};state.sheet=d.sheet;return sheet()}
   if(d.act==='close'){state.sheet=null;return sheet()}
   if(d.pref){if(d.pref==='theme'&&d.value==='auto')localStorage.removeItem('theme');else localStorage.setItem(d.pref,d.value);if(d.pref==='area')state.seg.tasks=Number(d.value);applyTheme()}
   else if(d.seg!==undefined){state.seg[d.segName]=Number(d.seg);if(d.segName==='tasks')localStorage.setItem('area',d.seg);state.seg[d.segName]=Number(d.seg)}
@@ -869,7 +1026,16 @@ document.addEventListener('click',async e=>{
   else if(d.recipe){const [part,index]=d.recipe.split(':'),r=shop().recipes.find(i=>i.id===state.id),entry=r?.[part][Number(index)];if(entry)await queue({type:'recipe.check',id:r.id,part,index:Number(index),checked:!(part==='steps'?entry.done:entry.have)})}
   else if(d.servings){await queue({type:'recipe.servings',id:state.id,servings:Number(d.servings)});render();return update(true)}
   else if(d.act==='missing'){const r=shop().recipes.find(i=>i.id===state.id);await queue(...r.ingredients.filter(i=>!i.have).map(i=>({type:'shop.add',id:fresh(),name:i.name,quantity:i.quantity})));say('Auf die Einkaufsliste gesetzt.',true)}
-  else if(d.act==='garment-sort'){if(!confirm('Dieses Teil aussortieren? Am Mac kannst du es zurückholen.'))return;await queue({type:'wardrobe.sort',id:state.id});say('Aussortiert.',true);return back()}
+  else if(d.act==='garment-sort'){if(!confirm('Dieses Teil aussortieren? Du findest es danach unten im Schrank.'))return;await queue({type:'wardrobe.sort',id:state.id});say('Aussortiert.',true);return back()}
+  else if(d.act==='garment-back'){await queue({type:'wardrobe.restore',id:state.id});say('Wieder im Schrank.',true)}
+  else if(d.act==='look-save'){const x=deck[deckAt];if(!x)return;x.saved=true;await queue({type:'look.save',proposal:x.proposal});say('Look gespeichert.',true)}
+  else if(d.act==='look-drop'){if(!confirm('Diesen Look löschen?'))return;await queue({type:'look.remove',id:state.id});say('Look gelöscht.',true);return back()}
+  else if(d.scentAdd){const h=found?.list.find(x=>x.token===d.scentAdd);if(!h)return;scentHits[h.token]=h;found.list=found.list.filter(x=>x!==h);await queue({type:'scent.add',token:h.token});say('Zur Sammlung hinzugefügt.',true)}
+  else if(d.act==='scent-drop'){if(!confirm('Diesen Duft entfernen?'))return;await queue({type:'scent.remove',id:state.id});say('Duft entfernt.',true);return back()}
+  else if(d.sell||d.act==='sale-start'){const id=d.sell||state.id;state.sheet=null;await queue({type:'sale.start',id});say('Steht jetzt zum Verkauf.',true);if(d.act){state.stack.pop();state.page='wardrobe';state.id='';state.seg.wardrobe=5}return go('sale:'+id)}
+  else if(d.act==='sale-sold'){if(!confirm('Als verkauft eintragen?'))return;await queue({type:'sale.sold',id:state.id});say('Als verkauft eingetragen.',true)}
+  else if(d.act==='sale-stop'){if(!confirm('Verkauf beenden? Das Teil kommt zurück in den Schrank.'))return;await queue({type:'sale.stop',id:state.id});say('Wieder im Schrank.',true);return back()}
+  else if(d.pack){const trips=data.travel.filter(t=>!t.end||t.end>=data.today),t=trips.find(x=>x.id===state.wardTrip)||trips[0];await queue({type:'trip.pack',trip:t.id,item:d.pack,on:!packedOf(t).includes(d.pack)})}
   else if(d.act==='drop-recipe'){if(!confirm('Dieses Rezept löschen?'))return;await queue({type:'recipe.remove',id:state.id});back();return}
   else if(d.act==='checkout'){const ids=shop().list.filter(i=>i.checked).map(i=>i.id);if(!ids.length||!confirm(`Einkauf beenden? ${plural(ids.length,'Artikel wandert','Artikel wandern')} in den Vorrat.`))return;await queue({type:'shop.checkout',ids});render();return update(false)}
   else if(d.act==='drop'){const [kind,id]=state.sheet.split(/:(.*)/);if(!confirm('Wirklich entfernen?'))return;await queue({type:kind==='stock'?'stock.remove':'shop.remove',id});state.sheet=null}
@@ -945,6 +1111,20 @@ document.addEventListener('submit',async e=>{
       if(changed.length)await queue({type:'wardrobe.edit',id,...Object.fromEntries(changed.map(k=>[k,next[k]])),was:Object.fromEntries(changed.map(k=>[k,now[k]||'']))})}
     else{const shot=garmentShot;garmentShot=null;if(shot?.token)shots[shot.token]=shot.picture;await queue({type:'wardrobe.add',id:fresh(),...next,...(shot?.token&&{token:shot.token})})}
     say(offline?'Gespeichert. Geht an den Mac, sobald er erreichbar ist.':id?'Gespeichert.':'Abgelegt.',true)}
+  if(kind==='studio')return makeLooks('')
+  if(kind==='scent-find'){const query=text(f.query);if(query.length<3)return say('Gib den Duftnamen ein.',true);document.activeElement?.blur();found={kind:'scents',query,list:[]};const got=await studio({op:'scents',query},'Düfte werden gesucht …');if(got){found.list=got.found||[];if(!found.list.length)say('Dazu gibt es keinen sicheren Treffer. Ergänze die Marke.')}return render()}
+  if(kind==='find'){const link=id==='link',name=text(f.name),brand=text(f.brand);document.activeElement?.blur();found={kind:'garments',name,brand,list:[]}
+    const got=await studio(link?{op:'link',address:text(f.address)}:{op:'find',name,brand},link?'Das Produkt wird geladen …':'Bilder werden gesucht …')
+    if(state.sheet!=='find:'+id)return
+    if(!got){found.note=$('status').textContent;say('');return sheet()}
+    found.list=got.found||[]
+    if(link&&found.list[0]){const h=found.list[0];garmentShot={...(h.token&&{token:h.token,picture:h.picture}),draft:{...h.draft,name:h.name,brand:h.brand}};state.sheet='garment:'}
+    else if(!found.list.length)found.note='Dazu kam kein sauberes Bild. Versuche es mit Marke oder mach ein Foto.'
+    return sheet()}
+  if(kind==='sale'){const asking=text(f.asking)?Math.round(parseFloat(text(f.asking).replace(/\./g,'').replace(',','.'))*100):null,original=text(f.original)?Math.round(Number(text(f.original).replace(',','.'))):null,quantity=Number(f.quantity)||1
+    if(asking!==null&&!(asking>0)||original!==null&&!(original>0)||quantity<1||quantity>20){$('sheet-error').textContent='Prüfe Preis und Anzahl.';$('sheet-error').hidden=false;return}
+    await queue({type:'sale.save',id,condition:f.condition,flaws:text(f.flaws),original,priceClass:f.priceClass,quantity,asking,...(asking===null&&{estimate:true})});say('Gespeichert.',true)}
+  if(kind==='scent'){const fd=new FormData(form),occasions=fd.getAll('occasions'),seasons=fd.getAll('seasons');if(!occasions.length||!seasons.length){$('sheet-error').textContent='Wähle mindestens einen Anlass und eine Jahreszeit.';$('sheet-error').hidden=false;return}await queue({type:'scent.tags',id,occasions,seasons});say('Gespeichert.',true)}
   if(kind==='garmentpic'&&garmentShot?.token){shots[garmentShot.token]=garmentShot.picture;await queue({type:'wardrobe.photo',id,token:garmentShot.token});garmentShot=null;say('Neues Foto gespeichert.',true)}
   if(kind==='receipt'&&receipt){const cents=Math.round(parseFloat(text(f.amount).replace(/\./g,'').replace(',','.'))*100);if(!(cents>0)){$('sheet-error').textContent='Gib die Summe vom Bon ein.';$('sheet-error').hidden=false;return}
     const rows=new FormData(form).getAll('row').map(n=>receipt.rows[Number(n)]).filter(Boolean)
@@ -977,6 +1157,8 @@ document.addEventListener('input',e=>{const f=e.target.form;if(!f?.classList.con
 document.addEventListener('change',e=>{if(e.target.name==='unit'&&e.target.form?.classList.contains('grocery'))e.target.dataset.chosen='1'})
 // Termin-Entwurf: Eingaben merken, damit Ortssuche und Umschalten (ganztägig, Wiederholen, Startpunkt) nichts verlieren.
 const keepAppt=e=>{const f=e.target.form;if(f?.dataset.form!=='appt')return;apptDraft.values=Object.fromEntries(new FormData(f));if(e.type==='change'&&['allDay','repeat','origin'].includes(e.target.name))sheet()}
+// Styling-Studio: Eingaben merken, damit der stille Abgleich nichts verliert.
+for(const name of ['input','change'])document.addEventListener(name,e=>{const f=e.target.form;if(f?.dataset.form!=='studio'||!e.target.name)return;look_[e.target.name]=e.target.type==='checkbox'?e.target.checked:e.target.value;if(name==='change'&&e.target.name==='date'){look_.event='';render()}})
 document.addEventListener('input',keepAppt);document.addEventListener('change',keepAppt)
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset?.apptSearch){e.preventDefault();document.querySelector(`[data-appt-find="${e.target.dataset.apptSearch}"]`)?.click()}})
 document.addEventListener('change',e=>{if(e.target.dataset?.toggle)localStorage.setItem(e.target.dataset.toggle,e.target.checked?'on':'off')})
@@ -1028,7 +1210,7 @@ const closeSheet=()=>{if(sheetDirty()&&!confirm('Eingaben verwerfen?'))return;st
 let swipe
 document.addEventListener('touchstart',e=>{
   const t=e.touches[0],inView=e.target.closest('#view'),inSheet=e.target.closest('.panel .head')
-  swipe={x:t.clientX,y:t.clientY,edge:t.clientX<28,view:!!inView&&!e.target.closest('input,textarea,select,.seg,.chart'),sheet:!!inSheet}
+  swipe={x:t.clientX,y:t.clientY,edge:t.clientX<28,view:!!inView&&!e.target.closest('input,textarea,select,.seg,.strip,.chart'),sheet:!!inSheet}
 },{passive:true})
 document.addEventListener('touchend',e=>{
   if(!swipe)return

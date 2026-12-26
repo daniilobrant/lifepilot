@@ -2,6 +2,16 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.7.13 · 26. Dezember 2026
+
+- **Outfit-Assistent am iPhone:** der ganze Bereich mit sechs Reitern: Outfit, Schrank, Looks, Urlaub, Parfüm und Verkaufen.
+- **Outfits unterwegs:** Anlass, Tag, Termin, Stil und Lieblingsteile wählen. Der Mac stellt bis zu vier Looks zusammen, mit Legebild, Begründung, Duft und Tipps. Gute Looks speicherst du direkt.
+- **Teile suchen am iPhone:** neben dem Foto jetzt auch nach Name und Marke oder per Link.
+- **Verkaufen am iPhone:** Preisvorschlag, eigener Preis und fertiger Inseratstext zum Kopieren, dazu Knöpfe für Vinted und Kleinanzeigen.
+- **Urlaub:** Kleidung für eine Reise ein- und auspacken und daraus Outfits erstellen.
+- **Düfte:** suchen, hinzufügen, Anlässe und Jahreszeiten ändern.
+- **Offline:** ansehen, packen, verkaufen und ändern geht ohne Mac. Looks erstellen und suchen braucht die Verbindung.
+
 ## v1.7.12 · 26. Dezember 2026
 
 - **Schnelle Suche nach Name:** Ergebnisse meist in 5 bis 9 Sekunden statt bis zu 90. Eine Anfrage statt mehrerer, Bilder werden parallel geladen und lokal geprüft, bekannte Suchen bleiben 14 Tage gemerkt.
