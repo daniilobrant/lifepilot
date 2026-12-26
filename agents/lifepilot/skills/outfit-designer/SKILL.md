@@ -29,7 +29,7 @@ Ein Look besteht in dieser Reihenfolge aus T-Shirt oder Langarmshirt, Pullover, 
 
 Stimme die Farben als Palette ab. Neutraltöne wie Schwarz, Grau, Ecru, Beige, Braun, Camel, Marine und Denim verbinden alles. Ton-in-Ton und Farbkreis-Nachbarn wirken ruhig. Ein Komplementärkontrast ist nur im auffälligen Stil erlaubt und bleibt ein dosierter Akzent. Zwei Farben, die weder benachbart noch komplementär sind, etwa Blau und Weinrot, kombinierst du nicht. Erkenne mehrfarbige und gemusterte Teile (kariert, gestreift, Print) und kombiniere höchstens ein gemustertes Teil mit ruhigen Neutraltönen. Mehr als zwei Akzentfarben gibt es nur im auffälligen Stil.
 
-Nenne an jedem Teil den passenden Anlass, etwa „Alltag · Uni“, „Büro · Dinner“, „Abends · Ausgehen“ oder „Kalte Tage · Alltag“. Die Überschrift ist kurz und persönlich, etwa „Dein Look für kühle Tage“ oder „Dein Look für das Abendessen“. Der Stilname steht nicht in der Überschrift. Der Text darunter beschreibt in einem Satz die Farbidee. Größen- und Passformhinweise gehören zu den Styling-Tipps.
+Nenne an jedem Teil den passenden Anlass, etwa „Alltag · Uni“, „Büro · Dinner“, „Alltag · Abends“ oder „Kalte Tage · Alltag“. Die Überschrift ist kurz und persönlich, etwa „Dein Look für kühle Tage“ oder „Dein Look für das Abendessen“. Der Stilname steht nicht in der Überschrift. Der Text darunter beschreibt in einem Satz die Farbidee. Größen- und Passformhinweise gehören zu den Styling-Tipps.
 
 ## Duftwahl
 

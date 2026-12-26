@@ -7,6 +7,7 @@ import { outfitGarment } from '../../../hub/runtime/outfit-fields.ts'
 import { identifiedColor } from '../../../hub/runtime/outfit-palette.ts'
 import { parsePicks, stylistPrompt } from '../../../hub/runtime/outfit-stylist.ts'
 import { suitableFragrances } from '../../../hub/runtime/wardrobe-extras.ts'
+import { fitsOccasion, itemOccasion } from '../../../hub/runtime/outfit-types.ts'
 import type { Outfit, WardrobeItem } from '../../../hub/runtime/outfit-types.ts'
 
 test('Modellantworten zu Produktfotos werden streng geprüft', () => {
@@ -39,6 +40,13 @@ test('Art, Farbe und Schnitt werden aus deutschen Namen erkannt', () => {
   assert.equal(wornKind('outer','Wollmantel'),'coat'); assert.equal(wornKind('shoes','Sneaker'),undefined)
   const print = Buffer.from(new Float32Array([1,2]).buffer).toString('base64')
   assert.equal(printDistance(print,print),0); assert.equal(printDistance(print,''),9)
+})
+
+test('Parka und Lederjacke kommen auch für die Uni infrage', () => {
+  const outer = (name: string, garmentType: string) => itemOccasion({ name, category:'outer', garmentType, material:'', tags:'' } as never)
+  for (const label of [outer('Seamless Daunenparka','Mantel'),outer('Jacke in Lederoptik','Jacke')]) assert.equal(fitsOccasion('Uni',label),true)
+  assert.equal(fitsOccasion('Dinner',outer('Jacke in Lederoptik','Jacke')),true)
+  assert.equal(outer('Wollmantel','Mantel'),'Büro · Dinner')
 })
 
 test('Stylist bekommt nur Angaben zu Teilen und kann nichts erfinden', () => {

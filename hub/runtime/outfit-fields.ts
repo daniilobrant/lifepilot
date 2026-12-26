@@ -34,8 +34,8 @@ const garmentTypes: [RegExp,WardrobeCategory,string][] = [
   [/\bloafers?\b/iu,'shoes','Loafer'],
   [/\b(?:boots?|stiefel)\b/iu,'shoes','Stiefel'],
   [/\bblazer\b/iu,'outer','Blazer'],
-  [/mantel|parka\b|\b(?:coat|trench)\b/iu,'outer','Mantel'],
-  [/jacke|\b(?:jacket|anorak|weste|bomber)\b/iu,'outer','Jacke'],
+  [/mantel|\b(?:coat|trench)\b/iu,'outer','Mantel'],
+  [/jacke|parka\b|\b(?:jacket|anorak|weste|bomber)\b/iu,'outer','Jacke'],
 ]
 export function outfitGarment(text:string) {
   const match=garmentTypes.find(([pattern])=>pattern.test(text))
