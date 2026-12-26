@@ -61,3 +61,6 @@ Farbe steht nie allein, daneben steht immer ein Wort oder Symbol.
 ## Vor dem Ausliefern
 
 Neue Ansichten im Beispielprofil ansehen: 1440 und 1024 Pixel breit, iPhone, hell und dunkel. Nichts läuft über, nichts überlappt.
+
+- **Kalender:** Tag, Woche und Monat sind auf Mac und iPhone derselbe Umschalter. Woche am Mac immer mit Stundenraster, Ganztägiges darüber.
+- **Ein Hauptknopf je Ansicht:** Aktualisieren, Prüfen und Importieren sind nie grün gefüllt.

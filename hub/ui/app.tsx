@@ -31,7 +31,7 @@ import { financeKinds, money, type FinanceChange } from '../runtime/finance-type
 import type { TripChangeResult, TripChatPlan } from '../runtime/trip-types.ts'
 import { TravelPlanner } from './travel.tsx'
 import { resolveOutfitAnchor, type OutfitChatPlan, type OutfitChoice, type WardrobeItem } from '../runtime/outfit-types.ts'
-import { useEffect, useEffectEvent, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type FormEvent, type ReactNode, type CSSProperties } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ProfilePanel } from './personal-profile.tsx'
 import { ReminderDialog, RemindersList, RemindersWeek } from './reminders.tsx'
@@ -546,6 +546,7 @@ function FreeWindowFinder({ date, onDraft, allowMac, work }: { date: string, onD
 
 const weekdays = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
 const monthName = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+const shortMonth = new Intl.DateTimeFormat('de-DE', { month: 'long', timeZone: 'UTC' })
 function monthShift(month: string, delta: number) {
   const date = new Date(month + 'T00:00:00Z')
   date.setUTCMonth(date.getUTCMonth() + delta)
@@ -565,7 +566,8 @@ function CalendarOverview({ today, openTask, openTrip, onReminder, onAppointment
   const currentMonth = today.slice(0, 7) + '-01'
   const [month, setMonth] = useState(currentMonth)
   const [activeDay, setActiveDay] = useState(today)
-  const [dayView,setDayView]=useState(false)
+  const [view,setView]=useState<'day'|'week'|'month'>('month')
+  const dayView=view==='day'
   const [plan, setPlan] = useState<Week & { external?: GoogleEvent[], calendarIncomplete?: boolean, holidays?:{date:string,name:string}[], reminders?:CalendarReminder[] }>()
   const [calendarError, setCalendarError] = useState('')
   const [calendarLoading,setCalendarLoading]=useState(true)
@@ -624,25 +626,29 @@ function CalendarOverview({ today, openTask, openTrip, onReminder, onAppointment
   const clickDay=(date:string)=>{
     if(!date.startsWith(month.slice(0,7)))setMonth(date.slice(0,7)+'-01')
     setActiveDay(date)
-    setDayView(true)
+    setView('day')
   }
+  /** Blättern um einen Tag, eine Woche oder einen Monat, je nach Ansicht. */
+  const page=(step:1|-1)=>{
+    if(view==='month'){const next=monthShift(month,step);setMonth(next);setActiveDay(next===currentMonth?today:next);return}
+    const next=shiftDay(selectedDay,view==='week'?step*7:step)
+    setMonth(next.slice(0,7)+'-01');setActiveDay(next)
+  }
+  const monday=mondayOf(selectedDay)
+  const pageName={day:'Tag',week:'Woche',month:'Monat'}[view]
+  const weekTitle=()=>{const end=shiftDay(monday,6);return Number(monday.slice(-2))+'.'+(monday.slice(0,7)===end.slice(0,7)?'':' '+shortMonth.format(new Date(monday)))+' bis '+Number(end.slice(-2))+'. '+monthName.format(new Date(end))}
   return <section className="card settings calendar-overview" aria-label="Kalenderübersicht">
-    <div className="editor-title"><h2>{mode==='week'?'Diese Woche · KW '+calendarWeek(today):dayView?dayLabel(selectedDay):monthName.format(new Date(month))}</h2>
+    <div className="editor-title"><h2>{mode==='week'?'Diese Woche · KW '+calendarWeek(today):dayView?dayLabel(selectedDay):view==='week'?weekTitle():monthName.format(new Date(month))}</h2>
       {mode === 'month' ? <div className="actions">
-        {dayView?<button type="button" onClick={()=>setDayView(false)}>Monat</button>:null}
-        <button aria-label={dayView?'Vorheriger Tag':'Vorheriger Monat'} onClick={() => {
-          if(dayView)clickDay(shiftDay(selectedDay,-1))
-          else setMonth(value=>monthShift(value,-1))
-        }}>‹</button>
-                <button onClick={() => {setMonth(currentMonth);setActiveDay(today)}}>Heute</button>
-        <button aria-label={dayView?'Nächster Tag':'Nächster Monat'} onClick={() => {
-          if(dayView)clickDay(shiftDay(selectedDay,1))
-          else setMonth(value=>monthShift(value,1))
-        }}>›</button>
+        <div className="segmented" role="group" aria-label="Kalenderansicht">{([['day','Tag'],['week','Woche'],['month','Monat']] as const).map(([key,label])=>
+          <button type="button" key={key} aria-pressed={view===key} onClick={()=>{setActiveDay(selectedDay);setMonth(selectedDay.slice(0,7)+'-01');setView(key)}}>{label}</button>)}</div>
+        <button type="button" aria-label={(view==='week'?'Vorherige ':'Vorheriger ')+pageName} onClick={()=>page(-1)}>‹</button>
+        <button type="button" onClick={()=>{setMonth(currentMonth);setActiveDay(today)}}>Heute</button>
+        <button type="button" aria-label={(view==='week'?'Nächste ':'Nächster ')+pageName} onClick={()=>page(1)}>›</button>
 {onReminder||onAppointment?<div className="calendar-add">
           <button type="button" className="primary calendar-plus" aria-label="Neu: Termin oder Erinnerung" aria-expanded={addOpen} title="Neu" onClick={()=>setAddOpen(value=>!value)}><Icon name="plus"/></button>
           {addOpen?<div className="calendar-add-menu" role="menu">
-            {onAppointment?<button type="button" role="menuitem" onClick={()=>{setAddOpen(false);onAppointment(dayView?selectedDay:activeDay)}}><Icon name="calendar"/><span><strong>Termin</strong><small>mit Zeit, Ort, Hinweisen</small></span></button>:null}
+            {onAppointment?<button type="button" role="menuitem" onClick={()=>{setAddOpen(false);onAppointment(selectedDay)}}><Icon name="calendar"/><span><strong>Termin</strong><small>mit Zeit, Ort, Hinweisen</small></span></button>:null}
             {onReminder?<button type="button" role="menuitem" onClick={()=>{setAddOpen(false);onReminder('new')}}><Icon name="bell"/><span><strong>Erinnerung</strong><small>ohne Zeitblock, mit Mitteilung</small></span></button>:null}
           </div>:null}
         </div>:null}
@@ -686,7 +692,8 @@ function CalendarOverview({ today, openTask, openTrip, onReminder, onAppointment
           {briefing?.tomorrowItems.map((item,index)=><li key={index}>{item}</li>)}</ul>
         {!entriesFor(tomorrow).length&&!briefing?.tomorrowItems.length?<p>Keine Einträge.</p>:null}
       </div>:null}
-    </> : dayView ? current && <><HolidayBand date={selectedDay}/><DayBand entries={entriesFor(selectedDay)} now={selectedDay===today?new Date():undefined} open={openEntry}/><ReminderBand date={selectedDay}/><CalendarDay entries={entriesFor(selectedDay)} open={openEntry} /></> : <div className="calendar-month">
+    </> : dayView ? current && <><HolidayBand date={selectedDay}/><DayBand entries={entriesFor(selectedDay)} now={selectedDay===today?new Date():undefined} open={openEntry}/><ReminderBand date={selectedDay}/><CalendarDay entries={entriesFor(selectedDay)} open={openEntry} /></> : view==='week' ? current && <CalendarWeek today={today} open={openEntry} openDay={clickDay} addAt={onAppointment}
+      days={Array.from({length:7},(_,offset)=>{const date=shiftDay(monday,offset);return {date,label:dayLabel(date),holiday:holidayOf(date),entries:entriesFor(date),reminders:<ReminderBand date={date} compact/>}})}/> : <div className="calendar-month">
       {weekdays.map(day => <span className="calendar-weekday" key={day}>{day}</span>)}
       {Array.from({ length: days }, (_, offset) => {
         const date = shiftDay(firstDay, offset)
@@ -739,6 +746,31 @@ function DayBand({entries,now,open}:{entries:CalendarEntry[],now?:Date,open:(ite
       {hour!==undefined&&hour>=bandStart&&hour<=bandEnd?<i className="day-band-now" style={{left:place(hour)+'%'}} aria-hidden/>:null}
     </div>
     <div className="day-band-hours" aria-hidden>{[7,10,13,16,19,22].map(value=><span key={value} style={{left:place(value)+'%'}}>{value}</span>)}</div>
+  </div>
+}
+
+/** Woche mit Uhrzeiten: sieben Spalten, Termine stehen in ihrer Länge, Überschneidungen nebeneinander. */
+function CalendarWeek({days,today,open,openDay,addAt}:{days:{date:string,label:string,holiday?:string,entries:CalendarEntry[],reminders:ReactNode}[],today:string,open:(item:CalendarEntry)=>void,openDay:(date:string)=>void,addAt?:(day:string)=>void}){
+  const clean=(title:string)=>title.replace(/ · (?:Google|Mac) Kalender$/u,'')
+  const timed=(entries:CalendarEntry[])=>entries.filter(item=>item.at&&item.endsAt)
+  const range=(item:CalendarEntry)=>{const from=berlinHour(item.at!),end=berlinHour(item.endsAt!);return [from,Math.max(from+.5,end<=from?24:end)] as const}
+  const all=days.flatMap(day=>timed(day.entries).map(range))
+  const start=Math.floor(Math.min(8,...all.map(item=>item[0]))),stop=Math.ceil(Math.max(20,...all.map(item=>item[1])))
+  const now=berlinHour(new Date()),hours=Array.from({length:stop-start},(_,index)=>start+index)
+  return <div className="week-view" style={{'--hours':stop-start} as CSSProperties}>
+    <div className="week-head"><span/>{days.map(({date,label,holiday,entries,reminders},index)=><div key={date} data-holiday={holiday?'true':undefined}>
+      <button type="button" className="quiet week-head-day" aria-label={label+(holiday?', Feiertag '+holiday:'')} aria-current={date===today?'date':undefined} title={holiday?'Feiertag · '+holiday:'Tagesansicht öffnen'} onClick={()=>openDay(date)}><span>{weekdays[index]}</span><time dateTime={date}>{Number(date.slice(-2))}</time></button>
+      {reminders}
+      {entries.filter(item=>!item.at||!item.endsAt).map(item=><button type="button" key={item.key} className="calendar-entry" data-category={item.category} title={clean(item.title)} onClick={()=>open(item)}>{clean(item.title)}</button>)}
+    </div>)}</div>
+    <div className="week-body"><div className="week-hours" aria-hidden>{hours.map(hour=><span key={hour}>{hour}</span>)}</div>
+      {days.map(({date,label,entries})=><div className="week-column" key={date} data-today={date===today||undefined} role="group" aria-label={label} onDoubleClick={event=>{if(event.target===event.currentTarget)addAt?.(date)}}>
+        {calendarLanes(timed(entries)).flatMap(group=>group.lanes.flatMap((lane,index)=>lane.map(item=>{const [from,until]=range(item)
+          return <button type="button" key={item.key} className="calendar-entry week-entry" data-short={until-from<.8||undefined} data-category={item.category} data-cancellation={item.cancellation} title={clockFormat.format(new Date(item.at!))+' '+clean(item.title)} onClick={()=>open(item)}
+            style={{top:`calc(${from-start} * var(--hour))`,height:`calc(${until-from} * var(--hour) - 2px)`,left:index/group.lanes.length*100+'%',width:100/group.lanes.length+'%'}}><small>{clockFormat.format(new Date(item.at!))}</small><span>{clean(item.title)}</span></button>})))}
+        {date===today&&now>=start&&now<=stop?<i className="week-now" style={{top:`calc(${now-start} * var(--hour))`}} aria-hidden/>:null}
+      </div>)}
+    </div>
   </div>
 }
 
@@ -1855,7 +1887,7 @@ function App() {
             <section className="card settings" aria-label="Relevante Nachrichten">
               <div className="editor-title inbox-header"><h2>Wichtig für dich · letzte 7 Tage</h2>
                 <div className="actions">
-                  <button className="primary" disabled={refreshingInbox || !!offline} onClick={() => void runInboxRefresh(true, true)}>
+                  <button disabled={refreshingInbox || !!offline} onClick={() => void runInboxRefresh(true, true)}>
                     {refreshingInbox ? 'Wird geprüft …' : 'Mails aktualisieren'}
                   </button>
                 </div>

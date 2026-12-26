@@ -610,7 +610,7 @@ export function GroceryPanel({api,refreshKey,onAsk,recipeVersion,cloudImages}:{a
               onClick={()=>{setEditor({place:'shopping',item});setChoosing(false)}}>⋯</button>
           </div>))}
         </div>
-        {cart.length>0&&<button type="button" className="primary" disabled={busy} onClick={()=>void act({action:'checkout',items:cart.map(x=>x.id)})
+        {cart.length>0&&<button type="button" className="primary grocery-checkout" disabled={busy} onClick={()=>void act({action:'checkout',items:cart.map(x=>x.id)})
           .then(()=>setNotice('Einkauf in den Vorrat übernommen.')).catch(()=>{})}>Einkauf abschließen ({cart.length})</button>}
         {view.recent.length>0&&<div className="grocery-group"><h3>Kürzlich gekauft</h3><div className="grocery-tiles">
           {view.recent.filter(match).map(item=><button type="button" key={item.id}

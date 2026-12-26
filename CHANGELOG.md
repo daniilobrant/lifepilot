@@ -2,6 +2,11 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.9.1 · 27. Dezember 2026
+
+- **Kalenderwoche mit Uhrzeiten am Mac:** Tag, Woche und Monat lassen sich umschalten. Termine stehen in ihrer Länge im Raster, Überschneidungen nebeneinander, Ganztägiges darüber. Doppelklick auf einen Tag legt einen Termin an.
+- **Feinschliff:** Posteingang mit nur einem Hauptknopf, mehr Abstand bei „Einkauf abschließen“.
+
 ## v1.9.0 · 27. Dezember 2026
 
 - **Neuer Look auf Mac und iPhone:** klar und weiß, dieselben Farben, Schriftstufen, Knöpfe und Symbole in allen Bereichen, hell und dunkel.
