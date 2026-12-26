@@ -2,6 +2,15 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.7.9 · 26. Dezember 2026
+
+- **Kleiderschrank überarbeitet:** alle Teile freigestellt im selben Format, der Hintergrund passt zu Hell und Dunkel. Einheitliche Karten, Knöpfe und Formulare in allen Reitern.
+- **Teile per Foto hinzufügen:** bis zu 40 Fotos auf einmal. LifePilot schneidet das Teil aus, erkennt Art und Farbe, sucht das Produkt und fragt „Ist es dieses Teil?“. Übernommen wird ein Produktfoto ohne Person, sonst der eigene Ausschnitt.
+- **„Fotos suchen“** für Teile ohne Produktfoto, alle nacheinander.
+- **Bessere Looks:** mehrere deutlich verschiedene Vorschläge, farblich abgestimmt, mit Begründung und wechselnden passenden Düften. Bei freigegebenem Modell wählt es aus den lokal gebauten Looks die besten aus.
+- **Farben und Arten genauer:** Marineblau, Weinrot, Anthrazit oder Creme statt Blau, Rot und Grau. Parka, Strickpullover und Anzughose werden richtig einsortiert.
+- Neue Datenwege stehen in `docs/SICHERHEIT.md`.
+
 ## v1.7.8 · 18. Dezember 2026
 
 - **Behoben: Pilot-Chat lehnte Aufträge ab** („Der Vorgang passt nicht zum freigegebenen Chatprofil“). Das Agentenprofil stand noch auf 1.7.1, die App auf einer neueren Version. Beide sind jetzt angeglichen; ein Test verhindert, dass das wieder passiert.

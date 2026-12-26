@@ -305,11 +305,27 @@ async function downloadWithCurl(url:URL,max:number,allowed:RegExp,signal:AbortSi
   return stdout.subarray(0,split)
 }
 
-let remoteJobs = 0
+/** Begrenzt gleichzeitige Arbeiten und lässt weitere kurz warten, statt sie mit „beschäftigt“ abzuweisen. */
+export function gate(limit: number, busy: string, patience = 20_000) {
+  let active = 0
+  const waiting: (() => void)[] = []
+  return async <T>(work: () => Promise<T>): Promise<T> => {
+    if (active >= limit) await new Promise<void>((resolve, reject) => {
+      const start = () => { clearTimeout(timer); resolve() }
+      const timer = setTimeout(() => {
+        waiting.splice(waiting.indexOf(start), 1)
+        reject(new Problem(429, busy))
+      }, patience)
+      waiting.push(start)
+    })
+    else active++
+    // Der Platz geht beim Fertigwerden direkt an den nächsten Wartenden über.
+    try { return await work() } finally { const next = waiting.shift(); if (next) next(); else active-- }
+  }
+}
+const remote = gate(8, 'Der Produktimport ist beschäftigt. Versuche es gleich erneut.')
 async function boundedDownload(url: URL, max: number, type: RegExp, partial = false, useCurl=false) {
-  if (remoteJobs >= 3) throw new Problem(429,'Der Produktimport ist beschäftigt. Versuche es gleich erneut.')
-  remoteJobs++
-  try {
+  return remote(async () => {
     const signal = AbortSignal.timeout(6500)
     for (let redirects=0; redirects<=2; redirects++) {
       const result = await (useCurl ? downloadWithCurl(url,max,type,signal) : download(url,max,type,signal,partial))
@@ -317,7 +333,7 @@ async function boundedDownload(url: URL, max: number, type: RegExp, partial = fa
       url = result
     }
     throw Error('Too many redirects')
-  } finally { remoteJobs-- }
+  })
 }
 
 export async function publicRecipeHtml(address:string){
@@ -361,6 +377,22 @@ async function shopImageSearch(product:ReturnType<typeof linkedProduct>,url:URL)
   } catch { return product }
 }
 
+/** Alle Galeriebilder einer Produktseite: gleiche Artikelnummer wie Hauptbild oder Adresse. Dort steckt oft das Foto ohne Person. */
+export function productGallery(html: string, url: URL, main: string | null) {
+  const digits = (value: string) => value.match(/\d{5,}/gu) ?? []
+  const numbers = new Set([...digits(url.pathname),...digits(main ? new URL(main).pathname : '')])
+  if (!numbers.size) return []
+  const found: string[] = []
+  const text = html.replace(/\\u002F/giu,'/').replace(/\\\//gu,'/')
+  for (const [raw] of text.matchAll(/https:\/\/[^\s"'<>\\)]{10,400}?\.(?:jpe?g|webp|png)/giu)) {
+    if (/chip|swatch|icon|logo|thumb|video|feature/iu.test(raw) || !digits(raw).some(number => numbers.has(number))) continue
+    const address = productVariantAddress(raw,url)
+    if (address && !found.includes(address)) found.push(address)
+    if (found.length >= 24) break
+  }
+  return found
+}
+
 export async function inspectProduct(raw: unknown, color?:string,useCurl=false) {
   const url = productAddress(raw,8192)
   for (const key of [...url.searchParams.keys()]) {
@@ -374,12 +406,13 @@ export async function inspectProduct(raw: unknown, color?:string,useCurl=false) 
     const placeholder=(image:string)=>/transparent|placeholder|blank|spacer|logo|default[-_]?image|no[-_]?image/iu.test(image)
     metadata.images=metadata.images.filter(image=>!placeholder(image))
     metadata.image=metadata.images[0] ?? null
+    const gallery=productGallery(result.bytes.toString('utf8'),url,metadata.image).filter(image=>!placeholder(image))
     if (color && !metadata.colors.includes(color)) throw new Problem(400,'Diese Farbvariante konnte nicht bestätigt werden.')
     if (!metadata.structured && !metadata.colors.length && (!metadata.name || /access denied|just a moment|zugriff verweigert|captcha/iu.test(metadata.name) || !metadata.image)) {
       const linked=linkedProduct(url)
       return linked.image ? linked : shopImageSearch(metadata.name&&!/access denied|just a moment/iu.test(metadata.name)?{...linked,name:metadata.name}:linked,url)
     }
-    return { ...metadata, source:url.href, draft:{...metadata.draft,source:url.href} }
+    return { ...metadata, gallery, source:url.href, draft:{...metadata.draft,source:url.href} }
   } catch (error) {
     if (error instanceof Problem) throw error
     const linked=linkedProduct(url)
@@ -447,9 +480,7 @@ export async function searchProductPages(raw: unknown, resolveDestinations=false
   }
   const address = new URL('https://search.brave.com/search')
   address.searchParams.set('q',raw.trim())
-  if (remoteJobs>=3) throw new Problem(429,'Die Produktsuche ist gerade beschäftigt. Versuche es gleich erneut.')
-  remoteJobs++
-  try {
+  return remote(async () => {
     let html:string
     try {
       const result=await downloadWithCurl(address,1024*1024,/^text\/html\b/iu,AbortSignal.timeout(8500))
@@ -461,7 +492,7 @@ export async function searchProductPages(raw: unknown, resolveDestinations=false
     if (/anomaly-modal|challenge-form/u.test(html)) throw new Problem(503,'Die Internetsuche ist vorübergehend blockiert. Du kannst einen Produktlink einfügen.')
     const direct=productSearchLinks(html)
     return resolveDestinations ? [...new Set([...(await searchResultDestinations(html)),...direct])].slice(0,8) : direct
-  } finally {remoteJobs--}
+  })
 }
 
 export function productImageResults(html:string) {
@@ -483,15 +514,27 @@ export function productImageResults(html:string) {
   return values
 }
 
+// Die Bildersuche verträgt keine Anfragenflut: eine nach der anderen mit Abstand. Lehnt sie ab, ruht sie kurz (imageSearchReady).
+const searching = gate(1,'Die Produktsuche ist gerade beschäftigt. Versuche es gleich erneut.',90_000)
+let nextSearch = 0, pausedUntil = 0
+export const imageSearchReady = () => Date.now() >= pausedUntil
 export async function searchProductImages(query:string) {
-  if (remoteJobs>=3) throw new Problem(429,'Die Produktsuche ist gerade beschäftigt. Versuche es gleich erneut.')
-  remoteJobs++
-  try {
+  return searching(async () => {
+    if (!imageSearchReady()) throw new Problem(503,'Die Bildersuche macht gerade eine Pause.')
+    const wait = nextSearch-Date.now()
+    if (wait > 0) await new Promise(resolve => setTimeout(resolve,wait))
+    nextSearch = Date.now()+1800
+    try { return await imageSearch(query) }
+    catch (error) { pausedUntil = Date.now()+15*60_000; throw error }
+  })
+}
+async function imageSearch(query:string) {
+  return remote(async () => {
     const address=new URL('https://search.brave.com/images')
     address.searchParams.set('q',query)
     const result=await downloadWithCurl(address,2*1024*1024,/^text\/html\b/iu,AbortSignal.timeout(8500))
     return Buffer.isBuffer(result) ? productImageResults(result.toString('utf8')) : []
-  } finally {remoteJobs--}
+  })
 }
 
 export async function searchFragranceDirectory(query:string) {

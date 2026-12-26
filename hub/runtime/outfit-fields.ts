@@ -22,19 +22,20 @@ const garmentTypes: [RegExp,WardrobeCategory,string][] = [
   [/langarmshirt|long[ -]?sleeve/iu,'top','Langarmshirt'],
   [/\b(?:trikot|jersey)\b|(?:heim|auswärts|auswaerts)trikot/iu,'top','T-Shirt'],
   [/\b(?:t[ -]?shirt|tee)\b/iu,'top','T-Shirt'],
-  [/\b(?:pullover|sweater|strickpullover|jumper|cardigan)\b/iu,'top','Pullover & Strick'],
+  [/\b(?:hoodie|sweatshirt|kapuzenpullover)\b/iu,'top','Hoodie & Sweatshirt'],
+  [/pullover\b|strickjacke|\b(?:sweater|jumper|cardigan|pullunder|strickpolo)\b/iu,'top','Pullover & Strick'],
   [/\b(?:hemd|bluse|blouse)\b/iu,'top','Hemd & Bluse'],
-  [/\b(?:hoodie|sweatshirt)\b/iu,'top','Hoodie & Sweatshirt'],
+  [/polo(?:shirt|hemd)\b/iu,'top','T-Shirt'],
   [/\bjeans?\b/iu,'bottom','Jeans'],
   [/\bshorts\b/iu,'bottom','Shorts'],
-  [/\b(?:hosen?|bundfaltenhosen?|trousers|pants|slacks)\b/iu,'bottom','Hose'],
+  [/(?:hosen?|chinos?)\b|\b(?:trousers|pants|slacks)\b/iu,'bottom','Hose'],
   [/\b(?:rock|skirt)\b/iu,'bottom','Rock'],
   [/\b(?:sneakers?|trainers?)\b/iu,'shoes','Sneaker'],
   [/\bloafers?\b/iu,'shoes','Loafer'],
   [/\b(?:boots?|stiefel)\b/iu,'shoes','Stiefel'],
   [/\bblazer\b/iu,'outer','Blazer'],
-  [/mantel|\bcoat\b/iu,'outer','Mantel'],
-  [/jacke|\bjacket\b/iu,'outer','Jacke'],
+  [/mantel|parka\b|\b(?:coat|trench)\b/iu,'outer','Mantel'],
+  [/jacke|\b(?:jacket|anorak|weste|bomber)\b/iu,'outer','Jacke'],
 ]
 export function outfitGarment(text:string) {
   const match=garmentTypes.find(([pattern])=>pattern.test(text))
@@ -104,9 +105,10 @@ export function outfitFields(text: string, labels: string[], color: string, attr
 
 const productColors: [RegExp,string][] = [
   [/off[ -]?white|cremeweiß/iu,'Cremeweiß'], [/weiß|weiss|white/iu,'Weiß'],
-  [/schwarz|black/iu,'Schwarz'], [/grau|grey|gray/iu,'Grau'], [/beige|creme|cream/iu,'Beige'],
-  [/braun|brown/iu,'Braun'], [/weinrot|bordeaux|burgundy/iu,'Weinrot'], [/rot|red/iu,'Rot'],
-  [/navy|dunkelblau|marineblau/iu,'Dunkelblau'], [/hellblau|light[ -]blue/iu,'Hellblau'], [/blau|blue/iu,'Blau'],
+  [/schwarz|black/iu,'Schwarz'], [/anthrazit|charcoal|dunkelgrau/iu,'Anthrazit'], [/hellgrau|light[ -]gr[ae]y/iu,'Hellgrau'], [/grau|grey|gray/iu,'Grau'],
+  [/creme|cream|ecru|écru/iu,'Creme'], [/camel/iu,'Camel'], [/beige/iu,'Beige'],
+  [/dunkelbraun|dark[ -]brown/iu,'Dunkelbraun'], [/braun|brown/iu,'Braun'], [/weinrot|bordeaux|burgundy/iu,'Weinrot'], [/rot|red/iu,'Rot'],
+  [/navy|marineblau|marine/iu,'Marineblau'], [/dunkelblau|dark[ -]blue/iu,'Dunkelblau'], [/hellblau|light[ -]blue/iu,'Hellblau'], [/blau|blue/iu,'Blau'],
   [/oliv|olive/iu,'Olivgrün'], [/grün|green/iu,'Grün'], [/gelb|yellow/iu,'Gelb'], [/orange/iu,'Orange'],
   [/rosa|pink/iu,'Rosa'], [/lila|violett|purple/iu,'Violett'], [/türkis|teal/iu,'Türkis'],
 ]
@@ -124,7 +126,9 @@ export function textProductColor(raw:string) {
 export function productColorName(raw:string) {
   const hex=raw.match(/#[0-9a-f]{6}\b/iu)?.[0]
   const clean=raw.replace(/#[0-9a-f]{3,8}\b/giu,'').trim()
-  return textProductColor(clean)||clean||(hex?identifiedColor(hex).split(' #')[0]:'')
+  // Shops schreiben Farben gern in Großbuchstaben.
+  const plain=clean && clean===clean.toLocaleUpperCase('de-DE') ? clean[0]+clean.slice(1).toLocaleLowerCase('de-DE') : clean
+  return textProductColor(clean)||plain||(hex?identifiedColor(hex).split(' #')[0]:'')
 }
 export function productWardrobeFields(title:string,description='',query='',metadata:Partial<WardrobeDraft>={},imageColor=''):Partial<WardrobeDraft> {
   const queryFields=outfitFields(query,[],'',true)

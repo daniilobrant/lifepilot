@@ -72,7 +72,10 @@ export function fragrancePhoto(store:Store,id:string) {
   return store.db.prepare('SELECT photo,mime FROM wardrobe_fragrances WHERE id=?').get(id) as {photo:Uint8Array,mime:string}|undefined
 }
 
-export function recommendFragrance(fragrances:Fragrance[],context:{occasion?:string,date?:string,time?:string,daypart?:OutfitDaypart,temperature?:number,cabin?:boolean}):ScentChoice|undefined {
+type ScentContext = {occasion?:string,date?:string,time?:string,daypart?:OutfitDaypart,temperature?:number,cabin?:boolean}
+export const recommendFragrance=(fragrances:Fragrance[],context:ScentContext):ScentChoice|undefined=>suitableFragrances(fragrances,context)[0]
+/** Alle Düfte, die fast so gut passen wie der beste. So bekommt nicht jeder Look denselben. */
+export function suitableFragrances(fragrances:Fragrance[],context:ScentContext):ScentChoice[] {
   const month=Number((context.date??dateInBerlin()).slice(5,7))
   const season=fragranceSeasons[month>=3&&month<=5?0:month>=6&&month<=8?1:month>=9&&month<=11?2:3]
   const occasion=context.occasion??''
@@ -84,7 +87,7 @@ export function recommendFragrance(fragrances:Fragrance[],context:{occasion?:str
     /feier|party|hochzeit|\bclub\b|konzert/iu.test(occasion)?'Feier':/sport|wandern|strand|freizeit/iu.test(occasion)?'Sport & Freizeit':'Alltag'
   const temperature=context.temperature
   const suitable=fragrances.filter(item=>!context.cabin || item.containerMl!==null && item.containerMl<=100)
-  const winner=suitable.map(item=>{
+  const ranked=suitable.map(item=>{
     const reasons:string[]=[]
     let score=0
     if (item.occasions.includes(purpose)) {score+=5;reasons.push(purpose)}
@@ -99,13 +102,13 @@ export function recommendFragrance(fragrances:Fragrance[],context:{occasion?:str
     // Sehr kräftige Düfte nicht tagsüber empfehlen.
     if (time==='Tagsüber' && /^Sehr kräftig/u.test(item.guide?.intensity??'')) score-=4
     return {item,score,reasons}
-  }).sort((a,b)=>b.score-a.score)[0]
-  if (!winner) return
-  const {item,reasons}=winner
+  }).sort((a,b)=>b.score-a.score)
+  return ranked.filter(entry=>entry.score>=ranked[0].score-3).slice(0,4).map(({item,reasons})=>{
   const usage=item.guide
   const today=reasons.length ? 'Heute passend: '+reasons.join(', ')+'.' : ''
   return {id:item.id,name:item.name,brand:item.brand,...(item.pairing && {pairing:item.pairing}),...(usage && {usage}),
     reason:usage ? [usage.character+'. Ideal für '+usage.purpose+'.',today].filter(Boolean).join(' ') : today || item.description}
+  })
 }
 
 // Preisregeln für Second-Hand-Plattformen (Vinted, Kleinanzeigen): Anteil am Neupreis nach Zustand,

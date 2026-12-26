@@ -35,7 +35,7 @@ Als Skill zählt, was der Pilot im Chat als Skill nutzt (Ordner `agents/lifepilo
 | Depot und Sparplan (Hub) | Fragen zu Depot, Sparplan und Meldungen zu deinen Positionen |
 | [Vorrat und Einkauf](../agents/lifepilot/skills/vorrat_einkauf_manager/SKILL.md) | Mengen, Vorrat und Einkaufen; Einstellungen für Ernährung, Allergien und Abneigungen |
 | [Kochassistent](../agents/lifepilot/skills/kochassistent/SKILL.md) | Rezepte aus Vorräten und fehlende Zutaten |
-| [Outfit-Designer](../agents/lifepilot/skills/outfit-designer/SKILL.md) | Kombinationen und Düfte passend zum Anlass |
+| [Outfit-Designer](../agents/lifepilot/skills/outfit-designer/SKILL.md) | Teile per Foto erfassen, Produktfoto ohne Person finden, farblich abgestimmte Looks und Düfte passend zum Anlass |
 | [Bestellungstracker](../agents/lifepilot/skills/bestellungstracker/SKILL.md) | Versand, Lieferungen, Retouren und Entscheidungen pro Artikel (auch „für jemand anderen“), Rückgabefrist automatisch aus Mail und Shopregel |
 
 Eine Ticketmail kann einen Kalender- und einen Finanzvorschlag auslösen. Passt ein PayPal-Beleg zur Ticketausgabe, wird ein gemeinsamer Buchungsvorschlag vorbereitet. Behaltene Kleidung kann aus dem Bestellungstracker in den Kleiderschrank übernommen werden. Für jemand anderen Behaltenes wird gebucht, aber nicht in den Kleiderschrank übernommen. Eine Vorlesungsabsage erzeugt bei eindeutiger Zuordnung einen Vorschlag für den betroffenen Termin.

@@ -227,14 +227,13 @@ export function FragrancePanel({api,names=[]}:{api:Api,names?:string[]}) {
       {selectedName ? <button type="button" className="quiet" disabled={busy} onClick={()=>void perform(nextName)}>Diesen Namen überspringen</button>:null}
     </section>:null}
     {error ? <p role="alert">{error}</p>:null}{notice ? <p role="status">{notice}</p>:null}
-    <h3>Duft hinzufügen</h3>
-    <form className="outfit-actions fragrance-search-form" onSubmit={event=>{
+    <form className="ward-search fragrance-search-form" onSubmit={event=>{
       event.preventDefault();if (query.trim()) void perform(()=>search(query.trim()))
     }}>
-      <label>Name oder Produktlink<input type="search" value={query} maxLength={500} required disabled={busy}
-        placeholder="z. B. Dior Sauvage" onChange={event=>{setQuery(event.target.value);setCandidates([]);setChosen(undefined)}}/></label>
-      <button type="submit" className="outfit-primary" disabled={busy||query.trim().length<3}>Duft suchen</button>
-    <label>Oder Flakonfoto auswählen<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,.heic,.heif" disabled={busy}
+      <label>Duft hinzufügen<input type="search" aria-label="Name oder Produktlink des Dufts" value={query} maxLength={500} required disabled={busy}
+        placeholder="Name oder Produktlink" onChange={event=>{setQuery(event.target.value);setCandidates([]);setChosen(undefined)}}/></label>
+      <button type="submit" className="outfit-primary" disabled={busy||query.trim().length<3}>Suchen</button>
+    <label className="ward-file">Flakon fotografiert<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,.heic,.heif" disabled={busy}
       onChange={event=>{
         const file=event.target.files?.[0]
         if (!file) return
@@ -284,7 +283,7 @@ export function FragrancePanel({api,names=[]}:{api:Api,names?:string[]}) {
       <div className="outfit-actions"><button type="submit" className="outfit-primary" disabled={busy}>Duft speichern</button>
         <button type="button" disabled={busy} onClick={()=>setChosen(undefined)}>Anderen Treffer wählen</button></div>
     </form>:null}
-    <div className="outfit-wardrobe-grid">{rows.map(item=><article className="wardrobe-extra-card fragrance-card" key={item.id}>
+    <div className="outfit-wardrobe-grid fragrance-grid">{rows.map(item=><article className="wardrobe-extra-card fragrance-card" key={item.id}>
       <h3>{item.name}</h3>
       <img className="wardrobe-extra-image" src={scentPhotoPath(item.id)} alt={item.name} loading="lazy"/>
       <small>{[item.brand,item.containerMl && item.containerMl+' ml',item.profile].filter(Boolean).join(' · ')}</small>
@@ -294,15 +293,15 @@ export function FragrancePanel({api,names=[]}:{api:Api,names?:string[]}) {
         <div><dt>Intensität</dt><dd>{item.guide.intensity}</dd></div>
         <div><dt>Wann</dt><dd>{item.guide.timing}</dd></div>
         <div><dt>Jahreszeit</dt><dd>{item.guide.seasonText}</dd></div>
+        {item.notes && <div><dt>Duftnoten</dt><dd>{item.notes}</dd></div>}
+        {item.pairing && <div><dt>Styling</dt><dd>{item.pairing}</dd></div>}
       </dl> : item.occasions.length>0 && <p>{item.occasions.join(' · ')}</p>}
-      {item.notes && <p><strong>Duftnoten</strong> · {item.notes}</p>}
-      {item.pairing && <p><strong>Styling</strong> · {item.pairing}</p>}
       <div className="outfit-actions">
-        <button type="button" aria-expanded={editingTags?.id===item.id} onClick={()=>setEditingTags(editingTags?.id===item.id?undefined:item)}>Bearbeiten</button>
+        {removing!==item.id && <button type="button" aria-expanded={editingTags?.id===item.id} onClick={()=>setEditingTags(editingTags?.id===item.id?undefined:item)}>Bearbeiten</button>}
         {removing===item.id ? <><button type="button" disabled={busy} onClick={()=>void perform(async()=>{
           await api('/outfits/fragrances',{remove:item.id,confirm:true});setRows(rows=>rows.filter(row=>row.id!==item.id));setRemoving(undefined)
-        })}>Entfernen bestätigen</button><button type="button" onClick={()=>setRemoving(undefined)}>Abbrechen</button></> :
-          <button type="button" onClick={()=>setRemoving(item.id)}>Duft entfernen</button>}
+        })}>Ja, entfernen</button><button type="button" onClick={()=>setRemoving(undefined)}>Abbrechen</button></> :
+          <button type="button" onClick={()=>setRemoving(item.id)}>Entfernen</button>}
       </div>
     </article>)}</div>
     {editingTags && <form className="outfit-form" onSubmit={event=>{
@@ -406,7 +405,7 @@ export function TravelOutfits({api,wardrobe,renderOutfit,renderPiece,requestedIt
       {renderPiece(requested)}
       {trips && trips.length>1 && !selected ? <p>Wähle die Reise für dieses Teil aus.</p> : null}
     </section> : null}
-    {trips?.length===0 ? <div className="outfit-actions">
+    {trips?.length===0 ? <div className="travel-empty">
       <p>Für die Packliste brauchst du eine gespeicherte Reise.</p>
       {onOpenPlanner?<button type="button" onClick={onOpenPlanner}>Urlaubsplaner öffnen</button>:null}
     </div> : null}

@@ -7,7 +7,9 @@ Die Styling-Runtime liest den lokalen Kleiderschrank und das Passformprofil. Sie
 
 Bevorzuge eine nachvollziehbare Farbzusammenstellung. Nutze gleiche Farben für monochrome Looks, neutrale Stücke für einen Akzent und passende Materialkontraste. Berücksichtige verfügbare Schichten, Wetterangaben, Silhouette und gespeicherte Passformpräferenzen. Nenne konkrete Tragehinweise. Die Stilprofile lauten Schlicht, Auffällig, Eleganz und Streetwear.
 
-Der Agenten-Chat bietet für den Skill das Styling-Studio an. Der lokale Hub erstellt den strukturierten Look mit IDs, Begründung, Tipps und kopierbarem Bild-Prompt. Speichern übernimmt den lokal erstellten Vorschlag auf Betätigung der Schaltfläche. Das Profil und die Fotos sind kein Kontext für Codex.
+Der Agenten-Chat bietet für den Skill das Styling-Studio an. Der lokale Hub erstellt den strukturierten Look mit IDs, Begründung, Tipps und kopierbarem Bild-Prompt. Speichern übernimmt den lokal erstellten Vorschlag auf Betätigung der Schaltfläche. Bei freigegebenem Modell wählt dieses aus den lokal gebauten Looks die besten aus und schreibt Titel und Begründung. Es kann keine Teile ergänzen. Passformprofil, Größen und Fotos gehören nicht zu diesem Kontext.
+
+Beim Erfassen sucht LifePilot das Produkt im Netz und fragt, ob es das richtige Teil ist. Übernommen wird bevorzugt ein Produktfoto ohne Person, sonst der eigene Ausschnitt. Alle Bilder liegen freigestellt im selben Format, damit der Hintergrund zu Hell und Dunkel passt.
 
 Beim Erfassen eines Stücks schlägt die lokale Bilderkennung Angaben aus sichtbaren Merkmalen, Etikett oder Produktseite vor. Unbelegte Stoffe oder Passformen bleiben offen. Gewichte im Styling Farbkreis-Nachbarn und Ton-in-Ton für ruhige Varianten, Komplementärfarben als dosierten Akzent für auffällige Varianten. Prüfe Farben und Schnitt im Zusammenhang mit Anlass und Stil.
 

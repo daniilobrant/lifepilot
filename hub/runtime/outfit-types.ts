@@ -41,7 +41,7 @@ export type OutfitWeather = { place:string, date:string, min:number, max:number,
 export type OutfitQuery = { mode: 'occasion' | 'anchor' | 'inspiration', occasion: string, style: OutfitStyle, required: string[], variant: number, temperature?: number, place?: string, date?: string, time?:string, daypart?:OutfitDaypart, tripId?:string, vacation?:string }
 export type Outfit = { trip?:{id:string,destination:string}, title: string, occasion: string, style: OutfitStyle, itemIds: string[], rationale: string, tips: string[], prompt: string, weather?: OutfitWeather, date?: string, fragrance?:ScentChoice }
 export type OutfitOverview = { wardrobe: WardrobeItem[], profile: StyleProfile, profilePhoto: boolean, looks: (Outfit & {id: string, savedAt: string, photoIds: string[]})[] }
-export type OutfitChoice = { look: Outfit, proposal: string }
+export type OutfitChoice = { look: Outfit, proposal: string, more?: { look: Outfit, proposal: string }[], styled?: boolean }
 
 export function resolveOutfitAnchor(name:string,wardrobe:WardrobeItem[]) {
   const tokens=(value:string)=>value.toLocaleLowerCase('de-DE').normalize('NFD').replace(/\p{M}/gu,'')

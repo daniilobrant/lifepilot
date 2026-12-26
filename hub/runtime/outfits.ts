@@ -1,6 +1,7 @@
 import {personalProfile} from './personal-profile.ts'
-import { fragranceList, recommendFragrance, travelWardrobe } from './wardrobe-extras.ts'
-import { paletteScore, paletteDescription, colorRelation } from './outfit-palette.ts'
+import { fragranceList, suitableFragrances, travelWardrobe } from './wardrobe-extras.ts'
+import { paletteScore, colorRelation } from './outfit-palette.ts'
+import { combine, diverse, lookIdea } from './outfit-composer.ts'
 import { guessedStyleTags } from './outfit-fields.ts'
 import { randomUUID } from 'node:crypto'
 import { dateInBerlin } from './values.ts'
@@ -237,7 +238,35 @@ function lookTitle(occasion:string,temperature:number|undefined,wet:boolean,dayp
 
 export class OutfitStudio {
   private proposals = new Map<string,{ look:Outfit, at:number }>()
+  private shown: string[][] = []
+  /** Zuletzt gezeigte und gespeicherte Teile rücken nach hinten, damit nicht jeden Tag derselbe Look kommt. */
+  private freshness(store:Store) {
+    const weight=new Map<string,number>()
+    const saved=store.db.prepare("SELECT result FROM outfit_looks WHERE saved_at>? ORDER BY saved_at DESC LIMIT 8").all(new Date(Date.now()-14*86_400_000).toISOString())
+      .map(row=>(JSON.parse(String(row.result)) as Outfit).itemIds)
+    for (const [list,step] of [[this.shown,3],[saved,2]] as const) list.forEach((ids,index)=>{
+      for (const key of ids) weight.set(key,Math.min(9,(weight.get(key)??0)+step*Math.max(.25,1-index*.15)))
+    })
+    return (item:WardrobeItem)=>(weight.get(item.id)??0)*(item.category==='shoes'||item.category==='outer'?.6:item.category==='accessory'?.3:1)
+  }
+
   generate(store:Store, value:unknown, calendarOccasion = '', weather?: OutfitWeather) {
+    const {looks,variant}=this.compose(store,value,calendarOccasion,weather)
+    return this.propose(looks[variant%looks.length])
+  }
+
+  /** Hinterlegt einen Look als Vorschlag, der 20 Minuten lang gespeichert werden kann. */
+  propose(look:Outfit) {
+    this.shown=[look.itemIds,...this.shown].slice(0,8)
+    for(const [key,entry] of this.proposals) if(Date.now()-entry.at>proposalTtl)this.proposals.delete(key)
+    if(this.proposals.size>=80) this.proposals.delete(this.proposals.keys().next().value!)
+    const proposal=randomUUID()
+    this.proposals.set(proposal,{look,at:Date.now()})
+    return {look,proposal}
+  }
+
+  /** Bis zu zwölf sichtbar verschiedene, stimmige Looks, der beste zuerst. */
+  compose(store:Store, value:unknown, calendarOccasion = '', weather?: OutfitWeather) {
     const input=record(value)
     if (!['occasion','anchor','inspiration'].includes(String(input.mode)) ||
         (input.style !== undefined && !outfitStyles.includes(input.style as OutfitQuery['style'])) ||
@@ -296,7 +325,6 @@ export class OutfitStudio {
     const windy=(weather?.wind ?? 0)>=32
     const cut = Object.hasOwn(cutPatterns,profile.preferredCut) ? cutPatterns[profile.preferredCut] : undefined
     const proportionTip = Object.hasOwn(proportionTips,profile.proportions) ? proportionTips[profile.proportions] : undefined
-    let variation = query.variant
     // Farben, die der Nutzer im Text nennt („in Blau“, „schwarzer Look“), werden bevorzugt.
     const colorWords=comparable(occasionText).filter(word=>/^(?:schwarz|wei[sß]|grau|blau|navy|rot|bordeaux|gr[uü]n|oliv|beige|braun|camel|gelb|rosa|pink|lila|orange)/u.test(word)).map(word=>word.replace(/e[rsnm]?$/u,''))
     // Vorausschau: Ein Oberteil wird danach bewertet, ob zu ihm überhaupt passende Hosen, Jacken und Schuhe vorhanden sind.
@@ -323,7 +351,8 @@ export class OutfitStudio {
         temperature>23 && /sommer|leinen/u.test((itemText+item.season).toLowerCase())))score+=3
       if (category==='outer' && temperature!==undefined && !wet) {
         const weight = outerWeight(item)
-        if (temperature<=8) score += weight==='winter' ? 12 : weight==='transition' ? -6 : 2
+        // Unter 3 Grad zählt nur Wärme. Bis 8 Grad darf eine Übergangsjacke über Strick mitspielen, sonst sieht jeder Look gleich aus.
+        if (temperature<=8) score += weight==='winter' ? temperature<3 ? 12 : 8 : weight==='transition' ? temperature<3 ? -6 : -2 : 2
         else if (temperature<=18) score += weight==='transition' ? 10 : weight==='winter' ? -5 : 3
       }
       if (wet && (category==='outer'||category==='shoes')) {
@@ -334,45 +363,34 @@ export class OutfitStudio {
       return {item,score}
     }).sort((a,b)=>b.score-a.score)
 
-    function pick(items:WardrobeItem[],category:WardrobeCategory) {
-      // Nur Teile, die zum genannten Anlass passen; gibt es keines, bleibt die ganze Auswahl.
-      // Sportkleidung kommt nur bei Sportanlässen oder als gewähltes Ankerteil infrage.
+    /** Kandidaten für einen Platz: passend zum Anlass, Sportkleidung nur bei Sport oder als gewähltes Ankerteil. */
+    function pool(items:WardrobeItem[],category:WardrobeCategory) {
       const sportAllowed=occasionKind==='Sport'||chosen.some(isSportItem)
       if(!sportAllowed)items=items.filter(item=>!isSportItem(item))
       const fitting=occasionKind?items.filter(item=>fitsOccasion(occasionKind,itemOccasion(item))):items
-      const ranked=rankItems(fitting.length?fitting:items,category)
-      if (!ranked.length) return
-      // Varianten kommen nur aus Teilen, die fast so gut passen wie das beste. Unruhige Farbpaare fallen so heraus.
-      const close=ranked.filter(entry=>entry.score>=ranked[0].score-10)
-      const choices=Math.min(close.length,4)
-      const item=close[variation % choices].item
-      chosen.push(item)
-      variation=Math.floor(variation / choices)
-      return item
+      return rankItems(fitting.length?fitting:items,category)
     }
     const base=wardrobe.filter(item=>outfitSlot(item)==='base')
     const knit=wardrobe.filter(item=>outfitSlot(item)==='knit')
     const lightBase=base.filter(item=>!isLongOrHeavyBaseTop(item))
-    let selectedBase=chosen.find(item=>outfitSlot(item)==='base')
-    let selectedKnit=chosen.find(item=>outfitSlot(item)==='knit')
-    if (!selectedBase&&!selectedKnit) {
-      if (temperature!==undefined&&temperature<=10) {
-        selectedKnit=pick(knit,'top')
-        if (!selectedKnit) selectedBase=pick(base,'top')
-      } else {
-        const preferLight=temperature!==undefined&&temperature>=24&&lightBase.length
-        selectedBase=pick(preferLight?lightBase:base,'top')
-        if (!selectedBase) selectedKnit=pick(knit,'top')
-      }
-    }
-    if (temperature!==undefined&&temperature<=10&&selectedBase&&!selectedKnit&&!isLongOrHeavyBaseTop(selectedBase)) selectedKnit=pick(knit,'top')
+    const pinnedBase=chosen.find(item=>outfitSlot(item)==='base'), pinnedKnit=chosen.some(item=>outfitSlot(item)==='knit')
+    const cold=temperature!==undefined&&temperature<=12
+    const longBase=base.filter(isLongOrHeavyBaseTop)
+    const basePool=pool(cold&&longBase.length?longBase:temperature!==undefined&&temperature>=24&&lightBase.length?lightBase:base,'top')
     // Unter jedem Strick liegt ein T-Shirt oder Langarmshirt. Bei Kälte bevorzugt ein Langarmshirt.
-    if (selectedKnit&&!selectedBase) {
-      const cold=temperature!==undefined&&temperature<=12
-      const longBase=base.filter(isLongOrHeavyBaseTop)
-      selectedBase=pick(cold&&longBase.length?longBase:!cold&&lightBase.length?lightBase:base,'top')
+    const underKnit=pool(cold&&longBase.length?longBase:!cold&&lightBase.length?lightBase:base,'top')
+    const knitPool=pool(knit,'top')
+    const tops:ReturnType<typeof pool>[][]=[]
+    if (pinnedKnit) tops.push(pinnedBase?[]:[underKnit])
+    else if (pinnedBase) tops.push(temperature!==undefined&&temperature<=10&&!isLongOrHeavyBaseTop(pinnedBase)?[knitPool]:[])
+    else if (temperature!==undefined&&temperature<=10&&knitPool.length || !basePool.length) tops.push([knitPool,underKnit])
+    else {
+      tops.push([basePool])
+      // Übergangszeit: mit und ohne Strick anbieten.
+      if (knitPool.length&&(temperature===undefined||temperature<=18)) tops.push([knitPool,underKnit])
     }
 
+    const rest:ReturnType<typeof pool>[]=[]
     for (const category of (['bottom','outer','shoes','accessory'] as const)) {
       if(chosen.some(item=>item.category===category)) continue
       if(category==='outer' && ((temperature!==undefined&&temperature>20 || temperature===undefined&&!formal&&query.style==='Schlicht') && !wet && !windy)) continue
@@ -389,12 +407,23 @@ export class OutfitStudio {
         const pool=protectedPieces.length ? protectedPieces : candidates
         const weight=winter?'winter':temperature!==undefined?'transition':undefined
         const matching=weight ? pool.filter(item=>outerWeight(item)===weight) : []
-        candidates=matching.length ? matching : pool
+        // Zwischen 3 und 8 Grad dürfen auch Übergangsjacken mit, solange es kaum Winterjacken gibt.
+        candidates=matching.length>=(winter&&temperature>=3 ? 3 : 1) ? matching : pool
       }
-      pick(candidates,category)
+      rest.push(pool(candidates,category))
     }
+    const fresh=this.freshness(store), fixed=[...chosen]
+    // Looks mit und ohne Strick sind verschieden lang. Verglichen wird deshalb je Aufbau, danach reihum gemischt.
+    const groups=tops.map(top=>diverse(combine(fixed,[...top,...rest],query.style,fresh),8)).filter(group=>group.some(entry=>entry.items.length))
+    if(!groups.length)throw new Problem(409,'Füge zuerst ein Kleidungsstück zum Kleiderschrank hinzu.')
+    const mixed=Array.from({length:8},(_,row)=>groups.flatMap(group=>group[row]??[])).flat().slice(0,12)
+    const scents=suitableFragrances(fragranceList(store),{occasion,date,time:query.time,daypart:query.daypart,temperature})
+    const looks=mixed.map((entry,index)=>describe(entry.items,index))
+    return {looks,scents,variant:query.variant,occasionKind,temperature,wet}
+
+    function describe(items:WardrobeItem[],index:number):Outfit {
+    const chosen=[...items]
     chosen.sort((a,b)=>outfitSlotOrder.indexOf(outfitSlot(a))-outfitSlotOrder.indexOf(outfitSlot(b)))
-    if(!chosen.length)throw new Problem(409,'Füge zuerst ein Kleidungsstück zum Kleiderschrank hinzu.')
     const core=(['top','bottom','shoes'] as const).filter(cat=>!chosen.some(item=>item.category===cat))
     const contrast=chosen.some((item,index)=>chosen.slice(index+1).some(other=>colorRelation(item.color,other.color)==='contrast'))
     const materials=[...new Set(chosen.map(item=>item.material).filter(Boolean))]
@@ -413,17 +442,13 @@ export class OutfitStudio {
       ...(profile.topSize||profile.bottomSize||profile.shoeSize ? [`Größen zum Anprobieren: ${[profile.topSize&&'Oberteil '+profile.topSize,profile.bottomSize&&'Hose '+profile.bottomSize,profile.shoeSize&&'Schuhe '+profile.shoeSize].filter(Boolean).join(' · ')}.`] : []),
       ...(core.length ? [`Für ${core.map(cat=>wardrobeCategories[cat]).join(', ')} ist kein passendes Teil hinterlegt.`] : []),
     ]
-    const title=lookTitle(statedOccasion,temperature,wet,query.daypart ?? (input.time ? (Number(String(input.time).slice(0,2))>=18?'Abends':undefined) : undefined),query.variant)
+    const title=lookTitle(statedOccasion,temperature,wet,query.daypart ?? (input.time ? (Number(String(input.time).slice(0,2))>=18?'Abends':undefined) : undefined),query.variant+index)
     // Kurz halten: nur die Farbidee. Größen- und Passformhinweise stehen in den Styling-Tipps.
-    const rationale=paletteDescription(chosen.map(item=>item.color).filter(Boolean)) || (materials.length>1?`Materialmix aus ${materials.join(', ')}.`:'')
+    const rationale=lookIdea(chosen,query.style) || (materials.length>1?`Materialmix aus ${materials.join(', ')}.`:'')
     const prompt=`Editorial wardrobe lookbook, charcoal studio backdrop, full outfit and detail panels. Anlass: ${occasion}. Stil: ${query.style}. Exakt diese Stücke und keine weiteren: ${chosen.map(item=>[item.name,item.brand,item.model,item.color,item.material,item.fit].filter(Boolean).join(' / ')).join('; ')}.`
-    const fragrance=recommendFragrance(fragranceList(store),{occasion,date,time:query.time,daypart:query.daypart,temperature})
-    const look:Outfit={...(typeof input.vacation==='string'&&vacationRow&&{trip:{id:input.vacation,destination:String(vacationRow.destination??'').slice(0,120)}}),title,occasion:statedOccasion,style:query.style,itemIds:chosen.map(item=>item.id),rationale,tips,prompt,...(fragrance && {fragrance}), ...(date && {date}), ...(weather && {weather})}
-    for(const [key,value] of this.proposals) if(Date.now()-value.at>proposalTtl)this.proposals.delete(key)
-    if(this.proposals.size>=80) this.proposals.delete(this.proposals.keys().next().value!)
-    const proposal=randomUUID()
-    this.proposals.set(proposal,{look,at:Date.now()})
-    return {look,proposal}
+    const fragrance=scents.length ? scents[index%scents.length] : undefined
+    return {...(typeof input.vacation==='string'&&vacationRow&&{trip:{id:input.vacation,destination:String(vacationRow.destination??'').slice(0,120)}}),title,occasion:statedOccasion,style:query.style,itemIds:chosen.map(item=>item.id),rationale,tips,prompt,...(fragrance && {fragrance}), ...(date && {date}), ...(weather && {weather})}
+    }
   }
 
   save(store:Store,key:string) {

@@ -1,16 +1,15 @@
 import {SettingsButton,SettingsDrawer} from './settings-button.tsx'
-import { confirmImageTransfer } from './image-consent.ts'
 import {outfitCalendarContext} from '../runtime/outfit-calendar.ts'
 import type {Week} from '../runtime/workspace.ts'
 import type {GoogleEvent} from '../connectors/google.ts'
 import {displayColor,productDisplayName} from './presentation.tsx'
 import {DateInput} from './presentation.tsx'
-import { outfitGarment, productColorName, productWardrobeFields } from '../runtime/outfit-fields.ts'
+import { GarmentImage, WardrobeAdd } from './wardrobe-add.tsx'
 import { FragrancePanel, ResalePanel, TravelOutfits, scentPhotoPath } from './wardrobe-extras.tsx'
 import { dateInBerlin, shiftDay } from '../runtime/values.ts'
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { bodyProportions, bodyShapes, emptyWardrobe, itemOccasion, outfitDayparts, outfitSlot, outfitSlotOrder, outfitSlots, outfitStyles, preferredCuts, wardrobeCategories, wardrobeTypes, type Outfit, type OutfitChoice, type OutfitOverview,
-  type OutfitChatPlan, type OutfitQuery, type StyleProfile, type WardrobeDraft, type WardrobeItem } from '../runtime/outfit-types.ts'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { bodyProportions, bodyShapes, itemOccasion, outfitDayparts, outfitSlot, outfitSlotOrder, outfitSlots, outfitStyles, preferredCuts, wardrobeCategories, type Outfit, type OutfitChoice, type OutfitOverview,
+  type OutfitChatPlan, type OutfitQuery, type OutfitSlot, type StyleProfile, type WardrobeItem } from '../runtime/outfit-types.ts'
 
 type Api = <T>(path: string, payload?: object, timeout?: number) => Promise<T>
 type Tab = 'Styling-Studio' | 'Kleiderschrank' | 'Meine Looks' | 'Verkaufen' | 'Parfüm' | 'Urlaubsgarderobe'
@@ -47,18 +46,15 @@ function Piece({ item, imageVersion }: { item: WardrobeItem, imageVersion: numbe
   const title=productDisplayName(item.name)
   const color=displayColor(item.color)
   const slotLabel=outfitSlots[outfitSlot(item)]
-  const attributes=[color.label,item.fit||item.material].filter(Boolean).join(' · ')
+  const attributes=[color.label,item.brand||item.fit||item.material].filter(Boolean).join(' · ')
   return <article className="outfit-piece">
-    <div className="outfit-piece-media">
-      {item.hasPhoto ? <img src={photoPath(item.id) + '&v=' + imageVersion} alt={title} width={320} height={400} loading="lazy" /> :
-        <div className="outfit-piece-placeholder">{color.label || slotLabel}</div>}
-    </div>
-    <div className="outfit-piece-info"><small>{slotLabel}</small><h3 title={title}>{title}</h3>
-      <p className="outfit-piece-occasion"><span>Anlass</span> {itemOccasion(item)}</p>
+    <GarmentImage src={item.hasPhoto ? photoPath(item.id)+'&v='+imageVersion : undefined} alt={title} color={item.color} label={item.garmentType||slotLabel}/>
+    <div className="outfit-piece-info"><h3 title={title}>{title}</h3>
       <p className="outfit-piece-attributes" title={attributes}>{item.orderState ? (item.orderState==='ordered'?'Bestellt':'Behalten oder zurückgeben?') : <>
         {color.swatch&&<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5" stroke="currentColor" strokeOpacity=".3" fill={color.swatch}/></svg>}
-        <span>{attributes}</span>
+        <span>{attributes || slotLabel}</span>
       </>}</p>
+      <p className="outfit-piece-occasion" title={'Anlass: '+itemOccasion(item)}>{itemOccasion(item)}</p>
     </div>
   </article>
 }
@@ -102,7 +98,7 @@ function Board({ look, wardrobe, imageVersion, actions }: { look: Outfit, wardro
     {look.date ? <div className="outfit-weather">
       <strong>{new Intl.DateTimeFormat('de-DE',{dateStyle:'long',timeZone:'UTC'}).format(new Date(look.date+'T12:00Z'))}</strong>
       {look.weather ? <>
-        <span>{look.weather.place}</span>
+        <span title={look.weather.place}>{look.weather.place.split(',')[0]}</span>
         {look.weather.current!==undefined ? <span>Jetzt {Math.round(look.weather.current)} °C</span> : null}
         <span>{Math.round(look.weather.min)} bis {Math.round(look.weather.max)} °C</span>
         {look.weather.rain!==undefined ? <span>Niederschlag bis {Math.round(look.weather.rain)} %</span> : null}
@@ -117,28 +113,14 @@ function Board({ look, wardrobe, imageVersion, actions }: { look: Outfit, wardro
           <div><dt>Intensität</dt><dd>{look.fragrance.usage.intensity}</dd></div>
           <div><dt>Wann</dt><dd>{look.fragrance.usage.timing}</dd></div>
           <div><dt>Jahreszeit</dt><dd>{look.fragrance.usage.seasonText}</dd></div>
-        </dl> : <p>{look.fragrance.reason}</p>}
-        {look.fragrance.pairing && !/sakko/iu.test(look.fragrance.pairing) ? <small>{look.fragrance.pairing}</small>:null}</div>
+        </dl> : <p>{look.fragrance.reason}</p>}</div>
     </section>:null}
-    <div className="outfit-look-grid">{outfitSlotOrder.map(slot=>{
-      const items=pieces.filter(item=>outfitSlot(item)===slot)
-      return <section className="outfit-look-slot" key={slot} aria-label={outfitSlots[slot]}>
-        {items.length ? items.map(item=><Piece key={item.id} item={item} imageVersion={imageVersion} />) :
-          <div className="outfit-empty-slot"><small>{outfitSlots[slot]}</small><span>Kein Teil gewählt</span></div>}
-      </section>
-    })}</div>
-    <div className="outfit-details">
-      <section><h3>Styling-Tipps</h3><ul>{look.tips.map(tip => <li key={tip}>{tip}</li>)}</ul></section>
-
-    </div>
+    <div className="outfit-look-grid" data-count={pieces.length}>{outfitSlotOrder.flatMap(slot=>pieces.filter(item=>outfitSlot(item)===slot))
+      .map(item=><Piece key={item.id} item={item} imageVersion={imageVersion}/>)}</div>
+    {look.tips.length ? <details className="outfit-tips"><summary>Styling-Tipps<span>{look.tips.length}</span></summary><ul>{look.tips.map(tip => <li key={tip}>{tip}</li>)}</ul></details> : null}
     {actions ? <div className="outfit-actions">{actions}</div> : null}
   </article>
 }
-
-type PreparedPiece = { draft: Partial<WardrobeDraft>, photoToken?: string, note?: string, colors?:string[], sizes?:string[] }
-
-type ProductCandidate = { name:string, source:string, draft:Partial<WardrobeDraft>, photoToken:string, colors?:string[], sizes?:string[] }
-const preparedPath = (token:string) => '/api/outfits/prepared-photo?token='+encodeURIComponent(token)
 
 const importFormats = 'image/png,image/jpeg,image/webp,image/heic,image/heif,.heic,.heif'
 
@@ -152,7 +134,6 @@ async function sendOutfitImage<T>(path: string, file: File, codex=false): Promis
   if (!response.ok) throw Error(value.error)
   return value
 }
-function analyzePhoto(file: File, codex: boolean) { return sendOutfitImage<PreparedPiece>('/api/outfits/analyze-photo',file,codex) }
 const lookPhotoPath = (id: string) => '/api/outfits/look-photo?photo='+encodeURIComponent(id)
 
 function LookPhotos({look,reload}:{look?:Overview['looks'][number],reload:()=>Promise<void>}) {
@@ -223,289 +204,6 @@ function LookPieces({look,wardrobe,api,reload,cloudImages}:{
     })}>Zuordnung speichern</button></div>
     {feedback && <p role="status">{feedback}</p>}
   </div>
-}
-
-function WardrobeChoice({label,value,options,maxLength,onChange}:{
-  label:string, value:string, options:readonly string[], maxLength:number, onChange:(value:string)=>void,
-}) {
-  const [custom,setCustom]=useState(false)
-  const choices=[...new Set([...options,...(value?[value]:[])])]
-  return <div className="wardrobe-attribute-choice">
-    {custom ? <>
-      <label>{label}<input autoFocus maxLength={maxLength} value={value}
-        onChange={event=>onChange(event.currentTarget.value)}/></label>
-      <button type="button" className="quiet" onClick={()=>setCustom(false)} aria-label={label+' aus Liste wählen'}>Liste</button>
-    </> : <label>{label}<select value={value} onChange={event=>{
-      if(event.currentTarget.selectedOptions[0]?.dataset.custom) setCustom(true)
-      else onChange(event.currentTarget.value)
-    }}>
-      <option value="">Offen</option>
-      {choices.map(choice=><option key={choice}>{choice}</option>)}
-      <option data-custom="true">Eigene Angabe …</option>
-    </select></label>}
-  </div>
-}
-
-function sizeField(category:WardrobeDraft['category']) {
-  if(category==='top'||category==='outer') return fitFields[1]
-  if(category==='bottom') return fitFields[2]
-  if(category==='shoes') return fitFields[3]
-}
-
-function WardrobeEditor({ api, item, profile, onDone, onCancel, cloudImages }: {
-  api:Api, item:WardrobeItem|null, profile:StyleProfile, onDone:()=>Promise<void>, onCancel:()=>void, cloudImages:boolean,
-}) {
-  const [draft,setDraft] = useState<WardrobeDraft>(()=>item ? {...item,color:productColorName(item.color)} : emptyWardrobe)
-  const [mode,setMode] = useState<'photo'|'link'|'basic'>()
-  const [searchName,setSearchName] = useState('')
-  const [basicSearched,setBasicSearched] = useState(false)
-  const [enterSource,setEnterSource] = useState(!item)
-  const [sizeEdited,setSizeEdited] = useState(Boolean(item?.size))
-  const [productOptions,setProductOptions]=useState<{colors:string[],sizes:string[]}>()
-  const [address,setAddress] = useState(item?.source ?? '')
-  const [photoToken,setPhotoToken] = useState<string>()
-  const [searchOpen,setSearchOpen] = useState(false)
-  const [searchDetails,setSearchDetails] = useState('')
-  const [candidates,setCandidates] = useState<ProductCandidate[]>([])
-  function clearSearch() {
-    setCandidates([]);setSearchOpen(false);setSearchDetails('')
-  }
-  const [busy,setBusy] = useState(false)
-  const [feedback,setFeedback] = useState('')
-  const [failed,setFailed] = useState(false)
-  const [files,setFiles] = useState<File[]>([])
-  const [fileIndex,setFileIndex] = useState(0)
-  const [hints,setHints] = useState<Partial<WardrobeDraft>>({})
-  const hintFields=[['name','Bezeichnung',120],['brand','Marke',70],['color','Farbe',100],
-    ['size','Größe',40],['material','Material',120],['fit','Passform',70]] as const
-  function selectPhoto(index:number) {
-    setFileIndex(index);setHints({});setPhotoToken(undefined);setProductOptions(undefined)
-    clearSearch();setSizeEdited(false);setEnterSource(true);setFeedback('')
-  }
-  function queryFor(details:WardrobeDraft) {
-    return [...new Set([details.brand,details.name,details.color,details.size,details.material,details.fit,searchDetails]
-      .map(value=>value?.trim()).filter(Boolean))].join(' ').slice(0,420)
-  }
-  async function findProducts(query:string) {
-    if (query.length<3) {
-      setFeedback('Ergänze den Namen oder ein Produktmerkmal, um nach Bildern zu suchen.')
-      return
-    }
-    const result=await api<{candidates:ProductCandidate[]}>('/outfits/product-search',{query,confirm:true},76000)
-    setCandidates(result.candidates)
-    if (!result.candidates.length) setFeedback('Kein passendes Produktbild gefunden.')
-  }
-  function withProfileSize(details:WardrobeDraft) {
-    const field=sizeField(details.category)
-    return {...details,size:(field && profile[field[0]]) || details.size || ''}
-  }
-  async function prepareNext(file:File,search:boolean) {
-    const result=await analyzePhoto(file,cloudImages && confirmImageTransfer())
-    const inputs=Object.fromEntries(Object.entries(hints).filter(([,value])=>value.trim()).map(([key,value])=>[key,value.trim()]))
-    const recognized=withProfileSize({...emptyWardrobe,...result.draft,...outfitGarment(hints.name??''),
-      ...inputs,color:productColorName(hints.color || result.draft.color || '')})
-    if(hints.size) recognized.size=hints.size
-    setSizeEdited(Boolean(hints.size))
-    setDraft(recognized)
-    setPhotoToken(result.photoToken)
-    setProductOptions(undefined)
-    setCandidates([])
-    setSearchOpen(search)
-    setEnterSource(search)
-    setFeedback(result.note || 'Prüfe die erkannten Angaben.')
-    if (search) await findProducts(queryFor(recognized))
-  }
-  function change<K extends keyof WardrobeDraft>(key: K, value: WardrobeDraft[K]) {
-    if(key==='size') setSizeEdited(true)
-    setDraft(current=>{
-      const next={...current,[key]:value}
-      if(key!=='category') return next
-      next.garmentType=''
-      return sizeEdited ? next : withProfileSize({...next,size:''})
-    })
-  }
-  async function perform(action: () => Promise<void>) {
-    setBusy(true); setFeedback(''); setFailed(false)
-    try { await action() } catch (error) { setFailed(true); setFeedback(message(error)) } finally { setBusy(false) }
-  }
-  async function loadProduct(link:string, color?:string) {
-    const result=await api<PreparedPiece>('/outfits/product',{address:link,color,prepareImage:true,confirm:true},33000)
-    const sizes=result.sizes ?? []
-    setDraft(current=>color ? {...current,color:productColorName(result.draft.color ?? color)} :
-      withProfileSize({...emptyWardrobe,...result.draft}))
-    setPhotoToken(result.photoToken)
-    setProductOptions({colors:result.colors ?? [],sizes})
-    setFeedback(result.note ?? '')
-  }
-  function selectSource(source:'photo'|'link'|'basic') {
-    setMode(source);setFeedback('');setFailed(false);setBasicSearched(false)
-    setPhotoToken(undefined);setProductOptions(undefined);setSizeEdited(false)
-    clearSearch()
-    if(source!=='photo'){setFiles([]);setFileIndex(0)}
-  }
-  function reviewBasicResult(candidate?:ProductCandidate) {
-    const name=candidate?.name ?? searchName.trim()
-    const {color,...attributes}=candidate?.draft ?? {}
-    const photoDraft=mode==='photo' ? draft : emptyWardrobe
-    const details=withProfileSize({...photoDraft,
-      ...productWardrobeFields(name,'',mode==='photo'?queryFor(photoDraft):searchName.trim(),{
-        ...attributes,...(color && !color.includes('#') && {color}),
-      },color),source:candidate?.source ?? photoDraft.source})
-    if(mode==='photo' && sizeEdited) details.size=draft.size??''
-    setDraft(details)
-    setPhotoToken(candidate?.photoToken)
-    setProductOptions(candidate && {colors:candidate.colors??[],sizes:candidate.sizes??[]})
-    setFeedback('')
-    setEnterSource(false)
-  }
-  function cancelDetails() {
-    if(item) return onCancel()
-    setDraft(emptyWardrobe)
-    setPhotoToken(undefined)
-    setProductOptions(undefined)
-    setSizeEdited(false)
-    setSearchOpen(false)
-    if(mode==='photo') setCandidates([])
-    setFeedback('')
-    setFailed(false)
-    setEnterSource(true)
-  }
-  function changeColor(color:string) {
-    const variant=productOptions?.colors.find(option=>productColorName(option)===color)
-    if(variant && color!==draft.color && draft.source) {
-      void perform(()=>loadProduct(draft.source,variant))
-    } else change('color',color)
-  }
-  function inspect(event: FormEvent) {
-    event.preventDefault()
-    if(mode==='basic' && searchName.trim().length>=3) {
-      void perform(async()=>{
-        setBasicSearched(false);setCandidates([])
-        await findProducts(searchName.trim())
-        setBasicSearched(true)
-      })
-    } else if(mode==='link' && address.trim()) {
-      void perform(async()=>{
-        await loadProduct(address.trim())
-        clearSearch()
-        setEnterSource(false)
-      })
-    }
-  }
-  async function saveChoice() {
-    await api('/outfits/item',{draft:{...draft,color:productColorName(draft.color)},item:item?.id,photoToken,confirm:true})
-    if (files[fileIndex+1]) selectPhoto(fileIndex+1)
-    else await onDone()
-  }
-  function save(event: FormEvent) {
-    event.preventDefault()
-    void perform(saveChoice)
-  }
-  const ownPreview = photoToken ? preparedPath(photoToken) :
-    item?.hasPhoto ? photoPath(item.id) : undefined
-  const profileSizes=sizeField(draft.category)?.[2] ?? []
-  const sizes=[...(productOptions?.sizes ?? []),...profileSizes]
-  const colors=[...(productOptions?.colors ?? []).map(productColorName).filter(Boolean),
-    'Weiß','Cremeweiß','Schwarz','Grau','Beige','Braun','Rot','Weinrot','Blau','Dunkelblau','Hellblau',
-    'Grün','Olivgrün','Gelb','Orange','Rosa','Violett','Türkis']
-  return <form className="outfit-form" onSubmit={enterSource ? inspect : save}>
-    <h2>{item ? 'Kleidungsstück bearbeiten' : 'Kleidungsstück hinzufügen'}</h2>
-    <fieldset disabled={busy}>
-      {files.length>1 ? <p role="status">Foto {fileIndex+1} von {files.length} · {files[fileIndex]?.name}</p> : null}
-      {enterSource ? <>
-        <div className="outfit-chips" aria-label="Quelle auswählen">
-          <button type="button" aria-pressed={mode==='photo'} onClick={()=>selectSource('photo')}>Eigenes Bild oder Screenshot</button>
-          <button type="button" aria-pressed={mode==='link'} onClick={()=>selectSource('link')}>Produktlink</button>
-          <button type="button" aria-pressed={mode==='basic'} onClick={()=>selectSource('basic')}>Einfache Suche</button>
-        </div>
-        {mode==='photo' ? <label>{item?'Foto oder Screenshot auswählen':'Fotos oder Screenshots auswählen'}<input type="file" accept={importFormats} multiple={!item}
-          onChange={event=>{
-            const selected=Array.from(event.currentTarget.files??[])
-            if (!selected.length) return
-            if (selected.length>40) {setFailed(true);setFeedback('Wähle höchstens 40 Bilder pro Import.');return}
-            setFiles(selected);selectPhoto(0)
-          }} /></label> : mode==='link' ?
-          <label>Produktlink<input type="url" autoFocus required maxLength={8192} placeholder="https://" value={address}
-            onChange={event=>setAddress(event.target.value)} /></label> : null}
-        {mode==='basic' ? <>
-          <div className="outfit-actions wardrobe-name-search">
-            <label>Name des Kleidungsstücks<input type="search" autoFocus required maxLength={420}
-              placeholder="z. B. Levi’s 501 Jeans" value={searchName} onChange={event=>{
-                setSearchName(event.currentTarget.value);setBasicSearched(false);setCandidates([]);setFeedback('')
-              }}/></label>
-            <button type="submit" className="outfit-primary" disabled={searchName.trim().length<3}>Teil suchen</button>
-          </div>
-          {basicSearched && !candidates.length ? <button type="button" onClick={()=>reviewBasicResult()}>Manuell erfassen</button> : null}
-        </> : null}
-        {mode==='photo' && files[fileIndex] ? <section className="outfit-product-search" aria-labelledby="outfit-import-hints">
-          <h3 id="outfit-import-hints">Was weißt du über das Teil?</h3>
-          <p>Alle Angaben sind optional. Für die Produktsuche werden nur Suchwörter verwendet. Dein Foto bleibt auf dem Mac.</p>
-          <div className="outfit-form-grid">{hintFields.map(([key,label,limit])=><label key={key}>{label}
-            <input maxLength={limit} value={hints[key]??''} onChange={event=>setHints(current=>({...current,[key]:event.target.value}))}/>
-          </label>)}</div>
-          <label>Weitere Suchhinweise<input maxLength={180} value={searchDetails} onChange={event=>setSearchDetails(event.target.value)}
-            placeholder="z. B. gerippter Kragen oder Artikelnummer" /></label>
-          <div className="outfit-actions">
-            <button type="button" className="outfit-primary" onClick={()=>void perform(()=>prepareNext(files[fileIndex],true))}>Produktbild suchen</button>
-            <button type="button" onClick={()=>void perform(()=>prepareNext(files[fileIndex],false))}>Eigenes Foto analysieren</button>
-          </div>
-        </section> : null}
-        {mode==='photo' && searchOpen && photoToken ? <button type="button"
-          onClick={()=>{setEnterSource(false);setFeedback('')}}>Eigenes Foto verwenden</button> : null}
-          {candidates.length>0 ? <div className="outfit-product-grid">
-            {candidates.map(candidate=><figure key={candidate.photoToken}>
-              <img src={preparedPath(candidate.photoToken)} alt={candidate.name}/>
-              <figcaption>{candidate.name}</figcaption>
-              <button type="button" aria-label={'Treffer auswählen: '+candidate.name}
-                onClick={()=>reviewBasicResult(candidate)}>Auswählen</button>
-            </figure>)}
-          </div> : null}
-        {busy ? <div className="loading" role="status"><span>Quelle wird analysiert …</span><progress aria-label="Kleidungsstück wird analysiert" /></div> : null}
-        <div className="outfit-actions">
-          {mode==='link' ? <button type="submit" className="outfit-primary" disabled={!address.trim()}>Link einlesen</button> : null}
-          {failed && files[fileIndex+1] ? <button type="button" onClick={()=>selectPhoto(fileIndex+1)}>Foto überspringen</button>:null}
-          <button type="button" onClick={onCancel}>Abbrechen</button>
-        </div>
-      </> : <>
-        {ownPreview ? <div className="outfit-preview"><img src={ownPreview} alt="Vorschau des Kleidungsstücks" /></div> :
-          <p className="outfit-photo-missing" role="status">Für dieses Teil ließ sich kein Produktbild laden. Hänge ein eigenes Foto an, dann landet es so im Kleiderschrank.</p>}
-        <label className="outfit-own-photo">{ownPreview ? 'Anderes Foto anhängen' : 'Eigenes Foto anhängen'}
-          <input type="file" accept={importFormats} onChange={event=>{
-            const file=event.currentTarget.files?.[0]
-            event.currentTarget.value=''
-            if (file) void perform(async()=>{
-              const result=await analyzePhoto(file,false)
-              setPhotoToken(result.photoToken)
-              setFeedback('Dein Foto wird für dieses Teil verwendet.')
-            })
-          }}/></label>
-        <div className="wardrobe-attributes">
-          <label>Name<input autoFocus={Boolean(item)} required maxLength={120} value={draft.name} onChange={event=>change('name',event.currentTarget.value)}/></label>
-          <label>Kategorie<select value={draft.category} onChange={event=>change('category',event.currentTarget.value as WardrobeDraft['category'])}>
-            {Object.entries(wardrobeCategories).map(([value,label])=><option value={value} key={value}>{label}</option>)}
-          </select></label>
-          <label>Art des Kleidungsstücks<select value={draft.garmentType??''} onChange={event=>change('garmentType',event.currentTarget.value)}>
-            <option value="">Allgemein</option>
-            {wardrobeTypes[draft.category].map(label=><option key={label}>{label}</option>)}
-          </select></label>
-          <WardrobeChoice label="Größe" value={draft.size??''} options={sizes} maxLength={40} onChange={value=>change('size',value)}/>
-          <label>Marke<input maxLength={70} value={draft.brand??''} onChange={event=>change('brand',event.currentTarget.value)}/></label>
-          <WardrobeChoice label="Farbe" value={draft.color} options={colors} maxLength={100} onChange={changeColor}/>
-          <WardrobeChoice label="Passform" value={draft.fit} options={['Slim Fit','Regular Fit','Relaxed Fit','Straight Fit','Loose Fit','Oversized',...preferredCuts]}
-            maxLength={70} onChange={value=>change('fit',value)}/>
-          <WardrobeChoice label="Material" value={draft.material} options={['Baumwolle','Leinen','Wolle','Kaschmir','Seide','Viskose','Polyester','Denim','Leder']}
-            maxLength={120} onChange={value=>change('material',value)}/>
-          <WardrobeChoice label="Saison" value={draft.season} options={['Ganzjährig','Frühling','Sommer','Herbst','Winter','Frühling, Sommer','Herbst, Winter']}
-            maxLength={70} onChange={value=>change('season',value)}/>
-        </div>
-        <div className="outfit-actions wardrobe-save-actions">
-          <button type="button" onClick={cancelDetails}>Abbrechen</button>
-          <button type="submit" className="outfit-primary" disabled={!draft.name.trim()}>Teil speichern</button>
-        </div>
-      </>}
-    </fieldset>
-    {feedback ? <p role={failed?'alert':'status'}>{feedback}</p> : null}
-  </form>
 }
 
 function FitEditor({ api, overview, imageVersion, reload }: { api: Api, overview: Overview, imageVersion: number, reload: () => Promise<void> }) {
@@ -610,8 +308,12 @@ export function OutfitAssistant({ api, initialPlan, initialChoice, initialError,
     return ()=>{current=false}
   },[api,day,tab])
   const [choice,setChoice] = useState<OutfitChoice | undefined>(initialChoice)
-  const [saved,setSaved] = useState(false)
+  const [deck,setDeck] = useState<OutfitChoice[]>(initialChoice?[initialChoice]:[])
+  const board=useRef<HTMLDivElement>(null)
+  const [savedLooks,setSavedLooks] = useState<string[]>([])
+  const saved=Boolean(choice&&savedLooks.includes(choice.proposal))
   const [editor,setEditor] = useState<WardrobeItem | null>()
+  const [searching,setSearching] = useState<WardrobeItem[]>()
   const [packingItem,setPackingItem]=useState<string>()
   const [resaleItem,setResaleItem]=useState<WardrobeItem>()
   const [wardrobeRemoval,setWardrobeRemoval] = useState<WardrobeItem>()
@@ -619,6 +321,8 @@ export function OutfitAssistant({ api, initialPlan, initialChoice, initialError,
   useEffect(()=>{
     if(wardrobeRemoval && !wardrobeRemovalDialog.current?.open) wardrobeRemovalDialog.current?.showModal()
   },[wardrobeRemoval])
+  const [find,setFind] = useState('')
+  const [area,setArea] = useState<OutfitSlot>()
   const [removing,setRemoving] = useState('')
   const [editLook,setEditLook] = useState<string>()
   const [lookFilter,setLookFilter] = useState('')
@@ -639,14 +343,15 @@ export function OutfitAssistant({ api, initialPlan, initialChoice, initialError,
   function change<K extends keyof typeof query>(key: K, value: typeof query[K]) {
     setQuery(current=>({...current,[key]:value,variant:0}))
   }
-  function generate(variant: boolean) {
+  function generate() {
     setGenerating(true)
     void perform(async () => {
-      const next: OutfitQuery = {...query, style:selectedStyle, mode,
-        occasion:query.occasion.trim()||eventContext?.occasion||'',daypart:query.daypart??eventContext?.daypart,time:eventContext?.time, variant:variant ? query.variant+1 : 0,
+      const next: OutfitQuery = {...query, style:selectedStyle, mode, variant:0,
+        occasion:query.occasion.trim()||eventContext?.occasion||'',daypart:query.daypart??eventContext?.daypart,time:eventContext?.time,
         place:day<=lastWeatherDay?place.trim()||undefined:undefined, date:day}
-      const result = await api<OutfitChoice>('/outfits/generate',{ query:next,confirm:true },20000)
-      setChoice(result); setSaved(false); setQuery(current=>({...current,variant:next.variant}))
+      const result = await api<OutfitChoice>('/outfits/generate',{ query:next,stylist:true,confirm:true },70000)
+      setDeck([result,...(result.more??[])]); setChoice(result)
+      requestAnimationFrame(()=>board.current?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}))
     }).finally(()=>setGenerating(false))
   }
   function remove(target: 'item' | 'look', item: string) {
@@ -671,7 +376,7 @@ export function OutfitAssistant({ api, initialPlan, initialChoice, initialError,
         <WardrobeMenu title={productDisplayName(item.name)}>
           <button type="button" onClick={()=>setEditor(item)}>Bearbeiten</button>
           <button type="button" disabled={busy || Boolean(item.orderState || item.saleState)}
-            onClick={()=>{setPackingItem(item.id);setTab('Urlaubsgarderobe')}}>Für eine Reise einpacken</button>
+            onClick={()=>{setPackingItem(item.id);setTab('Urlaubsgarderobe')}}>Für Reise packen</button>
           <button type="button" disabled={busy || Boolean(item.orderState)} onClick={()=>void perform(async()=>{
             await api('/outfits/resale',{item:item.id,action:'start',confirm:true})
             await reload();setResaleItem(item);setTab('Verkaufen')
@@ -687,6 +392,13 @@ export function OutfitAssistant({ api, initialPlan, initialChoice, initialError,
       </div>
     ))}</div>
   }
+  const active=overview?.wardrobe.filter(item=>!item.saleState) ?? []
+  const missing=active.filter(item=>!item.hasPhoto)
+  const wanted=find.trim().toLocaleLowerCase('de-DE').split(/\s+/u).filter(Boolean)
+  const shown=active.filter(item=>{
+    const text=[item.name,item.brand,item.color,item.garmentType,item.material,item.model].join(' ').toLocaleLowerCase('de-DE')
+    return wanted.every(word=>text.includes(word))
+  })
   const sortedItems=overview?.wardrobe.filter(item=>item.saleState==='sorted') ?? []
   const looks = overview?.looks.filter(look => [look.title,look.occasion,look.style].join(' ').toLocaleLowerCase('de-DE')
     .includes(overview.looks.length > 1 ? lookFilter.trim().toLocaleLowerCase('de-DE') : '')) ?? []
@@ -706,30 +418,32 @@ export function OutfitAssistant({ api, initialPlan, initialChoice, initialError,
     </div>
     <div className="outfit-body">
       {loading ? <div className="loading" role="status"><span>Kleiderschrank wird geladen …</span><progress aria-label="Kleiderschrank wird geladen" /></div> : null}
-      {generating ? <div className="loading" role="status"><span>Outfit wird erstellt …</span><progress aria-label="Outfit wird erstellt" /></div> : null}
+      {generating ? <div className="loading" role="status"><span>{cloudImages?'Der Stylist stellt deine Looks zusammen …':'Outfit wird erstellt …'}</span><progress aria-label="Outfit wird erstellt" /></div> : null}
       {error ? <p className="outfit-feedback" role="alert">{error}</p> : null}
       {notice ? <p className="outfit-feedback" role="status">{notice}</p> : null}
       {!loading && !overview ? <button type="button" disabled={busy} onClick={()=>void perform(reload)}>Erneut laden</button> : null}
       {overview && tab==='Styling-Studio' ? <>
-        <form className="outfit-form" onSubmit={event=>{event.preventDefault(); generate(false)}}>
+        <form className="outfit-form" onSubmit={event=>{event.preventDefault(); generate()}}>
           <fieldset disabled={busy}>
-            <label>Für wann?<DateInput aria-label="Für wann?" min={today} value={day}
-              onChange={event=>{setEventId('');setDay(event.target.value||today);change('variant',0)}}/></label>
-            <label>Kalendertermin (optional)<select aria-label="Kalendertermin (optional)" value={eventId}
-              onChange={event=>{setEventId(event.target.value);change('variant',0)}}>
-              <option value="">{calendarEvents.length?'Keinen Termin auswählen':'Keine Termine zur Auswahl'}</option>
-              {calendarEvents.map(item=><option key={item.id} value={item.id}>
-                {outfitCalendarContext(item.title,item.at).time??'Ganztägig'} · {item.title}</option>)}
-            </select></label>
-            {calendarStatus?<small role="status">{calendarStatus}</small>:null}
-            {eventContext?<small>{eventContext.occasion}{eventContext.daypart?' · '+eventContext.daypart:''}</small>:null}
-            <label>Tageszeit<select value={query.daypart??eventContext?.daypart??''}
-              onChange={event=>change('daypart',event.target.value as OutfitQuery['daypart'] || undefined)}>
-              <option value="">Egal</option>{outfitDayparts.map(part=><option key={part}>{part}</option>)}
-            </select></label>
-            {overview.wardrobe.length ? <>
-              <label>Anlass (optional)<input maxLength={110} placeholder="z. B. Abendessen mit Freunden" value={query.occasion}
+            <div className="studio-grid">
+              <label className="studio-wide">Wofür?<input maxLength={110} placeholder="z. B. Abendessen mit Freunden, Uni, Büro" value={query.occasion}
                 onChange={event=>change('occasion',event.target.value)} /></label>
+              <label>Wann<DateInput aria-label="Wann" min={today} value={day}
+                onChange={event=>{setEventId('');setDay(event.target.value||today);change('variant',0)}}/></label>
+              <label>Tageszeit<select value={query.daypart??eventContext?.daypart??''}
+                onChange={event=>change('daypart',event.target.value as OutfitQuery['daypart'] || undefined)}>
+                <option value="">Egal</option>{outfitDayparts.map(part=><option key={part}>{part}</option>)}
+              </select></label>
+              {calendarEvents.length ? <label className="studio-wide">Termin aus dem Kalender<select value={eventId}
+                onChange={event=>{setEventId(event.target.value);change('variant',0)}}>
+                <option value="">Keiner</option>
+                {calendarEvents.map(item=><option key={item.id} value={item.id}>
+                  {outfitCalendarContext(item.title,item.at).time??'Ganztägig'} · {item.title}</option>)}
+              </select></label> : null}
+            </div>
+            {calendarStatus&&!/geladen/u.test(calendarStatus)?<p role="status">{calendarStatus}</p>:null}
+            {eventContext?<p>{eventContext.occasion}{eventContext.daypart?' · '+eventContext.daypart:''}</p>:null}
+            {overview.wardrobe.length ? <>
               <details className="outfit-options" open={Boolean(initialPlan?.anchor && !initialRequired?.length) || undefined}><summary>Stil, Wetter und Kleidungsstücke{query.required.length ? ' · ' + query.required.length + ' gewählt' : ''}</summary>
                 <div className="outfit-form-grid">
                   <label>Stil<select value={selectedStyle} onChange={event=>change('style',event.target.value as OutfitQuery['style'])}>
@@ -773,41 +487,57 @@ export function OutfitAssistant({ api, initialPlan, initialChoice, initialError,
               </details>
               {!validDay ? <p role="alert">Wähle heute oder ein späteres Datum.</p> : null}
             </> : null}
-            {overview.wardrobe.length ? <button type="submit" className="outfit-primary" disabled={!ready}>
+            {overview.wardrobe.length ? <button type="submit" className="outfit-primary studio-submit" disabled={!ready}>
               {generating?'Wird erstellt …':'Outfit erstellen'}</button> :
               <button type="button" className="outfit-primary" onClick={()=>{setTab('Kleiderschrank');setEditor(null)}}>Erstes Teil hinzufügen</button>}
           </fieldset>
         </form>
-        {choice ? <Board look={choice.look} wardrobe={overview.wardrobe} imageVersion={imageVersion} actions={<>
-          <button type="button" disabled={busy || !ready} onClick={()=>generate(true)}>Variante neu würfeln</button>
+        {choice ? <div ref={board} className="outfit-result">
+          {deck.length>1 ? <nav className="outfit-deck" aria-label="Vorgeschlagene Looks">{deck.map((entry,index)=>
+            <button type="button" key={entry.proposal} aria-pressed={entry===choice} onClick={()=>setChoice(entry)}>
+              <span className="outfit-deck-pieces">{entry.look.itemIds.flatMap(key=>overview.wardrobe.filter(item=>item.id===key&&item.hasPhoto&&item.category!=='accessory')).slice(0,4)
+                .map(item=><img key={item.id} src={photoPath(item.id)+'&v='+imageVersion} alt=""/>)}</span>
+              <span>{'Look '+(index+1)}</span></button>)}</nav> : null}
+          <Board look={choice.look} wardrobe={overview.wardrobe} imageVersion={imageVersion} actions={<>
+          <button type="button" disabled={busy || !ready} onClick={generate}>Neue Looks</button>
           <button type="button" className="outfit-primary" disabled={busy || saved} onClick={()=>void perform(async ()=>{
             await api('/outfits/save',{proposal:choice.proposal,confirm:true})
-            await reload(); setSaved(true); setNotice(choice.look.trip?'Outfit gespeichert, du findest es unter „Meine Looks“ im Bereich „Urlaub“.':'Outfit gespeichert.')
+            await reload(); setSavedLooks(list=>[...list,choice.proposal]); setNotice(choice.look.trip?'Outfit gespeichert, du findest es unter „Meine Looks“ im Bereich „Urlaub“.':'Outfit gespeichert.')
           })}>{saved?'Gespeichert':'Outfit speichern'}</button>
-        </>} /> : null}
+        </>} /></div> : null}
       </> : null}
       {overview && tab==='Verkaufen' ? <ResalePanel key={resaleItem?.id??'sales'} api={api} item={resaleItem} wardrobe={overview.wardrobe} onDone={reload}/>:null}
       {overview && tab==='Parfüm' ? <FragrancePanel api={api} names={fragranceNames}/>:null}
       {overview && tab==='Urlaubsgarderobe' ? <TravelOutfits key={packingItem??'pack'} api={api} wardrobe={overview.wardrobe} requestedItem={packingItem} onOpenPlanner={onOpenPlanner}
         renderPiece={item=><Piece item={item} imageVersion={imageVersion}/> } renderOutfit={look=><Board look={look} wardrobe={overview.wardrobe} imageVersion={imageVersion}/>}/>:null}
       {overview && tab==='Kleiderschrank' ? <>
-        <div className="outfit-bar">
+        <div className="ward-bar">
+          <label className="ward-find"><span className="visually-hidden">Kleiderschrank durchsuchen</span>
+            <input type="search" value={find} placeholder="Suchen" onChange={event=>setFind(event.target.value)}/></label>
           <button type="button" className="outfit-primary" onClick={()=>setEditor(null)}>Teile hinzufügen</button>
         </div>
-        {editor !== undefined ? <WardrobeEditor cloudImages={cloudImages} key={editor?.id ?? 'new'} api={api}
-          profile={overview.profile} onCancel={()=>setEditor(undefined)}
-          item={editor} onDone={async()=>{await reload();setEditor(undefined)}} /> : null}
-        {outfitSlotOrder.map(slot=>{
-          const items=overview.wardrobe.filter(item=>outfitSlot(item)===slot&&!item.saleState)
-          return <section key={slot} className="wardrobe-section">
-            <h3>{outfitSlots[slot]}</h3>
-            {items.length ? wardrobeGrid(items) : <p className="wardrobe-empty">Noch keine Artikel hinzugefügt.</p>}
-          </section>
+        {missing.length ? <div className="ward-missing"><span>{missing.length===1 ? 'Ein Teil hat' : missing.length+' Teile haben'} noch kein Produktfoto.</span>
+          <button type="button" onClick={()=>setSearching(missing)}>Fotos suchen</button></div> : null}
+        <div className="outfit-chips ward-filter" role="group" aria-label="Bereich">
+          <button type="button" aria-pressed={!area} onClick={()=>setArea(undefined)}>Alle <span>{active.length}</span></button>
+          {outfitSlotOrder.map(slot=>{const count=active.filter(item=>outfitSlot(item)===slot).length
+            return count ? <button key={slot} type="button" aria-pressed={area===slot} onClick={()=>setArea(area===slot?undefined:slot)}>{outfitSlots[slot]} <span>{count}</span></button> : null})}
+        </div>
+        {outfitSlotOrder.filter(slot=>!area||area===slot).map(slot=>{
+          const items=shown.filter(item=>outfitSlot(item)===slot)
+          return items.length ? <section key={slot} className="wardrobe-section">
+            <h3>{outfitSlots[slot]} <span>{items.length}</span></h3>{wardrobeGrid(items)}
+          </section> : null
         })}
-        {sortedItems.length ? <section className="wardrobe-section">
-          <h3>Aussortierte Sachen</h3>{wardrobeGrid(sortedItems)}
+        {!shown.length ? <p className="wardrobe-empty">{active.length?'Dazu gibt es kein Teil in deinem Kleiderschrank.':'Noch leer. Fotografiere deine Sachen, LifePilot schneidet sie frei und sortiert sie ein.'}</p> : null}
+        {sortedItems.length && !area && !find.trim() ? <section className="wardrobe-section">
+          <h3>Aussortierte Sachen <span>{sortedItems.length}</span></h3>{wardrobeGrid(sortedItems)}
         </section> : null}
       </> : null}
+      {overview && searching ? <WardrobeAdd key="search" api={api} cloudImages={cloudImages} imageVersion={imageVersion} profile={overview.profile} items={searching}
+        onSaved={reload} onClose={()=>setSearching(undefined)}/> : null}
+      {overview && editor !== undefined ? <WardrobeAdd key={editor?.id ?? 'new'} api={api} cloudImages={cloudImages} imageVersion={imageVersion}
+        profile={overview.profile} items={editor ? [editor] : []} onSaved={reload} onClose={()=>setEditor(undefined)}/> : null}
       {wardrobeRemoval ? <dialog ref={wardrobeRemovalDialog} className="task-dialog card wardrobe-remove-dialog"
         aria-labelledby="wardrobe-remove-title" onCancel={event=>{event.preventDefault();setWardrobeRemoval(undefined)}}>
         <h2 id="wardrobe-remove-title">Kleidungsstück wirklich entfernen?</h2>

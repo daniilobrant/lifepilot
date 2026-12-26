@@ -26,8 +26,25 @@ function hexTone(hex: string) {
   return { name:names[index%12], sector:index%12 }
 }
 
+/** Genauer Farbname aus einem Messwert, damit Marineblau nicht als Blau und Weinrot nicht als Rot im Schrank landet. */
+function fineName(hex: string) {
+  const { name } = hexTone(hex)
+  const [red,green,blue] = [1,3,5].map(start => parseInt(hex.slice(start,start+2),16)/255)
+  const light = .3*red+.59*green+.11*blue
+  if (name==='Blau' || name==='Indigo') return light<.24 ? 'Marineblau' : light>.66 ? 'Hellblau' : 'Blau'
+  if (name==='Rot') return light<.33 ? 'Weinrot' : 'Rot'
+  if (name==='Koralle' || name==='Orange') return light<.2 ? 'Dunkelbraun' : light<.38 ? 'Braun' : name
+  if (name==='Pink') return light<.33 ? 'Weinrot' : light>.6 ? 'Rosa' : name
+  if (name==='Grau') return light<.33 ? 'Anthrazit' : light>.7 ? red-blue>.03 ? 'Creme' : light>.8 ? 'Weiß' : 'Hellgrau' : name
+  if (name==='Weiß') return red-blue>.045 ? 'Creme' : name
+  if (name==='Braun') return light<.25 ? 'Dunkelbraun' : name
+  if (name==='Beige') return light>.84 ? 'Creme' : name
+  if (name==='Gelb' || name==='Lindgrün' || name==='Bernstein') return light<.5 ? 'Olivgrün' : name
+  if (name==='Grün' || name==='Türkis') return light<.25 ? 'Dunkelgrün' : name
+  return name
+}
 export function identifiedColor(hex: string) {
-  return /^#[0-9a-f]{6}$/iu.test(hex) ? hexTone(hex).name+' '+hex : ''
+  return /^#[0-9a-f]{6}$/iu.test(hex) ? fineName(hex)+' '+hex : ''
 }
 
 function tones(text: string) {
