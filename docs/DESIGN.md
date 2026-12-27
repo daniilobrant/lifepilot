@@ -16,6 +16,37 @@ Klar und weiß: hellgrauer Grund, weiße Karten, Systemschrift, Grün nur für d
 
 Felder auf dem iPhone nutzen `--fs-field` (16), sonst zoomt Safari beim Antippen. Keine freien Pixelwerte für Schrift. Keine Großbuchstaben-Überschriften.
 
+## Abstände
+
+Es gibt nur diese Stufen: `--s-1` 4, `--s-2` 8, `--s-3` 12, `--s-4` 16, `--s-5` 24, `--s-6` 32, `--s-7` 48. `--s-0` (2) ist nur für winzige Etiketten und Kalenderzellen da. Freie Werte meldet der Test.
+
+| Fall | Abstand |
+| --- | --- |
+| Text zum Rand einer Karte, eines Fensters oder Blatts | 16 |
+| Karte zu Karte, untereinander und nebeneinander | 16 |
+| Überschrift zum Inhalt darunter | 12 |
+| Titel zur kleinen Zeile darunter | 4 |
+| Zeile zu Zeile in einer Liste, mit Trennlinie dazwischen | 16 (8 darüber, 8 darunter) |
+| Beschriftung zum Feld | 8 |
+| Feld zu Feld | 16, am iPhone nebeneinander 8 |
+| Knopf: Text zum Rand | 8 |
+| Knopf zu Knopf in einer Gruppe | 4 |
+| Filter-Chips | innen 12, dazwischen 4 |
+| Dichte Bildraster ab drei Spalten (Einkauf, Schrank am iPhone) | 8 |
+| Neuer Abschnitt auf einer Seite | 24 |
+
+### Knöpfe stehen immer nebeneinander
+
+1. Zusammengehörige Knöpfe stehen in einer Reihe, auf Mac und iPhone, auch auf schmalen Bildschirmen. Nie untereinander, nie überlappend, nie zweizeilig.
+2. Reihenfolge: Löschen links, Nebenaktion in der Mitte, grüne Hauptaktion rechts.
+3. Wird es eng, wird der Text kürzer: „Entfernen“ statt „Von der Liste entfernen“. Höchstens drei Knöpfe je Reihe, der Rest gehört in ein Menü. Ausnahme ist die Seite eines Kleidungsstücks am iPhone mit zwei Reihen zu je zwei Knöpfen.
+4. Filter-Chips sind Auswahlmarken, keine Knöpfe: am Mac dürfen sie in eine zweite Zeile laufen, am iPhone rollen sie seitlich.
+5. Bausteine: am Mac `.actions`, am iPhone `.row2` (gleiche Reihe, Breite nach Text) oder `.twin` (zwei gleich breite).
+
+### Welche Klasse bringt den Abstand schon mit
+
+Karten `.card`, Formulare `FormWindow` und Blätter `.panel` haben alles eingebaut. Neue Bereiche setzen keine eigenen Innenabstände, sondern nutzen diese Bausteine. Abstand entsteht durch `gap` am Elternelement, nicht zusätzlich durch `margin` am Kind, sonst verdoppelt er sich.
+
 ## Farben haben eine Bedeutung
 
 | Farbe | Bedeutung |
@@ -57,10 +88,9 @@ Farbe steht nie allein, daneben steht immer ein Wort oder Symbol.
 - Fristen überall gleich: „3 Tage überfällig“, „Heute“, „Morgen“, danach das Datum.
 - Zähler stehen neben dem Titel. Nullen und leere Gruppen fallen weg.
 - Knöpfe bleiben einzeilig.
+- Tag, Woche und Monat sind auf Mac und iPhone derselbe Umschalter. Die Woche hat am Mac immer ein Stundenraster, Ganztägiges steht darüber.
+- Ein Hauptknopf je Ansicht. Aktualisieren, Prüfen und Importieren sind nie grün gefüllt.
 
 ## Vor dem Ausliefern
 
 Neue Ansichten im Beispielprofil ansehen: 1440 und 1024 Pixel breit, iPhone, hell und dunkel. Nichts läuft über, nichts überlappt.
-
-- **Kalender:** Tag, Woche und Monat sind auf Mac und iPhone derselbe Umschalter. Woche am Mac immer mit Stundenraster, Ganztägiges darüber.
-- **Ein Hauptknopf je Ansicht:** Aktualisieren, Prüfen und Importieren sind nie grün gefüllt.

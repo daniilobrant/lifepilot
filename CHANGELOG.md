@@ -2,6 +2,13 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.9.2 · 27. Dezember 2026
+
+- **Einheitliche Abstände auf Mac und iPhone:** Karten, Überschriften, Formulare und Listen folgen denselben festen Stufen.
+- **Knöpfe immer nebeneinander:** Löschen, Nebenaktion und Speichern stehen in allen iPhone-Formularen in einer Reihe, wie am Mac.
+- **Behoben:** Der Schalter „In den Kalender eintragen“ bei Bestellungen am iPhone war verrutscht.
+- **Regeln:** `docs/DESIGN.md` legt fest, welcher Abstand wann gilt. Ein Test meldet Abweichungen.
+
 ## v1.9.1 · 27. Dezember 2026
 
 - **Kalenderwoche mit Uhrzeiten am Mac:** Tag, Woche und Monat lassen sich umschalten. Termine stehen in ihrer Länge im Raster, Überschneidungen nebeneinander, Ganztägiges darüber. Doppelklick auf einen Tag legt einen Termin an.

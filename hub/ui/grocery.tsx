@@ -443,7 +443,7 @@ function GrocerySettingsForm({api,onClose}:{api:Api,onClose:()=>void}) {
     <p className="muted">Diese Angaben nutzt Pilot für Rezeptvorschläge aus deinem Vorrat. Sie stehen nicht mehr im Profil.</p>
     <div className="profile-grid">
       <label>Ernährung<select value={draft.diet} onChange={event=>change({diet:event.target.value})}>{Object.entries(draft.diets).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
-      <label>Personen im Haushalt (Standard-Portionen)<select value={draft.household} onChange={event=>change({household:event.target.value})}>
+      <label>Personen im Haushalt<select value={draft.household} onChange={event=>change({household:event.target.value})}>
         <option value="">Keine Angabe</option>{Array.from({length:8},(_,index)=><option key={index} value={String(index+1)}>{index+1}</option>)}</select></label>
     </div>
     <div className="profile-group"><h4>Allergien &amp; Unverträglichkeiten</h4><p className="muted">Rezepte mit diesen Zutaten und verarbeitete Produkte werden aussortiert.</p>

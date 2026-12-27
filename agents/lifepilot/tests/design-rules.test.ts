@@ -30,3 +30,20 @@ test('Emojis gibt es nur als Produktbild im Einkauf',()=>{
   const phone=read('mobile/app/app.js').split('\n').filter(line=>!line.startsWith('const groups='))
   assert.deepEqual(hits(phone.join('\n'),emoji),[])
 })
+test('Abstände kommen aus den festen Stufen',()=>{
+  // Erlaubt sind var(--s-…), 0, auto, 1px-Linien und die Sicherheitsränder des iPhones, siehe docs/DESIGN.md.
+  for(const [name,css] of styles){
+    const free=[...css.matchAll(/[\s;{](?:(?:row-|column-)?gap|(?:padding|margin)(?:-[a-z-]+)?):\s*([^;}]+)/g)]
+      .filter(hit=>/(?<![\w-])(?!1px)\d*\.?\d+(?:px|rem|em)\b/.test(hit[1])).map(hit=>hit[0].trim().slice(0,80))
+    assert.deepEqual(free,[],name)
+  }
+})
+test('Zusammengehörige Knöpfe bleiben in einer Reihe',()=>{
+  const [desk,phone]=styles.map(([,css])=>css)
+  assert.match(desk,/\.actions \{ flex-wrap:nowrap; \}/)
+  assert.match(phone,/\.row2\{flex-wrap:nowrap\}/)
+  // Am iPhone folgt nach der grünen Hauptaktion kein zweiter Knopf in einer eigenen Zeile.
+  const code=read('mobile/app/app.js')
+  assert.deepEqual(hits(code,/class="primary">[^<]*<\/button><button type="button" class="(?:danger|secondary)"/g),[])
+  assert.deepEqual(hits(code,/class="primary">[^<]*<\/button><div class="row2">/g),[])
+})
