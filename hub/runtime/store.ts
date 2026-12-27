@@ -20,6 +20,10 @@ import { boundedDialogue, MAX_CHAT_APPROVAL_BYTES, MAX_CHAT_INPUT, type ModelMes
 import { dateInBerlin } from './values.ts'
 import { relevance, searchTerms } from './relevance.ts'
 import { sourceNote, type SourceNote } from './source-note.ts'
+import type { WayState } from './chat-ways.ts'
+import type { WayView } from './way-types.ts'
+import { saveEventPlace } from './event-places.ts'
+import { planningSettings } from './planning-settings.ts'
 import { suggestChoices } from './answer-choices.ts'
 import { directoryWords, titleMatch } from './agent-directory.ts'
 import { changeClothingOrder, clothingOrders } from './clothing-orders.ts'
@@ -65,7 +69,7 @@ export class Store {
     const current = Number(this.db.prepare('PRAGMA user_version').get()?.user_version)
     this.workspace = new Workspace(this.db)
     this.calendarConfirmations = new CalendarConfirmations(this.db)
-    const migrations = ['001-initial.sql', '002-workspace.sql', '003-proposal-history.sql', '004-dialogue.sql', '005-memory-scopes.sql', '006-memory-tags.sql', '007-source-note.sql', '008-calendar-exports.sql', '009-inbox-proposals.sql', '010-gmail-pages.sql', '011-google-calendar-test.sql', '012-task-categories.sql', '013-google-sync.sql', '014-applications.sql', '015-google-event-changes.sql', '016-outfit-studio.sql','017-travel.sql','018-trip-chat-decisions.sql','019-personal-profile-and-completion.sql','020-finance.sql','021-outfit-import-and-look-photos.sql','022-grocery.sql','023-chat-continuity.sql','024-recipes.sql','025-trips-and-wardrobe.sql','026-clothing-orders.sql','027-wardrobe-extras.sql','028-wardrobe-retailer.sql','029-mail-workflows.sql','030-order-tracker.sql','031-skill-links.sql','032-calendar-series.sql','033-projects.sql','034-project-tasks.sql','035-tasks-board.sql','036-order-activity.sql','037-resale-asking-price.sql', '038-application-source-details.sql', '039-resale-estimate.sql', '040-mail-triage.sql','041-mail-label-overrides.sql','042-trip-maps.sql','043-news.sql','044-depot.sql','045-depot-news.sql','046-jobs.sql','047-jobs-fragen.sql','048-grocery-settings.sql','049-bewerbung-vorlage.sql', '050-unirechner.sql', '051-reply-waiting.sql', '052-planning-settings.sql', '053-connections.sql', '054-order-keep-and-return-policy.sql', '055-return-reminder.sql', '056-calendar-import.sql', '057-grocery-sections.sql', '058-reminders.sql', '059-event-alerts.sql', '060-outfit-pictures.sql', '061-grocery-walk.sql', '062-trip-extras.sql']
+    const migrations = ['001-initial.sql', '002-workspace.sql', '003-proposal-history.sql', '004-dialogue.sql', '005-memory-scopes.sql', '006-memory-tags.sql', '007-source-note.sql', '008-calendar-exports.sql', '009-inbox-proposals.sql', '010-gmail-pages.sql', '011-google-calendar-test.sql', '012-task-categories.sql', '013-google-sync.sql', '014-applications.sql', '015-google-event-changes.sql', '016-outfit-studio.sql','017-travel.sql','018-trip-chat-decisions.sql','019-personal-profile-and-completion.sql','020-finance.sql','021-outfit-import-and-look-photos.sql','022-grocery.sql','023-chat-continuity.sql','024-recipes.sql','025-trips-and-wardrobe.sql','026-clothing-orders.sql','027-wardrobe-extras.sql','028-wardrobe-retailer.sql','029-mail-workflows.sql','030-order-tracker.sql','031-skill-links.sql','032-calendar-series.sql','033-projects.sql','034-project-tasks.sql','035-tasks-board.sql','036-order-activity.sql','037-resale-asking-price.sql', '038-application-source-details.sql', '039-resale-estimate.sql', '040-mail-triage.sql','041-mail-label-overrides.sql','042-trip-maps.sql','043-news.sql','044-depot.sql','045-depot-news.sql','046-jobs.sql','047-jobs-fragen.sql','048-grocery-settings.sql','049-bewerbung-vorlage.sql', '050-unirechner.sql', '051-reply-waiting.sql', '052-planning-settings.sql', '053-connections.sql', '054-order-keep-and-return-policy.sql', '055-return-reminder.sql', '056-calendar-import.sql', '057-grocery-sections.sql', '058-reminders.sql', '059-event-alerts.sql', '060-outfit-pictures.sql', '061-grocery-walk.sql', '062-trip-extras.sql', '063-chat-ways.sql']
     if (current > schemaVersion) throw new Error('Diese Datenbank benötigt eine neuere Hub-Version.')
     for (let index = current; index < migrations.length; index++) {
       this.transaction(() => {
@@ -269,6 +273,18 @@ export class Store {
     return row?JSON.parse(String(row.data)) as ProjectChange:undefined
   }
 
+  private wayState(run:string,turn:number){
+    const row=this.db.prepare('SELECT data FROM chat_ways WHERE run_id=? AND turn=?').get(run,turn)
+    return row?JSON.parse(String(row.data)) as WayState:undefined
+  }
+  /** Offene Rückfrage zu Ort oder Verkehrsmittel, auf die die neueste Nachricht antwortet. */
+  openWay(id:string){
+    const turn=this.followups(id).length
+    if(turn)return this.wayState(id,turn-1)
+    const previous=this.run(id).previous_run
+    return previous?this.wayState(previous,this.followups(previous).length):undefined
+  }
+
   seriesChange(run:string,turn:number){
     const row=this.db.prepare('SELECT data FROM calendar_series_changes WHERE run_id=? AND turn=?').get(run,turn)
     return row?JSON.parse(String(row.data)) as SeriesChange:undefined
@@ -285,7 +301,7 @@ export class Store {
       synced.event_id ? 'saved' as const : 'pending' as const : null
     const { memory_snapshot, context_snapshot, conversation_context: _conversation, result, metrics, source_note, idempotency_key: _key, ...view } = row
     const grocery=this.groceryChange(row.id,followups.length)
-    return { ...view, googleSync, followups, seriesChange:this.seriesChange(row.id,followups.length),projectChange:this.projectChange(row.id,followups.length),turn: followups.length, financeChange:financeChanges[0], financeChanges, groceryChange:grocery?normalizeRecipeAnswer(grocery):undefined, result: result ? JSON.parse(result) as Result : null,
+    return { ...view, googleSync, ways:(this.wayState(row.id,followups.length)?.ways??[]).map(({lat:_lat,lon:_lon,...way}):WayView=>way), followups, seriesChange:this.seriesChange(row.id,followups.length),projectChange:this.projectChange(row.id,followups.length),turn: followups.length, financeChange:financeChanges[0], financeChanges, groceryChange:grocery?normalizeRecipeAnswer(grocery):undefined, result: result ? JSON.parse(result) as Result : null,
       sourceName: source_note ? (JSON.parse(source_note) as SourceNote).name : null,
       context: JSON.parse(context_snapshot) as TaskContext[], memory: JSON.parse(memory_snapshot) as Memory[], metrics: metrics ? JSON.parse(metrics) as ModelMetrics : null, approvals }
   }
@@ -354,11 +370,13 @@ export class Store {
   }
 
   private editContext(input:string):TaskContext[]{
+    // „Der Zahnarzt ist im Musterweg 3“, „Adresse vom Zahnarzt: …“: Ort zu einem vorhandenen Termin.
+    const places=/(?<!\p{L})(?:adresse|anschrift|ort|standort|treffpunkt)(?!\p{L})|https:\/\/(?:maps\.|www\.google\.|goo\.gl)|(?<!\p{L})(?:ist|sind|findet)\s+(?:\p{L}+\s+)?(?:im|in|am|an|bei|beim)(?!\p{L})/iu.test(input)&&!/\?\s*$/u.test(input)
     if(/\b(?:serie[n]?|serientermine?|wiederkehrend\w*)\b/iu.test(input)||
-      !/(?:^|\s)(?:ändere|änder|verschiebe|verschieb|korrigiere|benenne|lösche|lösch|entferne|archiviere|erledige|aktualisiere|markiere|setze|setz|plane|erinnere|priorisiere|verlängere|hake|verlege|streiche|sag ab|absagen)\b/iu.test(input))return []
+      !places&&!/(?:^|\s)(?:ändere|änder|verschiebe|verschieb|korrigiere|benenne|lösche|lösch|entferne|archiviere|erledige|aktualisiere|markiere|setze|setz|plane|erinnere|priorisiere|verlängere|hake|verlege|streiche|sag ab|absagen)\b/iu.test(input))return []
     // Aufgaben und Termine, die die Nachricht nennt, auch bei Tipp- oder Diktatfehlern („Kai und Data Science“).
     const words=directoryWords(input)
-    const ids=this.workspace.list().filter(task=>task.status==='open'&&task.title.trim().length>=3)
+    const ids=this.workspace.list().filter(task=>task.status==='open'&&task.title.trim().length>=3&&(!places||task.kind==='appointment'||/(?:^|\s)(?:änder|verschieb|benenn|lösch|erledig|setz)/iu.test(input)))
       .map(task=>({id:task.id,score:titleMatch(words,task.title)})).filter(({score})=>score>=0.5)
       .sort((a,b)=>b.score-a.score).slice(0,8).map(({id})=>id)
     return this.workspace.contextOf(ids).map(task=>({...task,detail:''}))
@@ -396,7 +414,7 @@ export class Store {
   private approvalPayload(row: Run, action: Action) {
     return action === 'model'
       ? [this.modelPayload(row), row.memory_snapshot, row.synthetic, row.agent, row.version]
-      : [row.result, row.context_snapshot, row.source_note, row.version, this.conversation(row), this.financeChanges(row.id,this.followups(row.id).length), ...(JSON.parse(row.result??'null')?.skill==='projects'?[this.projectChange(row.id,this.followups(row.id).length)]:[]), ...(JSON.parse(row.result??'null')?.skill==='calendar_series'?[this.seriesChange(row.id,this.followups(row.id).length)]:[]), ...(JSON.parse(row.result??'null')?.skill==='grocery'?[this.groceryChange(row.id,this.followups(row.id).length)]:[])]
+      : [row.result, row.context_snapshot, row.source_note, row.version, this.conversation(row), this.financeChanges(row.id,this.followups(row.id).length), ...(this.wayState(row.id,this.followups(row.id).length)?.ways.length?[this.wayState(row.id,this.followups(row.id).length)]:[]), ...(JSON.parse(row.result??'null')?.skill==='projects'?[this.projectChange(row.id,this.followups(row.id).length)]:[]), ...(JSON.parse(row.result??'null')?.skill==='calendar_series'?[this.seriesChange(row.id,this.followups(row.id).length)]:[]), ...(JSON.parse(row.result??'null')?.skill==='grocery'?[this.groceryChange(row.id,this.followups(row.id).length)]:[])]
   }
 
   private approval(row: Run, action: Action) {
@@ -584,6 +602,10 @@ export class Store {
       this.db.prepare('INSERT INTO proposal_history VALUES (?,?,?,?,?,?,?)')
         .run(randomUUID(), id, approval.id, approval.digest, row.result, actor, now())
       this.db.prepare('DELETE FROM approvals WHERE id=?').run(approval.id)
+      if (result.tasks.some((task, index) => task.date !== previous.tasks[index].date)) {
+        const turn = this.followups(id).length, state = this.wayState(id, turn)
+        if (state?.ways.length) this.db.prepare('UPDATE chat_ways SET data=? WHERE run_id=? AND turn=?').run(JSON.stringify({ ways: state.ways.map(({ route: _route, ...way }) => ({ ...way, leave: null, start: null })) }), id, turn)
+      }
       this.db.prepare('UPDATE runs SET result=?,updated_at=? WHERE id=?').run(JSON.stringify(result), now(), id)
       this.approval(this.run(id), 'adopt')
       return this.present(this.run(id))
@@ -663,14 +685,20 @@ export class Store {
         throw new Problem(409, 'Die Aufgabe wurde inzwischen geändert. Erstelle einen neuen Vorschlag.')
       }
     }
-    for (const task of result.tasks) {
+    const ways = this.wayState(row.id, this.followups(row.id).length)?.ways ?? []
+    const placeAt = (of: 'task' | 'action', index: number, taskId: string) => {
+      const way = ways.find(entry => entry.of === of && entry.index === index)
+      if (way) saveEventPlace(this, planningSettings(this), taskId, { place: { label: way.label, lat: way.lat, lon: way.lon }, origin: 'home', mode: way.mode })
+    }
+    for (const [index, task] of result.tasks.entries()) {
       const saved = this.workspace.add(row.id, { ...task, detail: task.doneWhen }, actor)
       if (saved.run_id !== row.id || saved.title !== task.title) throw new Error('Aufgabe konnte nicht bestätigt werden.')
       for (const block of task.blocks ?? []) for (const instance of expandBlock(block)) {
         this.workspace.addSchedule(saved.id, instance.endsAt ? 'slot' : 'reminder', instance.at, instance.endsAt, actor,allowOverlap)
       }
+      placeAt('task', index, saved.id)
     }
-    for (const action of result.actions ?? []) {
+    for (const [index, action] of (result.actions ?? []).entries()) {
       if (action.kind === 'remember') {
         this.recordMemory(action.value, 'lifepilot', actor, null, null, true, action.tags)
         continue
@@ -694,6 +722,7 @@ export class Store {
         continue
       }
       const task = this.workspace.get(action.target)
+      if(action.kind==='place'){placeAt('action',index,task.id);continue}
       if(action.kind==='rename')this.workspace.update(task.id,task.revision,{title:action.value},actor)
       if(action.kind==='description')this.workspace.update(task.id,task.revision,{detail:action.value},actor)
       if(action.kind==='category')this.workspace.update(task.id,task.revision,{category:action.value as TaskRow['category']},actor)
@@ -739,7 +768,7 @@ export class Store {
     })
   }
 
-  finish(id: string, result: Result | null, error: string | null, metrics: ModelMetrics, webRecipes:RecipeSource[]=[]) {
+  finish(id: string, result: Result | null, error: string | null, metrics: ModelMetrics, webRecipes:RecipeSource[]=[], ways?:Map<Result,WayState>) {
     this.transaction(() => {
       const row = this.run(id)
       if (row.state !== 'running') return
@@ -758,14 +787,14 @@ export class Store {
           const key=randomUUID()
           insert.run(key,key,row.agent,row.version,input,row.origin,row.memory_snapshot,row.created_at,now(),row.context_snapshot,
             row.synthetic,reference,row.source_note,id,history)
-          this.finishResult(this.run(key),part,null,null)
+          this.finishResult(this.run(key),part,null,null,[],ways?.get(part))
         }
         this.finishResult(row,{...result,parts:[],summary:result.summary??'Ich habe die Aufträge einzeln vorbereitet.'},null,metrics)
-      } else this.finishResult(row,result,error,metrics,webRecipes)
+      } else this.finishResult(row,result,error,metrics,webRecipes,result?ways?.get(result):undefined)
     })
   }
 
-  private finishResult(row:Run,result:Result|null,error:string|null,metrics:ModelMetrics|null,webRecipes:RecipeSource[]=[]) {
+  private finishResult(row:Run,result:Result|null,error:string|null,metrics:ModelMetrics|null,webRecipes:RecipeSource[]=[],way?:WayState) {
     const id=row.id
     if (result?.actions?.some(action=>action.kind==='remember'||action.kind==='correct_memory') && !row.synthetic) {
       result=null
@@ -834,6 +863,9 @@ export class Store {
         result={...result,summary:null,questions:[reason.message]}
       }
     }
+    // Der betroffene Termin stammt aus der ersten, freigegebenen Nachricht und wird nur lokal wieder eingesetzt.
+    if(way?.context?.length&&!way.draft)this.db.prepare('UPDATE runs SET context_snapshot=? WHERE id=?').run(JSON.stringify(way.context),id)
+    if(result&&way)this.db.prepare('INSERT OR REPLACE INTO chat_ways VALUES (?,?,?)').run(id,this.followups(id).length,JSON.stringify(way))
     let recordWrite=false
     if(result?.skill==='orders'&&plan&&'orderIntent' in plan&&!result.questions.length){
       try{result={...result,summary:this.describeOrderDecision(plan)};recordWrite=true}

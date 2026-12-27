@@ -2,6 +2,13 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.12.0 · 27. Dezember 2026
+
+- **Ort und Weg im Pilot-Chat:** „Freitag um 20 Uhr Kino Dune im Filmhaus Freiburg“ reicht. Pilot sucht den Ort, fragt nach dem Verkehrsmittel (Bus und Bahn, Auto, Zu Fuß, Fahrrad) und zeigt, wann du los musst. Gibt es den Ort mehrmals, fragt er nach.
+- **Aktuelle Verbindung:** Mit Bus und Bahn zeigt der Vorschlag Linie, Abfahrt und Umstiege. Am Tag selbst steht die Verbindung auch im Tagesplan und wird kurz vor der Abfahrt erneuert.
+- **Ort zu vorhandenen Terminen:** „Der Zahnarzt ist im Musterweg 3 in Freiburg“ trägt den Ort beim Termin ein, auch mit Google-Maps-Link.
+- **Passendere Abfahrt:** Fährt eine Linie oft, wählt LifePilot jetzt wirklich die späteste passende Verbindung statt einer zu frühen.
+
 ## v1.11.1 · 27. Dezember 2026
 
 - **Urlaubsplaner bleibt stehen:** Beim Wechsel von Thema, Filter oder Reiter springt die Seite nicht mehr nach oben, am Mac und am iPhone.

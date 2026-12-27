@@ -17,7 +17,7 @@ const modes: Record<string, TransitLeg['mode']> = { WALK: 'walk', BUS: 'bus', CO
 
 /** Liest die Antwort streng: nur bekannte Felder, kurze Namen, gültige Zeiten. Nimmt die späteste Verbindung, die rechtzeitig ankommt. */
 export function parseTransit(raw: unknown, arrive: string): Transit | null {
-  const list = raw && typeof raw === 'object' && Array.isArray((raw as { itineraries?: unknown }).itineraries) ? (raw as { itineraries: unknown[] }).itineraries.slice(0, 10) : []
+  const list = raw && typeof raw === 'object' && Array.isArray((raw as { itineraries?: unknown }).itineraries) ? (raw as { itineraries: unknown[] }).itineraries.slice(0, 60) : []
   const options = list.flatMap(item => {
     const entry = item as { startTime?: unknown, endTime?: unknown, legs?: unknown }
     const leave = instant(entry.startTime), end = instant(entry.endTime)
@@ -35,7 +35,7 @@ export function parseTransit(raw: unknown, arrive: string): Transit | null {
   return fitting[0] ?? null
 }
 
-/** Fragt eine Verbindung ab. Ergebnisse bleiben sechs Stunden, Fehler zehn Minuten im Speicher, damit kaum Abrufe entstehen. */
+/** Fragt eine Verbindung ab. Ergebnisse bleiben sechs Stunden (kurz vor der Abfahrt 15 Minuten), Fehler zehn Minuten im Speicher, damit kaum Abrufe entstehen. */
 export async function fetchTransit(from: From, to: Point, arrive: string): Promise<Transit | null> {
   // Mit fester Einstiegshaltestelle geht statt des Zuhauses nur deren öffentliche Kennung hinaus.
   const start = 'id' in from ? from.id : [roughly(from.lat), roughly(from.lon)].join(','), b = [roughly(to.lat), roughly(to.lon)]
@@ -43,7 +43,7 @@ export async function fetchTransit(from: From, to: Point, arrive: string): Promi
   if (!b.every(Number.isFinite) || start === b.join()) return null
   const key = start + '|' + b.join() + '|' + arrive
   const hit = cache.get(key)
-  if (hit && Date.now() - hit.at < (hit.value ? 6 * 3_600_000 : 600_000)) return hit.value
+  if (hit && Date.now() - hit.at < (hit.value ? Date.parse(arrive) - Date.now() < 3 * 3_600_000 ? 15 * 60_000 : 6 * 3_600_000 : 600_000)) return hit.value
   if (pending >= 3) return null
   pending++
   try {

@@ -12,14 +12,16 @@ import { Ajv } from 'ajv'
 import type { FragranceChatPlan, OutfitChatPlan } from '../../../hub/runtime/outfit-types.ts'
 import type { FreeQuery } from '../../../hub/runtime/availability.ts'
 import type { Priority, TaskContext } from '../../../hub/runtime/workspace.ts'
+import type { TravelMode } from '../../../hub/runtime/planning-types.ts'
 import { bounded, isDate } from '../../../hub/runtime/values.ts'
 import { fitChoices } from '../../../hub/runtime/choice-rules.ts'
 
 export type Block = { start: string, minutes: number | null, weeks: number }
-export type Task = { title: string, doneWhen: string, evidence: string, kind: 'task' | 'appointment', date: string | null, category?: Category | null, priority?:Priority, steps?: string[], blocks?: Block[], link?: string | null }
+export type Task = { title: string, doneWhen: string, evidence: string, kind: 'task' | 'appointment', date: string | null, category?: Category | null, priority?:Priority, steps?: string[], blocks?: Block[], link?: string | null,
+  /** Ort eines Termins, wie genannt; gesucht wird er erst im Hub. */ place?: string | null, travel?: TravelMode | null }
 export type Proposal = {
-  kind: 'deadline' | 'priority' | 'complete' | 'plan' | 'reschedule' | 'reminder' | 'remember' | 'correct_memory' | 'rename' | 'description' | 'category' | 'archive',
-  target: string | null, value: string, duration: number | null, reason: string, tags?: string[]
+  kind: 'deadline' | 'priority' | 'complete' | 'plan' | 'reschedule' | 'reminder' | 'remember' | 'correct_memory' | 'rename' | 'description' | 'category' | 'archive' | 'place',
+  target: string | null, value: string, duration: number | null, reason: string, tags?: string[], travel?: TravelMode | null
 }
 export type Advice = { target: string, reason: string }
 export type OrderDecisionPlan = { orderIntent:'decide', order:string, item:string|null, decision:'kept'|'return'|'returned'|'received' }
@@ -127,6 +129,7 @@ export function verifyOutput(candidate: unknown, input: string | readonly string
       throw new Error('Ein Vorschlag hat einen ungültigen oder fehlenden Beleg.')
     }
     if (task.link != null && !/^[0-9a-f-]{36}$/u.test(task.link)) task.link = null
+    if (task.place != null) task.place = task.kind === 'appointment' ? task.place.replace(/[\u0000-\u001f\u007f]+/gu, ' ').trim().slice(0, 160) || null : null
     if ((task.blocks?.length ?? 0) > 8) throw new Error('Zu viele Zeitblöcke für eine Aufgabe.')
     for (const block of task.blocks ?? []) totalBlocks += expandBlock(block).length
   }
@@ -289,7 +292,7 @@ export function verifyOutput(candidate: unknown, input: string | readonly string
     if (sourceText !== undefined && action.tags?.some(tag => !action.value.toLocaleLowerCase('de-DE').includes(tag.toLocaleLowerCase('de-DE')))) {
       throw new Error('Suchwörter für Erinnerungen müssen bei einer Textquelle in der bestätigten Aussage vorkommen.')
     }
-    if(action.kind==='rename'&&!bounded(action.value,120)||action.kind==='description'&&!bounded(action.value,360)||
+    if(action.kind==='rename'&&!bounded(action.value,120)||action.kind==='place'&&!bounded(action.value,160)||action.kind==='description'&&!bounded(action.value,360)||
       action.kind==='category'&&!['work','university','leisure'].includes(action.value)||action.kind==='archive'&&action.value!=='archived')
       throw new Error('Ungültige Änderung der Aufgabe.')
     if (action.kind === 'deadline' && !isDate(action.value)) throw new Error('Ungültige Frist.')

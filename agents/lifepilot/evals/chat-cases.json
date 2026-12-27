@@ -885,6 +885,32 @@
           "2026-12-09"
         ]
       }
+    },
+    {
+      "id": "termin-mit-ort",
+      "input": "Ich gehe am Freitag um 20 Uhr ins Kino Dune, im Filmhaus Freiburg.",
+      "expect": {
+        "units": [
+          "termin"
+        ],
+        "dates": [
+          "2026-11-27"
+        ],
+        "noQuestion": true
+      }
+    },
+    {
+      "id": "termin-mit-ort-und-bus",
+      "input": "Samstag 19 Uhr bis 21 Uhr Essen mit Freunden im Restaurant Sonne in Offenburg, ich fahr mit der Bahn",
+      "expect": {
+        "units": [
+          "termin"
+        ],
+        "dates": [
+          "2026-11-28"
+        ],
+        "noQuestion": true
+      }
     }
   ]
 }

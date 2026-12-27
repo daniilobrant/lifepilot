@@ -12,3 +12,11 @@ Lies weitergeleitete HFU-Mails auch bei kurzem oder generischem Betreff. Berück
 ## Konflikte und Serien
 
 Bei „Dienstag von 10 bis 11 Uhr“ verwende die bekannte Dauer von 60 Minuten, sobald der Dienstag eindeutig ist. Bei einer Serie erfasse Rhythmus, Beginn, Ende und ausdrücklich genannte Ausnahmen. Die Konfliktanzeige und zusätzliche Bestätigung kommen vom Hub. [Serien](../../../../hub/runtime/calendar-series.ts) · [Konflikte](../../../../hub/runtime/calendar-conflicts.ts)
+
+## Ort und Weg
+
+- Nennt die Person einen Ort („Kino Dune im Filmhaus Freiburg“), schreibe ihn in `place` der Aufgabe: Name und Stadt, Adresse oder Google-Maps-Link, ohne Filmtitel und ohne „ins“ oder „im“. Berichtige offensichtliche Diktierfehler. Der Titel nennt nur, was stattfindet („Kino: Dune“).
+- `travel` nur, wenn das Verkehrsmittel gesagt wurde: Bus, Bahn, Öffis → transit; Auto → car; zu Fuß, laufen → foot; Rad → bike. Sonst null. Frage nie selbst nach Ort, Adresse oder Verkehrsmittel, das übernimmt der Hub.
+- Rechne keine Fahrzeit und keine Abfahrt aus und behaupte keine Verbindung. Der Hub sucht den Ort und holt die aktuelle Verbindung.
+- Kino ohne genannte Dauer: 150 Minuten, ohne Rückfrage. Fehlt Tag oder Uhrzeit, frage danach. Übernimm den schon genannten Ort bei der nächsten Antwort in `place`.
+- Ort zu einem vorhandenen Termin („Füg beim Zahnarzt die Adresse Musterweg 3 in Freiburg hinzu“): `actions` mit kind place, target = ID des Termins aus context, value = Ort, duration null, tags leer, `travel` wie oben. Lege dafür keinen neuen Termin an.

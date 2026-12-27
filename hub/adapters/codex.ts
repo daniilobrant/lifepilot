@@ -125,10 +125,12 @@ export async function runCodex(payload: ModelPayload, signal: AbortSignal) {
     metrics:{wallMs:0,model:null,usage:null,cost:null}}}
   const contract = structuredClone(outputContract)
   contract.required.push('skill', 'skillData', 'parts')
-  contract.properties.parts.items.properties.tasks.items.required.push('category','priority','link')
+  contract.properties.parts.items.properties.tasks.items.required.push('category','priority','link','place','travel')
+  contract.properties.parts.items.properties.actions.items.required.push('travel')
   contract.required.push('choices')
   contract.properties.parts.items.required.push('choices')
-  contract.properties.tasks.items.required.push('category','priority','link')
+  contract.properties.tasks.items.required.push('category','priority','link','place','travel')
+  contract.properties.actions.items.required.push('travel')
   for (const data of [contract.properties.skillData,contract.properties.parts.items.properties.skillData]) {
     const grocery=data.anyOf.find((variant:{properties?:Record<string,unknown>})=>variant.properties?.onHand)
     grocery.required = Object.keys(grocery.properties)

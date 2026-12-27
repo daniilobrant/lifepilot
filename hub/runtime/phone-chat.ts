@@ -4,12 +4,13 @@ import { phraseLines } from './trip-extra-types.ts'
 import { scrubSecrets } from './model-redact.ts'
 import type { Result } from '../../agents/lifepilot/tools/validate.ts'
 import { sourceNote, type SourceNote } from './source-note.ts'
+import { wayHeadline, waySteps, type WayView } from './way-types.ts'
 import { quickReplyFor } from './quick-replies.ts'
 
 type Approval = { id: string, action: string, state: string }
 type View = { id: string, state: string, turn: number, input: string, error?: string | null, created_at: string, result: Result | null,
   followups: { input: string, previousResult: Result | null }[], approvals: Approval[], projectChange?: { summary?: string, changes?: string[] } | null, seriesChange?: SeriesView | null,
-  groceryChange?: { write?: string | null, title?: string, rows?: { name: string, quantity?: string }[], available?: string[], missing?: { name: string }[], onList?: string[], askAll?: string } | undefined,
+  ways?: WayView[], groceryChange?: { write?: string | null, title?: string, rows?: { name: string, quantity?: string }[], available?: string[], missing?: { name: string }[], onList?: string[], askAll?: string } | undefined,
   financeChanges?: { draft: { kind: string, title: string, cents: number, date?: string | null }, month: string, entry?: unknown }[] }
 type SeriesView = { operation: 'create' | 'delete', definition: { title: string, weekdays: number[], startDate: string, endDate: string | null, startTime: string, endTime: string | null },
   blocks: { date: string }[], skipped: { date: string, name: string }[], conflicts: { date: string, title: string }[] }
@@ -19,7 +20,7 @@ export type PhoneRun = { id: string, state: string, turn: number, at: string, me
 
 const proposalNames: Record<string, string> = { rename: 'Titel ändern', description: 'Beschreibung ändern', category: 'Kategorie ändern', archive: 'Eintrag entfernen',
   deadline: 'Frist ändern', priority: 'Priorität ändern', complete: 'Aufgabe abschließen', plan: 'Zeitblock planen', reschedule: 'Zeitblock verschieben',
-  reminder: 'Erinnerung anlegen', remember: 'Präferenz merken', correct_memory: 'Präferenz korrigieren' }
+  reminder: 'Erinnerung anlegen', remember: 'Präferenz merken', correct_memory: 'Präferenz korrigieren', place: 'Ort eintragen' }
 const clean = (value: unknown, limit = 600) => typeof value === 'string' ? scrubSecrets(value).replace(/[\u0000-\u0008\u000b-\u001f\u007f]/gu, ' ').trim().slice(0, limit) : ''
 const when = (value: unknown) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/u.test(value) ? value.slice(0, 10).split('-').reverse().join('.') + (value.length > 10 ? ' ' + value.slice(11, 16) : '') : ''
 // Diese Skills haben am Mac eigene Karten (Reise, Einkauf, Finanzen …), die am iPhone noch nicht vollständig nachgebaut sind.
@@ -63,6 +64,9 @@ export function resultLines(result: Result | null): string[] {
   }
   return [...new Set(lines.filter(Boolean))].slice(0, 40)
 }
+
+/** Ort und Weg: Ort, Losgehzeit und die einzelnen Schritte. */
+const wayLines = (ways: WayView[] = []) => ways.flatMap(way => ['Ort: ' + clean(way.label, 160), clean(wayHeadline(way), 200), ...waySteps(way).slice(0, 12).map(step => '• ' + clean(step, 160)), ...(way.note && way.minutes !== null ? [clean(way.note, 200)] : [])])
 
 /** Einkaufskarte: was auf die Liste kommt, entfernt wird oder vorrätig ist (wie die Karte am Mac). */
 function groceryLines(change: View['groceryChange']) {
@@ -108,7 +112,7 @@ export function phoneRun(view: View, modelName: string, googleReady: boolean): P
     messages.push({ who: 'du', lines: [clean(followup.input, 2000)] })
   }
   const busy = view.state === 'queued' || view.state === 'running'
-  const lines = busy ? [] : [...resultLines(view.result), ...planLines(view.result), ...seriesLines(view.seriesChange), ...groceryLines(view.groceryChange), ...changeLines(view)]
+  const lines = busy ? [] : [...resultLines(view.result), ...planLines(view.result), ...wayLines(view.ways), ...seriesLines(view.seriesChange), ...groceryLines(view.groceryChange), ...changeLines(view)]
   if (lines.length) messages.push({ who: 'pilot', lines })
   const skill = view.result?.skill ?? ''
   const change = (view.result?.skillData as { intent?: string } | null)?.intent === 'change' || (view.result?.skillData as { intent?: string } | null)?.intent === 'phrases'

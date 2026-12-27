@@ -45,6 +45,14 @@ export function eventPlace(store: Store, planning: PlanningValues, taskId: strin
   const row = store.db.prepare('SELECT * FROM event_places WHERE task_id=?').get(taskId) as Row | undefined
   return view(planning, taskId, row, importedLocation(store, taskId) ?? undefined)
 }
+/** Start und Ziel eines Weges mit Bus und Bahn (nur im Hub, für die Verbindungsabfrage). */
+export function transitPoints(planning: PlanningValues, place: EventPlace) {
+  const start = place.mode === 'transit' ? startOf(planning, place.origin, place.originPlace) : null
+  return start && start.lat !== null && start.lon !== null && place.lat !== null && place.lon !== null ? { from: { lat: start.lat, lon: start.lon }, to: { lat: place.lat, lon: place.lon } } : undefined
+}
+/** Schon benutzte Orte: Der Chat findet sie wieder, ohne im Netz zu suchen. */
+export const knownPlaces = (store: Store) => (store.db.prepare('SELECT DISTINCT label,lat,lon FROM event_places WHERE lat IS NOT NULL AND lon IS NOT NULL ORDER BY updated_at DESC LIMIT 200').all() as { label: string, lat: number, lon: number }[])
+  .map(row => ({ ...row, detail: '' }))
 /** Alle gespeicherten Orte (für Tagesplan und iPhone). */
 export function eventPlaces(store: Store, planning: PlanningValues) {
   return new Map((store.db.prepare('SELECT * FROM event_places').all() as Row[]).map(row => [row.task_id, view(planning, row.task_id, row)]))

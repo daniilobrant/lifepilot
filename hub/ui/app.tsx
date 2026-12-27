@@ -14,6 +14,8 @@ import {priorityRank,type ProjectArea,type Project,type ProjectChange,type Proje
 import {weekdayNames,type SeriesChange} from '../runtime/calendar-series-types.ts'
 import type {CalendarConfirmation} from '../runtime/calendar-conflicts.ts'
 import {briefingClock,calendarWeek,visibleOnStart} from './home-briefing.ts'
+import {WayNote} from './event-place.tsx'
+import type {WayView} from '../runtime/way-types.ts'
 import {DepartureNote,WeekCard, NowCard } from './day-plan.tsx'
 import {calendarLanes} from './calendar-lanes.ts'
 import {quickReplyFor} from './chat-quick-replies.ts'
@@ -60,7 +62,7 @@ type State = 'permission' | 'queued' | 'running' | 'review' | 'accepted' | 'deni
 type Approval = { id: string, action: 'model' | 'adopt', state: string, expires_at: string }
 type Entry = { id: string, content: string, source: string, scope: 'owner' | 'lifepilot', replaces: string | null }
 type Followup = { turn: number, input: string, previousResult: Result | null, sharesPrevious: boolean }
-type Run = { projectChange?:ProjectChange, seriesChange?:SeriesChange, previous_run?:string|null, parent_run?:string|null, updated_at:string, financeChanges?:FinanceChange[], groceryChange?:GroceryAnswer, financeChange?:FinanceChange, googleSync?: 'pending' | 'saved' | 'removed' | null, id: string, input: string, state: State, origin: 'ui' | 'cli', result: Result | null,
+type Run = { ways?:WayView[], projectChange?:ProjectChange, seriesChange?:SeriesChange, previous_run?:string|null, parent_run?:string|null, updated_at:string, financeChanges?:FinanceChange[], groceryChange?:GroceryAnswer, financeChange?:FinanceChange, googleSync?: 'pending' | 'saved' | 'removed' | null, id: string, input: string, state: State, origin: 'ui' | 'cli', result: Result | null,
   error: string | null, turn: number, followups: Followup[], version: string, approvals: Approval[], memory: Entry[], context: TaskContext[],
   reference_day: string | null, sourceName: string | null }
 type Snapshot = { modelProvider?: 'codex'|'claude', claudeInstalled?: boolean, cloudModel?: boolean, directTestChat?:boolean, nightbot?:boolean, googleAppointmentWrite?: boolean, modelName?: string, version: string, acceptance: boolean, chatMode: 'disabled' | 'synthetic' | 'private', runs: Run[], tasks?: TaskRow[], schedule?: ScheduleRow[], connectors?: ConnectorEntry[],
@@ -72,7 +74,7 @@ const labels: Record<State, string> = {
   permission: 'Wartet auf Freigabe', queued: 'In der Warteschlange', running: 'In Bearbeitung',
   review: 'Zur Prüfung bereit', accepted: 'Übernommen', denied: 'Abgelehnt', cancelled: 'Abgebrochen', failed: 'Fehlgeschlagen',
 }
-const proposalNames = { rename:'Titel ändern', description:'Beschreibung ändern', category:'Kategorie ändern', archive:'Eintrag aus Kalender und Aufgaben entfernen', deadline: 'Frist ändern', priority: 'Priorität ändern', complete: 'Aufgabe abschließen',
+const proposalNames = { place:'Ort eintragen', rename:'Titel ändern', description:'Beschreibung ändern', category:'Kategorie ändern', archive:'Eintrag aus Kalender und Aufgaben entfernen', deadline: 'Frist ändern', priority: 'Priorität ändern', complete: 'Aufgabe abschließen',
   plan: 'Zeitblock planen', reschedule: 'Zeitblock verschieben', reminder: 'Erinnerung anlegen', remember: 'Präferenz merken', correct_memory: 'Präferenz korrigieren' }
 const inFlight = new Set<State>(['queued', 'running'])
 const openStates = new Set<State>(['permission', 'queued', 'running', 'review'])
@@ -844,7 +846,7 @@ function ProposalEditor({ result, save }: { result: Result, save: (result: Resul
         })} /></label>
       </fieldset>)}
       {draft.actions?.map((action, index) => {
-        if (action.kind === 'complete' || action.kind === 'archive' || action.kind === 'remember' || action.kind === 'correct_memory') return null
+        if (action.kind === 'complete' || action.kind === 'place' || action.kind === 'archive' || action.kind === 'remember' || action.kind === 'correct_memory') return null
         const update = (value: string) => setDraft({ ...draft, actions: draft.actions?.map((item, i) => i === index ? { ...item, value } : item) })
         return <label key={index}>{proposalNames[action.kind]}
           {action.kind === 'priority' ? <select value={action.value} onChange={event => update(event.target.value)}>
@@ -1029,12 +1031,13 @@ function RunDetail({ run, mutate, busy, onReply, actionError, modelName, googleW
         {task.blocks?.length ? <ul>{task.blocks.map((block, i) => <li key={i}>
           {block.minutes === null ? 'Erinnerung' : 'Zeitblock'} · {block.start.replace('T', ' ')} Uhr
           {block.minutes !== null ? ` · ${block.minutes} Min.` : ''}{block.weeks > 1 ? ` · jede Woche, ${block.weeks} Termine` : ''}
-        </li>)}</ul> : null}{auditDetails ? <small>Beleg „{task.evidence}“</small> : null}
+        </li>)}</ul> : null}<WayNote way={run.ways?.find(way=>way.of==='task'&&way.index===index)}/>{auditDetails ? <small>Beleg „{task.evidence}“</small> : null}
       </div>)}
       {run.result.actions?.map((action, index) => <div className="task" key={'a-' + index}>
         <strong>{proposalNames[action.kind]}{action.target ? ' · ' + (action.kind === 'correct_memory' ? run.memory.find(item => item.id === action.target)?.content ?? action.target : actionTitle(action.target)) : ''}</strong>
         <p>{action.kind === 'priority' ? priorityNames[action.value as keyof typeof priorityNames] :
           action.kind === 'complete' ? 'Erledigt' : action.value}{action.duration ? ' · ' + action.duration + ' Min.' : ''}</p>
+        <WayNote way={run.ways?.find(way=>way.of==='action'&&way.index===index)}/>
         {!compact && action.tags?.length ? <small>Suchwörter · {action.tags.join(' · ')}</small> : null}
         {!compact ? <small>{action.reason}</small> : null}
       </div>)}
@@ -2023,7 +2026,7 @@ function App() {
               {(()=>{
                 // Nur echte Skills: Pilot-Skills im Chat (agents/lifepilot/skills) oder Abläufe, die ein Modell nutzen. Reine Funktionen stehen in ihrem Bereich.
                 const list = ([
-                  ['Kalenderplanung','calendar','Plant Termine, Zeitfenster und Serien.','Kalender',()=>navigate('Kalender')],
+                  ['Kalenderplanung','calendar','Plant Termine, Zeitfenster und Serien, mit Ort, Weg und Verbindung.','Kalender',()=>navigate('Kalender')],
                   ['Erinnerungen','bell','Erinnert pünktlich an Tabletten, Fristen und Retouren.','Kalender',()=>navigate('Kalender')],
                   ['Freie Zeiten','wand','Findet Lücken zwischen Terminen und Aufgaben.','Fragen',()=>openDraft('Welche freien Zeitfenster habe ich diese Woche?')],
                   ['Fristenwächter','clock','Zeigt offene und überfällige Fristen.','Fragen',()=>openDraft('Welche Fristen sind offen oder überfällig?')],

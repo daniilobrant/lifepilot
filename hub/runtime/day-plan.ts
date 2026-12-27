@@ -11,7 +11,7 @@ export type { Routine } from './planning-types.ts'
 /** Ein Termin mit Uhrzeit. Der Ort bleibt auf dem Mac und dient nur der Zuordnung zu Uni, Arbeit oder Sport. */
 export type PlanEntry = { title: string, start: string, end?: string | null, location?: string, category?: string | null,
   /** LifePilot-Termin (für den selbst gewählten Ort). */ taskId?: string,
-  /** Selbst gewählter Ort samt Wegzeit: geht vor der Zuordnung zu Uni, Arbeit oder Sport. */ place?: { label: string, minutes: number } }
+  /** Selbst gewählter Ort samt Wegzeit: geht vor der Zuordnung zu Uni, Arbeit oder Sport. */ place?: { label: string, minutes: number, /** Bus und Bahn: Start und Ziel für die echte Verbindung; bleibt im Hub. */ transit?: { from: { lat: number, lon: number }, to: { lat: number, lon: number } } } }
 import { routeSteps, upcoming, type DayPlan, type Departure, type Transit } from './day-plan-shared.ts'
 export { routeSteps, upcoming, type DayPlan, type Departure, type Transit } from './day-plan-shared.ts'
 export type WeekReview = {
@@ -97,14 +97,20 @@ type Fetcher = (from: { lat: number, lon: number } | { id: string }, to: { lat: 
  * Für Ziele mit Bus und Bahn: echte Verbindung statt Schätzung, Ankunft fünf Minuten vor Beginn. Gefragt wird nur für
  * Wege, die noch anstehen. Ohne Antwort bleibt die geschätzte Zeit.
  */
-export async function withTransit(plan: DayPlan, planning: PlanningValues, routine: Routine, fetcher: Fetcher, now = new Date()): Promise<DayPlan> {
+export async function withTransit(plan: DayPlan, planning: PlanningValues, routine: Routine, fetcher: Fetcher, now = new Date(), entries: PlanEntry[] = []): Promise<DayPlan> {
   const { home } = planning
-  if (home.lat === null || home.lon === null) return plan
+  const chosen = new Map(entries.flatMap(entry => entry.place?.transit ? [[entry.title + entry.start, entry.place.transit] as const] : []))
   const wanted = new Set(upcoming(plan, now))
   const departures: Departure[] = []
   for (const item of plan.departures) {
+    const own = item.category ? undefined : chosen.get(item.title + item.start)
+    if (own && wanted.has(item)) {
+      const route = await fetcher(own.from, own.to, minus(item.start, buffer)).catch(() => null)
+      departures.push(route ? { ...item, leave: route.leave, minutes: Math.max(1, Math.round((Date.parse(route.arrive) - Date.parse(route.leave)) / 60_000)), route } : item)
+      continue
+    }
     const place = item.category ? planning.places[item.category] : null
-    if (!place || place.mode !== 'transit' || place.lat === null || place.lon === null || !wanted.has(item)) { departures.push(item); continue }
+    if (!place || home.lat === null || home.lon === null || place.mode !== 'transit' || place.lat === null || place.lon === null || !wanted.has(item)) { departures.push(item); continue }
     const stop = place.stop
     const found = await fetcher(stop ? { id: stop.id } : { lat: home.lat, lon: home.lon }, { lat: place.lat, lon: place.lon }, minus(item.start, buffer)).catch(() => null)
     // Mit fester Haltestelle: erst der Fußweg dorthin, dann die Verbindung ab dort.

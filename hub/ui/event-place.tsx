@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react'
 import type {EventPlace,PlaceOrigin} from '../runtime/event-places.ts'
+import {wayHeadline,waySteps,type WayView} from '../runtime/way-types.ts'
 import type {PlaceHit,TravelMode} from '../runtime/planning-types.ts'
 
 const origins:Record<PlaceOrigin,string>={home:'Zuhause',work:'Arbeit',university:'Hochschule',leisure:'Sport',other:'Anderer Ort'}
@@ -10,6 +11,14 @@ async function call<T>(path:string,payload?:object):Promise<T>{
   const value=await response.json()
   if(!response.ok)throw new Error(value.error)
   return value
+}
+
+/** Ort und Weg eines Vorschlags im Chat: wo, wann los, womit. */
+export function WayNote({way}:{way?:WayView}){
+  if(!way)return null
+  const steps=waySteps(way)
+  return <ul className="departure-note"><li><strong>{wayHeadline(way)}</strong><small>{way.label}{way.note&&way.minutes!==null?' · '+way.note:''}</small>
+    {steps.length?<details className="departure-route" open><summary>Verbindung mit Bus und Bahn</summary><ol>{steps.map((step,n)=><li key={n}>{step}</li>)}</ol></details>:null}</li></ul>
 }
 
 /** Suche nach Name, Adresse oder Google-Maps-Link (über den Mac, nur nach Klick). */

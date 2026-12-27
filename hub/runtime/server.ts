@@ -35,7 +35,8 @@ import { planningSettings, savePlanningSettings, knownBlocks } from './planning-
 import { suggestBlocks, type CalendarSample } from './planning-suggestions.ts'
 import type { WeekBlock } from './planning-types.ts'
 import { searchPlanningPlaces } from '../connectors/place-search.ts'
-import { eventPlace, eventPlaces, saveEventPlace } from './event-places.ts'
+import { eventPlace, eventPlaces, knownPlaces, saveEventPlace, transitPoints } from './event-places.ts'
+import { answerWay, planWays, type WayState, type WayTools } from './chat-ways.ts'
 import { appointmentRepeats, createAppointment, dueEventAlerts, markEventAlert } from './appointments.ts'
 import { grocerySettings, saveGrocerySettings, groceryDiets, groceryAllergies, groceryDislikes } from './grocery-settings.ts'
 import { createTripGuide, GUIDE_MS } from './trip-guide.ts'
@@ -823,7 +824,7 @@ async function planEntries(first: string, days: number): Promise<{ entries: Plan
   // Selbst gewählte Orte mit Wegzeit gehen in den Tagesplan ein.
   const places = eventPlaces(store, planningSettings(store))
   const local = localAppointments(store, from, through).map(entry => { const place = entry.taskId ? places.get(entry.taskId) : undefined
-    return place?.minutes ? { ...entry, place: { label: place.label, minutes: place.minutes } } : entry })
+    return place?.minutes ? { ...entry, place: { label: place.label, minutes: place.minutes, transit: transitPoints(planningSettings(store), place) } } : entry })
   const seen = new Set([...local, ...found.values()].map(entry => sameEvent(entry.title, entry.start)))
   for (const event of await macEvents(from, through)) if (!event.allDay && !alreadyImported(keys, 'm', event.id, false, event.start) && !seen.has(sameEvent(event.title, event.start))) { seen.add(sameEvent(event.title, event.start)); found.set(event.id, { title: event.title, start: event.start, end: event.end, location: event.location }) }
   return { entries: [...local, ...found.values()], incomplete }
@@ -837,11 +838,11 @@ async function dayOverview(now = new Date()) {
   const all = [...entries, ...ahead.entries]
   const tomorrow = shiftDay(today, 1)
   // Bus und Bahn: echte Verbindung von Transitous (gerundete Koordinaten), nicht im Testprofil.
-  const plan = (day: string) => { const base = dayPlan(settings, settings.routine, all, day); return acceptance ? base : withTransit(base, settings, settings.routine, fetchTransit, now) }
+  const plan = (day: string) => { const base = dayPlan(settings, settings.routine, all, day); return acceptance ? base : withTransit(base, settings, settings.routine, fetchTransit, now, all) }
   return {
     today: await plan(today), tomorrow: await plan(tomorrow),
     week: weekReview(store, settings, settings.routine, all, today, now), sunday: new Date(today + 'T12:00:00Z').getUTCDay() === 0,
-    places: Object.values(settings.places).some(place => place.label && place.travel > 0), routine: settings.routine,
+    places: Object.values(settings.places).some(place => place.label && place.travel > 0) || all.some(entry => entry.place), routine: settings.routine,
     incomplete: incomplete || ahead.incomplete, entries: all,
   }
 }
@@ -1137,6 +1138,14 @@ async function work() {
         return
       }
     }
+    // Ort und Weg: Antworten auf „Welchen Ort?“ und „Wie kommst du hin?“ brauchen kein Modell.
+    const wayTools: WayTools = { planning: planningSettings(store), context: next.payload.context, known: knownPlaces(store),
+      search: acceptance ? null : searchPlanningPlaces, transit: acceptance ? null : fetchTransit }
+    const answered = await answerWay(store.openWay(next.id), latest, wayTools)
+    if (answered) {
+      if (!stopping && !controller.signal.aborted) store.finish(next.id, answered.result, null, offlineMetrics, [], new Map([[answered.result, answered.state]]))
+      return
+    }
     const previous=store.previousRecipePlan(next.id)
     const stated=localRecipePreference(latest)
     const refinement=previous&&Boolean(stated.include?.length||stated.side||stated.mode||stated.excluded.length)&&
@@ -1194,7 +1203,11 @@ async function work() {
           if(cloudModel)webRecipes=await researchPantryRecipes(groceryOverview(store).stock,preference,controller.signal)
         }
       }
-      if(!controller.signal.aborted)store.finish(next.id,categorized,categorized?null:error??(cloudModel?'Für diesen Auftrag ist kein Entwurf verfügbar.':'Im Testprofil sind externe Modelle gesperrt. Für diesen Auftrag ist kein lokaler Entwurf verfügbar.'),metrics,webRecipes)
+      const ways=new Map<Result,WayState>()
+      const withWays=async(entry:Result)=>{const planned=await planWays(entry,wayTools);if(planned.state)ways.set(planned.result,planned.state);return planned.result}
+      if(categorized?.parts?.length){const parts:Result[]=[];for(const part of categorized.parts)parts.push(await withWays(part));categorized={...categorized,parts}}
+      else if(categorized)categorized=await withWays(categorized)
+      if(!controller.signal.aborted)store.finish(next.id,categorized,categorized?null:error??(cloudModel?'Für diesen Auftrag ist kein Entwurf verfügbar.':'Im Testprofil sind externe Modelle gesperrt. Für diesen Auftrag ist kein lokaler Entwurf verfügbar.'),metrics,webRecipes,ways)
     }
   } catch {
     if (!stopping) store.finish(next.id, null, 'Der Modelladapter konnte nicht gestartet werden.', { wallMs: 0, model: null, usage: null, cost: null })

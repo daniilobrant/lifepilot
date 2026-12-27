@@ -109,6 +109,27 @@
               "null"
             ],
             "description": "ID eines Termins, einer Aufgabe oder eines Projekts aus directory, zu dem diese Aufgabe gehört; sonst null."
+          },
+          "place": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Ort eines Termins, wie genannt: Name und Stadt, Adresse oder Google-Maps-Link; sonst null."
+          },
+          "travel": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "car",
+              "transit",
+              "bike",
+              "foot",
+              null
+            ],
+            "description": "Nur wenn die Person das Verkehrsmittel nennt; sonst null."
           }
         }
       }
@@ -147,7 +168,8 @@
               "rename",
               "description",
               "category",
-              "archive"
+              "archive",
+              "place"
             ]
           },
           "target": {
@@ -173,6 +195,20 @@
             "items": {
               "type": "string"
             }
+          },
+          "travel": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "car",
+              "transit",
+              "bike",
+              "foot",
+              null
+            ],
+            "description": "Nur wenn die Person das Verkehrsmittel nennt; sonst null."
           }
         }
       }
@@ -1341,6 +1377,27 @@
                     "null"
                   ],
                   "description": "ID eines Termins, einer Aufgabe oder eines Projekts aus directory, zu dem diese Aufgabe gehört; sonst null."
+                },
+                "place": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Ort eines Termins, wie genannt: Name und Stadt, Adresse oder Google-Maps-Link; sonst null."
+                },
+                "travel": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "car",
+                    "transit",
+                    "bike",
+                    "foot",
+                    null
+                  ],
+                  "description": "Nur wenn die Person das Verkehrsmittel nennt; sonst null."
                 }
               }
             }
@@ -1379,7 +1436,8 @@
                     "rename",
                     "description",
                     "category",
-                    "archive"
+                    "archive",
+                    "place"
                   ]
                 },
                 "target": {
@@ -1405,6 +1463,20 @@
                   "items": {
                     "type": "string"
                   }
+                },
+                "travel": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "car",
+                    "transit",
+                    "bike",
+                    "foot",
+                    null
+                  ],
+                  "description": "Nur wenn die Person das Verkehrsmittel nennt; sonst null."
                 }
               }
             }
@@ -1750,8 +1822,8 @@
                       "list_read",
                       "shop_add",
                       "shop_remove",
-                "shop_clear",
-                "stock_clear",
+                      "shop_clear",
+                      "stock_clear",
                       "stock_add",
                       "recipe",
                       "ideas",
