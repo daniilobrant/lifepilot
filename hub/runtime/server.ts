@@ -102,7 +102,7 @@ import { refreshInbox, planRefreshedInbox, readInboxFeed } from './refresh-inbox
 import { displayColor } from './garment-color.ts'
 import { outfitCalendarContext } from './outfit-calendar.ts'
 import type { Outfit } from './outfit-types.ts'
-import { phoneAppointments, phoneLook } from './mobile-snapshot.ts'
+import { phoneAppointments, phoneLook, readyOccasions, type ReadyLook } from './mobile-snapshot.ts'
 import { canPaint, paintGarment } from '../adapters/codex-paint.ts'
 import { garmentBrand } from './garment-brand.ts'
 import { quickProducts } from '../connectors/product-search.ts'
@@ -205,7 +205,8 @@ mobile.connect({
   pieces: async photo => (await photoPieces(photo)).map(({ draft, photoToken, clean }) => ({ token: photoToken, photo: preparedPhoto(photoToken), clean,
     draft: { name: draft.name ?? '', category: draft.category ?? '', garmentType: draft.garmentType ?? '', color: displayColor(draft.color ?? '').label, brand: draft.brand ?? '' } })),
   dayLook: async () => { const day = await dayLook(); return day && { proposal: day.proposal, look: phoneLook(day.look) } },
-  voted: () => { today = undefined }, paint: canPaint,
+  readyLooks: async () => readyLooks(),
+  voted: () => { today = undefined; ready = undefined }, paint: canPaint,
   // Outfit-Bereich am iPhone: dieselben Wege wie am Mac, mit denselben Grenzen (Modell bekommt nur Angaben zu Teilen, die Suche nur den Suchtext).
   outfit: async request => {
     if (request.op === 'looks') {
@@ -240,7 +241,10 @@ mobile.connect({
       return { found: (await searchProducts(request.name, request.brand)).map(hit => ({ token: hit.photoToken, photo: preparedPhoto(hit.photoToken), name: hit.name, brand: hit.draft.brand ?? '', detail: hit.branded ? '' : new URL(hit.source).hostname.replace(/^www\d?\./u, ''), draft: seen({ ...hit.draft, name: hit.name }) })) }
     } finally { findingPhotos-- }
   },
-  saveLook: proposal => void outfits.save(store, proposal),
+  saveLook: (proposal, own) => {
+    if (own && !outfits.has(proposal)) outfits.own(store, proposal, own.pieces, own.occasion, own.style)
+    outfits.save(store, proposal)
+  },
   saveScent: token => { const draft = phoneScents.get(token); if (!draft) throw new Problem(409, 'Der Dufttreffer ist abgelaufen. Such den Duft bitte noch einmal.'); keepFragrance(token, draft); phoneScents.delete(token) },
   // Widget am Home-Bildschirm: das Wichtigste von heute, ohne Orte, Adressen oder Notizen.
   widget: () => widgetData(),
@@ -321,6 +325,24 @@ async function dayLook() {
   const look={...set.looks[0],title:'Outfit des Tages'}
   today={key,look,proposal:outfits.keep(randomUUID(),look),at:Date.now()}
   return today
+}
+let ready: { key:string, list:ReadyLook[] } | undefined
+/** Vorbereitete Looks fürs iPhone ohne Verbindung: je Anlass drei, dazu je kommender Reise aus dem Koffer. Rein lokal, ohne Modell. */
+async function readyLooks():Promise<ReadyLook[]> {
+  const date=dateInBerlin(), wardrobe=outfitOverview(store,acceptance).wardrobe.filter(item=>!item.orderState&&!item.saleState)
+  if (!wardrobe.some(item=>item.category==='top') || !wardrobe.some(item=>item.category==='bottom')) return []
+  const trips=store.db.prepare("SELECT id FROM trips WHERE json_extract(plan,'$.draft.end')>=? ORDER BY json_extract(plan,'$.draft.start') LIMIT 2").all(date).map(row=>String(row.id)).filter(trip=>travelWardrobe(store,trip).length>1)
+  const key=[date,wardrobe.map(item=>item.id).join(),...trips.map(trip=>trip+':'+travelWardrobe(store,trip).join())].join('|')
+  if (ready?.key===key) return ready.list
+  const home=personalProfile(store).fields.location, weather=!acceptance && outfitLocation(home) ? await fetchOutfitWeather(home,date).catch(()=>undefined) : undefined
+  const list=[...readyOccasions.map(kind=>({kind,trip:''})),...trips.map(trip=>({kind:'',trip}))].flatMap(({kind,trip})=>{
+    try {
+      const set=outfits.compose(store,{mode:kind ? 'occasion' : 'inspiration',occasion:kind,required:[],date,variant:0,...(trip && {tripId:trip})},'',trip ? undefined : weather)
+      return set.looks.slice(0,3).map((look,index)=>({proposal:randomUUID(),kind,...(trip && {trip}),look:{...phoneLook(set.scents.length ? {...look,fragrance:set.scents[index%set.scents.length]} : look),day:'',weather:''}}))
+    } catch (error) { if (error instanceof Problem) return []; throw error }
+  })
+  ready={key,list}
+  return list
 }
 /** Looks zusammenstellen, für den Mac und das iPhone auf demselben Weg. */
 async function composeOutfit(query:unknown,useCalendar:boolean,stylist:boolean):Promise<OutfitChoice> {
@@ -1633,6 +1655,8 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     return reply(res, 200, mobile.status())
   }
   if (path === '/api/planning-settings' && method === 'GET') return reply(res, 200, planningSettings(store))
+  // „Jetzt dran“ auf Start: dieselbe kurze Auswahl wie im Widget.
+  if (path === '/api/now' && method === 'GET') return reply(res, 200, await widgetData())
   if (path === '/api/day-plan' && method === 'GET') {
     const { entries: _, ...overview } = await dayOverview()
     return reply(res, 200, overview)

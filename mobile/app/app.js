@@ -7,7 +7,8 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const icon=(n,s=20)=>`<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${P[n]}"/></svg>`
 
 // Abteilungen und Reihenfolge wie in Einkaufslisten-Apps (etwa Bring!). Unbekannte (frühere) Abteilungen landen bei „Eigene Artikel“.
-const groups=[['produce','Obst & Gemüse','🥦'],['bakery','Brot & Gebäck','🥖'],['dairy','Milch & Käse','🧀'],['meat','Fleisch & Fisch','🥩'],['pantry','Zutaten & Gewürze','🧂'],['frozen','Fertig- & Tiefkühlprodukte','🧊'],['grains','Getreideprodukte','🌾'],['snacks','Snacks & Süßwaren','🍫'],['drinks','Getränke','🥤'],['home','Haushalt','🧽'],['care','Pflege & Gesundheit','🧴'],['pets','Tierbedarf','🐾'],['garden','Baumarkt & Garten','🪴'],['other','Eigene Artikel','📝']]
+// Reihenfolge wie beim Gang durch den Laden, Tiefgekühltes zuletzt (gleich wie hub/runtime/grocery-types.ts).
+const groups=[['produce','Obst & Gemüse','🥦'],['bakery','Brot & Gebäck','🥖'],['meat','Fleisch & Fisch','🥩'],['dairy','Milch & Käse','🧀'],['grains','Getreideprodukte','🌾'],['pantry','Zutaten & Gewürze','🧂'],['snacks','Snacks & Süßwaren','🍫'],['care','Pflege & Gesundheit','🧴'],['home','Haushalt','🧽'],['pets','Tierbedarf','🐾'],['garden','Baumarkt & Garten','🪴'],['drinks','Getränke','🥤'],['frozen','Fertig- & Tiefkühlprodukte','🧊'],['other','Eigene Artikel','📝']]
 const catOf=i=>groups.some(g=>g[0]===i.category)?i.category:'other'
 const places={fridge:'Kühlschrank',freezer:'Gefrierfach',pantry:'Speisekammer',home:'Haushalt & Bad'}
 const stockStates={stocked:'Vorrätig',low:'Wird knapp',empty:'Leer'}
@@ -45,7 +46,7 @@ const unseal=async bytes=>JSON.parse(new TextDecoder().decode(await crypto.subtl
 // Code-Sperre: gesperrte Bereiche liegen doppelt verschlüsselt im Stand. Erst der Code öffnet sie; sein Schlüssel bleibt nur im Arbeitsspeicher.
 const b64=text=>Uint8Array.from(atob(text),c=>c.charCodeAt(0))
 const parts=area=>area==='calendar'?['calendar','day','week']:area==='wardrobe'?['wardrobe','outfits']:[area]
-const pageArea={cal:'calendar',tasks:'tasks',reminders:'reminders',news:'news',shop:'shop',recipe:'shop',travel:'travel',trip:'travel',projects:'projects',project:'projects',orders:'orders',order:'orders',inbox:'inbox',jobs:'jobs',money:'money',pilot:'pilot',wardrobe:'wardrobe',garment:'wardrobe',look:'wardrobe',scent:'wardrobe',sale:'wardrobe'}
+const pageArea={cal:'calendar',tasks:'tasks',reminders:'reminders',news:'news',shop:'shop',recipe:'shop',travel:'travel',trip:'travel',projects:'projects',project:'projects',orders:'orders',order:'orders',inbox:'inbox',jobs:'jobs',money:'money',uni:'uni',pilot:'pilot',wardrobe:'wardrobe',garment:'wardrobe',look:'wardrobe',scent:'wardrobe',sale:'wardrobe'}
 const isLocked=area=>Boolean(data?.lock?.areas.includes(area))&&!(area in data)
 async function openLocked(){
   if(!data?.lock||!codeKey||codeSalt!==data.lock.salt)return false
@@ -167,17 +168,25 @@ for(const name of ['online','focus','pageshow'])addEventListener(name,()=>{if(ke
 
 // Einkauf: Anzeige ist der Stand vom Mac plus die noch wartenden Änderungen.
 const lower=v=>String(v).trim().toLocaleLowerCase('de-DE')
+/** Abteilung und Symbol eines neuen Artikels: ganzer Name, sonst das letzte Wort („Bio Rucola“), sonst „Sonstiges“. */
+const nameKey=n=>fold_(n).replace(/ß/g,'ss').replace(/[^a-z0-9]+/g,' ').trim()
+let shelfMap=null,shelfOf=null
+function guessShelf(name){
+  const names=data.shop?.names;if(!names)return{category:'other',emoji:''}
+  if(shelfOf!==names){shelfOf=names;shelfMap=new Map(Object.entries(names).flatMap(([category,list])=>list.map(([n,emoji])=>[nameKey(n),{category,emoji}])))}
+  const k=nameKey(name);return shelfMap.get(k)||shelfMap.get(k.split(' ').at(-1))||{category:'other',emoji:''}
+}
 function shop(){
   const view=structuredClone(data.shop||{list:[],stock:[],recipes:[]})
   const toStock=item=>{const found=view.stock.find(s=>lower(s.name)===lower(item.name));if(found){found.status='stocked';if(item.quantity)found.quantity=item.quantity}else view.stock.push({id:item.id,name:item.name,quantity:item.quantity,category:item.category,location:'pantry',status:'stocked'})}
   for(const o of ops){
     const inList=view.list.find(i=>i.id===o.id),inStock=view.stock.find(i=>i.id===o.id),recipe=view.recipes.find(i=>i.id===o.id)
-    if(o.type==='shop.add'){const found=view.list.find(i=>lower(i.name)===lower(o.name));if(found){if(o.quantity)found.quantity=o.quantity}else view.list.push({id:o.id,name:o.name,quantity:o.quantity||'',category:'other',note:'',checked:false})}
+    if(o.type==='shop.add'){const found=view.list.find(i=>lower(i.name)===lower(o.name));if(found){if(o.quantity)found.quantity=o.quantity}else view.list.push({id:o.id,name:o.name,quantity:o.quantity||'',...guessShelf(o.name),note:'',checked:false})}
     if(o.type==='shop.edit'&&inList)Object.assign(inList,{quantity:o.quantity},o.name?{name:o.name}:{},o.category?{category:o.category}:{})
     if(o.type==='shop.check'&&inList)inList.checked=o.checked
     if(o.type==='shop.remove')view.list=view.list.filter(i=>i.id!==o.id)
     if(o.type==='shop.checkout'){view.list.filter(i=>o.ids.includes(i.id)).forEach(toStock);view.list=view.list.filter(i=>!o.ids.includes(i.id))}
-    if(o.type==='stock.add'){const found=view.stock.find(i=>lower(i.name)===lower(o.name));if(found){found.status='stocked';if(o.quantity)found.quantity=o.quantity}else view.stock.push({id:o.id,name:o.name,quantity:o.quantity||'',category:'other',location:o.location||'pantry',status:'stocked'})}
+    if(o.type==='stock.add'){const found=view.stock.find(i=>lower(i.name)===lower(o.name));if(found){found.status='stocked';if(o.quantity)found.quantity=o.quantity}else view.stock.push({id:o.id,name:o.name,quantity:o.quantity||'',...guessShelf(o.name),location:o.location||'pantry',status:'stocked'})}
     if(o.type==='stock.edit'&&inStock)Object.assign(inStock,{quantity:o.quantity,status:o.status,location:o.location},o.name?{name:o.name}:{},o.category?{category:o.category}:{},o.expiry?{expiry:o.expiry}:{})
     if(o.type==='stock.remove')view.stock=view.stock.filter(i=>i.id!==o.id)
     if(o.type==='recipe.add')view.recipes.unshift({id:o.id,title:o.title,servings:o.servings,url:'',ingredients:o.ingredients.map(i=>({...i,have:false})),steps:o.steps.map(text=>({text,done:false})),waiting:true})
@@ -279,7 +288,7 @@ const studioLooks={},scentHits={}
 function outfitsView(){
   const v={sorted:[],looks:[],scents:[],sales:[],...structuredClone(data.outfits||{})}
   for(const o of ops){
-    if(o.type==='look.save'&&studioLooks[o.proposal]&&!v.looks.some(l=>l.id===o.proposal))v.looks.unshift({id:o.proposal,saved:today(),waiting:true,...studioLooks[o.proposal]})
+    if(o.type==='look.save'&&(studioLooks[o.proposal]||o.pieces)&&!v.looks.some(l=>l.id===o.proposal))v.looks.unshift({id:o.proposal,saved:today(),waiting:true,...(studioLooks[o.proposal]||{title:'Dein Outfit',occasion:o.occasion||'',style:o.style||'',pieces:o.pieces,why:'',tips:[]})})
     if(o.type==='look.remove')v.looks=v.looks.filter(l=>l.id!==o.id)
     if(o.type==='scent.add'&&scentHits[o.token]){const h=scentHits[o.token];v.scents.unshift({id:'new-'+o.token,name:h.name,brand:h.brand,ml:0,profile:'',notes:'',pairing:'',occasions:[],seasons:[],picture:h.picture,waiting:true})}
     if(o.type==='scent.remove')v.scents=v.scents.filter(x=>x.id!==o.id)
@@ -351,12 +360,20 @@ const remBand=(d,compact)=>{const list=remindersOn(d);if(!list.length)return''
     :list.length<3?`<div class="remband">${list.map(remLine).join('')}</div>`:`<div class="card">${fold('rem:'+d,plural(list.length,'Erinnerung','Erinnerungen'),list.slice(0,3).map(r=>r.title).join(', '),`<div class="remband">${list.map(remLine).join('')}</div>`)}</div>`}
 const remRow=r=>{const meta=[r.due===today()?'Heute':r.due<today()?until(r.due):fmt(r.due),r.time,r.repeat!=='none'?remRepeats[r.repeat]:'',r.from].filter(Boolean).join(' · ')
   return`<div class="row remrow" data-kind="${esc(r.kind)}"><button class="rcheck" data-rem-done="${esc(r.id)}" aria-label="${esc(r.title)} erledigt"></button><button class="open" data-sheet="rem:${esc(r.id)}"><span class="kind">${icon(remKinds[r.kind]?.[1]||'bell',18)}</span>${inner(r.title,meta,r.deadline?pill('Frist'):'').replace('<small>',r.due<today()?'<small class="late">':'<small>')}</button></div>`}
+function uniView(){
+  const u=structuredClone(data.uni),all=u.semesters.flatMap(s=>s.courses)
+  for(const o of ops)if(o.type==='uni.grade'){const c=all.find(x=>x.id===o.id);if(c)Object.assign(c,{grade:o.grade,waiting:true})}
+  return u
+}
 function moneyView(){
   const m=structuredClone(data.money)
   for(const o of ops){for(const month of m.months){const e=month.entries.find(x=>x.id===o.id&&x.month===month.month)
+    const shift_=by=>{month.variable+=by;month.spending+=by;month.balance-=by}
+    if(e?.kind==='expense'&&o.type==='money.edit')shift_(o.cents-e.cents)
+    if(e?.kind==='expense'&&o.type==='money.remove')shift_(-e.cents)
     if(o.type==='money.edit'&&e)Object.assign(e,{title:o.title||e.title,cents:o.cents,category:o.category||e.category,date:o.date||e.date})
     if(o.type==='money.remove')month.entries=month.entries.filter(x=>x.id!==o.id)}
-    if(o.type==='money.add'){const month=m.months.find(x=>String(o.date||'').startsWith(x.month));if(month)month.entries.unshift({id:o.op,title:o.title,kind:'expense',category:o.category,cents:o.cents,date:o.date,day:0,yearly:false,renewal:'',month:month.month})}}
+    if(o.type==='money.add'||o.type==='money.receipt'){const month=m.months.find(x=>String(o.date||'').startsWith(x.month));if(month){month.variable+=o.cents;month.spending+=o.cents;month.balance-=o.cents}if(month)month.entries.unshift({id:o.op,title:o.title,kind:'expense',category:o.category||'Lebensmittel',cents:o.cents,date:o.date,day:0,yearly:false,renewal:'',month:month.month})}}
   return m
 }
 const waiting=(n=ops.filter(o=>!o.hold).length)=>n&&offline?`<div class="waiting"><span>${plural(n,'Änderung wartet','Änderungen warten')} auf den Mac</span><button data-act="update">Jetzt senden</button></div>`:''
@@ -469,7 +486,7 @@ function studioTab(v,all){
   const f=look_,day=f.date>=data.today?f.date:data.today,events=(data.calendar||[]).filter(e=>e.day===day&&!e.holiday&&e.title),usable_=all.filter(i=>!String(i.id).startsWith('new-')),picked=usable_.filter(i=>f.required.includes(i.id))
   const options=(list,value,first)=>`<option value="">${first}</option>`+list.map(x=>`<option${x===value?' selected':''}>${esc(x)}</option>`).join('')
   const strip=k=>{const list=usable_.filter(i=>i.slot===k);return list.length?`<p class="label">${slots[k]}</p><div class="strip">${list.map(i=>`<button type="button" class="pick" data-need="${esc(i.id)}" aria-pressed="${f.required.includes(i.id)}" aria-label="${esc(i.title)}"><span class="gpic">${garmentImage(i)}</span></button>`).join('')}</div>`:''}
-  return(deck.length||working?'':dayCard())+`<form class="card form studio" data-form="studio"><label>Wofür?<input name="occasion" value="${esc(f.occasion)}" maxlength="110" placeholder="Zum Beispiel: Abendessen" autocomplete="off"></label>
+  return shotCard('garment')+(deck.length||working?'':dayCard())+`<form class="card form studio" data-form="studio"><label>Wofür?<input name="occasion" value="${esc(f.occasion)}" maxlength="110" placeholder="Zum Beispiel: Abendessen" autocomplete="off"></label>
     <div class="strip quick">${quickOccasions.map(q=>`<button type="button" data-occasion="${q}" aria-pressed="${f.occasion===q}">${q}</button>`).join('')}</div>
     <div class="pair"><label>Wann<input name="date" type="date" min="${esc(data.today)}" value="${esc(day)}"></label><label>Tageszeit<select name="daypart">${options(['Morgens','Mittags','Abends'],f.daypart,'Egal')}</select></label></div>
     ${events.length?`<label>Termin aus dem Kalender<select name="event"><option value="">Keiner</option>${events.map(e=>{const key=[e.day,e.start,e.title].join('|');return`<option value="${esc(key)}"${key===f.event?' selected':''}>${esc((e.start||'Ganztägig')+' · '+e.title)}</option>`}).join('')}</select></label>`:''}
@@ -547,21 +564,47 @@ async function studio(body,note){
     const res=await fetch('/outfit',{method:'POST',signal:AbortSignal.timeout(110_000),headers:{'content-type':'application/json','x-lifepilot-write':data.write},body:JSON.stringify(body)})
     if(!res.ok){const text=(await res.text()).slice(0,200);say(res.status===404||res.status===405?'Aktualisiere LifePilot zuerst am Mac.':text||'Der Mac konnte die Anfrage gerade nicht bearbeiten.');return null}
     say('');return await res.json()
-  }catch{say('Der Mac ist gerade nicht erreichbar. Looks und Suche brauchen die Verbindung.');return null}
+  }catch{offline=true;say('Der Mac ist gerade nicht erreichbar. Die Suche braucht die Verbindung.');return null}
   finally{working='';render()}
 }
+/** Anlass wie am Mac aus dem Text lesen. */
+const kindOf=t=>/büro|business|arbeit|meeting|präsentation/i.test(t)?'Büro':/dinner|restaurant|date|abend|theater|oper/i.test(t)?'Dinner':/sport|training|fitness|wander/i.test(t)?'Sport':/feier|party|club|geburtstag|ausgehen|bar\b/i.test(t)?'Ausgehen':/uni|vorlesung|hochschule/i.test(t)?'Uni':'Alltag'
+/** Ohne Verbindung: aus den Looks wählen, die der Mac beim letzten Abgleich vorbereitet hat; gewünschte Teile kommen an ihren Platz. */
+function readyDeck(trip){
+  const f=look_,event=trip?'':f.event.split('|').slice(2).join('|'),kind=kindOf(f.occasion.trim()||event)
+  const all=(data.outfits?.ready||[]).filter(x=>trip?x.trip===trip:!x.trip&&x.kind===kind),mine=wardrobeView(),there=x=>x.look.pieces.every(id=>mine.some(i=>i.id===id))
+  const fits=all.filter(there),styled=fits.filter(x=>!f.style||x.look.style===f.style),want=trip?[]:f.required.map(id=>mine.find(i=>i.id===id)).filter(Boolean)
+  return(styled.length?styled:fits).map(x=>{
+    if(!want.length)return{...x,look:{...x.look}}
+    const pieces=[...x.look.pieces.filter(id=>!want.some(w=>w.id===id||w.slot===mine.find(i=>i.id===id)?.slot)),...want.map(w=>w.id)]
+    return{proposal:uid(),look:{...x.look,pieces,why:'',tips:[]}}})
+}
+function showReady(trip){
+  deck=readyDeck(trip);deckAt=0;deckTrip=trip||'';for(const x of deck)studioLooks[x.proposal]=x.look
+  render()
+  if(!deck.length)return say(trip?'Für diese Reise sind noch keine Looks vorbereitet. Sie kommen mit dem nächsten Abgleich.':'Dafür ist gerade kein Look vorbereitet. Neue kommen mit dem nächsten Abgleich.')
+  say('Ohne Verbindung: aus den vorbereiteten Looks gewählt.',true);if(state.page==='wardrobe')$('deck')?.scrollIntoView({behavior:'smooth',block:'start'})
+}
+/** Teil ohne Verbindung tauschen: reihum das nächste aus demselben Bereich. */
+function swapHere(x,item){
+  const mine=wardrobeView(),old=mine.find(i=>i.id===item),same=mine.filter(i=>i.slot===old?.slot),free=same.filter(i=>i.id===item||!x.look.pieces.includes(i.id))
+  const next=free[(free.findIndex(i=>i.id===item)+1)%free.length];if(!next||next.id===item)return say('Dafür liegt nichts anderes im Schrank.')
+  const look={...x.look,pieces:x.look.pieces.map(id=>id===item?next.id:id),why:'',tips:[]},made={proposal:uid(),look};studioLooks[made.proposal]=look;deck[deckAt]=made
+}
 async function makeLooks(trip){
+  if(offline)return showReady(trip)
+
   const f=look_,day=f.date>=data.today?f.date:data.today,e=trip?null:(data.calendar||[]).find(x=>[x.day,x.start,x.title].join('|')===f.event&&x.day===day),t=trip&&data.travel.find(x=>x.id===trip)
   deck=[];const got=await studio(trip?{op:'looks',occasion:'',date:t.start>data.today?t.start:data.today,required:[],weather:false,trip}
     :{op:'looks',occasion:f.occasion.trim(),date:day,required:f.required,weather:f.weather,...(f.daypart&&{daypart:f.daypart}),...(f.style&&{style:f.style}),...(e&&{event:{title:e.title,...(e.start&&{start:e.start}),...(e.category&&{category:e.category})}})},'Deine Looks entstehen …')
-  if(!got?.looks?.length)return
+  if(!got?.looks?.length)return offline?showReady(trip):undefined
   deck=got.looks;deckAt=0;deckTrip=trip||'';for(const x of deck)studioLooks[x.proposal]=x.look
   if(state.page==='wardrobe'){render();$('deck')?.scrollIntoView({behavior:'smooth',block:'start'})}
 }
 const searchBar=`<button class="searchbar" data-go="search">${icon('search',18)}<span>Alles durchsuchen</span></button>`
 /** Alle Bereiche, die es auf diesem iPhone gibt, mit anderen Wörtern, unter denen man sie sucht. */
-const searchAreas=()=>[['start','home','Heute','start übersicht'],['cal','calendar','Kalender','termine woche'],['reminders','bell','Erinnerungen','tablette'],['tasks','listtodo','Aufgaben','fristen todo'],['travel','plane','Urlaubsplaner','reisen urlaub'],['projects','folder','Projekte','uni arbeit'],['jobs','briefcase','Bewerbungen','jobs stellen'],['inbox','inbox','Posteingang','mails email'],['shop','basket','Einkauf','vorrat rezepte lebensmittel'],['orders','parcel','Bestellungen','pakete lieferung'],['money','wallet','Finanzen','geld budget depot abos'],['wardrobe','shirt','Outfit-Assistent','kleidung schrank looks'],['news','news','News','nachrichten'],['settings','gear','Einstellungen','profil mitteilungen']]
-  .filter(([page])=>pages[page]&&(!pageArea[page]||data[pageArea[page]]||isLocked(pageArea[page]))).map(([page,symbol,name,words])=>({page,symbol,name,words,small:pageArea[page]&&isLocked(pageArea[page])?'mit Code':''}))
+const searchAreas=()=>[['start','home','Heute','start übersicht'],['cal','calendar','Kalender','termine woche'],['reminders','bell','Erinnerungen','tablette'],['tasks','listtodo','Aufgaben','fristen todo'],['travel','plane','Urlaubsplaner','reisen urlaub'],['uni','cap','Unirechner','noten schnitt ects studium'],['projects','folder','Projekte','uni arbeit'],['jobs','briefcase','Bewerbungen','jobs stellen'],['inbox','inbox','Posteingang','mails email'],['shop','basket','Einkauf','vorrat rezepte lebensmittel'],['orders','parcel','Bestellungen','pakete lieferung'],['money','wallet','Finanzen','geld budget depot abos'],['wardrobe','shirt','Outfit-Assistent','kleidung schrank looks'],['news','news','News','nachrichten'],['settings','gear','Einstellungen','profil mitteilungen']]
+  .filter(([page])=>(page==='settings'||pages[page])&&(!pageArea[page]||data[pageArea[page]]||isLocked(pageArea[page]))).map(([page,symbol,name,words])=>({page,symbol,name,words,small:pageArea[page]&&isLocked(pageArea[page])?'mit Code':''}))
 /** Suche über alles, was gerade auf dem iPhone liegt. Gesperrte Bereiche sind nicht dabei; nichts verlässt das Gerät. */
 function searchHits(query){
   const words=fold_(query).split(/\s+/).filter(Boolean),out=[];if(!words.length||words.join('').length<2)return[]
@@ -592,20 +635,21 @@ start:()=>{const now=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minut
   const free=events.filter(e=>e.holiday&&e.day>=day&&days(e.day)<=3),next=events.find(e=>!e.holiday&&(e.day>day||(e.day===day&&(!e.start||(e.end||e.start)>=now))))
   const mine=events.filter(e=>!e.holiday&&e.day===day&&e!==next&&(!e.start||(e.end||e.start)>=now))
   let html=next?`<button class="hero" data-sheet="ev:${esc(evKey(next))}"><span>Nächster Termin</span><b>${esc(next.title)}</b><span>${esc(next.day===day?'Heute':fmt(next.day))}${next.start?' · '+esc(next.start):''}</span></button>`:''
-  html=waiting()+searchBar+html+(free.length?`<p class="holiday-band">${esc(free.map(e=>`${e.title} · ${e.day===day?'heute':fmt(e.day)}`).join(' · '))}</p>`:'')+going()+(data.wardrobe?dayCard():'')+weekCards()
+  const all=data.tasks?tasksView():[],late=all.filter(t=>t.due&&t.due<day),now_=all.filter(t=>t.due===day),soon=all.filter(t=>t.due>day&&days(t.due)<=14).slice(0,4)
+  html=waiting()+searchBar+shotCard()+html+(free.length?`<p class="holiday-band">${esc(free.map(e=>`${e.title} · ${e.day===day?'heute':fmt(e.day)}`).join(' · '))}</p>`:'')+going()
+  // Reihenfolge nach Dringlichkeit: Fälliges, Rest des Tages, Erinnerungen; Outfit und Rückblick danach.
+  if(now_.length)html+=section('Heute fällig',card(now_.map(dueRow)))
+  if(late.length)html+=`<div class="card">${fold('start:late',plural(late.length,'überfällige Frist','überfällige Fristen'),'Antippen zum Anzeigen',late.map(dueRow).join(''),pill(String(late.length),'warn'))}</div>`
   if(mine.length)html+=section('Außerdem heute',card(mine.map(event)))
   if(data.reminders){const near=remindersView().filter(r=>days(r.due)<=7),rem=[...near.filter(r=>r.due===day),...near.filter(r=>r.due!==day)];html+=section('Erinnerungen',card(rem.slice(0,4).map(remRow),'Keine Erinnerungen in den nächsten sieben Tagen.')+(remindersView().length>4?`<button class="linkish" data-go="reminders">Alle ${remindersView().length} Erinnerungen</button>`:''))}
-  if(data.tasks){
-    const all=tasksView(),due=all.filter(t=>t.due&&t.due<=day),late=due.filter(t=>t.due<day),now_=due.filter(t=>t.due===day),soon=all.filter(t=>t.due>day&&days(t.due)<=14).slice(0,4)
-    html+=section('Heute fällig',card(now_.map(dueRow),'Heute ist nichts fällig.'))
-    if(late.length)html+=`<div class="card">${fold('start:late',plural(late.length,'überfällige Frist','überfällige Fristen'),'Antippen zum Anzeigen',late.map(dueRow).join(''),pill(String(late.length),'warn'))}</div>`
-    if(soon.length)html+=section('Demnächst',card(soon.map(t=>row(t.title,`${fmt(t.due)} · ${areaNames[t.area]}`,esc(until(t.due)),areaColor[t.area],'tasks:'+t.area))))
-  }
+  if(data.wardrobe)html+=dayCard()
+  if(soon.length)html+=section('Demnächst',card(soon.map(t=>row(t.title,`${fmt(t.due)} · ${areaNames[t.area]}`,esc(until(t.due)),areaColor[t.area],'tasks:'+t.area))))
   const quick=[]
   if(data.orders){const n=data.orders.filter(o=>['ordered','shipping','review','return'].includes(o.status)).length;quick.push(row(plural(n,'Bestellung offen','Bestellungen offen'),'','',undefined,'orders'))}
   if(data.shop){const n=shop().list.filter(i=>!i.checked).length;quick.push(row(`Einkauf: ${n} offen`,'','',undefined,'shop'))}
   if(data.inbox)quick.push(row(`Posteingang: ${data.inbox.length} wichtig`,'','',undefined,'inbox'))
   if(quick.length)html+=section('Kurz notiert',card(quick))
+  html+=weekCards()
   return['Heute',fmt(day,{weekday:'long',day:'numeric',month:'long'}),html]},
 cal:()=>{if(!data.calendar)return['Kalender','',empty('Der Kalender ist am Mac nicht für das iPhone ausgewählt.')]
   const all=calView(),events=all.filter(e=>!e.holiday),holidays=new Map(all.filter(e=>e.holiday).map(e=>[e.day,e.title]))
@@ -630,7 +674,7 @@ cal:()=>{if(!data.calendar)return['Kalender','',empty('Der Kalender ist am Mac n
     // Wie im Apple Kalender: die Leisten sind nur Vorschau, Antippen wählt den Tag; darunter stehen die Einträge in voller Größe.
     const chip=e=>`<i class="mbar" data-c="${esc(e.category||'')}"></i>`
     const cell=d=>{const list=events.filter(e=>e.day===d),cls=[d.slice(0,7)!==first.slice(0,7)?'out':'',d===day?'sel':''].filter(Boolean).join(' ')
-      return`<div class="mcell ${cls}" role="button" tabindex="0" aria-label="${esc(fmt(d,{weekday:'long',day:'numeric',month:'long'}))}${holidays.has(d)?', '+esc(holidays.get(d)):''}, ${plural(list.length,'Termin','Termine')}" data-day="${d}"${holidays.has(d)?' data-holiday':''}${d===data.today?' data-today':''}><b>${Number(d.slice(8))}</b>${remBand(d,true)}${list.slice(0,3).map(chip).join('')}${list.length>3?`<span class="more">+${list.length-3}</span>`:''}</div>`}
+      return`<div class="mcell ${cls}" role="button" tabindex="0" aria-label="${esc(fmt(d,{weekday:'long',day:'numeric',month:'long'}))}${holidays.has(d)?', '+esc(holidays.get(d)):''}, ${plural(list.length,'Termin','Termine')}" data-day="${d}"${holidays.has(d)?' data-holiday':''}${d===data.today?' data-today':''}><b>${Number(d.slice(8))}</b>${remindersOn(d).length?'<i class="rdot"></i>':''}${list.slice(0,3).map(chip).join('')}${list.length>3?`<span class="more">+${list.length-3}</span>`:''}</div>`}
     body=`${pager(fmt(day,{month:'long',year:'numeric'}),'data-mmove',1,day.slice(0,7)===data.today.slice(0,7))}
       <div class="month big"><div class="mhead">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(w=>`<span>${w}</span>`).join('')}</div>${cells.map(cell).join('')}</div>`
       +section(fmt(day,{weekday:'long',day:'numeric',month:'long'}),dayList(day))
@@ -657,17 +701,20 @@ reminders:()=>{if(!data.reminders)return['Erinnerungen','',empty('Erinnerungen s
 news:()=>{const n=data.news?.items||[],names=[...new Set(n.map(x=>x.category))],pick=names[at()-1]
   if(!n.length)return['News','',emptyNext('Noch kein Briefing','Das Nachrichten-Briefing entsteht am Mac im Bereich News und kommt mit dem nächsten Abgleich hierher.')]
   return['News',data.news?.created?'Briefing vom '+new Date(data.news.created).toLocaleDateString('de-DE'):'Kein Briefing',seg(['Alle',...names.map(x=>esc(x[0].toUpperCase()+x.slice(1)))])+(()=>{const list=n.filter(x=>!pick||x.category===pick),[first,...rest]=list,link=x=>x.url?`<p><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Quelle öffnen</a></p>`:'',cat=x=>x.category?x.category[0].toUpperCase()+x.category.slice(1):''
-    return(first?`<article class="card pad lead-story body"><small>${esc(cat(first))}</small><b>${esc(first.headline)}</b><p>${esc(first.details||first.summary)}</p><small>${esc(first.source)}</small>${link(first)}</article>`:'')+(rest.length?card(rest.map(x=>fold('news:'+x.headline,x.headline,[pick?'':cat(x),x.source].filter(Boolean).join(' · '),`<p>${esc(x.summary)}</p><p>${esc(x.details)}</p>${link(x)}`))):'')})()]},
+    return(first?`<article class="card pad lead-story body"><small>${esc(cat(first))} · Wichtigste Meldung</small><b>${esc(first.headline)}</b><p>${esc(first.details||first.summary)}</p><small>${esc(first.source)}</small>${link(first)}</article>`:'')+(rest.length?card(rest.map(x=>fold('news:'+x.headline,x.headline,[pick?'':cat(x),x.source].filter(Boolean).join(' · '),`<p>${esc(x.summary)}</p><p>${esc(x.details)}</p>${link(x)}`))):'')})()]},
 more:()=>{const tile=(p,i,n,s)=>`<button class="tile" data-go="${p}"><i>${icon(i)}</i><b>${n}</b><small>${esc(isLocked(pageArea[p])?'mit Code':s)}</small></button>`,have=(k,x)=>data[k]||isLocked(k)?x:''
-  return['Mehr','Alle weiteren Bereiche',searchBar+`<h2>Planen</h2><div class="tiles">${have('travel',tile('travel','plane','Urlaubsplaner',plural(data.travel?.length,'Reise','Reisen')))}${have('projects',tile('projects','folder','Projekte',`${data.projects?.length} aktiv`))}${have('jobs',tile('jobs','briefcase','Bewerbungen',`${data.jobs?.length} gesamt`))}${have('inbox',tile('inbox','inbox','Posteingang',`${data.inbox?.length} wichtig`))}</div><h2>Persönlich</h2><div class="tiles">${have('shop',tile('shop','basket','Einkauf',`${data.shop?shop().list.length:0} auf der Liste`))}${have('orders',tile('orders','parcel','Bestellungen',`${data.orders?.length} gesamt`))}${have('money',tile('money','wallet','Finanzen','mit Depot'))}${have('wardrobe',tile('wardrobe','shirt','Outfit-Assistent',data.wardrobe?[plural(wardrobeView().length,'Teil','Teile'),data.outfits?.looks.length&&plural(outfitsView().looks.length,'Look','Looks')].filter(Boolean).join(' · '):''))}</div><h2>LifePilot</h2><div class="tiles">${can('pilot')?`<button class="tile" data-act="chat"><i>${icon('leaf')}</i><b>Pilot-Chat</b><small>${offline?'Mac nicht erreichbar':'Schreiben oder sprechen'}</small></button>`:''}${tile('settings','gear','Einstellungen','Profil, Mitteilungen')}</div>`]},
+  return['Mehr','Alle weiteren Bereiche',searchBar+`<h2>Planen</h2><div class="tiles">${have('travel',tile('travel','plane','Urlaubsplaner',plural(data.travel?.length,'Reise','Reisen')))}${have('projects',tile('projects','folder','Projekte',`${data.projects?.length} aktiv`))}${have('uni',tile('uni','cap','Unirechner',`Schnitt ${data.uni?.average||'–'}`))}${have('jobs',tile('jobs','briefcase','Bewerbungen',`${data.jobs?.length} gesamt`))}${have('inbox',tile('inbox','inbox','Posteingang',`${data.inbox?.length} wichtig`))}</div><h2>Persönlich</h2><div class="tiles">${have('shop',tile('shop','basket','Einkauf',`${data.shop?shop().list.length:0} auf der Liste`))}${have('orders',tile('orders','parcel','Bestellungen',`${data.orders?.length} gesamt`))}${have('money',tile('money','wallet','Finanzen','mit Depot'))}${have('wardrobe',tile('wardrobe','shirt','Outfit-Assistent',data.wardrobe?[plural(wardrobeView().length,'Teil','Teile'),data.outfits?.looks.length&&plural(outfitsView().looks.length,'Look','Looks')].filter(Boolean).join(' · '):''))}</div><h2>LifePilot</h2><div class="tiles">${can('pilot')?`<button class="tile" data-act="chat"><i>${icon('leaf')}</i><b>Pilot-Chat</b><small>${offline?'Mac nicht erreichbar':'Schreiben oder sprechen'}</small></button>`:''}${tile('settings','gear','Einstellungen','Profil, Mitteilungen')}</div>`]},
 
 shop:()=>{const s=shop(),tab=at('shop')
   const adder=(kind,name)=>`<form class="adder grocery" data-form="${kind}"><input name="name" placeholder="${name}" aria-label="${name}" maxlength="90" autocomplete="off"><input name="amount" class="amount" inputmode="decimal" placeholder="Menge" aria-label="Menge" maxlength="8" autocomplete="off"><select name="unit" class="unit" aria-label="Einheit">${units.map(u=>`<option>${u}</option>`).join('')}</select><button aria-label="Hinzufügen">${icon('plus')}</button></form>`
   let html=''
   if(tab===0){
     const bought=s.list.filter(i=>i.checked)
-    const shelf=groups.flatMap(([id,name,emoji])=>s.list.filter(i=>catOf(i)===id).map(i=>`<div class="ware${i.checked?' on':''}"><button class="pickware" data-check="${esc(i.id)}" aria-pressed="${Boolean(i.checked)}" aria-label="${esc(i.name)}${i.quantity?', '+esc(i.quantity):''}, ${name}"><i>${i.checked?icon('check',26):esc(i.emoji||emoji)}</i><b>${esc(i.name)}</b><small>${esc([i.quantity,i.note].filter(Boolean).join(' · '))}</small></button><button class="wareedit" data-sheet="list:${esc(i.id)}" aria-label="${esc(i.name)} bearbeiten">⋯</button></div>`))
-    html=adder('shop','Neuer Artikel')+((shelf.length?`<div class="shelf">${shelf.join('')}</div>`:'')||emptyNext('Liste ist leer','Tippe oben einen Artikel ein. Die Abteilung sortiert LifePilot selbst.'))+
+    const ware=i=>{const [,name,emoji]=groups.find(g=>g[0]===catOf(i));return`<div class="ware${i.checked?' on':''}"><button class="pickware" data-check="${esc(i.id)}" aria-pressed="${Boolean(i.checked)}" aria-label="${esc(i.name)}${i.quantity?', '+esc(i.quantity):''}, ${name}"><i>${i.checked?icon('check',26):esc(i.emoji||emoji)}</i><b>${esc(i.name)}</b><small>${esc([i.quantity,i.note].filter(Boolean).join(' · '))}</small></button><button class="wareedit" data-sheet="list:${esc(i.id)}" aria-label="${esc(i.name)} bearbeiten">⋯</button></div>`}
+    // Je Abteilung ein Regal, Erledigtes sammelt sich am Ende im Wagen.
+    const aisle=(name,items)=>items.length?`<section class="aisle" data-n="${name==='Im Wagen'?3:Math.min(3,items.length)}"><h2>${esc(name)}${items.length>1?count(items.length):''}</h2>${items.map(ware).join('')}</section>`:''
+    const shelf_=groups.map(([id,name])=>aisle(name,s.list.filter(i=>!i.checked&&catOf(i)===id))).join('')+aisle('Im Wagen',bought),shelf=shelf_&&`<div class="shelves">${shelf_}</div>`
+    html=adder('shop','Neuer Artikel')+(shelf||emptyNext('Liste ist leer','Tippe oben einen Artikel ein. Die Abteilung sortiert LifePilot selbst.'))+
       `<div class="dock"${s.list.length?'':' hidden'}><button class="primary" data-act="checkout"${bought.length?'':' disabled'}>Einkauf beenden${bought.length?` · ${bought.length}`:''}</button></div>`
   }else if(tab===1){
     html=adder('stock','Neuer Vorrat')+(Object.entries(places).map(([id,name])=>{const hit=s.stock.filter(i=>i.location===id).sort((a,b)=>a.name.localeCompare(b.name,'de'));return hit.length?section(name,card(hit.map(i=>`<button class="row" data-sheet="stock:${esc(i.id)}">${inner((i.emoji?i.emoji+'  ':'')+i.name,i.expiry?'haltbar bis '+short(i.expiry):'',`${esc(i.quantity)}${i.status!=='stocked'?pill(stockStates[i.status],'warn'):''}`)}<span class="next">${icon('edit',15)}</span></button>`))):''}).join('')||emptyNext('Noch kein Vorrat','Beende einen Einkauf oder trag oben ein, was du zu Hause hast.'))
@@ -683,7 +730,10 @@ recipe:()=>{const r=shop().recipes.find(i=>i.id===state.id);if(!r)return['Rezept
 
 travel:()=>{const trips=data.travel||[],day=today(),coming=trips.filter(t=>t.end>=day),past=trips.filter(t=>t.end<day).reverse()
   const trip=t=>`<button class="cardlink" data-go="trip:${esc(t.id)}"><span class="head"><b>${esc(t.destination)}</b>${t.end<day?pill('vorbei'):t.start<=day?pill('läuft','good'):pill(until(t.start),'good')}</span><small>${esc(fmt(t.start,{day:'numeric',month:'short'}))} – ${esc(fmt(t.end,{day:'numeric',month:'short',year:'numeric'}))}${t.people?' · '+plural(t.people,'Person','Personen'):''}</small>${t.packing.some(p=>tripDone(t.id,p))?bars(t.packing.filter(p=>tripDone(t.id,p)).length,t.packing.length,'Gepackt'):''}</button>`
-  return['Urlaubsplaner',plural(trips.length,'Reise','Reisen'),ops.filter(o=>o.type==='trip.create').map(o=>`<div class="card">${row(o.destination,'wartet auf den Mac',pill('neu','good'))}</div>`).join('')+(coming.length?section('Anstehend',coming.map(trip).join('')):'')+(past.length?section('Vergangen',past.map(trip).join('')):'')||(ops.some(o=>o.type==='trip.create')?'':emptyNext('Keine Reise geplant','Ziel und Zeitraum reichen. Packliste und Vorbereitung legt LifePilot dazu an.',can('travel')?`<button class="secondary" data-sheet="tripnew:">${icon('plus',17)} Neue Reise</button>`:''))]},
+  // Die nächste Reise groß, mit Countdown und dem, was noch zu tun ist.
+  const next_=t=>{const open=t.checklist.filter(c=>!tripDone(t.id,c)).length,packed=t.packing.filter(p=>tripDone(t.id,p)).length
+    return`<button class="hero triphero" data-go="trip:${esc(t.id)}"><span>${t.start<=day?'Läuft gerade':'Nächste Reise'}</span><b class="big">${esc(t.destination.split(',')[0])}</b><span>${esc(fmt(t.start,{day:'numeric',month:'long'}))} bis ${esc(fmt(t.end,{day:'numeric',month:'long'}))}${t.people?' · '+plural(t.people,'Person','Personen'):''}</span><strong>${esc(t.start<=day?'noch '+plural(days(t.end)+1,'Tag','Tage'):until(t.start))}</strong>${t.packing.length?bars(packed,t.packing.length,'Gepackt')+`<span>${packed} von ${t.packing.length} gepackt${open?' · '+open+' Vorbereitungen offen':''}</span>`:''}</button>`}
+  return['Urlaubsplaner',plural(trips.length,'Reise','Reisen'),ops.filter(o=>o.type==='trip.create').map(o=>`<div class="card">${row(o.destination,'wartet auf den Mac',pill('neu','good'))}</div>`).join('')+(coming.length?next_(coming[0])+(coming.length>1?section('Danach',coming.slice(1).map(trip).join('')):''):'')+(past.length?section('Vergangen',past.map(trip).join('')):'')||(ops.some(o=>o.type==='trip.create')?'':emptyNext('Keine Reise geplant','Ziel und Zeitraum reichen. Packliste und Vorbereitung legt LifePilot dazu an.',can('travel')?`<button class="secondary" data-sheet="tripnew:">${icon('plus',17)} Neue Reise</button>`:''))]},
 trip:()=>{const base=(data.travel||[]).find(x=>x.id===state.id);if(!base)return['Reise','',empty('Diese Reise gibt es nicht mehr.')]
   const t=tripView(base),edit=can('travel')
   const packed=t.packing.filter(p=>tripDone(t.id,p)).length,tab=at()
@@ -697,6 +747,14 @@ trip:()=>{const base=(data.travel||[]).find(x=>x.id===state.id);if(!base)return[
   if(tab===4)html=card(t.tips.map(x=>fold('tip:'+t.id+x.topic,x.topic,'',x.entries.length?x.entries.map(e=>`<p><strong>${esc(e.title)}</strong>${e.detail?'<br>'+esc(e.detail):''}</p>`).join(''):`<p>${esc(x.text)}</p>`)),'Keine Tipps.')
   return[t.destination,`${fmt(t.start,{day:'numeric',month:'short'})} – ${fmt(t.end,{day:'numeric',month:'short'})}`,`<div class="ticket"><span>${icon('plane',26)}</span><div><b>${t.end<today()?'Vorbei':t.start<=today()?'Du bist unterwegs':until(t.start)[0].toUpperCase()+until(t.start).slice(1)}</b><small>${esc([plural(t.days.length,'Tag','Tage'),t.people?plural(t.people,'Person','Personen'):''].filter(Boolean).join(' · '))}</small></div></div>`+seg(['Plan','Buchungen','Packen','Vorher','Tipps'])+waiting()+html]},
 
+// Noten lassen sich eintragen, auch ohne Verbindung; Kurse und Regeln pflegt man am Mac.
+uni:()=>{const u=data.uni&&uniView();if(!u)return['Unirechner','',emptyNext('Noch keine Kurse','Richte den Unirechner am Mac ein, dann stehen Schnitt und Noten auch hier.')]
+  const goal=u.goal?({reached:`Ziel ${u.goal.grade} erreicht`,impossible:`Ziel ${u.goal.grade} nicht mehr erreichbar`,possible:`Ziel ${u.goal.grade}: noch Ø ${u.goal.need||'–'} nötig`})[u.goal.state]:'Kein Ziel gesetzt'
+  const grade=c=>c.grade?`<strong>${esc(c.grade)}</strong>`:c.passed?pill('bestanden','good'):'offen'
+  return['Unirechner',`${u.ects} von ${u.target} ECTS`,`<div class="hero"><span>Aktueller Schnitt</span><b class="big">${esc(u.average)}</b><span>${esc([u.exact&&'genau '+u.exact,'bestmöglich '+u.best].filter(Boolean).join(' · '))}</span>${bars(u.ects,u.target,'Erreichte ECTS')}<span>${esc(goal)}</span></div>`
+    +(u.trend.length>1?section('Notenverlauf',`<div class="card pad">${trendBars(u.trend)}</div>`):'')
+    +section('Semester',card(u.semesters.map(s=>{const p=u.trend.find(x=>x.semester===s.semester),open=s.courses.filter(c=>!c.grade&&!c.passed).length
+      return fold('uni:'+s.semester,`${s.semester}. Semester`,[s.name,open?open+' offen':''].filter(Boolean).join(' · '),s.courses.map(c=>can('uni')&&c.edit?`<button class="row" data-sheet="grade:${esc(c.id)}">${inner(c.name,`${c.ects} ECTS${c.waiting?' · wartet auf den Mac':''}`,grade(c))}<span class="next">${icon('chevron',16)}</span></button>`:row(c.name,`${c.ects} ECTS`,grade(c))).join(''),p?`<span class="nowrap">Ø ${esc(p.average.toFixed(2).replace('.',','))}</span>`:'')})))]},
 projects:()=>{const all=data.projects?projectsView():[],ids=['uni','arbeit','privat'],pick=ids[at('projects')],list=all.filter(p=>p.area===pick)
   return['Projekte',`${all.length} aktiv`,seg(ids.map(id=>areaNames[id]+count(all.filter(p=>p.area===id).length)),'projects')+(list.map(p=>{const done=p.steps.filter(s=>s.done).length,next=p.steps.find(s=>!s.done)
     return`<button class="cardlink" ${p.waiting?'disabled':`data-go="project:${esc(p.id)}"`}><span class="head"><b>${esc(p.title)}</b>${p.waiting?pill('wartet'):p.date?pill(until(p.date),days(p.date)<8?'warn':''):''}</span>${bars(done,p.steps.length)}<small>${done} von ${p.steps.length} Schritten${p.date?' · bis '+esc(short(p.date)):p.approx?' · '+esc(p.approx):''}</small>${next?`<span class="nextstep"><small>Als Nächstes</small>${esc(next.title)}</span>`:''}</button>`}).join('')||emptyNext('Noch kein Projekt',`In ${areaNames[pick]} läuft gerade nichts.`,can('projects')?`<button class="secondary" data-sheet="projectnew:${pick}">${icon('plus',17)} Neues Projekt</button>`:''))]},
@@ -712,7 +770,7 @@ jobs:()=>{const all=data.jobs?jobsView():[],tab=at('jobs'),[,states]=jobGroups[t
   const change=j=>edit&&j.id?`<form class="inline" data-form="job-edit" data-id="${esc(j.id)}"><label>Status<select name="status">${Object.entries(jobStates).map(([v,n])=>`<option value="${v}"${j.status===v?' selected':''}>${n}</option>`).join('')}</select></label><label>Nachfassen am<input name="followUp" type="date" value="${esc(j.followUp)}"></label><button class="secondary">Speichern</button></form>`:''
   const way=['applied','reply','interview','offer'],dots=j=>{const at_=way.indexOf(j.status);return at_<0?'':`<span class="stage-dots" role="img" aria-label="Schritt ${at_+1} von 4">${way.map((x,i)=>`<i${i<=at_?' data-on':''}></i>`).join('')}</span>`}
   const job=j=>fold('job:'+j.company+j.role,j.role,j.company,dots(j)+change(j)+`<dl>${[['Ort',j.location],['Beworben am',j.applied&&fmt(j.applied,{day:'numeric',month:'long',year:'numeric'})],['Nachfassen',j.followUp&&`${fmt(j.followUp)} (${until(j.followUp)})`]].filter(x=>x[1]).map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${j.url?`<p><a href="${esc(j.url)}" target="_blank" rel="noopener noreferrer">Stelle öffnen</a></p>`:''}${edit&&j.id?`<button class="link risky" data-job-drop="${esc(j.id)}">Bewerbung löschen</button>`:''}`,j.followUp&&days(j.followUp)<=0&&tab<2?pill('Nachfassen','warn'):'')
-  return['Bewerbungen',`${all.length} gesamt`,seg(jobGroups.map(([name,s])=>name+count(all.filter(j=>s.includes(j.status)).length)),'jobs')+(states.map(s=>{const hit=all.filter(j=>j.status===s);return hit.length?section(jobStates[s],card(hit.map(job))):''}).join('')||emptyNext('Hier ist gerade nichts',tab===0?'Trag deine nächste Bewerbung ein, dann erinnert dich LifePilot ans Nachfassen.':'Sobald sich ein Status ändert, steht sie hier.',edit&&tab===0?`<button class="secondary" data-sheet="job:">${icon('plus',17)} Neue Bewerbung</button>`:''))]},
+  return['Bewerbungen',`${all.length} gesamt`,seg(jobGroups.map(([name,s])=>name+count(all.filter(j=>s.includes(j.status)).length)),'jobs')+(states.map(s=>{const hit=all.filter(j=>j.status===s);return hit.length?(states.length===1?card(hit.map(job)):section(jobStates[s],card(hit.map(job)))):''}).join('')||emptyNext('Hier ist gerade nichts',tab===0?'Trag deine nächste Bewerbung ein, dann erinnert dich LifePilot ans Nachfassen.':'Sobald sich ein Status ändert, steht sie hier.',edit&&tab===0?`<button class="secondary" data-sheet="job:">${icon('plus',17)} Neue Bewerbung</button>`:''))]},
 
 orders:()=>{const all=data.orders?ordersView():[],active=all.filter(o=>!['closed','cancelled'].includes(o.status)),list=at('orders')?all.filter(o=>!active.includes(o)):active
   const order=o=>`<button class="cardlink" data-go="order:${esc(o.id)}"><span class="head"><b>${esc(o.merchant)}</b>${pill(stages[o.status],o.status==='return'?'warn':['shipping','review','delivered'].includes(o.status)?'good':'')}</span><small>${[plural(o.items.length,'Artikel','Artikel'),o.total!=null?euro(o.total):'',o.ordered?'bestellt '+short(o.ordered):''].filter(Boolean).map(esc).join(' · ')}</small>${o.items.some(i=>picture(i.picture))?`<span class="thumbs">${o.items.filter(i=>picture(i.picture)).slice(0,4).map(i=>`<img src="${esc(picture(i.picture))}" alt="">`).join('')}</span>`:''}${o.deadline&&o.status!=='closed'&&o.status!=='cancelled'?`<small class="hint">Rückgabe bis ${esc(fmt(o.deadline))} · ${esc(until(o.deadline))}</small>`:o.estimated&&!o.delivered?`<small class="hint">Erwartet ${esc(fmt(o.estimated))}</small>`:''}</button>`
@@ -772,7 +830,7 @@ money:()=>{const m=data.money?moneyView():null;if(!m)return['Finanzen','',empty(
   const block=(id,name,list,total)=>list.length?fold(id,name,plural(list.length,'Posten','Posten'),list.map(entry).join(''),`<b class="amount">${euro(total)}</b>`):''
   if(tab===0){
     const parts=[['Fixkosten',month.fixed],['Abos',month.subscriptions],['Ausgaben',month.variable],['Sparplan',month.savings]].filter(x=>x[1])
-    return['Finanzen',monthName(month.month),tabs_+chooser+stats([['Einnahmen',euro(month.income)],['Verplant',euro(month.spending)],['Übrig',euro(month.balance)]])+
+    return['Finanzen',monthName(month.month),tabs_+shotCard('receipt')+chooser+stats([['Einnahmen',euro(month.income)],['Verplant',euro(month.spending)],['Übrig',euro(month.balance)]])+
       (pick===0&&m.perDay!=null?month.balance<0?`<div class="hero over"><span>Diesen Monat</span><b>${euro(-month.balance)} über den Einnahmen</b><span>Schau unter „Ausgaben“, was du verschieben kannst.</span></div>`:`<div class="hero"><span>Bis Monatsende</span><b>${euro(m.perDay)} pro Tag</b>${m.investable?`<span>${euro(m.investable)} frei zum Anlegen</span>`:''}</div>`:'')+
       section('Verteilung',card(parts.map(([n,v])=>`<div class="row meter"><span class="t"><span class="head"><b>${n}</b><span>${euro(v)}</span></span>${bars(v,Math.max(month.income,month.spending))}</span></div>`),'Noch keine Einträge.'))+
       section('Letzte Monate',`<div class="card pad">${columns(m.history)}</div>`)+
@@ -785,6 +843,11 @@ money:()=>{const m=data.money?moneyView():null;if(!m)return['Finanzen','',empty(
   return['Finanzen','Ausgaben im '+monthName(month.month),tabs_+chooser+stats([['Gesamt',euro(spent.reduce((n,e)=>n+e.cents,0))],['Einzeln',euro(month.variable)],['Fest & Abos',euro(month.fixed+month.subscriptions)]])+
     section('Nach Kategorie',card(ranked.map(([name,v])=>{const limit=m.limits[name];return fold('cat:'+name,name,limit?`Limit ${euro(limit)}${v>limit?' überschritten':''}`:'',bars(v,limit||top)+spent.filter(e=>e.category===name).map(entry).join(''),`<b class="amount">${euro(v)}</b>`)}),'Keine Ausgaben.'))+
     section('Einzelne Ausgaben',card(single.map(entry),'Keine einzelnen Ausgaben.'))]}
+}
+/** Schnitt je Semester: höher ist besser, das neueste Semester hervorgehoben. */
+function trendBars(list){
+  const w=52,num=v=>v.toFixed(2).replace('.',','),h=v=>Math.max(5,Math.round((4.2-v)/3.2*70))
+  return`<svg class="chart trend" viewBox="0 0 ${Math.max(5,list.length)*w} 112" role="img" aria-label="Schnitt je Semester: ${list.map(p=>`${p.semester}. Semester ${num(p.average)}`).join(', ')}">${list.map((p,i)=>`<text class="val" x="${i*w+26}" y="12" text-anchor="middle">${num(p.average)}</text><rect class="${i===list.length-1?'in':'soft'}" x="${i*w+12}" y="${92-h(p.average)}" width="28" height="${h(p.average)}" rx="4"/><text x="${i*w+26}" y="108" text-anchor="middle">${p.semester}. Sem.</text>`).join('')}</svg>`
 }
 function columns(history){
   const max=Math.max(1,...history.flatMap(h=>[h.income,h.spending])),h_=v=>Math.round(Math.max(0,v)/max*80)
@@ -845,6 +908,8 @@ function sheet(){
     if(!id||x)html=`<form data-form="recipe" data-id="${esc(id||'')}">${head(x?'Rezept bearbeiten':'Neues Rezept')}<label>Name<input name="title" maxlength="120" required value="${esc(x?.title||'')}"></label><label>Portionen<input name="servings" type="number" min="1" max="24" value="${x?.servings||2}" inputmode="numeric" required></label><label>Zutaten, eine je Zeile<textarea name="ingredients" rows="6" placeholder="200 g Nudeln&#10;2 Eier" required>${esc((x?.ingredients||[]).map(i=>[i.quantity,i.name].filter(Boolean).join(' ')).join('\n'))}</textarea></label><label>Zubereitung, ein Schritt je Zeile<textarea name="steps" rows="5" required>${esc((x?.steps||[]).map(i=>i.text).join('\n'))}</textarea></label><p class="error" id="sheet-error" hidden></p><button class="primary">${x?'Speichern':'Rezept speichern'}</button></form>`}
   if(kind==='tripnew')html=`<form data-form="trip-new">${head('Neue Reise')}<label>Reiseziel<input name="destination" maxlength="100" required placeholder="Zum Beispiel Lissabon" autocomplete="off"></label><label>Start in<input name="departure" maxlength="100" value="${esc(data.profile?profileView().location:'')}" placeholder="Dein Wohnort" autocomplete="off" required></label><div class="pair"><label>Von<input name="start" type="date" min="${today()}" value="${shift(today(),14)}" required></label><label>Bis<input name="end" type="date" min="${today()}" value="${shift(today(),17)}" required></label></div><div class="pair"><label>Personen<input name="people" type="number" min="1" max="30" value="1" inputmode="numeric" required></label><label>Anreise<select name="transport">${[['open','Noch offen'],['rail','Bahn'],['flight','Flug'],['car','Auto'],['bus','Bus']].map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select></label></div><label>Gepäck<select name="luggage">${[['cabin','Handgepäck'],['checked','Koffer'],['backpack','Rucksack'],['open','Noch offen']].map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select></label><p class="error" id="sheet-error" hidden></p><button class="primary">Reise anlegen</button><p class="note">Packliste und Vorbereitung kommen sofort dazu. Den ausführlichen Reiseplan schreibt Pilot am Mac.</p></form>`
   if(kind==='projectnew')html=`<form data-form="project-new">${head('Neues Projekt')}<label>Name<input name="title" maxlength="160" required placeholder="Zum Beispiel Umzug" autocomplete="off"></label><fieldset><legend>Bereich</legend><div class="choice">${Object.entries(areaNames).map(([v,n])=>`<label><input type="radio" name="area" value="${v}"${v===(id||'uni')?' checked':''}><span>${n}</span></label>`).join('')}</div></fieldset><label>Zieldatum (optional)<input name="date" type="date" min="${today()}"></label><label>Schritte, einer je Zeile<textarea name="steps" rows="5" placeholder="Kartons besorgen&#10;Adresse ummelden"></textarea></label><p class="error" id="sheet-error" hidden></p><button class="primary">Projekt anlegen</button></form>`
+  if(kind==='grade'&&data?.uni){const c=uniView().semesters.flatMap(s=>s.courses).find(x=>x.id===id)
+    if(c)html=`<form data-form="grade" data-id="${esc(id)}">${head(c.name)}<label>Note<input name="grade" inputmode="decimal" maxlength="3" value="${esc(c.grade)}" placeholder="Zum Beispiel 1,7" autocomplete="off"></label><p class="note">Leer lassen, wenn noch keine Note da ist. Den neuen Schnitt rechnet der Mac beim nächsten Abgleich.</p><button class="primary">Speichern</button></form>`}
   if(kind==='mail'){const m=data.inbox?.[Number(id)]
     if(m)html=`<div class="form">${head(m.subject)}<p class="quote">${esc([m.from,fmt(m.day,{weekday:'long',day:'numeric',month:'long'})].filter(Boolean).join(' · '))}</p>${m.preview?`<p class="lead">${esc(m.preview)}</p>`:''}<div class="row2">${can('reminders')?`<button type="button" class="secondary" data-sheet="remnew:" data-prefill="${esc(m.subject)}">Daran erinnern</button>`:''}${can('tasks')?`<button type="button" class="primary" data-sheet="tasknew:" data-prefill="${esc(m.subject)}">Als Aufgabe</button>`:''}</div><p class="note">Die ganze Mail bleibt auf dem Mac.</p></div>`}
   const sel=(name,options,value)=>`<select name="${name}">${options.map(([v,n])=>`<option value="${esc(v)}"${v===value?' selected':''}>${esc(n)}</option>`).join('')}</select>`
@@ -981,7 +1046,7 @@ const fieldKey=el=>[el.form?.dataset.form,el.form?.dataset.id,el.name,/checkbox|
 const fieldsOf=root=>[...root.querySelectorAll('form:not([data-sent]):not([data-form=studio]) :is(input,select,textarea)[name]')]
 const keepForms=root=>fieldsOf(root).filter(altered).map(el=>[fieldKey(el),/checkbox|radio/.test(el.type)?el.checked:el.value])
 const backForms=(root,kept)=>{if(!kept.length)return;const all=new Map(fieldsOf(root).map(el=>[fieldKey(el),el]));for(const[k,v]of kept){const el=all.get(k);if(el)typeof v==='boolean'?el.checked=v:el.value=v}}
-const APP_VERSION='1.9 · App 42'
+const APP_VERSION='1.10 · App 43'
 // Profil, Planung und Mitteilungen: Stand vom Mac plus wartende Änderungen (gehen raus, sobald der Mac erreichbar ist).
 function profileView(){const fields={...(data.profile?.fields||{})};for(const o of ops)if(o.type==='profile.set')for(const[k,c]of Object.entries(o.fields||{}))fields[k]=c.value;return fields}
 function planningView(){const p=structuredClone(data.profile?.planning||{routine:{},blocks:[]});for(const o of ops)if(o.type==='planning.set'){if(o.routine)Object.assign(p.routine,o.routine);if(o.blocks)p.blocks=o.blocks};return p}
@@ -1003,6 +1068,7 @@ function settings(){
   const pushState=!data?.push?.key?'Am Mac aus':paired&&allowed==='granted'?'Ein':allowed==='denied'?'Blockiert':'Aus'
   if(key)parts.conn=['Verbindung zum Mac',`${state_}${data?' · '+stamp():''}`,()=>section('Mac',`<div class="card">${line('Mac',data?`Stand ${esc(stamp())}`:'',`<span class="state ${offline?'off':'on'}">${state_}</span>`)}${ops.length?line(plural(ops.length,'Änderung wartet','Änderungen warten'),'Gehen automatisch raus, sobald der Mac erreichbar ist.'):''}${data?.incomplete?.length?line('Unvollständig',esc(data.incomplete.join(', '))):''}${line('Adresse',esc(location.host))}</div>
       <button class="secondary" data-act="update"${loading?' disabled':''}>${loading?'Wird abgeglichen …':'Jetzt abgleichen'}</button><p class="note">LifePilot gleicht automatisch im Hintergrund ab, solange die App offen ist und Tailscale verbunden ist.</p>`)
+    +section('Ohne Verbindung',card([row('Geht immer','Einkauf, Vorrat, Kalender, Aufgaben, Erinnerungen, Outfits, Finanzen, Reisen, Projekte, Bewerbungen und Bestellungen',''),row('Wird nachgeholt','Fotos von Kassenbons und Kleidung: aufgehoben, bis der Mac erreichbar ist',''),row('Braucht den Mac','Pilot-Chat, Diktat, Orts- und Produktsuche','')]))
     +(data?.areas?.length?section('Vom Mac freigegeben',`<div class="card pad"><p class="chips">${data.areas.map(a=>`<span class="pill">${esc(areaLabels[a]||a)}</span>`).join('')}</p><p class="small">Welche Bereiche aufs iPhone kommen und was du hier ändern darfst, wählst du am Mac unter Einstellungen → iPhone.</p></div>`):'')]
   if(data)parts.push=['Mitteilungen',pushState,()=>{
     const n=notifyView(),on=(k,d)=>typeof n.kinds[k]==='boolean'?n.kinds[k]:d
@@ -1154,7 +1220,7 @@ document.addEventListener('click',async e=>{
   if(d.wardTrip){state.wardTrip=d.wardTrip;return render()}
   if(d.tripLook)return makeLooks(d.tripLook)
   if(d.act==='day-look'){const l=dayLook();if(!l)return;deck=[{...l}];deckAt=0;deckTrip='';studioLooks[l.proposal]=l.look;state.seg.wardrobe=0;if(state.page!=='wardrobe')go('wardrobe');else render();return $('deck')?.scrollIntoView({behavior:'smooth',block:'start'})}
-  if(d.swap){const x=deck[deckAt];if(!x)return;const got=await studio({op:'swap',proposal:x.proposal,item:d.swap},'Teil wird getauscht …');if(got?.looks?.[0]){deck[deckAt]=got.looks[0];studioLooks[got.looks[0].proposal]=got.looks[0].look}return render()}
+  if(d.swap){const x=deck[deckAt];if(!x)return;if(offline){swapHere(x,d.swap);return render()}const got=await studio({op:'swap',proposal:x.proposal,item:d.swap},'Teil wird getauscht …');if(got?.looks?.[0]){deck[deckAt]=got.looks[0];studioLooks[got.looks[0].proposal]=got.looks[0].look}else if(offline)swapHere(x,d.swap);return render()}
   if(d.vote){const x=deck[deckAt];if(!x)return;const vote=x.vote===Number(d.vote)?0:Number(d.vote);x.vote=vote;await queue({type:'look.vote',pieces:x.look.pieces,vote})
     if(vote===-1&&deck.length>1){deck.splice(deckAt,1);deckAt=Math.min(deckAt,deck.length-1)}
     render();return say(vote===1?'Gemerkt. Solche Teile kommen öfter dran.':vote===-1?'Gemerkt. Diese Kombination kommt nicht wieder.':'Bewertung entfernt.',true)}
@@ -1177,7 +1243,7 @@ document.addEventListener('click',async e=>{
   if(d.act==='garment-plain'){const f=b.form,name=f?.elements.name?.value||'',brand=f?.elements.brand?.value||'';garmentShot={draft:{name,brand}};state.sheet='garment:';return sheet()}
   if(d.hit!==undefined){const h=found?.list[Number(d.hit)];if(!h)return;garmentShot={token:h.token,picture:h.picture,web:true,draft:{...h.draft,name:h.draft.name||h.name,brand:h.brand||h.draft.brand}};state.sheet='garment:';return sheet()}
   if(d.act==='sale-copy'){const x=outfitsView().sales.find(y=>y.id===state.id);return navigator.clipboard.writeText([x.title,x.text,'Preis: '+(x.asking?euro(x.asking):euros(x.start))].join('\n\n')).then(()=>say('Inseratstext kopiert.',true),()=>say('Kopieren ging nicht.'))}
-  if(d.sheet!==undefined){if(d.sheet.startsWith('find:'))found=null;if(d.sheet.startsWith('garment:'))garmentShot=null;prefill=d.prefill||'';if(d.sheet.startsWith('appt:'))apptDraft={values:{},place:null,other:null};state.sheet=d.sheet;return sheet()}
+  if(d.sheet!==undefined){if(d.sheet.startsWith('find:'))found=null;if(d.sheet.startsWith('garment:')){garmentShot=null;shotOpen=''}prefill=d.prefill||'';if(d.sheet.startsWith('appt:'))apptDraft={values:{},place:null,other:null};state.sheet=d.sheet;return sheet()}
   if(d.act==='close'){state.sheet=null;return render()}
   if(d.pref){if(d.pref==='theme'&&d.value==='auto')localStorage.removeItem('theme');else localStorage.setItem(d.pref,d.value);if(d.pref==='area')state.seg.tasks=Number(d.value);applyTheme()}
   else if(d.seg!==undefined){state.seg[d.segName]=Number(d.seg);if(d.segName==='tasks')localStorage.setItem('area',d.seg);state.seg[d.segName]=Number(d.seg)}
@@ -1197,7 +1263,7 @@ document.addEventListener('click',async e=>{
   else if(d.act==='garment-sort'){await queueUndo('Aussortiert. Es liegt unten im Schrank.',{type:'wardrobe.sort',id:state.id});return back(true)}
   else if(d.act==='photo-back'){await queueUndo('Dein echtes Foto kommt zurück.',{type:'wardrobe.original',id:state.id})}
   else if(d.act==='garment-back'){await queue({type:'wardrobe.restore',id:state.id});say('Wieder im Schrank.',true)}
-  else if(d.act==='look-save'){const x=deck[deckAt];if(!x)return;x.saved=true;await queue({type:'look.save',proposal:x.proposal});say('Look gespeichert.',true)}
+  else if(d.act==='look-save'){const x=deck[deckAt];if(!x)return;x.saved=true;await queue({type:'look.save',proposal:x.proposal,pieces:x.look.pieces,occasion:x.look.occasion||'',style:x.look.style||''});say('Look gespeichert.',true)}
   else if(d.act==='look-drop'){await queueUndo('Look gelöscht.',{type:'look.remove',id:state.id});return back(true)}
   else if(d.scentAdd){const h=found?.list.find(x=>x.token===d.scentAdd);if(!h)return;scentHits[h.token]=h;found.list=found.list.filter(x=>x!==h);await queue({type:'scent.add',token:h.token});say('Zur Sammlung hinzugefügt.',true)}
   else if(d.act==='scent-drop'){await queueUndo('Duft entfernt.',{type:'scent.remove',id:state.id});return back(true)}
@@ -1317,7 +1383,7 @@ document.addEventListener('submit',async e=>{
   if(kind==='garment'){const [category,garmentType='']=String(f.kind).split(/\|(.*)/),next={name:text(f.name),category,garmentType,color:text(f.color),brand:text(f.brand),size:text(f.size)};if(!next.name||!category)return
     if(id){const i=wardrobeView().find(x=>x.id===id);if(!i)return;const now={name:i.title,category:i.category,garmentType:i.type,color:i.color,brand:i.brand,size:i.size},changed=Object.keys(next).filter(k=>next[k]!==(now[k]||''))
       if(changed.length)await queue({type:'wardrobe.edit',id,...Object.fromEntries(changed.map(k=>[k,next[k]])),was:Object.fromEntries(changed.map(k=>[k,now[k]||'']))})}
-    else{const shot=garmentShot;garmentShot=null;if(shot?.token)shots[shot.token]=shot.picture;await queue({type:'wardrobe.add',id:fresh(),...next,...(shot?.token&&{token:shot.token})})}
+    else{const shot=garmentShot;garmentShot=null;if(shot?.token)shots[shot.token]=shot.picture;await queue({type:'wardrobe.add',id:fresh(),...next,...(shot?.token&&{token:shot.token})});await dropShot(shotOpen)}
     say(offline?'Gespeichert. Geht an den Mac, sobald er erreichbar ist.':id?'Gespeichert.':'Abgelegt.',true)}
   if(kind==='studio')return makeLooks('')
   if(kind==='scent-find'){const query=text(f.query);if(query.length<3)return say('Gib den Duftnamen ein.',true);document.activeElement?.blur();found={kind:'scents',query,list:[]};const got=await studio({op:'scents',query},'Düfte werden gesucht …');if(got){found.list=got.found||[];if(!found.list.length)say('Dazu gibt es keinen sicheren Treffer. Ergänze die Marke.')}return render()}
@@ -1336,14 +1402,18 @@ document.addEventListener('submit',async e=>{
   if(kind==='pieces'){keepNames();const list=pieces_.filter(p=>p.on);if(list.some(p=>!text(p.draft.name)))return bad('Gib jedem Teil einen Namen.')
     const made=list.map(p=>{const x=p.show==='painted'?p.painted:p;shots[x.token]=x.picture;return{type:'wardrobe.add',id:fresh(),name:text(p.draft.name),category:p.draft.category,garmentType:p.draft.garmentType||'',color:p.draft.color||'',brand:p.draft.brand||'',size:'',token:x.token}})
     await queue(...made);pieces_=[];state.closet='';say(plural(made.length,'Teil liegt','Teile liegen')+' im Schrank.',true)}
-  if(kind==='garmentpic'&&garmentShot?.token){shots[garmentShot.token]=garmentShot.picture;await queue({type:'wardrobe.photo',id,token:garmentShot.token});garmentShot=null;say('Neues Foto gespeichert.',true)}
+  if(kind==='garmentpic'&&garmentShot?.token){shots[garmentShot.token]=garmentShot.picture;await queue({type:'wardrobe.photo',id,token:garmentShot.token});await dropShot(shotOpen);garmentShot=null;say('Neues Foto gespeichert.',true)}
   if(kind==='receipt'&&receipt){if(!cents())return noAmount()
     const rows=new FormData(form).getAll('row').map(n=>receipt.rows[Number(n)]).filter(Boolean)
-    await queue({type:'money.receipt',operation:receipt.operation,title:text(f.title)||'Einkauf',cents:cents(),date:text(f.date),rows});receipt=null;say(`Kassenbon über ${euro(cents())} gebucht.`,true)}
+    await queue({type:'money.receipt',operation:receipt.operation,title:text(f.title)||'Einkauf',cents:cents(),date:text(f.date),rows});await dropShot(shotOpen);receipt=null;say(`Kassenbon über ${euro(cents())} gebucht.`,true)}
   if(kind==='pair'){if(!await adopt(f.code))return bad('Das ist kein gültiger Schlüssel.');state.sheet=null;state.page='start';state.stack=[];render(true);return update(false)}
   if(kind==='step-new'){if(!text(f.title))return bad('Wie heißt der Schritt?');const p=projectsView().find(x=>x.id===state.id);await queue({type:'project.add',project:p.id,rev:p.rev,title:text(f.title),date:text(f.date)});document.activeElement?.blur()}
   if(kind==='job-edit'){const j=jobsView().find(x=>x.id===id);if(!j)return;await queue({type:'job.edit',id,rev:j.rev,status:f.status,followUp:text(f.followUp)});say('Gespeichert.',true)}
   if(kind==='job-new'){if(!text(f.company)||!text(f.role))return;await queue({type:'job.add',id:fresh(),company:text(f.company),role:text(f.role),location:text(f.location),applied:text(f.applied)});state.seg.jobs=0;say('Bewerbung angelegt.',true)}
+  if(kind==='grade'){const v=text(f.grade).replace('.',','),was=data.uni.semesters.flatMap(s=>s.courses).find(x=>x.id===id)?.grade??''
+    if(v&&!/^(?:[1-3](?:,\d)?|4(?:,0)?|5(?:,0)?)$/.test(v))return bad('Gib eine Note von 1,0 bis 5,0 ein, zum Beispiel 1,7.')
+    const next=v&&!v.includes(',')?v+',0':v
+    await queue({type:'uni.grade',id,grade:next,was});say(offline?'Gespeichert. Geht an den Mac, sobald er erreichbar ist.':'Note gespeichert.',true)}
   if(kind==='money-edit'){const [mid,month]=id.split('|'),e=data.money.months.flatMap(x=>x.entries).find(x=>x.id===mid&&x.month===month)
     if(!e)return;if(!cents())return noAmount()
     await queue({type:'money.edit',id:mid,rev:e.rev,month,title:text(f.title),cents:cents(),category:f.category||'',date:text(f.date)});say('Gespeichert.',true)}
@@ -1377,19 +1447,53 @@ document.addEventListener('change',e=>{if(e.target.dataset?.toggle)localStorage.
 document.addEventListener('change',async e=>{const k=e.target.dataset?.notifyKind;if(!k)return;await queue({type:'notify.set',kinds:{[k]:e.target.checked}});say(offline?'Vorgemerkt. Geht an den Mac, sobald er erreichbar ist.':'Gespeichert.',true)})
 // Rückgabefrist als Termin „Retoure abgeben“ drei Tage vorher (am Mac angelegt, mit Mitteilung).
 document.addEventListener('change',async e=>{if(!e.target.matches?.('[data-order-reminder]'))return;const o=data.orders?.find(x=>x.id===state.id);if(!o)return;await queue({type:'order.decide',order:o.id,action:'reminder',value:e.target.checked});say(e.target.checked?'Frist kommt in den Kalender.':'Kalendereintrag entfernt.',true);render()})
+// Fotos ohne Verbindung: verschlüsselt auf dem iPhone aufheben und auswerten, sobald der Mac wieder erreichbar ist.
+let kept=[],shotOpen='',shotKey=null
+const shotNames={receipt:'Kassenbon',garment:'Kleidungsstück'}
+async function loadShots(){kept=await get('shots')||[]}
+async function keepShot(kind,blob,target=''){
+  if(kept.length>=20)return say('Es warten schon 20 Fotos. Gleiche erst mit dem Mac ab.')
+  shotKey??=await get('shotkey')
+  if(!shotKey){shotKey=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);await put('shotkey',shotKey)}
+  const iv=crypto.getRandomValues(new Uint8Array(12)),body=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},shotKey,await blob.arrayBuffer()))
+  kept.push({id:uid(),kind,target,at:Date.now(),iv,body});await put('shots',kept);render()
+  say('Foto aufgehoben. Sobald der Mac erreichbar ist, prüfst du es hier.',true)
+}
+async function dropShot(id){if(!id)return;kept=kept.filter(x=>x.id!==id);if(shotOpen===id)shotOpen='';await put('shots',kept)}
+async function openShot(id){
+  const x=kept.find(k=>k.id===id);if(!x)return
+  if(offline)return say('Der Mac ist noch nicht erreichbar. Das Foto bleibt aufgehoben.',true)
+  shotKey??=await get('shotkey')
+  const blob=new Blob([await crypto.subtle.decrypt({name:'AES-GCM',iv:x.iv},shotKey,x.body)],{type:'image/jpeg'})
+  return x.kind==='receipt'?readReceipt(blob,id):readGarment(blob,x.target,id)
+}
+function shotCard(kind){
+  const list=kept.filter(x=>(!kind||x.kind===kind)&&can(x.kind==='receipt'?'money':'wardrobe'));if(!list.length)return''
+  return section('Fotos zum Prüfen',card(list.map(x=>`<div class="row"><button class="open" data-shot="${x.id}"><span class="kind">${icon('camera',18)}</span>${inner(shotNames[x.kind],`${new Date(x.at).toLocaleString('de-DE',{weekday:'short',hour:'2-digit',minute:'2-digit'})} · ${offline?'wartet auf den Mac':'jetzt prüfen'}`,'')}</button><button class="iconbtn" data-shot-drop="${x.id}" aria-label="Foto verwerfen">${icon('close',18)}</button></div>`)))
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest?.('[data-shot],[data-shot-drop]');if(!b)return
+  if(b.dataset.shot)return openShot(b.dataset.shot)
+  if(await ask('Foto verwerfen?','Verwerfen')){await dropShot(b.dataset.shotDrop);render()}
+})
+async function readReceipt(blob,shot=''){
+  if(offline&&!shot)return keepShot('receipt',blob)
+  say('Kassenbon wird am Mac gelesen …')
+  try{
+    const res=await fetch('/receipt',{method:'POST',headers:{'content-type':'image/jpeg','x-lifepilot-write':data.write},body:blob})
+    if(!res.ok){say(res.status===422?'Auf dem Foto war kein Bon lesbar. Fotografiere ihn gerade und näher.':res.status===403?'Finanzen sind am Mac nicht für das iPhone freigegeben.':'Der Mac konnte den Bon gerade nicht lesen. '+(await res.text()).slice(0,120));return}
+    receipt=await res.json();shotOpen=shot;say('');state.sheet='receipt:';sheet()
+  }catch{offline=true;if(shot){render();return say('Der Mac ist noch nicht erreichbar. Das Foto bleibt aufgehoben.')}await keepShot('receipt',blob)}
+}
 document.addEventListener('change',async e=>{
   if(!e.target.matches?.('[data-receipt]'))return
   const file=e.target.files?.[0];e.target.value='';if(!file)return
-  state.sheet=null;sheet();say('Kassenbon wird am Mac gelesen …')
-  try{
-    const res=await fetch('/receipt',{method:'POST',headers:{'content-type':'image/jpeg','x-lifepilot-write':data.write},body:await shrink(file)})
-    if(!res.ok){say(res.status===422?'Auf dem Foto war kein Bon lesbar. Fotografiere ihn gerade und näher.':res.status===403?'Finanzen sind am Mac nicht für das iPhone freigegeben.':'Der Mac konnte den Bon gerade nicht lesen. '+(await res.text()).slice(0,120));return}
-    receipt=await res.json();say('');state.sheet='receipt:';sheet()
-  }catch{say('Mac nicht erreichbar. Fotografiere den Bon später noch einmal.')}
+  state.sheet=null;sheet();await readReceipt(await shrink(file))
 })
 // Mehrere Teile auf einmal: der Mac lässt sie vom Modell benennen und schneidet jedes einzeln aus. Vorher wird gefragt.
 document.addEventListener('change',async e=>{
   if(e.target.dataset?.pieces===undefined)return
+  if(offline){e.target.value='';return say('Mehrere Teile auf einem Foto erkennt nur der Mac. Einzelne Teile kannst du schon fotografieren, sie werden aufgehoben.')}
   const files=[...e.target.files||[]].slice(0,8);e.target.value='';if(!files.length||!data?.write)return
   if(!await ask(files.length===1?'Foto auswerten?':`${files.length} Fotos auswerten?`,'Auswerten','Dein gewähltes KI-Modell erkennt darauf alle Teile. Achte darauf, dass nur Kleidung zu sehen ist.','primary'))return
   pieces_=[];state.sheet='pieces:'
@@ -1403,15 +1507,19 @@ document.addEventListener('change',async e=>{
   piecesBusy='';if(state.sheet==='pieces:'){if(pieces_.length)showPieces();else{state.sheet=null;sheet()}}
 })
 // Kleidungsstück: Foto verkleinern, am Mac lokal freistellen lassen, hier prüfen und erst dann ablegen.
+async function readGarment(blob,id,shot=''){
+  if(offline&&!shot)return keepShot('garment',blob,id)
+  say('Das Teil wird am Mac freigestellt …')
+  try{
+    const res=await fetch('/garment',{method:'POST',signal:AbortSignal.timeout(60_000),headers:{'content-type':'image/jpeg','x-lifepilot-write':data.write},body:blob})
+    if(!res.ok){say(res.status===403?'Der Kleiderschrank ist am Mac nicht für das iPhone freigegeben.':res.status===422?'Auf dem Foto war kein Kleidungsstück erkennbar. Fotografiere es flach vor ruhigem Hintergrund.':'Der Mac konnte das Foto gerade nicht bearbeiten. '+(await res.text()).slice(0,120));return}
+    garmentShot=await res.json();shotOpen=shot;say('');state.sheet=(id?'garmentpic:':'garment:')+id;sheet()
+  }catch{offline=true;if(shot){render();return say('Der Mac ist noch nicht erreichbar. Das Foto bleibt aufgehoben.')}await keepShot('garment',blob,id)}
+}
 document.addEventListener('change',async e=>{
   const id=e.target.dataset?.garmentPhoto;if(id===undefined)return
   const file=e.target.files?.[0];e.target.value='';if(!file||!data?.write)return
-  state.sheet=null;sheet();say('Das Teil wird am Mac freigestellt …')
-  try{
-    const res=await fetch('/garment',{method:'POST',signal:AbortSignal.timeout(60_000),headers:{'content-type':'image/jpeg','x-lifepilot-write':data.write},body:await shrink(file)})
-    if(!res.ok){say(res.status===403?'Der Kleiderschrank ist am Mac nicht für das iPhone freigegeben.':res.status===422?'Auf dem Foto war kein Kleidungsstück erkennbar. Fotografiere es flach vor ruhigem Hintergrund.':'Der Mac konnte das Foto gerade nicht bearbeiten. '+(await res.text()).slice(0,120));return}
-    garmentShot=await res.json();say('');state.sheet=(id?'garmentpic:':'garment:')+id;sheet()
-  }catch{say('Mac nicht erreichbar. Ohne Foto kannst du das Teil trotzdem schon ablegen.')}
+  state.sheet=null;sheet();await readGarment(await shrink(file),id)
 })
 // Mitteilungen: Abo bei Apples Push-Dienst mit dem öffentlichen Schlüssel des Macs; der Mac erfährt nur Adresse und Schlüssel des Abos.
 const fromB64url=v=>Uint8Array.from(atob(v.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-v.length%4)%4)),c=>c.charCodeAt(0))
@@ -1707,7 +1815,7 @@ async function boot(){
   applyTheme();dark.addEventListener('change',applyTheme)
   if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('message',e=>openFrom(e.data?.open))}
   await pair()
-  key=await get('key')||null;ops=await get('ops')||[];etag=await get('etag')||'';picTag=await get('picTag')||''
+  key=await get('key')||null;ops=await get('ops')||[];await loadShots();void navigator.storage?.persist?.().catch(()=>{});etag=await get('etag')||'';picTag=await get('picTag')||''
   state.seg.tasks=Number(localStorage.getItem('area'))||0
   const home=localStorage.getItem('home');if(home==='cal'||home==='tasks')state.page=home
   const bytes=await get('bundle')

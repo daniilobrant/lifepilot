@@ -71,10 +71,19 @@ test('Synonyme führen zur selben Produkt-ID', async () => {
 test('Abteilungen wie in Einkaufslisten-Apps, eigenes Emoji je Artikel',async()=>{
   const { groceryEmoji } = await import('../../../hub/runtime/grocery-catalog.ts')
   const { groceryCategories } = await import('../../../hub/runtime/grocery-types.ts')
-  assert.deepEqual(groceryCategories.map(([,label])=>label),['Obst & Gemüse','Brot & Gebäck','Milch & Käse','Fleisch & Fisch','Zutaten & Gewürze','Fertig- & Tiefkühlprodukte',
-    'Getreideprodukte','Snacks & Süßwaren','Getränke','Haushalt','Pflege & Gesundheit','Tierbedarf','Baumarkt & Garten','Eigene Artikel'])
+  assert.deepEqual(groceryCategories.map(([,label])=>label),['Obst & Gemüse','Brot & Gebäck','Fleisch & Fisch','Milch & Käse','Getreideprodukte','Zutaten & Gewürze',
+    'Snacks & Süßwaren','Pflege & Gesundheit','Haushalt','Tierbedarf','Baumarkt & Garten','Getränke','Fertig- & Tiefkühlprodukte','Eigene Artikel'])
   for (const [name,category] of [['Spaghetti','grains'],['Haferflocken','grains'],['Basmatireis','grains'],['Blumenerde','garden'],['Batterien','garden'],['Ibuprofen','care'],
     ['Toilettenpapier','home'],['Pommes','frozen'],['Olivenöl','pantry'],['Katzenfutter','pets'],['Croissants','bakery'],['Feta','dairy']]) assert.equal(groceryCategory(name),category,name)
   assert.equal(groceryEmoji('Bananen'),'🍌'); assert.equal(groceryEmoji('Knoblauch'),'🧄'); assert.equal(groceryEmoji('Spaghetti'),'🍝'); assert.equal(groceryEmoji('Blumenerde'),'🪴')
   assert.equal(groceryEmoji('Irgendwas Neues','other'),'📝')
+})
+
+test('Artikel mit irreführendem Wortteil landen in der richtigen Abteilung, am iPhone gilt dieselbe Reihenfolge',async()=>{
+  for (const [name,category] of [['Rucola','produce'],['Bio Rucola','produce'],['Schweinefilet','meat'],['Blumenkohl','produce'],['Passierte Tomaten','pantry'],['Crème fraîche','dairy'],
+    ['Teelichter','home'],['Hähnchen-Nuggets','frozen'],['Multivitaminsaft','drinks'],['Dinkelbrot','bakery']]) assert.equal(groceryCategory(name),category,name)
+  const { groceryCategories } = await import('../../../hub/runtime/grocery-types.ts')
+  const { readFileSync } = await import('node:fs')
+  const phone=readFileSync(new URL('../../../mobile/app/app.js',import.meta.url),'utf8').match(/const groups=(\[\[.*\]\])/u)![1]
+  assert.deepEqual([...phone.matchAll(/\['(\w+)','/gu)].map(match=>match[1]),groceryCategories.map(([id])=>id))
 })

@@ -157,6 +157,26 @@ export function canonicalGroceryName(value:string,correctTypos=true) {
   return value.trim().replace(/^\p{Ll}/u,letter=>letter.toLocaleUpperCase('de-DE'))
 }
 
+/**
+ * Artikel, bei denen ein Wortteil in die falsche Abteilung führt („Ru-cola“, „Sch-wein-efilet“, „Blumen-kohl“) oder die sonst keine hätten.
+ * Hier gilt der ganze Name; erst danach greifen die Wortregeln.
+ */
+const exact: Partial<Record<GroceryCategory,string>> = {
+  produce:'Blumenkohl, Rucola, Wassermelone, Kokosnuss, Zuckerschoten, Pak Choi, Jalapeños, Peperoni, Edamame, Okra, Artischocken, Kresse, Sprossen, Endivien, Radicchio, Chicorée, Aprikosen, Passionsfrucht, Papaya, Litschi, Grapefruit, Clementinen, Rhabarber, Grüne Bohnen, Suppengemüse',
+  bakery:'Reiswaffeln',
+  meat:'Schweinefilet, Schweineschnitzel, Schweinebauch, Tintenfisch, Gehacktes gemischt, Entrecôte, Cabanossi, Frikadellen, Matjes, Krabben, Muscheln, Sardinen, Makrele',
+  dairy:'Crème fraîche, Gorgonzola, Burrata, Hummus, Vegane Burger, Falafel, Veganes Schnitzel, Mürbeteig, Blätterteig, Hefeteig, Pizzateig, Tortellini, Ravioli, Maultaschen, Gnocchi',
+  grains:'Dinkelflocken, Frühstücksflocken, Overnight Oats, Buchweizen, Graupen, Dinkel, Haferkleie',
+  pantry:'Passierte Tomaten, Gehackte Tomaten, Tomatenmark, Tomatensoße, Ketchup Tomate, Mais (Dose), Gemüsemais, Erbsen und Möhren, Rotkohl (Glas), Sauerkraut, Gewürzgurken, Essiggurken, Silberzwiebeln, Meerrettich, Kichererbsen, Kichererbsen (Dose), Kichererbsenmehl, Maismehl, Kartoffelpüree, Paprikapulver, Paprikapulver edelsüß, Paprika geräuchert, Chiliflocken, Knoblauchpulver, Knoblauchsalz, Ingwerpulver, Salbei getrocknet, Wacholderbeeren, Lorbeerblätter, Apfelessig, Himbeeressig, Weißweinessig, Rotweinessig, Traubenkernöl, Sonnenblumenöl, Walnussöl, Kokosöl, Leinöl, Erdnussbutter, Erdnusssoße, Kokosmilch, Kokosraspeln, Pastasoße, Pizzasoße, Fischsauce, Rinderbrühe, Fond, Ahornsirup, Agavendicksaft, Muskatnuss, Chia-Samen, Leinsamen, Fenchelsamen, Sesam, Sambal Oelek, Harissa, Tahini, Stevia, Süßstoff, Backaroma, Kuvertüre, Schokostreusel, Garam Masala, Ras el Hanout, Meersalz, Italienische Kräuter, Kräuter der Provence, Majoran, Estragon, Lorbeer, Nelken, Kardamom, Anis, Safran, Pancake-Mix, Ravioli (Dose), Fertigsuppe, Tütensuppe, Nutella, Nuss-Nougat-Creme',
+  snacks:'Butterkekse, Vollmilchschokolade, Studentenfutter, Müsliriegel, Kürbiskerne, Sonnenblumenkerne, Datteln, Rosinen, Cranberrys, Trockenfrüchte, Cashewkerne, Pistazien, Pinienkerne, Fruchtgummi',
+  care:'Sonnenmilch, After Sun, Mückenschutz, Insektenspray, Hustensaft, Erkältungstee, Nagellack, Nagellackentferner, Nagelschere, Zungenreiniger, Gesichtsreiniger, Interdentalbürsten, Make-up-Entferner, Haarkur, Haarbürste, Haargummis, Aftershave, Parfüm, Feuchttücher, Slipeinlagen, Tempos, Taschentücher, Magnesium, Zink, Elektrolyte, Fieberthermometer, Verbandszeug, Babynahrung, Windeln, Babytücher, Protein-Shake, Proteinpulver, Kreatin',
+  home:'Küchenpapier, Brotdose, Muffinförmchen, Backformen, Kaffeefilter, Teefilter, Teelichter, Geschirrspülmaschinensalz, Klarspüler, Mikrofasertücher, Spülbürste, Müllsäcke, Gelbe Säcke, Biomüllbeutel, Streichhölzer, Feuerzeug, Frischhaltebeutel, Desinfektionsspray',
+  pets:'Futternapf',
+  drinks:'Multivitaminsaft, Haferbarista, Hafer-Barista, Sojadrink, Mandeldrink, Fanta, Sprite, Ginger Ale, Tonic Water, Mate, Espresso, Prosecco, Rosé, Radler, Pils, Gin, Wodka, Rum, Whisky, Likör',
+  frozen:'Blattspinat (TK), Fischstäbchen (TK), Hähnchen-Nuggets, Vanilleeis, Frühlingsrollen, Rösti',
+}
+const exactCategory=new Map(Object.entries(exact).flatMap(([id,names])=>names!.split(', ').map(name=>[grocerySearchKey(name),id as GroceryCategory] as const)))
+
 const rules: [GroceryCategory,RegExp][] = [
   ['pets',/katzenstreu|tierfutter|hundefutter|katzenfutter|hundekeks|leckerli|kauknochen|vogelfutter|fischfutter|nagerfutter|kotbeutel/u],
   ['garden',/blumenerde|pflanzerde|dunger|blumen|saatgut|samen|grillkohle|anzunder|batterie|gluhbirne|leuchtmittel|lampe|kerze|klebeband|schraube|nagel|dubel|werkzeug|gartenschlauch|pflanzen|holzkohle|streusalz|farbe|pinsel/u],
@@ -184,7 +204,7 @@ const emojis: [RegExp,string][] = [
   [/haferdrink|hafermilch|sojadrink|mandeldrink/u,'🥛'],[/milch/u,'🥛'],[/butter|margarine/u,'🧈'],[/kase|gouda|emmentaler|mozzarella|parmesan|feta|camembert|brie|halloumi|ricotta/u,'🧀'],
   [/^ei|eier/u,'🥚'],[/joghurt|quark|skyr|kefir/u,'🥣'],[/sahne|schmand|creme fraiche|mascarpone/u,'🥛'],[/pudding/u,'🍮'],[/tofu|tempeh|seitan/u,'🌱'],
   [/garnele|shrimp/u,'🦐'],[/lachs|fisch|thunfisch|forelle|kabeljau|hering/u,'🐟'],[/speck|bacon/u,'🥓'],[/hahnchen|pute|ente/u,'🍗'],[/wurst|wurstchen|salami|schinken|aufschnitt|chorizo|mortadella|leberkase/u,'🥩'],[/hack|rind|steak|schwein|schnitzel|gulasch|lamm|filet/u,'🥩'],
-  [/nudel|spaghetti|pasta|penne|fusilli|farfalle|tagliatelle|rigatoni|makkaroni|lasagne/u,'🍝'],[/reis\b|basmati|jasmin|risotto/u,'🍚'],[/haferflock|musli|porridge|granola/u,'🥣'],[/cornflakes/u,'🥣'],
+  [/nudel|spaghetti|(?<!zahn)pasta|penne|fusilli|farfalle|tagliatelle|rigatoni|makkaroni|lasagne/u,'🍝'],[/reis\b|basmati|jasmin|risotto/u,'🍚'],[/haferflock|musli|porridge|granola/u,'🥣'],[/cornflakes/u,'🥣'],
   [/couscous|bulgur|quinoa|polenta|griess|hirse/u,'🌾'],[/pizza/u,'🍕'],[/suppe|eintopf/u,'🍲'],[/eis\b|eiscreme/u,'🍨'],[/tortellini|ravioli|maultaschen|gnocchi/u,'🥟'],
   [/mehl/u,'🌾'],[/zucker|suss/u,'🍬'],[/salz/u,'🧂'],[/pfeffer|gewurz|curry|kurkuma|zimt|oregano|muskat|kreuzkummel/u,'🧂'],[/honig/u,'🍯'],[/marmelad|konfitur|aufstrich|nutella/u,'🍯'],
   [/olivenol|rapsol|sonnenblumenol|sesamol|\bol\b/u,'🫒'],[/oliven/u,'🫒'],[/essig|balsamico/u,'🍶'],[/ketchup/u,'🍅'],[/senf/u,'🌭'],[/mayonnaise|sauce|sosse|pesto|sriracha|tabasco|sojasos/u,'🥫'],
@@ -199,6 +219,8 @@ const emojis: [RegExp,string][] = [
   [/blumenerde|pflanzerde|dunger|pflanzen|saatgut|samen/u,'🪴'],[/blumen/u,'💐'],[/batterie/u,'🔋'],[/gluhbirne|leuchtmittel|lampe/u,'💡'],[/kerze/u,'🕯️'],[/grillkohle|holzkohle|anzunder/u,'🔥'],
   [/klebeband|schraube|nagel|dubel|werkzeug/u,'🔧'],
 ]
+/** Alle Namen der allgemeinen Artikelliste. */
+export const knownGroceries: string[] = [...new Set([...groceryCatalog, ...moreCatalog])]
 export function groceryEmoji(name:string, category?:string) {
   const key=grocerySearchKey(name)
   return emojis.find(([pattern])=>pattern.test(key))?.[1] ?? groceryCategoryIcon(category ?? groceryCategory(name))
@@ -207,5 +229,11 @@ function groceryCategoryIcon(category:string) { return groceryCategories.find(([
 
 export function groceryCategory(name:string) {
   const key=grocerySearchKey(name)
-  return rules.find(([,pattern])=>pattern.test(key))?.[0]??'other'
+  // „Bio Rucola“: Im Deutschen steht das Grundwort am Ende, darum zählt auch das letzte Wort allein.
+  return exactCategory.get(key) ?? groceryRuleCategory(name,exactCategory.get(key.split(' ').at(-1)??''))
+}
+/** Nur die Wortregeln, ohne die Liste der ganzen Namen: so wurde bis 1.9.3 einsortiert. */
+export function groceryRuleCategory(name:string,fallback?:GroceryCategory):GroceryCategory {
+  const key=grocerySearchKey(name)
+  return fallback ?? rules.find(([,pattern])=>pattern.test(key))?.[0] ?? 'other'
 }

@@ -41,6 +41,46 @@ export function DepartureNote({ api, refreshKey, onSettings, both = false }: { a
     {row.route ? <details className="departure-route"><summary>Verbindung mit Bus und Bahn</summary><ol>{routeSteps(row.route).map((step, n) => <li key={n}>{step}</li>)}</ol></details> : null}</li>)}</ul>
 }
 
+type Now = { day: string, events: { start: string, end: string, title: string, now: boolean, category: string | null }[], allDay: string[],
+  weather: { min: number, max: number, rain: number | null, now: number | null, snow: boolean } | null, holiday: string | null,
+  deadlines: { title: string, overdue: boolean, today: boolean }[], reminders: { title: string, time: string, overdue: boolean }[],
+  more: { deadlines: number, reminders: number }, tomorrow: { count: number, first: { start: string, title: string } | null } }
+
+/** Was jetzt zählt, in einem Blick: der nächste Termin, das Dringendste und das Wetter. Die ganzen Listen stehen darunter. */
+export function NowCard({ api, refreshKey, onCalendar, onTasks, children }: { api: Api, refreshKey: string, onCalendar: () => void, onTasks: () => void, children?: ReactNode }) {
+  const [now, setNow] = useState<Now>()
+  useEffect(() => {
+    let active = true
+    const load = () => void api<Now>('/now', undefined, 25_000).then(value => { if (active) setNow(value) }, () => {})
+    load()
+    // Der nächste Termin wandert mit der Uhr mit.
+    const timer = setInterval(() => { if (!document.hidden) load() }, 300_000)
+    return () => { active = false; clearInterval(timer) }
+  }, [api, refreshKey])
+  if (!now) return <section className="card now-card" aria-label="Jetzt dran" aria-busy="true"><div className="now-main"><small>Als Nächstes</small><strong>Wird geladen …</strong></div></section>
+  const event = now.events[0], later = now.tomorrow.first
+  // Dringendes: erst Überfälliges, dann Heutiges; dieselbe Sache als Frist und Erinnerung zählt einmal.
+  const urgent = [...now.deadlines.filter(item => item.overdue || item.today).map(item => ({ title: item.title, overdue: item.overdue, time: '' })), ...now.reminders]
+    .filter((item, index, list) => list.findIndex(other => other.title.toLowerCase() === item.title.toLowerCase()) === index)
+    .sort((a, b) => Number(b.overdue) - Number(a.overdue))
+  const first = urgent[0], rest = urgent.length - 1 + now.more.reminders
+  return <section className="card now-card" aria-label="Jetzt dran">
+    <div className="now-main">
+      <small>{event?.now ? 'Läuft gerade' : 'Als Nächstes'}</small>
+      <button type="button" className="link now-title" onClick={onCalendar}>{event ? event.title : later ? later.title : now.allDay[0] ?? 'Nichts mehr geplant'}</button>
+      <span>{event ? event.now ? event.end ? 'bis ' + event.end + ' Uhr' : 'seit ' + event.start + ' Uhr' : 'heute um ' + event.start + ' Uhr' : later ? 'morgen um ' + later.start + ' Uhr' : now.allDay.length ? 'heute ganztägig' : 'Heute und morgen ist frei.'}</span>
+      {children}
+    </div>
+    <div>
+      <small>Zuerst erledigen</small>
+      {first ? <button type="button" className="link now-title" onClick={onTasks}>{first.title}</button> : <strong className="now-title">Alles erledigt</strong>}
+      <span data-late={first?.overdue || undefined}>{first ? (first.overdue ? 'überfällig' : first.time ? 'heute um ' + first.time + ' Uhr' : 'heute fällig') + (rest > 0 ? ' · ' + rest + ' weitere' : '') : 'Heute ist nichts fällig.'}</span>
+    </div>
+    {now.weather ? <div><small>Wetter</small><strong className="now-title">{now.weather.now ?? now.weather.max} °C</strong>
+      <span>{now.weather.min} bis {now.weather.max} °C{now.weather.snow ? ' · Schnee' : now.weather.rain != null && now.weather.rain >= 30 ? ' · Regen ' + now.weather.rain + ' %' : ''}</span></div> : null}
+  </section>
+}
+
 /** Sonntags auf Start: Rückblick auf die Woche und Ausblick auf die nächste. */
 export function WeekCard({ api, refreshKey }: { api: Api, refreshKey: string }) {
   const overview = useOverview(api, refreshKey)

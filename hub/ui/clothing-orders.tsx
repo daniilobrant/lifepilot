@@ -57,10 +57,17 @@ function OrderCard({order,api,onChanged,onTask}:{
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
   const [notice,setNotice]=useState('')
+  const [dirty,setDirty]=useState(false)
   const cancelled=order.status==='cancelled'
   const needsPhoto=order.items.some(item=>item.canLoadPhoto && !item.hasPhoto)
   const hasReturn=order.items.some(item=>item.decision==='return')
   const returned=order.items.filter(item=>item.decision==='returned').length
+  // Derselbe Zeitstrahl wie am iPhone: gefüllt ist erledigt, offen steht noch bevor.
+  const today=dateInBerlin()
+  const way=([{name:'Bestellt',on:order.orderedOn},{name:'Versandt',on:order.shippedOn},
+    order.deliveredOn?{name:'Zugestellt',on:order.deliveredOn}:cancelled?null:{name:'Erwartet',on:order.estimatedOn,open:true},
+    {name:'Storniert',on:order.cancelledOn},cancelled||order.status==='closed'?null:{name:'Rückgabe bis',on:order.deadline,open:true,late:Boolean(order.deadline&&order.deadline<today)}] as ({name:string,on?:string|null,open?:boolean,late?:boolean}|null)[])
+    .flatMap(step=>step?.on?[{...step,on:step.on}]:[])
   async function perform(action:()=>Promise<void>){
     setBusy(true);setError('');setNotice('')
     try{await action()}catch(reason){setError(errorText(reason))}finally{setBusy(false)}
@@ -74,13 +81,8 @@ function OrderCard({order,api,onChanged,onTask}:{
       <span className={'order-state order-state-'+order.status}>{stages[order.status]}</span>
     </summary>
     <div className="order-card-body">
-      <dl className="order-dates">
-        {order.shippedOn ? <div><dt>Versandt</dt><dd>{day(order.shippedOn)}</dd></div>:null}
-        {order.deliveredOn ? <div><dt>Zugestellt</dt><dd>{day(order.deliveredOn)}</dd></div>:
-          order.estimatedOn&&!cancelled ? <div><dt>Voraussichtlich</dt><dd>{day(order.estimatedOn)}</dd></div>:null}
-        {order.cancelledOn ? <div><dt>Storniert</dt><dd>{day(order.cancelledOn)}</dd></div>:null}
-        {order.deadline ? <div><dt>Rückgabefrist</dt><dd>{day(order.deadline)}</dd></div>:null}
-      </dl>
+      <ol className="order-way" aria-label="Verlauf der Bestellung">{way.map(step=><li key={step.name} data-open={step.open||undefined} data-late={step.late||undefined}>
+        <strong>{step.name}</strong><small>{day(step.on)}</small></li>)}</ol>
       {order.tracking.length ? <details className="order-optional"><summary>Sendungsnummern</summary><ul>{order.tracking.map(value=><li key={value}>{value}</li>)}</ul></details>:null}
       {!order.deliveredOn && !cancelled && order.items.length ? <button type="button" disabled={busy} onClick={()=>change('received')}>Alle Artikel erhalten</button>:null}
       {error ? <p role="alert">{error}</p>:null}
@@ -119,11 +121,11 @@ function OrderCard({order,api,onChanged,onTask}:{
         await onChanged()
         setNotice(result.loaded?'Artikelbilder aktualisiert.':'Keine weiteren verifizierten Artikelbilder gefunden.')
       })}>Artikelbilder aktualisieren</button>:null}
-      {(hasReturn || order.deadline || order.deadlineNote || order.items.some(item=>item.decision==='pending')) && !cancelled ? <form key={order.deadline??'offen'} className="order-date-form" onSubmit={event=>{
-        event.preventDefault();change('deadline',undefined,String(new FormData(event.currentTarget).get('deadline')??''))
+      {(hasReturn || order.deadline || order.deadlineNote || order.items.some(item=>item.decision==='pending')) && !cancelled ? <form key={order.deadline??'offen'} className="order-date-form" onChange={event=>{if((event.target as HTMLInputElement).name==='deadline')setDirty(true)}} onSubmit={event=>{
+        event.preventDefault();setDirty(false);change('deadline',undefined,String(new FormData(event.currentTarget).get('deadline')??''))
       }}>
         <label>Rückgabefrist<DateInput  name="deadline" required defaultValue={order.deadline??''}/></label>
-        <button type="submit" disabled={busy}>Frist speichern</button>
+        {dirty?<button type="submit" disabled={busy}>Frist speichern</button>:null}
         {order.deadline ? <label className="order-reminder"><input type="checkbox" checked={Boolean(order.reminder)} disabled={busy}
           onChange={event=>change('reminder',undefined,event.target.checked)}/>
           <span>Frist in den Kalender eintragen<small>{order.reminder&&order.reminderDay?'Termin „Retoure abgeben“ am '+day(order.reminderDay)+', mit Mitteilung aufs iPhone. Verschwindet, sobald alles zurückgegeben oder behalten ist.':'Drei Tage vor Fristende als Termin „Retoure abgeben“, mit Mitteilung aufs iPhone.'}</small></span></label> : null}
@@ -195,9 +197,11 @@ export function OrderTracker({api,refreshKey,onTask,onUpdate,focusId}:{
     </form>
     {error ? <p role="alert" className="banner">{error}</p>:null}
     {notice ? <p role="status">{notice}</p>:null}
-    <nav className="actions order-filters" aria-label="Bestellstatus">
-      {(Object.keys(views) as (keyof typeof views)[]).map(key=><button type="button" key={key}
-        className={view===key?'primary':undefined} aria-pressed={view===key} onClick={()=>setView(key)}>{views[key]}</button>)}
+    <nav className="actions order-filters" hidden={!orders.length} aria-label="Bestellstatus">
+      {/* Nur Stände, die es in diesem Monat gibt, mit Anzahl. */}
+      {(Object.keys(views) as (keyof typeof views)[]).map(key=>({key,count:key==='all'?orders.length:orders.filter(item=>item.status===key).length}))
+        .filter(({key,count})=>key==='all'||count||key===view).map(({key,count})=><button type="button" key={key}
+        aria-pressed={view===key} onClick={()=>setView(key)}>{views[key]} <small>{count}</small></button>)}
     </nav>
     {loading ? <p role="status">Bestellungen werden geladen …</p>:null}
     {!loading && !visible.length ? <p className="card empty">Keine Bestellungen in dieser Ansicht.</p>:null}

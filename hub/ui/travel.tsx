@@ -349,6 +349,7 @@ function tripCountdown(start:string,end:string){
   return today>end?'Vorbei':gap<0?'Du bist unterwegs':gap===0?'Heute geht’s los':gap===1?'Morgen geht’s los':'In '+gap+' Tagen'
 }
 const ticketDay=(day:string)=>new Intl.DateTimeFormat('de-DE',{weekday:'short',day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(day))
+const tripLength=(start:string,end:string)=>Math.round((Date.parse(end)-Date.parse(start))/86_400_000)+1
 function TripTicket({from,to,start,end,days,people,mode}:{from:string,to:string,start:string,end:string,days:number,people:number,mode?:string}){
   return <div className="trip-ticket"><div className="trip-ticket-route">
       <div><small>Von</small><strong>{from.split(',')[0]}</strong><span>{ticketDay(start)}</span></div>
@@ -670,11 +671,18 @@ export function TravelPlanner({ api, plan, handoff, initialId, cloudGuide, onSel
     {error ? <p role="alert" className="banner">{error}</p>:null}
     {feedback ? <p role="status" className="banner">{feedback}</p>:null}
     {view==='list' ? <section className="card travel-stack">
-      {loadingEntries ? <p role="status">Reisen werden geladen …</p> : !entries.length ? <p>Hier erscheinen laufende und anstehende Reisen.</p> : (['ongoing','upcoming'] as const).map(status=>{
+      {loadingEntries ? <p role="status">Reisen werden geladen …</p> : !entries.length ? <div className="empty-state"><Icon name="plane"/><h2>Noch keine Reise geplant</h2><p>Ziel und Zeitraum reichen. Packliste und Vorbereitung legt LifePilot dazu an.</p>
+        <button type="button" className="primary" onClick={()=>setView('new')}>Neue Reise</button></div> : (['ongoing','upcoming'] as const).map(status=>{
         const group=entries.filter(entry=>entry.status===status)
         if (!group.length) return null
         return <section className="travel-stack" key={status}><h3>{status==='ongoing'?'Laufend':'Anstehend'}</h3>
-          {group.map(entry=><button type="button" className="travel-card travel-trip-row" key={entry.id} onClick={()=>open(entry.id)}>
+          {group.map(entry=>entry===entries[0] ? <article className="travel-next" key={entry.id}>
+            <button type="button" className="quiet travel-next-open" aria-label={entry.destination+' öffnen'} onClick={()=>open(entry.id)}>
+              <TripTicket from={entry.departure} to={entry.destination} start={entry.start} end={entry.end} days={tripLength(entry.start,entry.end)} people={entry.people} mode={entry.mode ? modes[entry.mode] : undefined}/></button>
+            <div className="travel-next-progress">{([['Vorbereitung',entry.tasks],['Gepackt',entry.packed]] as const).filter(([,[,total]])=>total).map(([name,[done,total]])=>
+              <div key={name}><span>{name}</span><small>{done} von {total}</small><progress value={done} max={total} aria-label={name}/></div>)}</div>
+            <p>Als Nächstes: {entry.next}</p>
+          </article> : <button type="button" className="travel-card travel-trip-row" key={entry.id} onClick={()=>open(entry.id)}>
             <Icon name="plane"/>
             <span><strong>{entry.destination}</strong><small>{showDay(entry.start)} – {showDay(entry.end)}</small></span><b>{tripCountdown(entry.start,entry.end)}</b><span aria-hidden="true">›</span>
           </button>)}</section>

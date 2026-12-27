@@ -2,6 +2,7 @@ import {ask,CloseButton,discard,removal} from './dialog.tsx'
 import {BulkApproval,type BatchResult} from './bulk-approval.tsx'
 import {useEffect,useRef,useState,type FormEvent} from 'react'
 import type {TaskRow} from '../runtime/workspace.ts'
+import {Icon} from './icon.tsx'
 import {DateInput,displayDay,DueDate,dueText,ProgressRing} from './presentation.tsx'
 import {dateInBerlin} from '../runtime/values.ts'
 import {projectAreas,projectPriorities,timeframeNames,type Project,type ProjectChange,type ProjectDeadline,type ProjectPlan,
@@ -33,6 +34,7 @@ type ProjectPlanInput=Partial<ProjectPlan>&Pick<ProjectPlan,'projectIntent'>
 type ProjectFocus={id?:string,step?:string,area:ProjectArea,token?:number}
 
 function ProjectCard({item,open,save,archive,busy}:{item:Project,open:(step?:string)=>void,save:SavePlan,archive:()=>void,busy:boolean}){
+  const [adding,setAdding]=useState(false)
   const done=item.steps.filter(step=>step.completed).length
   async function add(event:FormEvent<HTMLFormElement>){
     event.preventDefault()
@@ -58,7 +60,8 @@ function ProjectCard({item,open,save,archive,busy}:{item:Project,open:(step?:str
     {steps.length>finished.length?<ul className="project-checklist compact-checklist">{steps.filter(step=>!step.completed).map(row)}</ul>:null}
     {finished.length?<details className="project-finished"><summary>{finished.length} erledigt</summary><ul className="project-checklist compact-checklist">{finished.map(row)}</ul></details>:null}
     <div className="project-compact-actions">
-      <form onSubmit={add}><input aria-label="Schritt hinzufügen" name="title" placeholder="Schritt hinzufügen" maxLength={120} disabled={busy} required/><button type="submit" className="icon-button" aria-label="Schritt speichern" title="Hinzufügen" disabled={busy}>+</button></form>
+      {adding?<form onSubmit={add} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget)&&!new FormData(event.currentTarget).get('title'))setAdding(false)}}><input autoFocus aria-label="Schritt hinzufügen" name="title" placeholder="Schritt hinzufügen" maxLength={120} disabled={busy} required/><button type="submit" className="icon-button" aria-label="Schritt speichern" title="Hinzufügen" disabled={busy}>+</button></form>
+        :<button type="button" className="quiet" disabled={busy} onClick={()=>setAdding(true)}><Icon name="plus"/>Schritt</button>}
       <button type="button" className="quiet" disabled={busy} onClick={archive}>Abschließen</button>
     </div>
   </article>

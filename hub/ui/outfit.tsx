@@ -430,22 +430,8 @@ export function OutfitAssistant({ api, initialPlan, initialChoice, initialError,
   const validDay = day >= today
   const ready = Boolean(overview?.wardrobe.some(item=>!item.orderState && !item.saleState) && validDay)
 
-  return <div className="outfit-space">
-    <div className="outfit-navigation tab-row">
-      <nav className="segmented" aria-label="Outfit-Assistent">
-        {tabs.map(name=><button key={name} type="button" aria-current={tab===name?'page':undefined} onClick={()=>{
-          setPackingItem(undefined);setTab(name); if (name==='Verkaufen') setResaleItem(undefined); setError(''); setNotice('');
-        }}>{tabNames[name]}</button>)}
-      </nav>
-      <SettingsButton open={settingsOpen} onClick={()=>{setSettingsOpen(open=>!open);setError('');setNotice('')}}/>
-    </div>
-    <div className="outfit-body">
-      {loading ? <div className="loading" role="status"><span>Kleiderschrank wird geladen …</span><progress aria-label="Kleiderschrank wird geladen" /></div> : null}
-      {generating ? <div className="loading" role="status"><span>{cloudImages?'Der Stylist stellt deine Looks zusammen …':'Outfit wird erstellt …'}</span><progress aria-label="Outfit wird erstellt" /></div> : null}
-      {error ? <p className="outfit-feedback" role="alert">{error}</p> : null}
-      {notice ? <p className="outfit-feedback" role="status">{notice}</p> : null}
-      {!loading && !overview ? <button type="button" disabled={busy} onClick={()=>void perform(reload)}>Erneut laden</button> : null}
-      {overview && tab==='Styling-Studio' ? <>
+  // Erst das Outfit, darunter das Formular für ein anderes; ohne Vorschlag steht das Formular gleich offen da.
+  const studioForm = overview ? (
         <form className="outfit-form" onSubmit={event=>{event.preventDefault(); generate()}}>
           <fieldset disabled={busy}>
             <div className="studio-grid">
@@ -515,6 +501,25 @@ export function OutfitAssistant({ api, initialPlan, initialChoice, initialError,
               <button type="button" className="outfit-primary" onClick={()=>{setTab('Kleiderschrank');setEditor(null)}}>Erstes Teil hinzufügen</button>}
           </fieldset>
         </form>
+  ) : null
+
+  return <div className="outfit-space">
+    <div className="outfit-navigation tab-row">
+      <nav className="segmented" aria-label="Outfit-Assistent">
+        {tabs.map(name=><button key={name} type="button" aria-current={tab===name?'page':undefined} onClick={()=>{
+          setPackingItem(undefined);setTab(name); if (name==='Verkaufen') setResaleItem(undefined); setError(''); setNotice('');
+        }}>{tabNames[name]}</button>)}
+      </nav>
+      <SettingsButton open={settingsOpen} onClick={()=>{setSettingsOpen(open=>!open);setError('');setNotice('')}}/>
+    </div>
+    <div className="outfit-body">
+      {loading ? <div className="loading" role="status"><span>Kleiderschrank wird geladen …</span><progress aria-label="Kleiderschrank wird geladen" /></div> : null}
+      {generating ? <div className="loading" role="status"><span>{cloudImages?'Der Stylist stellt deine Looks zusammen …':'Outfit wird erstellt …'}</span><progress aria-label="Outfit wird erstellt" /></div> : null}
+      {error ? <p className="outfit-feedback" role="alert">{error}</p> : null}
+      {notice ? <p className="outfit-feedback" role="status">{notice}</p> : null}
+      {!loading && !overview ? <button type="button" disabled={busy} onClick={()=>void perform(reload)}>Erneut laden</button> : null}
+      {overview && tab==='Styling-Studio' ? <>
+        {choice ? null : studioForm}
         {choice ? <div ref={board} className="outfit-result">
           {deck.length>1 ? <nav className="outfit-deck" aria-label="Vorgeschlagene Looks">{deck.map((entry,index)=>
             <button type="button" key={entry.proposal} aria-pressed={entry===choice} onClick={()=>setChoice(entry)}>
@@ -571,6 +576,7 @@ export function OutfitAssistant({ api, initialPlan, initialChoice, initialError,
           <label>Looks suchen<input type="search" value={lookFilter} onChange={event=>setLookFilter(event.target.value)}
             placeholder="Name, Anlass oder Stil" /></label>
         </div> : null}
+        {choice ? <details className="card settings outfit-again"><summary>Anderes Outfit zusammenstellen</summary>{studioForm}</details> : null}
         {editLook && looks.find(look=>look.id===editLook) ? <FormWindow title={looks.find(look=>look.id===editLook)!.title} onClose={()=>setEditLook(undefined)} guard={false}><section className="look-editor">
           {looks.filter(look=>look.id===editLook).map(look=><div key={look.id}>
                         <LookPhotos look={look} reload={reload}/>

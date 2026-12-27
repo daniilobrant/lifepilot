@@ -1,7 +1,7 @@
 import { formatQuantity, metricQuantity, parseQuantity } from './grocery-units.ts'
 import {matchesRecipe} from './recipe-preferences.ts'
 import {grocerySettings,withGrocerySettings} from './grocery-settings.ts'
-import { canonicalGroceryName, groceryCategory, groceryKey } from './grocery-catalog.ts'
+import { canonicalGroceryName, groceryCategory, groceryKey, groceryRuleCategory } from './grocery-catalog.ts'
 import { randomUUID } from 'node:crypto'
 import { Problem } from './settings.ts'
 import type { Store } from './store.ts'
@@ -48,7 +48,7 @@ export function refreshLegacyGroceryCatalog(store:Store) {
       const suggested=groceryCategory(name)
       // Frühere Abteilungen auf die heutigen umstellen; Nudeln, Reis und Flocken wandern zu „Getreideprodukte“.
       const mapped=legacyGroceryCategories[current.category]??current.category
-      const category=!groceryCategories.some(([id])=>id===mapped) || mapped==='other' && suggested!=='other' || mapped==='pantry' && suggested==='grains' ? suggested : mapped
+      const category=!groceryCategories.some(([id])=>id===mapped) || mapped==='other' && suggested!=='other' || mapped==='pantry' && suggested==='grains' || mapped===groceryRuleCategory(name) ? suggested : mapped
       if (name!==current.name || category!==current.category) update.run(JSON.stringify({...current,name,category}),row.id)
       const canonical=groceryKey(name)
       if (name!==current.name && canonical!==row.key && !hasKey.get(canonical)) rekey.run(canonical,row.id)

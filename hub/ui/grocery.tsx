@@ -523,6 +523,8 @@ export function GroceryPanel({api,refreshKey,onAsk,recipeVersion,cloudImages,ini
   const match=(item:ShoppingItem|StockItem)=>item.name.toLocaleLowerCase('de-DE').includes(search.trim().toLocaleLowerCase('de-DE'))
   const visible=view.stock.filter(item=>match(item)&&(!filter||(filter==='low'?item.status!=='stocked':item.location===filter)))
   const shownShopping=view.shopping
+  const walk:{id:string,label:string,rows:ShoppingItem[]}[]=[...groceryCategories.map(([id,label])=>({id,label,rows:shownShopping.filter(item=>!item.checked&&item.category===id)})),
+    {id:'cart',label:'Im Wagen',rows:cart}].filter(group=>group.rows.length)
   const suggestions=grocerySuggestions(quick,[...view.stock,...view.recent,...view.shopping].map(item=>item.name).concat(recipeNames))
   return <div className="grocery-page">
     <div className="tab-row"><nav className="segmented" aria-label="Vorrat & Einkauf">
@@ -543,11 +545,12 @@ export function GroceryPanel({api,refreshKey,onAsk,recipeVersion,cloudImages,ini
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M5 3l2 2 2-2 3 2 3-2 2 2 2-2v18l-2-2-2 2-3-2-3 2-2-2-2 2zM8 9h8m-8 4h8"/></svg>
           Kassenbon
         </button>}
-        <button type="button" className="primary" disabled={busy||photowait} aria-expanded={choosing}
-          onClick={()=>{setChoosing(value=>!value);setEditor(undefined);setShowScan(false)}}>+ Artikel</button>
+        {/* Auf der Einkaufsliste trägt man im Feld darunter ein; hier bleibt nur der Weg über ein Foto. */}
+        <button type="button" className={isShopping?'secondary':'primary'} disabled={busy||photowait} aria-expanded={choosing}
+          onClick={()=>{setChoosing(value=>!value);setEditor(undefined);setShowScan(false)}}>{isShopping?<><Icon name="camera"/>Aus Foto</>:'+ Artikel'}</button>
       </div>
       {choosing&&<FormWindow title="Artikel hinzufügen" onClose={()=>{setChoosing(false);setPhotoRows([])}} guard={false}><div className="choice-cards">
-        <button type="button" disabled={photowait} onClick={()=>beginEdit()}><strong>Selbst eintragen</strong><small>Name, Menge und Haltbarkeit</small></button>
+        {isShopping?null:<button type="button" disabled={photowait} onClick={()=>beginEdit()}><strong>Selbst eintragen</strong><small>Name, Menge und Haltbarkeit</small></button>}
         <FilePick label="Aus einem Foto erkennen" accept={formats} disabled={photowait} onPick={files=>void photo(files[0])}/></div>
         {photowait&&<div role="status">Artikel wird erkannt … <progress aria-label="Artikel wird erkannt"/></div>}
         {photoRows.length>0&&<div className="actions">{photoRows.map(row=><button key={row.name} type="button" onClick={()=>beginEdit(row)}>{row.name}</button>)}</div>}
@@ -563,8 +566,8 @@ export function GroceryPanel({api,refreshKey,onAsk,recipeVersion,cloudImages,ini
           const name=quickIndex>=0 ? suggestions[quickIndex] ?? canonicalGroceryName(quick) : canonicalGroceryName(quick)
           setQuick(name);setQuickArticle(name);setQuickActive(false);setQuickIndex(-1)
         }}>
-          <div className="grocery-quick-field"><label><span className="sr-only">Artikel schnell hinzufügen</span>
-            <input value={quick} maxLength={90} placeholder="Artikel schnell hinzufügen …" autoComplete="off"
+          <div className="grocery-quick-field"><label><span className="sr-only">Neuer Artikel</span>
+            <input value={quick} maxLength={90} placeholder="Neuer Artikel, z. B. Tomaten" autoComplete="off"
               role="combobox" aria-expanded={quickActive&&suggestions.length>0} aria-controls="grocery-quick-suggestions"
               aria-autocomplete="list" aria-activedescendant={quickIndex>=0?'grocery-suggestion-'+quickIndex:undefined}
               onFocus={()=>setQuickActive(true)} onBlur={()=>{setQuickActive(false);setQuickIndex(-1)}}
@@ -597,19 +600,20 @@ export function GroceryPanel({api,refreshKey,onAsk,recipeVersion,cloudImages,ini
             <button type="button" className="quiet" onClick={()=>setQuickArticle('')}>Abbrechen</button></div>
         </form>}
         {!shownShopping.length&&<p>Deine Einkaufsliste ist leer.</p>}
-        {/* Regal: alle Kacheln nebeneinander, sortiert wie die Gänge im Markt; das Zeichen zeigt die Warengruppe. */}
-        <div className="grocery-tiles grocery-shopping-grid">
-          {[...groceryCategories].flatMap(([id,label,icon])=>shownShopping.filter(item=>item.category===id).map(item=><div key={item.id} className="grocery-tile" data-checked={item.checked} title={label}>
+        {/* Ein Weg durch den Laden: die Abteilungen in der Reihenfolge der Gänge, kleine nebeneinander, Erledigtes sammelt sich am Ende im Wagen. */}
+        <div className="grocery-walk">{walk.map(({id,label,rows})=><section className="grocery-aisle" key={id} data-n={id==='cart'?5:Math.min(rows.length,5)} data-done={id==='cart'||undefined} aria-label={label}>
+          <h3>{label}{rows.length>1?<small>{rows.length}</small>:null}</h3>
+          <div className="grocery-tiles grocery-shopping-grid">{rows.map(item=><div key={item.id} className="grocery-tile" data-checked={item.checked}>
             <button type="button" className="grocery-check" disabled={busy} aria-pressed={item.checked}
               onClick={()=>fire({action:'check',item:item.id,checked:!item.checked})}>
-              <span className="grocery-tile-symbol" aria-hidden="true">{item.checked?<Icon name="check"/>:<GroceryIcon name={item.name} fallback={icon}/>}</span>
+              <span className="grocery-tile-symbol" aria-hidden="true">{item.checked?<Icon name="check"/>:<GroceryIcon name={item.name} fallback={groceryCategories.find(([key])=>key===item.category)?.[2]??'🛒'}/>}</span>
               <strong title={item.name}>{item.name}</strong>
               <small title={[item.quantity,item.note].filter(Boolean).join(' · ')}>{[item.quantity,item.note].filter(Boolean).join(' · ')}</small>
             </button>
             <button type="button" className="quiet grocery-edit-tile" aria-label={item.name+' bearbeiten'} title="Bearbeiten"
               onClick={()=>{setEditor({place:'shopping',item});setChoosing(false)}}>⋯</button>
-          </div>))}
-        </div>
+          </div>)}</div>
+        </section>)}</div>
         {cart.length>0&&<button type="button" className="primary grocery-checkout" disabled={busy} onClick={()=>void act({action:'checkout',items:cart.map(x=>x.id)})
           .then(()=>setNotice('Einkauf in den Vorrat übernommen.')).catch(()=>{})}>Einkauf abschließen ({cart.length})</button>}
         {view.recent.length>0&&<div className="grocery-group"><h3>Kürzlich gekauft</h3><div className="grocery-tiles">

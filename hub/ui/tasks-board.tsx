@@ -140,6 +140,7 @@ export function TasksBoard({api,mutate,today,busy,openTask,openProject,openSourc
   }
   const filters={all:'Alle',deadlines:'Diese Woche',high:'Hohe Priorität',done:'Erledigt'} as const
   const openCount=entries?.filter(item=>!item.completed).length??0
+  const late=entries?.filter(item=>!item.completed&&item.due_date&&item.due_date<today).length??0
   const soon=entries?.filter(item=>!item.completed&&item.due_date&&item.due_date>=today&&item.due_date<=shiftDay(today,2)).length??0
   const matching=(entries??[]).filter(item=>{
     if(query&&!([item.title,item.source_label,item.notes].filter(Boolean).join(' ').toLocaleLowerCase('de').includes(query.toLocaleLowerCase('de').trim())))return false
@@ -167,7 +168,7 @@ export function TasksBoard({api,mutate,today,busy,openTask,openProject,openSourc
     if(await ask(removal(item.title,'Die Aufgabe verschwindet aus deiner Liste.')))void change(item,{dismissed:true})
   }
   return <>
-    <div className="editor-title board-header"><p>{openCount} offen{soon?' · '+soon+' bald fällig':''}</p>
+    <div className="editor-title board-header"><p>{openCount} offen{late?<> · <span className="board-late">{late} überfällig</span></>:null}{soon?' · '+soon+' bald fällig':''}</p>
     </div>
     <div className="board-filters">
       {Object.entries(filters).map(([key,label])=><button type="button" key={key} aria-pressed={filter===key}

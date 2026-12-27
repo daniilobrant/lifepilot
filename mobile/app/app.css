@@ -416,7 +416,8 @@ input,select,textarea,.adder button{border-radius:var(--r-sm)}
 .late,.t small.late{color:var(--bad);font-weight:600}
 .remrow[data-kind=health] button.rcheck{--c:var(--rem)}
 .mcell .rchip{display:inline-flex;align-items:center;gap:var(--s-0)}
-.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:var(--s-2)}
+.aisle em{margin-left:var(--s-1);font-style:normal;font-weight:400;color:var(--muted)}
+.shelves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s-4) var(--s-2);margin-top:var(--s-4)}.aisle{display:grid;grid-template-columns:subgrid;grid-template-rows:auto;grid-auto-rows:auto;gap:var(--s-2);align-items:end;min-width:0}.aisle[data-n="2"]{grid-column:span 2}.aisle[data-n="3"]{grid-column:1/-1}.aisle h2{grid-column:1/-1;margin:0;align-self:end;hyphens:auto}
 .ware{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);min-width:0}.ware.on{background:var(--accent-soft);border-color:transparent}.ware.on b{text-decoration:line-through}
 .pickware{width:100%;min-height:118px;padding:var(--s-4) var(--s-2) var(--s-3);display:grid;justify-items:center;align-content:center;gap:var(--s-0);text-align:center}.pickware i{font-style:normal;font-size:var(--fs-xxl);line-height:1.25;min-height:36px;color:var(--mint)}.pickware b{font-size:var(--fs-sm);font-weight:600;line-height:1.25;overflow-wrap:anywhere;hyphens:auto}.pickware small{font-size:var(--fs-xs);color:var(--muted);min-height:15px}
 .wareedit{position:absolute;top:0;right:0;width:44px;height:44px;display:grid;place-items:start end;padding:var(--s-0) var(--s-2);color:var(--muted);font-size:var(--fs-lg)}
@@ -448,3 +449,7 @@ b+small,strong+small{margin-top:var(--s-1)}
 .hero,.lead-story,.daylook .t,.garment{gap:var(--s-1)}:is(.hero,.lead-story,.daylook .t,.garment) :is(b,strong)+*{margin-top:0}
 .pair:has(input,select){row-gap:var(--s-4)}.mini{display:flex;flex-wrap:nowrap}.mini button{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:350px){.item img,.nopic{width:56px;height:68px}.mini button{padding-inline:var(--s-1)}.row2.row2>*{font-size:var(--fs-sm)}}
+
+.triphero strong{display:block;margin:var(--s-2) 0;font-size:var(--fs-lg);font-weight:600}
+.mcell .rdot{position:absolute;top:var(--s-2);right:var(--s-1);width:6px;height:6px;border-radius:50%;background:var(--rem)}.mcell{position:relative}
+.chart.trend .soft{fill:var(--accent-soft)}.chart.trend .val{font-weight:600;fill:var(--ink)}.end:has(>.nowrap),.nowrap{white-space:nowrap}

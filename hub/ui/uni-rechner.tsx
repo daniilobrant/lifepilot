@@ -1,6 +1,6 @@
 import {ask,FilePick,removal} from './dialog.tsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { parseGrade, emptyUniCalc, formatGrade, goalStatus, neededAverage, neededGrade, range, readUniCalc, replaceSemester, restoreSemester, roundingNames, semesters, stepsFor, summarize, termLabel,
+import { gradeTrend, parseGrade, emptyUniCalc, formatGrade, goalStatus, neededAverage, neededGrade, range, readUniCalc, replaceSemester, restoreSemester, roundingNames, semesters, stepsFor, summarize, termLabel,
   type Rounding, type Scale, type UniCalc, type UniModule } from '../runtime/uni-calc.ts'
 
 type UniState = { data: UniCalc, revision: number, updated: string | null, model: boolean, study: string }
@@ -90,6 +90,13 @@ function ModuleMenu({ module, last, move, rename, remove }: { module: UniModule,
   </details>
 }
 
+/** Ein Satz zum Verlauf des Gesamtschnitts. */
+function trendText(trend: { total: number, semester: number }[]) {
+  const first = trend[0], last = trend[trend.length - 1], change = Math.round((first.total - last.total) * 100) / 100
+  return Math.abs(change) < 0.05 ? 'Dein Gesamtschnitt ist seit dem ' + first.semester + '. Semester stabil.'
+    : 'Gesamtschnitt seit dem ' + first.semester + '. Semester um ' + formatGrade(Math.abs(change), 2) + (change > 0 ? ' besser.' : ' schlechter.')
+}
+
 export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void }) {
   const [state, setState] = useState<UniState>()
   const [draft, setDraft] = useState<UniCalc>(emptyUniCalc())
@@ -131,6 +138,7 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
   const current = useMemo(() => summarize(draft, mode), [draft, mode])
   const span = useMemo(() => range(draft, mode), [draft, mode])
   const rows = useMemo(() => semesters(draft, mode), [draft, mode])
+  const trend = useMemo(() => gradeTrend(draft, mode), [draft, mode])
   const valueOf = (module: UniModule) => planning && Object.prototype.hasOwnProperty.call(draft.scenario, module.id) ? draft.scenario[module.id] : module.grade
   const openModules = draft.modules.filter(module => module.graded && valueOf(module) === null)
   const lastSemester = Math.max(1, ...draft.modules.map(module => module.semester))
@@ -228,7 +236,7 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
         <div className="uni-progress"><span>{current.ectsEarned} von {draft.targetEcts} ECTS</span>
           <progress max={Math.max(1, draft.targetEcts)} value={Math.min(current.ectsEarned, draft.targetEcts)} aria-label="Erreichte ECTS" />
           <small>Bestmöglich {show(span.best.official)}</small>
-          <button type="button" className={'uni-plan' + (planning ? ' primary' : ' quiet')} aria-pressed={planning} onClick={togglePlanning}>{planning ? 'Planung beenden' : 'Noten durchspielen'}</button>
+          <button type="button" className={'uni-plan' + (planning ? ' primary' : '')} aria-pressed={planning} onClick={togglePlanning}>{planning ? 'Planung beenden' : 'Noten durchspielen'}</button>
         </div>
         <div className="uni-target">
           <label>Ziel<select value={goal === null ? '' : String(goal)} onChange={event => edit({ ...draft, goal: event.target.value === '' ? null : Number(event.target.value) })}>
@@ -238,6 +246,13 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
         </div>
       </div>
       {planning ? <p className="uni-plan-hint">Planung: Noten, die du jetzt wählst, sind nur gedacht und ändern deine echten Noten nicht.</p> : null}
+
+      {trend.length > 1 ? <section className="card uni-trend" aria-label="Notenverlauf">
+        <div className="editor-title"><h2>Notenverlauf</h2><small>{trendText(trend)}</small></div>
+        <ol>{trend.map(point => <li key={point.semester}><strong>{formatGrade(point.average, 2)}</strong>
+          <span className="uni-trend-bar" aria-hidden><i style={{ height: Math.max(6, (4.2 - point.average) / 3.2 * 100) + '%' }} /></span>
+          <span>{point.semester}. Semester</span><small>gesamt {formatGrade(point.total, 2)}</small></li>)}</ol>
+      </section> : null}
 
       <div className="uni-semesters">
         {rows.map(row => {

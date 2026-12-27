@@ -1,4 +1,5 @@
 import {SettingsButton,SettingsDrawer} from './settings-button.tsx'
+import {Icon,type IconName} from './icon.tsx'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { newsCategories, newsOptions, newsTitles, type NewsBriefing, type NewsCategory, type NewsItem, type NewsPreferences, type NewsState } from '../runtime/news-types.ts'
 
@@ -48,10 +49,13 @@ const stamp=(iso:string)=>new Intl.DateTimeFormat('de-DE',{weekday:'short',day:'
 const day=(value:string)=>value.split('-').reverse().join('.')
 const hint:Record<NewsCategory,string> = {wirtschaft:'Konjunktur, Unternehmen, Märkte',technik:'IT, KI, Geräte',politik:'Deutschland, EU, Welt',aktien:'Börse & Depot-Umfeld',regional:'',sport:'Fußball & mehr'}
 
+/** Ein Zeichen je Rubrik gibt der Seite Halt, ohne Bilder von fremden Servern zu laden. */
+const categoryIcons:Record<NewsCategory,IconName>={wirtschaft:'briefcase',technik:'chip',politik:'landmark',aktien:'trend',regional:'pin',sport:'trophy'}
+
 function Story({item,open,toggle}:{item:NewsItem,open:boolean,toggle:() => void}) {
   return <li className="news-story" data-open={open||undefined}>
     <button type="button" className="news-headline" aria-expanded={open} onClick={toggle}>
-      <span>{item.headline}</span><span className="news-chevron" aria-hidden="true"/>
+      <span><strong>{item.headline}</strong>{open?null:<small>{item.summary}</small>}</span><span className="news-chevron" aria-hidden="true"/>
     </button>
     {open?<div className="news-detail">
       <p>{item.details}</p>
@@ -64,7 +68,7 @@ function Story({item,open,toggle}:{item:NewsItem,open:boolean,toggle:() => void}
 function Category({id,items,subtitle,missing,loaded}:{id:NewsCategory,items:NewsItem[],subtitle:string,missing:boolean,loaded:boolean}) {
   const [open,setOpen]=useState(-1)
   return <section className="card news-card" aria-labelledby={'news-'+id} data-category={id}>
-    <header><h2 id={'news-'+id}>{newsTitles[id]}</h2>{subtitle?<small>{subtitle}</small>:null}</header>
+    <header><span className="news-icon"><Icon name={categoryIcons[id]}/></span><div><h2 id={'news-'+id}>{newsTitles[id]}</h2>{subtitle?<small>{subtitle}</small>:null}</div></header>
     {items.length?<ul>{items.map((item,index)=><Story key={item.url} item={item} open={open===index} toggle={()=>setOpen(open===index?-1:index)}/>)}</ul>
       :<p className="news-empty">{!loaded?'Noch keine Infos geladen.':missing?'Hier konnte gerade nichts geladen werden. Starte die Aktualisierung erneut.'
         :id==='regional'?'Trage deinen Wohnort im Profil ein, dann erscheinen hier Meldungen aus deiner Region.':'Keine Meldungen.'}</p>}
@@ -128,7 +132,7 @@ export function NewsPage({api}:{api:Api}) {
     {settings&&state?<SettingsDrawer title="Einstellungen · News" onClose={()=>setSettings(false)}><NewsSettings api={api} preferences={state.preferences} close={()=>setSettings(false)}/></SettingsDrawer>:null}
     {running?<div className="loading news-status" role="status"><span>Pilot sucht aktuelle Meldungen. Du kannst solange in andere Bereiche wechseln, das Briefing läuft weiter.</span><progress aria-label="Suche läuft"/></div>:null}
     {error&&!running?<p className="news-status news-error" role="alert">{error}</p>:null}
-    {lead?<article className="card news-lead"><small>{newsTitles[lead.id]}</small><h2>{lead.item.headline}</h2><p>{lead.item.details}</p>
+    {lead?<article className="card news-lead"><small><span className="news-icon"><Icon name={categoryIcons[lead.id]}/></span>{newsTitles[lead.id]} · Wichtigste Meldung</small><h2>{lead.item.headline}</h2><p>{lead.item.details}</p>
       <div className="news-meta"><span>{lead.item.source}{lead.item.published?' · '+day(lead.item.published):''}</span><a href={lead.item.url} target="_blank" rel="noreferrer noopener">Zur Quelle ↗</a></div></article>:null}
     {!briefing&&state&&!running?<section className="card empty-state"><h2>Noch kein Briefing</h2><p>Pilot sucht Meldungen zu deinen Themen und fasst sie zusammen.</p><button type="button" className="primary" onClick={()=>{void startNews(api)}}>News laden</button></section>:null}
     {briefing?<div className="news-grid">

@@ -196,7 +196,7 @@ function ApplicationTracker({ api, onBack, initialId, initialTab }: { initialTab
         return <section className="application-column" aria-label={title} key={title}>
           <div className="editor-title"><h3>{title}</h3><span>{column.length}</span></div>
           {column.length ? column.map(item => <button className="application-card" type="button" onClick={() => open(undefined,item)} key={item.id}>
-            <span className="application-stage" data-stage={item.status}>{applicationStatuses[item.status]}</span>
+            {applicationStatuses[item.status]===title?null:<span className="application-stage" data-stage={item.status}>{applicationStatuses[item.status]}</span>}
             <strong>{item.role}</strong><span>{item.company}{item.location ? ' · ' + item.location : ''}</span>
             <StageDots status={item.status}/>
             {item.follow_up ? <small>Wiedervorlage · {new Intl.DateTimeFormat('de-DE',{timeZone:'UTC'}).format(new Date(item.follow_up))}</small> : null}

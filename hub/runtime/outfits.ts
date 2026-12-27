@@ -328,6 +328,15 @@ export class OutfitStudio {
     return {look,proposal}
   }
 
+  /** Look vom iPhone, der ohne Verbindung zusammengestellt oder dessen Vorschlag inzwischen abgelaufen ist: aus den Teilen neu gebildet. */
+  own(store:Store,key:string,itemIds:string[],occasion:string,style:unknown) {
+    const wardrobe=itemRows(store).filter(entry=>!entry.orderState&&!entry.saleState), pieces=[...new Set(itemIds)].flatMap(id=>wardrobe.filter(entry=>entry.id===id))
+    if(pieces.length<2||pieces.length!==itemIds.length) throw new Problem(409,'Ein Teil dieses Looks liegt nicht mehr im Kleiderschrank.')
+    const chosen=outfitStyles.find(entry=>entry===style) ?? 'Schlicht'
+    this.proposals.set(key,{look:{title:'Dein Outfit',occasion:occasion || 'Freie Inspiration',style:chosen,itemIds:pieces.map(entry=>entry.id),rationale:lookIdea(pieces,chosen),tips:[],prompt:''},at:Date.now()})
+  }
+  has(key:string) { const value=this.proposals.get(key); return Boolean(value&&Date.now()-value.at<=proposalTtl) }
+
   /** Outfit des Tages: bleibt unter derselben Kennung gültig, solange es angezeigt wird, und zählt nicht als gezeigt. */
   keep(key:string,look:Outfit) { this.proposals.delete(key); this.proposals.set(key,{look,at:Date.now()+12*3600_000}); return key }
 

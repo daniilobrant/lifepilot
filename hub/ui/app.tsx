@@ -13,7 +13,7 @@ import {priorityRank,type ProjectArea,type Project,type ProjectChange,type Proje
 import {weekdayNames,type SeriesChange} from '../runtime/calendar-series-types.ts'
 import type {CalendarConfirmation} from '../runtime/calendar-conflicts.ts'
 import {briefingClock,calendarWeek,visibleOnStart} from './home-briefing.ts'
-import {DepartureNote,WeekCard} from './day-plan.tsx'
+import {DepartureNote,WeekCard, NowCard } from './day-plan.tsx'
 import {calendarLanes} from './calendar-lanes.ts'
 import {quickReplyFor} from './chat-quick-replies.ts'
 import {followUpSuggestions,pageQuestions,starterGroups} from './chat-suggestions.ts'
@@ -79,7 +79,6 @@ const navigation = [
   { title: 'Übersicht', links: [['Start', 'home'], ['Kalender', 'calendar'], ['Aufgaben','listtodo'], ['Posteingang', 'inbox'], ['News', 'news']] },
   { title: 'Planen', links: [['Projekte','folder'], ['Unirechner','cap'], ['Bewerbungen', 'briefcase'], ['Urlaubsplaner', 'plane']] },
   { title: 'Persönlich', links: [['Finanzen & Abos','wallet'], ['Vorrat & Einkauf','basket'], ['Outfit-Assistent', 'shirt'], ['Bestellungstracker', 'parcel']] },
-  { title: 'Werkzeuge', links: [['Skills', 'wand']] },
 ] as const
 type Page = typeof navigation[number]['links'][number][0] | 'Einstellungen'
 /** Andere Wörter, unter denen man einen Bereich in der Suche findet. */
@@ -87,7 +86,7 @@ const areaWords: Partial<Record<Page,string>> = {
   Start:'übersicht heute', Kalender:'termine erinnerungen woche', Aufgaben:'todo fristen', Posteingang:'mails nachrichten email', News:'nachrichten',
   Projekte:'uni arbeit privat', Unirechner:'noten schnitt studium', Bewerbungen:'jobs stellen', Urlaubsplaner:'reisen urlaub',
   'Finanzen & Abos':'geld budget ausgaben gehalt', 'Vorrat & Einkauf':'einkaufsliste lebensmittel', 'Outfit-Assistent':'kleidung styling studio',
-  Bestellungstracker:'pakete lieferung retoure', Skills:'funktionen werkzeuge',
+  Bestellungstracker:'pakete lieferung retoure', Einstellungen:'skills funktionen profil verbindungen iphone',
 }
 
 
@@ -706,19 +705,20 @@ function CalendarOverview({ today, openTask, openTrip, onReminder, onAppointment
         const date = shiftDay(firstDay, offset)
         const entries=entriesFor(date)
         const overlap=calendarLanes(entries.filter(item=>item.endsAt)).some(group=>group.lanes.length>1)
-        const holiday=holidayOf(date)
+        const holiday=holidayOf(date),remind=remindersOf(date).filter(item=>!ticked.has(item.id+'|'+item.day)&&!ticked.has(item.id))
         return <div key={date} data-today={date === today} data-outside={!date.startsWith(month.slice(0, 7))} data-holiday={holiday?'true':undefined} className="calendar-day">
-          <button type="button" className="calendar-date-button quiet" aria-label={dayLabel(date)+(holiday?', Feiertag '+holiday:'')+(overlap?', mit Überschneidungen':'')}
+          <button type="button" className="calendar-date-button quiet" aria-label={dayLabel(date)+(holiday?', Feiertag '+holiday:'')+(overlap?', mit Überschneidungen':'')+(remind.length?', '+remind.length+(remind.length===1?' Erinnerung':' Erinnerungen'):'')}
             title={holiday?'Feiertag · '+holiday:overlap?'Überschneidungen in der Tagesansicht anzeigen':'Tagesansicht öffnen'} onClick={()=>clickDay(date)}>
             <time dateTime={date}>{Number(date.slice(-2))}</time>{overlap?<span className="calendar-overlap-dot" aria-hidden/>:null}
+            {remind.length?<span className="calendar-reminder-dot" title={'Erinnerungen: '+remind.map(item=>item.title).join(', ')} aria-hidden/>:null}
           </button>
           {holiday?<span className="holiday-name" title={'Feiertag · '+holiday}>{holiday}</span>:null}
-          <ReminderBand date={date} compact/>
-          {entries.map(item => {
-            const text = (item.at ? clockFormat.format(new Date(item.at)) + ' ' : '') + item.title + (item.cancellation?' · Ausfall vorgeschlagen':'')
+          {entries.slice(0,entries.length>4?3:4).map(item => {
+            const time=item.at?clockFormat.format(new Date(item.at)):'',title=item.title.replace(/ · (?:Google|Mac) Kalender$/u,'')+(item.cancellation?' · Ausfall vorgeschlagen':'')
             return <button key={item.key} type="button" className="calendar-entry" data-category={item.category} data-cancellation={item.cancellation}
-              title={text} onClick={() => openEntry(item)}>{text}</button>
+              title={[time,title].filter(Boolean).join(' ')} onClick={() => openEntry(item)}>{time?<small>{time}</small>:null}<span>{title}</span></button>
           })}
+          {entries.length>4?<button type="button" className="quiet calendar-more" onClick={()=>clickDay(date)}>+{entries.length-3} weitere</button>:null}
         </div>
       })}
     </div>}
@@ -1131,7 +1131,7 @@ function App() {
   const [reminderEdit, setReminderEdit] = useState<string>()
   const [appointmentDay, setAppointmentDay] = useState<string>()
   const [reminderKey, setReminderKey] = useState(0)
-  const [settingsSection, setSettingsSection] = useState<'Allgemein' | 'Profil' | 'Planung' | 'iPhone' | 'Verbindungen'>(opensGoogle ? 'Verbindungen' : 'Profil')
+  const [settingsSection, setSettingsSection] = useState<'Skills' | 'Allgemein' | 'Profil' | 'Planung' | 'iPhone' | 'Verbindungen'>(opensGoogle ? 'Verbindungen' : 'Profil')
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null)
   const [newConversation, setNewConversation] = useState(()=>!viewQuery.get('run')&&sessionStorage.getItem('lifepilot-chat')==='closed')
   const [replyTo, setReplyTo] = useState<{ id: string, turn: number } | null>(null)
@@ -1892,7 +1892,6 @@ function App() {
               <button type="button" className="icon-button" aria-label="Aktualisieren" title="Aktualisieren" disabled={!!offline} onClick={()=>{setBriefingVersion(value=>value+1);void refresh()}}><Icon name="refresh"/></button>
             </div>
             <time dateTime={today}>{fullDayFormat.format(new Date(today))}</time>
-            <DepartureNote api={api} refreshKey={String(briefingVersion)} onSettings={openPlanning}/>
           </div> : <div className="heading"><h1>{page}</h1></div>}
           {page === 'Kalender' ? <CalendarOverview key={page} mode="month" today={today} openTask={openTask} openTrip={id=>{setTravelSelection(id);navigate('Urlaubsplaner')}}
             updateKey={calendarUpdateKey+':'+reminderKey} lectureNotices={lectureNotices} onReminder={setReminderEdit} onAppointment={setAppointmentDay} /> : null}
@@ -1917,9 +1916,10 @@ function App() {
             <section className="card settings" aria-label="Relevante Nachrichten">
               <div className="editor-title inbox-header"><h2>Wichtig für dich · letzte 7 Tage</h2>
                 <div className="actions">
-                  <button disabled={refreshingInbox || !!offline} onClick={() => void runInboxRefresh(true, true)}>
+                  {/* Ohne Verbindung gibt es nur einen Weg: die Verbindung prüfen (steht darunter). */}
+                  {inboxFeedError&&!inboxFeed ? null : <button disabled={refreshingInbox || !!offline} onClick={() => void runInboxRefresh(true, true)}>
                     {refreshingInbox ? 'Wird geprüft …' : 'Mails aktualisieren'}
-                  </button>
+                  </button>}
                 </div>
               </div>
               {snapshot.acceptance ? <p className="quiet">Testprofil · Beispielmails. Für Gmail öffne dein persönliches Profil.</p> : null}
@@ -1931,7 +1931,8 @@ function App() {
             <LiveInbox silent={boardSource?.source_type!=='email'} sourceId={boardSource?.source_type==='email'?boardSource.source_id:undefined} onLectures={setLectureNotices} onDecision={()=>{setLectureRefresh(value=>value+1);void refresh()}} batch={inboxBatch} mailRefresh={inboxFeed?.loadedAt} />
           </> : null}
           {page === 'Start' ? <>
-            <WeekCard api={api} refreshKey={String(briefingVersion)}/>
+            <NowCard api={api} refreshKey={briefingVersion+':'+calendarUpdateKey+':'+reminderKey} onCalendar={()=>navigate('Kalender')} onTasks={()=>navigate('Aufgaben')}>
+              <DepartureNote api={api} refreshKey={String(briefingVersion)} onSettings={openPlanning}/></NowCard>
             <div className="start-grid briefing-grid"><div className="start-column">
               <CalendarOverview key="start-week" mode="week" today={today} openTask={openTask} onReminder={setReminderEdit} openTrip={id=>{setTravelSelection(id);navigate('Urlaubsplaner')}} updateKey={calendarUpdateKey+':'+reminderKey}
                 briefing={briefing} lectureNotices={lectureNotices} onCalendar={()=>navigate('Kalender')}/>
@@ -1970,6 +1971,7 @@ function App() {
                 <OkDone/>
               </Section>
             </div></div>
+            <WeekCard api={api} refreshKey={String(briefingVersion)}/>
             {inboxFeed?.messages.some(item=>item.important) ? <section className="card settings start-inbox">
               <div className="editor-title"><h2>Wichtige Nachrichten</h2><button className="quiet" onClick={() => navigate('Posteingang')}>Posteingang öffnen →</button></div>
               {inboxFeedContents(true)}
@@ -1982,57 +1984,6 @@ function App() {
               <button className="quiet" onClick={() => openTask(item.task_id)}>{tasks.find(task => task.id === item.task_id)?.title}</button>
               <button onClick={() => void mutate('/schedule/' + item.id + '/dismiss', { confirm: true })}>Ausblenden</button>
             </div>)}</Section> : null}
-          </> : null}
-          {page === 'Skills' ? <>
-            {waiting.length ? <Section title="Freigaben" icon="check">{waiting.map(run => <RunRow key={run.id} run={run} onClick={() => { show(run.id); document.getElementById('agent-chat')?.focus() }} />)}<BulkApproval items={pendingAdoptions} disabled={busy||!!offline} approve={approvePilotProposals}
-              description="LifePilot übernimmt die offenen Pilot-Vorschläge. Kalenderänderungen werden lokal ausgeführt."/></Section> : null}
-            {(()=>{
-              // Nur echte Skills: Pilot-Skills im Chat (agents/lifepilot/skills) oder Abläufe, die ein Modell nutzen. Reine Funktionen stehen in ihrem Bereich.
-              const list = ([
-                ['Kalenderplanung','calendar','Plant Termine, Zeitfenster und Serien.','Kalender',()=>navigate('Kalender')],
-                ['Erinnerungen','bell','Erinnert pünktlich an Tabletten, Fristen und Retouren.','Kalender',()=>navigate('Kalender')],
-                ['Freie Zeiten','wand','Findet Lücken zwischen Terminen und Aufgaben.','Fragen',()=>openDraft('Welche freien Zeitfenster habe ich diese Woche?')],
-                ['Fristenwächter','clock','Zeigt offene und überfällige Fristen.','Fragen',()=>openDraft('Welche Fristen sind offen oder überfällig?')],
-                ['Mail-Manager','envelope','Ordnet Mails und schlägt Termine, Fristen und Ausgaben vor.','Posteingang',()=>navigate('Posteingang')],
-                ['Antwortvorschläge','chat','Schreibt drei Antwortentwürfe zum Kopieren.','Start',()=>navigate('Start')],
-                ['Mail-Tiefenprüfung','scan','Liest bei Zahlung, Bestellung oder Frist die ganze Mail.','Posteingang',()=>navigate('Posteingang')],
-                ['News-Briefing','news','Fasst deine Themen mit Quellen zusammen.','News',()=>navigate('News')],
-                ['Wetter & Feiertage','sun','Kennt Wetter und Feiertage an deinem Wohnort.','Fragen',()=>openDraft('Wie wird das Wetter morgen?')],
-                ['Projektplaner','folder','Plant Projekte mit Schritten und Fristen.','Projekte',()=>navigate('Projekte')],
-                ['Unirechner','cap','Rechnet Schnitt, Ziel und benötigte Noten lokal aus.','Unirechner',()=>navigate('Unirechner')],
-                ['Bewerbungsmanager','briefcase','Ordnet Bewerbungen, Rückmeldungen und Gespräche.','Bewerbungen',()=>navigate('Bewerbungen')],
-                ['Stellensuche','search','Findet Stellen und schreibt Anschreiben und Lebenslauf.','Bewerbungen',()=>navigate('Bewerbungen')],
-                ['Urlaubsplaner','plane','Plant Tage, Buchungen, Packliste und Reiseguide.','Reisen',()=>navigate('Urlaubsplaner')],
-                ['Finanzen & Abos','wallet','Führt dein Monatsbudget und erkennt Abos.','Finanzen',()=>navigate('Finanzen & Abos')],
-                ['Abo-Prüfung','refresh','Sucht günstigere Alternativen und Kündigungsfristen.','Finanzen',()=>{setFinanceTab('Finanzen');navigate('Finanzen & Abos')}],
-                ['PayPal-Zahlungen','card','Ordnet Belege Ausgaben zu, erst nach deinem OK.','Finanzen',()=>{setFinanceTab('Finanzen');navigate('Finanzen & Abos')}],
-                ['Depot & Sparplan','trend','Beantwortet Fragen zu Depot und Sparplan.','Depot',()=>{setFinanceTab('Depot');navigate('Finanzen & Abos')}],
-                ['Vorrat & Einkauf','basket','Pflegt Vorrat und Einkaufsliste, liest Kassenbons.','Einkauf',()=>navigate('Vorrat & Einkauf')],
-                ['Kochassistent','chef','Schlägt Rezepte aus deinem Vorrat vor.','Fragen',()=>openDraft('Was kann ich heute aus meinem Vorrat kochen?')],
-                ['Outfit-Assistent','shirt','Kombiniert Kleidung und Duft passend zum Anlass.','Outfit',()=>navigate('Outfit-Assistent')],
-                ['Bestellungstracker','parcel','Verfolgt Lieferungen, Retouren und Erstattungen.','Bestellungen',()=>navigate('Bestellungstracker')],
-              ] as const)
-              // Reihenfolge wie die linke Leiste.
-              const groups: Array<[string, string[]]> = [
-                ['Übersicht', ['Kalenderplanung','Erinnerungen','Freie Zeiten','Fristenwächter','Mail-Manager','Antwortvorschläge','Mail-Tiefenprüfung','News-Briefing','Wetter & Feiertage']],
-                ['Planen', ['Projektplaner','Unirechner','Bewerbungsmanager','Stellensuche','Urlaubsplaner']],
-                ['Persönlich', ['Finanzen & Abos','Abo-Prüfung','PayPal-Zahlungen','Depot & Sparplan','Vorrat & Einkauf','Kochassistent','Outfit-Assistent','Bestellungstracker']],
-              ]
-              const placed = new Set(groups.flatMap(([, titles]) => titles))
-              const rest = list.filter(([title]) => !placed.has(title)).map(([title]) => title)
-              return [...groups, ...(rest.length ? [['Weitere', rest] as [string, string[]]] : [])].map(([group, titles]) =>
-                <section className="skill-group" key={group} aria-label={group}>
-                  <h2 className="skill-group-title">{group}</h2>
-                  <div className="skill-grid">
-                    {titles.map(name => list.find(([title]) => title === name)).filter(Boolean).map(entry => {
-                      const [title,icon,description,label,action] = entry!
-                      return <button type="button" className="card skill-row" key={title} onClick={action}>
-                        <span className="skill-icon"><Icon name={icon}/></span><span><strong>{title}</strong><small>{description}</small></span><em>{label==='Fragen'?'Pilot fragen':label} ›</em>
-                      </button>
-                    })}
-                  </div>
-                </section>)
-            })()}
           </> : null}
           {page==='Vorrat & Einkauf' ? <GroceryPanel key={jump?.run} initialTab={jump?.tab} cloudImages={snapshot.cloudModel === true} api={api} recipeVersion={recipeVersion} onAsk={servings=>openDraft('Was kann ich heute mit meinem Vorrat für '+servings+' '+(servings===1?'Portion':'Portionen')+' kochen?')} refreshKey={skillRefresh('grocery')}/> : null}
           {page==='News' ? <NewsPage api={api} /> : null}
@@ -2047,12 +1998,63 @@ function App() {
             initialId={travelSelection} cloudGuide={snapshot.cloudModel === true} onSelect={setTravelSelection}
             onOutfit={request=>{setOutfitRequest(request);openFromPilot('Outfit-Assistent')}} /> : null}
           {page === 'Outfit-Assistent' ? <OutfitAssistant cloudImages={snapshot.cloudModel === true} key={outfitRequest?.run ?? jump?.run ?? 'studio'} initialTab={jump?.tab} api={api} initialPlan={outfitRequest?.plan} initialChoice={outfitRequest?.choice} initialError={outfitRequest?.error} fragranceNames={outfitRequest?.fragranceNames} initialRequired={outfitRequest?.required} onOpenPlanner={()=>navigate('Urlaubsplaner')} /> : null}
-          {page === 'Bewerbungen' ? <Applications key={jump?.run} initialTab={jump?.tab} initialId={boardSource?.source_type==='application'?boardSource.source_id:undefined} api={api} onBack={() => setPage('Skills')} /> : null}
+          {page === 'Bewerbungen' ? <Applications key={jump?.run} initialTab={jump?.tab} initialId={boardSource?.source_type==='application'?boardSource.source_id:undefined} api={api} onBack={() => setPage('Start')} /> : null}
           {page === 'Einstellungen' ? <>
             <nav className="segmented" aria-label="Einstellungsbereiche">
-              {(['Profil','Planung','Allgemein','Verbindungen','iPhone'] as const).map(item=><button type="button" key={item} aria-pressed={settingsSection===item}
+              {(['Profil','Planung','Allgemein','Verbindungen','iPhone','Skills'] as const).map(item=><button type="button" key={item} aria-pressed={settingsSection===item}
                 onClick={()=>setSettingsSection(item)}>{item}</button>)}
             </nav>
+            {settingsSection==='Skills' ? <>
+              {waiting.length ? <Section title="Freigaben" icon="check">{waiting.map(run => <RunRow key={run.id} run={run} onClick={() => { show(run.id); document.getElementById('agent-chat')?.focus() }} />)}<BulkApproval items={pendingAdoptions} disabled={busy||!!offline} approve={approvePilotProposals}
+                description="LifePilot übernimmt die offenen Pilot-Vorschläge. Kalenderänderungen werden lokal ausgeführt."/></Section> : null}
+              {(()=>{
+                // Nur echte Skills: Pilot-Skills im Chat (agents/lifepilot/skills) oder Abläufe, die ein Modell nutzen. Reine Funktionen stehen in ihrem Bereich.
+                const list = ([
+                  ['Kalenderplanung','calendar','Plant Termine, Zeitfenster und Serien.','Kalender',()=>navigate('Kalender')],
+                  ['Erinnerungen','bell','Erinnert pünktlich an Tabletten, Fristen und Retouren.','Kalender',()=>navigate('Kalender')],
+                  ['Freie Zeiten','wand','Findet Lücken zwischen Terminen und Aufgaben.','Fragen',()=>openDraft('Welche freien Zeitfenster habe ich diese Woche?')],
+                  ['Fristenwächter','clock','Zeigt offene und überfällige Fristen.','Fragen',()=>openDraft('Welche Fristen sind offen oder überfällig?')],
+                  ['Mail-Manager','envelope','Ordnet Mails und schlägt Termine, Fristen und Ausgaben vor.','Posteingang',()=>navigate('Posteingang')],
+                  ['Antwortvorschläge','chat','Schreibt drei Antwortentwürfe zum Kopieren.','Start',()=>navigate('Start')],
+                  ['Mail-Tiefenprüfung','scan','Liest bei Zahlung, Bestellung oder Frist die ganze Mail.','Posteingang',()=>navigate('Posteingang')],
+                  ['News-Briefing','news','Fasst deine Themen mit Quellen zusammen.','News',()=>navigate('News')],
+                  ['Wetter & Feiertage','sun','Kennt Wetter und Feiertage an deinem Wohnort.','Fragen',()=>openDraft('Wie wird das Wetter morgen?')],
+                  ['Projektplaner','folder','Plant Projekte mit Schritten und Fristen.','Projekte',()=>navigate('Projekte')],
+                  ['Unirechner','cap','Rechnet Schnitt, Ziel und benötigte Noten lokal aus.','Unirechner',()=>navigate('Unirechner')],
+                  ['Bewerbungsmanager','briefcase','Ordnet Bewerbungen, Rückmeldungen und Gespräche.','Bewerbungen',()=>navigate('Bewerbungen')],
+                  ['Stellensuche','search','Findet Stellen und schreibt Anschreiben und Lebenslauf.','Bewerbungen',()=>navigate('Bewerbungen')],
+                  ['Urlaubsplaner','plane','Plant Tage, Buchungen, Packliste und Reiseguide.','Reisen',()=>navigate('Urlaubsplaner')],
+                  ['Finanzen & Abos','wallet','Führt dein Monatsbudget und erkennt Abos.','Finanzen',()=>navigate('Finanzen & Abos')],
+                  ['Abo-Prüfung','refresh','Sucht günstigere Alternativen und Kündigungsfristen.','Finanzen',()=>{setFinanceTab('Finanzen');navigate('Finanzen & Abos')}],
+                  ['PayPal-Zahlungen','card','Ordnet Belege Ausgaben zu, erst nach deinem OK.','Finanzen',()=>{setFinanceTab('Finanzen');navigate('Finanzen & Abos')}],
+                  ['Depot & Sparplan','trend','Beantwortet Fragen zu Depot und Sparplan.','Depot',()=>{setFinanceTab('Depot');navigate('Finanzen & Abos')}],
+                  ['Vorrat & Einkauf','basket','Pflegt Vorrat und Einkaufsliste, liest Kassenbons.','Einkauf',()=>navigate('Vorrat & Einkauf')],
+                  ['Kochassistent','chef','Schlägt Rezepte aus deinem Vorrat vor.','Fragen',()=>openDraft('Was kann ich heute aus meinem Vorrat kochen?')],
+                  ['Outfit-Assistent','shirt','Kombiniert Kleidung und Duft passend zum Anlass.','Outfit',()=>navigate('Outfit-Assistent')],
+                  ['Bestellungstracker','parcel','Verfolgt Lieferungen, Retouren und Erstattungen.','Bestellungen',()=>navigate('Bestellungstracker')],
+                ] as const)
+                // Reihenfolge wie die linke Leiste.
+                const groups: Array<[string, string[]]> = [
+                  ['Übersicht', ['Kalenderplanung','Erinnerungen','Freie Zeiten','Fristenwächter','Mail-Manager','Antwortvorschläge','Mail-Tiefenprüfung','News-Briefing','Wetter & Feiertage']],
+                  ['Planen', ['Projektplaner','Unirechner','Bewerbungsmanager','Stellensuche','Urlaubsplaner']],
+                  ['Persönlich', ['Finanzen & Abos','Abo-Prüfung','PayPal-Zahlungen','Depot & Sparplan','Vorrat & Einkauf','Kochassistent','Outfit-Assistent','Bestellungstracker']],
+                ]
+                const placed = new Set(groups.flatMap(([, titles]) => titles))
+                const rest = list.filter(([title]) => !placed.has(title)).map(([title]) => title)
+                return [...groups, ...(rest.length ? [['Weitere', rest] as [string, string[]]] : [])].map(([group, titles]) =>
+                  <section className="skill-group" key={group} aria-label={group}>
+                    <h2 className="skill-group-title">{group}</h2>
+                    <div className="skill-grid">
+                      {titles.map(name => list.find(([title]) => title === name)).filter(Boolean).map(entry => {
+                        const [title,icon,description,label,action] = entry!
+                        return <button type="button" className="card skill-row" key={title} onClick={action}>
+                          <span className="skill-icon"><Icon name={icon}/></span><span><strong>{title}</strong><small>{description}</small></span><em>{label==='Fragen'?'Pilot fragen':label} ›</em>
+                        </button>
+                      })}
+                    </div>
+                  </section>)
+              })()}
+            </> : null}
             {settingsSection==='Profil' ? <><ProfilePanel api={api} /></> : null}
             {settingsSection==='Planung' ? <PlanningPanel api={api} /> : null}
             {settingsSection==='iPhone' ? <PhonePanel api={api} /> : null}

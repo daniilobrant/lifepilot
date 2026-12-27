@@ -1517,7 +1517,7 @@ input[type=file]::file-selector-button {
 .finance-toolbar {display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);flex-wrap:wrap}
 .finance-month {margin:0}
 .finance-month > :is(button,select) {min-height:var(--h-md)}
-@container (min-width:571px) {.finance-summary-columns {grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}}
+@container (min-width:571px) {.finance-summary-columns {grid-template-columns:repeat(2,minmax(0,1fr))}}
 .finance-section,.finance-distribution {min-width:0}
 
 .grocery-scan {padding:var(--s-3);display:grid;gap:var(--s-3);min-width:0}
@@ -1972,7 +1972,7 @@ input[type=file]::file-selector-button {
 .finance-head-actions button, .finance-paypal-actions button, button.inline-action { min-height:var(--h-sm); padding: 0 var(--s-3); border-radius:var(--r-sm); font-size:var(--fs-sm); line-height: 1; white-space: nowrap; }
 .finance-detail-columns > .card, .finance-summary-columns > .card { margin: 0; height: 100%; }
 .finance-history { padding-bottom: var(--s-4); }
-.finance-history-chart { max-width: 100%; margin-top: var(--s-2); }
+.finance-history-chart { max-width:26rem; margin:auto; } .finance-history { display:flex; flex-direction:column; }
 .finance-history-chart text { font-size:var(--fs-xs); }
 .finance-month-label { fill: currentColor; opacity: .8; }
 .finance-gridline line { stroke-dasharray: 3 5; opacity: .22; }
@@ -3198,3 +3198,49 @@ strong + small, strong + span.muted, .board-title + small { margin-top:var(--s-1
 .project-area-group:first-child { margin-top:0; }
 .nav-footer { padding-inline:var(--s-1); }
 .resale-card.resale-card.resale-card { padding:var(--s-4); }
+
+/* Einkaufsliste als Weg durch den Laden: links die Abteilung, rechts ihre Artikel. */
+.grocery-walk { display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:var(--s-4) var(--s-2); margin-top:var(--s-4); }
+.grocery-aisle { display:grid; grid-template-columns:subgrid; grid-template-rows:auto 1fr; gap:var(--s-2); align-items:end; min-width:0; }
+.grocery-aisle[data-n="2"] { grid-column:span 2; } .grocery-aisle[data-n="3"] { grid-column:span 3; } .grocery-aisle:is([data-n="4"],[data-n="5"]) { grid-column:1/-1; }
+.grocery-aisle h3 { grid-column:1/-1; margin:0; font-size:var(--fs-sm); font-weight:600; color:var(--muted); } .grocery-aisle h3 small { margin-left:var(--s-1); font-weight:400; }
+.grocery-aisle .grocery-shopping-grid { grid-column:1/-1; grid-template-columns:subgrid; margin-top:0; }
+
+/* Jetzt dran: drei Antworten nebeneinander, der nächste Termin zuerst. */
+.now-card { display:grid; grid-template-columns:minmax(0,1.6fr) repeat(auto-fit,minmax(150px,1fr)); gap:var(--s-5); padding:var(--s-4); margin:var(--s-4) 0; }
+.now-card > div { display:grid; align-content:start; gap:var(--s-1); min-width:0; } .now-card > div + div { padding-left:var(--s-5); border-left:1px solid var(--line); }
+.now-card small { color:var(--muted); } .now-card > div > span { color:var(--muted); font-size:var(--fs-sm); } .now-card [data-late], .board-late { color:var(--error); }
+.now-card .now-title { padding:0; margin:0; min-height:0; border:0; background:none; color:var(--ink); font-size:var(--fs-lg); font-weight:600; line-height:1.3; text-align:left; text-decoration:none; white-space:normal; overflow-wrap:anywhere; }
+.now-card button.now-title:hover { color:var(--mint); } .now-card .departure-note { margin-top:var(--s-2); }
+@container main (max-width:640px) { .now-card { grid-template-columns:minmax(0,1fr); gap:var(--s-4); } .now-card > div + div { padding:var(--s-4) 0 0; border-left:0; border-top:1px solid var(--line); } }
+/* Monat: Uhrzeit klein, der Titel darf zwei Zeilen haben; Erinnerungen sind nur ein Punkt neben dem Datum. */
+.calendar-month .calendar-entry { display:block; white-space:normal; overflow:hidden; } .calendar-month .calendar-entry small { display:block; font-size:var(--fs-xs); opacity:.8; }
+.calendar-month .calendar-entry span { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; line-height:1.25; overflow-wrap:break-word; hyphens:auto; }
+.calendar-reminder-dot { width:6px; height:6px; border-radius:50%; background:var(--reminder-marker); flex:none; }
+.calendar-month .calendar-more { width:100%; min-height:24px; padding:0 var(--s-1); color:var(--muted); font-size:var(--fs-xs); text-align:left; }
+/* Aufgaben: neben Pilot zwei breite Spalten statt drei schmaler, die dritte nutzt die ganze Zeile. */
+@container main (max-width:960px) and (min-width:600px) { .tasks-board { grid-template-columns:repeat(2,minmax(0,1fr)); } .board-column:last-child:nth-child(odd) { grid-column:1/-1; } }
+.outfit-again { margin-top:var(--s-4); } .outfit-again .outfit-form { margin:0; padding:0 0 var(--s-4); border:0; box-shadow:none; background:none; }
+
+/* Bestellung als Zeitstrahl, wie am iPhone: gefüllter Punkt ist erledigt, offener steht noch bevor. */
+.order-way { list-style:none; display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); width:100%; margin:0; padding:0; }
+.order-way li { position:relative; display:grid; gap:var(--s-0); padding-top:var(--s-5); min-width:0; } .order-way strong { font-size:var(--fs-sm); font-weight:600; } .order-way small { margin:0; color:var(--muted); font-size:var(--fs-sm); }
+.order-way li::before { content:''; position:absolute; z-index:1; top:0; left:0; width:12px; height:12px; box-sizing:border-box; border-radius:50%; background:var(--mint); } .order-way li[data-open]::before { background:var(--card); border:2px solid var(--mint); }
+.order-way li:not(:last-child)::after { content:''; position:absolute; top:5px; left:12px; right:0; height:2px; background:var(--line); } .order-way li[data-late] small { color:var(--error); }
+@container main (max-width:560px) { .order-way { grid-auto-flow:row; gap:var(--s-3); } .order-way li { padding:0 0 0 var(--s-5); } .order-way li::before { top:3px; } .order-way li:not(:last-child)::after { top:15px; bottom:-15px; left:5px; right:auto; width:2px; height:auto; } }
+.order-filters small { color:inherit; opacity:.75; }
+/* News: Zeichen je Rubrik und ein Satz unter jeder Überschrift. */
+.news-icon { display:inline-grid; place-items:center; flex:none; width:32px; height:32px; border-radius:var(--r-sm); background:var(--accent-soft); color:var(--accent-ink); }
+.news-card header { flex-direction:row; align-items:center; gap:var(--s-3); } .news-card header h2 { margin:0; } .news-card header small { display:block; margin-top:var(--s-0); }
+.news-lead > small { display:flex; align-items:center; gap:var(--s-2); } .news-headline strong { display:block; font-weight:600; }
+.news-headline small { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; margin-top:var(--s-1); color:var(--muted); font-size:var(--fs-sm); font-weight:400; line-height:1.4; }
+/* Nächste Reise als Ticket mit Fortschritt */
+.travel-next { display:grid; gap:var(--s-3); } .travel-next p { margin:0; color:var(--muted); font-size:var(--fs-sm); }
+.travel-next-open { display:block; width:100%; height:auto; padding:0; border:0; text-align:left; white-space:normal; font-weight:inherit; } .travel-next .trip-ticket-stub strong { font-size:var(--fs-xl); }
+.travel-next-progress { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:var(--s-3) var(--s-5); } .travel-next-progress > div { display:grid; grid-template-columns:1fr auto; gap:var(--s-1); align-items:baseline; font-size:var(--fs-sm); }
+.travel-next-progress progress { grid-column:1/-1; width:100%; } .travel-next-progress small { color:var(--muted); }
+
+/* Notenverlauf: je Semester ein Balken, höher ist besser. */
+.uni-trend { padding:var(--s-4); } .uni-trend ol { list-style:none; display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:var(--s-3); margin:0; padding:0; }
+.uni-trend li { display:grid; justify-items:center; gap:var(--s-1); min-width:0; text-align:center; font-size:var(--fs-sm); } .uni-trend small { margin:0; color:var(--muted); }
+.uni-trend-bar { display:flex; align-items:flex-end; width:min(100%,56px); height:88px; } .uni-trend-bar i { display:block; width:100%; border-radius:var(--r-sm) var(--r-sm) 0 0; background:var(--accent-soft); } .uni-trend li:last-child .uni-trend-bar i { background:var(--mint); }

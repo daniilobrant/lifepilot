@@ -5,7 +5,8 @@ import { fragranceList, resaleList, travelWardrobe } from './wardrobe-extras.ts'
 import type { ScentUsage } from './wardrobe-extras-types.ts'
 import { garmentTitle } from './garment-title.ts'
 import { displayColor } from './garment-color.ts'
-import { groceryEmoji } from './grocery-catalog.ts'
+import { groceryCategory, groceryEmoji, grocerySearchKey, knownGroceries } from './grocery-catalog.ts'
+import { groceryCategories } from './grocery-types.ts'
 import { scrubSecrets, maskContact } from './model-redact.ts'
 import type { Store } from './store.ts'
 import { taskBoard } from './tasks-board.ts'
@@ -23,6 +24,8 @@ import { listReminders, reminderKinds, syncLinkedReminders } from './reminders.t
 import { personalProfile } from './personal-profile.ts'
 import { planningSettings } from './planning-settings.ts'
 import { notifyCatalog, type NotifyPrefs } from './notify-prefs.ts'
+import { loadUni } from './uni.ts'
+import { counted, goalStatus, gradeTrend, neededAverage, range, summarize, termLabel, formatGrade } from './uni-calc.ts'
 import { eventPlaces } from './event-places.ts'
 import { importedLocation } from './calendar-import.ts'
 import { allergies, diets, interestGroups, languages, occupations, rhythms, transports } from '../ui/profile-options.ts'
@@ -39,7 +42,7 @@ export type Extras = { events?: ExternalEvent[], holidays?: { date: string, name
   /** Mitteilungs-Einstellungen aus der Kopplung (nur Schalter, keine Inhalte). */
   notify?: NotifyPrefs,
   /** Outfit des Tages (nur Teile und Text) und ob der Mac Produktbilder zeichnen kann. */
-  dayLook?: { proposal: string, look: Record<string, unknown> }, paint?: boolean }
+  dayLook?: { proposal: string, look: Record<string, unknown> }, ready?: ReadyLook[], paint?: boolean }
 type Row = Record<string, string | number | null>
 type Json = Record<string, any>
 const text = (value: unknown, limit = 300) => maskContact(scrubSecrets(typeof value === 'string' ? value : '')).slice(0, limit)
@@ -60,9 +63,15 @@ export function phonePlaces(store: Store) {
 }
 
 /** Vorrat, Einkaufsliste und Rezepte. */
+/** Alle bekannten Artikelnamen je Abteilung: so sortiert das iPhone auch ohne Verbindung richtig ein. Nur die allgemeine Liste, nichts Eigenes. */
+const shelfNames = Object.fromEntries(groceryCategories.map(([id]) => [id, knownGroceries.filter(name => groceryCategory(name) === id).map(name => [grocerySearchKey(name), groceryEmoji(name, id)])]))
+/** Anlässe, für die das iPhone fertige Looks dabeihat. */
+export const readyOccasions = ['Alltag', 'Uni', 'Büro', 'Dinner', 'Ausgehen', 'Sport'] as const
+export type ReadyLook = { proposal: string, kind: string, trip?: string, look: Record<string, unknown> }
 function shopSection(store: Store) {
   const { shopping, stock } = groceryOverview(store)
   return {
+    names: shelfNames,
     list: shopping.map(i => ({ id: i.id, name: text(i.name, 90), emoji: groceryEmoji(i.name, i.category), quantity: text(i.quantity, 50), category: String(i.category ?? 'other'), note: text(i.note, 120), checked: i.checked })),
     stock: stock.map(i => ({ id: i.id, name: text(i.name, 90), emoji: groceryEmoji(i.name, i.category), quantity: text(i.quantity, 50), category: String(i.category ?? 'other'), location: String(i.location), status: String(i.status), expiry: String(i.expiry ?? '') })),
     recipes: listRecipes(store).slice(0, 60).map(r => ({ id: r.id, title: text(r.title, 160), servings: r.servings ?? 0, url: link(r.sourceUrl),
@@ -181,7 +190,7 @@ export function buildSnapshot(store: Store, selected: readonly Area[], now = new
     const shown = (i: WardrobeItem) => ({ ...piece(i), picture: pictureOf('wardrobe', 'w-' + i.id) }), all = outfitOverview(store), slotOf = new Map(all.wardrobe.map(i => [i.id, outfitSlot(i)]))
     data.wardrobe = phoneWardrobe(store).map(shown)
     if (extras.paint) data.paint = true
-    data.outfits = { ...(extras.dayLook && { day: extras.dayLook }), sorted: all.wardrobe.filter(i => !i.orderState && i.saleState === 'sorted').map(shown),
+    data.outfits = { ...(extras.dayLook && { day: extras.dayLook }), ready: extras.ready ?? [], sorted: all.wardrobe.filter(i => !i.orderState && i.saleState === 'sorted').map(shown),
       looks: all.looks.map(look => ({ id: look.id, saved: text(look.savedAt, 10), own: look.photoIds.length > 0, ...phoneLook(look) })),
       scents: fragranceList(store).map(f => ({ id: f.id, name: text(f.name, 120), brand: text(f.brand, 75), ml: f.containerMl ?? 0, profile: f.profile, notes: text(f.notes, 180), pairing: text(f.pairing ?? '', 220),
         occasions: f.occasions, seasons: f.seasons, guide: usage(f.guide), picture: pictureOf('wardrobe', 's-' + f.id) })),
@@ -201,6 +210,7 @@ export function buildSnapshot(store: Store, selected: readonly Area[], now = new
   // Bewerbungen: Gehalt, Stellentext und Notizen bleiben auf dem Mac.
   if (want('jobs')) data.jobs = applicationOverview(store).items.slice(0, 120).map(j => ({ id: j.id, rev: j.revision, company: text(j.company, 100), role: text(j.role, 120), location: text(j.location, 80),
     status: j.status, followUp: j.follow_up ?? '', applied: j.applied_on ?? '', url: link(j.link) }))
+  if (want('uni')) data.uni = uniSection(store)
   if (want('money')) {
     const month = today.slice(0, 7), current = financeOverview(store, month, today)
     const monthly = (key: string) => {
@@ -250,6 +260,18 @@ export async function lockKey(code: string, salt: Uint8Array<ArrayBuffer>) {
   return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: lockRounds }, material, 256))
 }
 /** Was zu einem gesperrten Bereich gehört: beim Kalender auch Tagesplan und Wochenrückblick. */
+/** Unirechner zum Nachsehen: Schnitt, Ziel und Kurse. Hochschule, Prüfungsordnung, Regeln und Planspiele bleiben auf dem Mac. */
+function uniSection(store: Store): Json | null {
+  const state = loadUni(store).data
+  if (!state.modules.length) return null
+  const now = summarize(state), numbers = [...new Set(state.modules.map(m => m.semester))].sort((a, b) => a - b)
+  return { average: formatGrade(now.official), exact: now.exact === null ? '' : formatGrade(now.exact, 2), best: formatGrade(range(state, 'actual').best.official), ects: now.ectsEarned, target: state.targetEcts,
+    goal: state.goal === null ? null : { grade: formatGrade(state.goal), state: goalStatus(state, state.goal, 'actual'), need: (value => value === null ? '' : formatGrade(value))(neededAverage(state, state.goal, 'actual')) },
+    trend: gradeTrend(state).map(point => ({ semester: point.semester, average: Math.round(point.average * 100) / 100, total: Math.round(point.total * 100) / 100 })),
+    semesters: numbers.map(semester => ({ semester, name: text(state.semesterNames[String(semester)] || termLabel(state.startTerm, semester), 40),
+      courses: counted(state).filter(m => m.semester === semester).map(m => ({ id: m.id, edit: m.graded && !m.average, name: text(m.name, 80), ects: m.ects, grade: m.grade === null ? '' : formatGrade(m.grade, m.average ? 2 : 1), passed: !m.graded && m.passed })) })) }
+}
+
 export const lockedParts = (area: Area): string[] => area === 'calendar' ? ['calendar', 'day', 'week'] : area === 'wardrobe' ? ['wardrobe', 'outfits', 'paint'] : [area]
 export type Lock = { areas: Area[], salt: Uint8Array<ArrayBuffer>, key: Uint8Array<ArrayBuffer> }
 

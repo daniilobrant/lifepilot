@@ -1,6 +1,6 @@
 import {ask} from './dialog.tsx'
 import { useEffect, useState, type FormEvent } from 'react'
-import { areaNames, areas, type Area } from '../runtime/mobile-areas.ts'
+import { areaNames, areas, optIn, type Area } from '../runtime/mobile-areas.ts'
 import type { MobileStatus } from '../runtime/mobile.ts'
 
 type Api = <T>(path: string, value?: object, timeout?: number) => Promise<T>
@@ -9,7 +9,7 @@ const when = (iso: string) => new Date(iso).toLocaleString('de-DE', { day: 'nume
 export function PhonePanel({ api }: { api: Api }) {
   const [status, setStatus] = useState<MobileStatus>()
   const [host, setHost] = useState('')
-  const [chosen, setChosen] = useState<Area[]>(areas.filter(area => area !== 'pilot'))
+  const [chosen, setChosen] = useState<Area[]>(areas.filter(area => !optIn.includes(area)))
   const [shortcut, setShortcut] = useState('')
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')

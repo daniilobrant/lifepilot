@@ -1,6 +1,8 @@
 // Rückweg vom Handy: ausschließlich die hier aufgezählten Änderungen. Alles andere wird abgewiesen.
 // Einkauf, Vorrat und Rezepte; Erinnerungen; Profil und Planung (feldweise, mit Konfliktprüfung); Mitteilungs-Schalter; Aufgaben (abhaken, anlegen, ändern, entfernen); Reisen (Häkchen, Tagespunkte verschieben,
 // entfernen, Tagestitel); schnelle Ausgaben; Termine und Aufträge an Pilot (werden am Mac zu einer normalen Chat-Anfrage mit Bestätigung).
+import { loadUni, saveUni } from './uni.ts'
+import { formatGrade, parseGrade } from './uni-calc.ts'
 import { acceptGroceryRows, normalizeGrocery, checkGrocery, checkRecipe, checkout, groceryOverview, groceryKey, putGrocery, removeGrocery, removeRecipe, editRecipe, saveRecipe, updateRecipePortions } from './grocery.ts'
 import { updateClothingTask } from './clothing-orders.ts'
 import { deleteFinance, saveFinance } from './finance.ts'
@@ -35,7 +37,7 @@ export type SyncMemory = { done: string[], ids: Record<string, string>, conflict
   chats?: string[] }
 export type SyncResult = { applied: number, skipped: string[], rejected?: string[], conflicts?: number }
 export type SyncHooks = { ask?: (text: string) => string, /** Mitteilungs-Schalter in der Kopplung speichern. */ notify?: (value: unknown) => void, /** Zuvor am Mac freigestelltes Foto abholen (einmalig, nur im Arbeitsspeicher). */ garment?: (token: string) => { photo: Uint8Array, origin: 'own' | 'web', original?: Uint8Array } | undefined,
-  /** Gezeigten Look-Vorschlag oder Dufttreffer übernehmen. */ saveLook?: (proposal: string) => void, saveScent?: (token: string) => void, /** Hinweis fürs iPhone, ohne die Änderung zu verwerfen. */ hint?: (message: string) => void,
+  /** Gezeigten Look-Vorschlag oder Dufttreffer übernehmen. */ saveLook?: (proposal: string, own?: { pieces: string[], occasion: string, style: string }) => void, saveScent?: (token: string) => void, /** Hinweis fürs iPhone, ohne die Änderung zu verwerfen. */ hint?: (message: string) => void,
   /** Ist der Kleiderschrank freigegeben? */ closet?: boolean,
   /** Ein Look wurde bewertet: das Outfit des Tages neu wählen. */ voted?: () => void,
   /** Artikel eines Kassenbons dürfen in den Vorrat (Einkauf freigegeben). */ stock?: boolean }
@@ -47,12 +49,12 @@ const known = ['shop.add', 'shop.edit', 'shop.check', 'shop.remove', 'shop.check
   'reminder.add', 'reminder.edit', 'reminder.done', 'reminder.remove', 'profile.set', 'planning.set', 'notify.set', 'place.set', 'event.create',
   'trip.create', 'project.create', 'recipe.edit', 'job.remove',
   'wardrobe.add', 'wardrobe.edit', 'wardrobe.photo', 'wardrobe.original', 'look.vote', 'wardrobe.sort', 'wardrobe.restore',
-  'look.save', 'look.remove', 'scent.add', 'scent.tags', 'scent.remove', 'sale.start', 'sale.save', 'sale.sold', 'sale.stop', 'trip.pack']
+  'look.save', 'look.remove', 'scent.add', 'scent.tags', 'scent.remove', 'sale.start', 'sale.save', 'sale.sold', 'sale.stop', 'trip.pack', 'uni.grade']
 /** Welcher freigegebene Bereich eine Änderung erlaubt. */
-const areaOf = (type: string): Area | 'notify' => type.startsWith('notify.') ? 'notify' : /^(?:wardrobe|look|scent|sale)\./u.test(type) ? 'wardrobe' : type.startsWith('reminder.') ? 'reminders' : type.startsWith('profile.') || type.startsWith('planning.') ? 'profile' : type.startsWith('task.') ? 'tasks' : type.startsWith('trip.') ? 'travel' : type.startsWith('money.') ? 'money'
+const areaOf = (type: string): Area | 'notify' => type.startsWith('notify.') ? 'notify' : type.startsWith('uni.') ? 'uni' : /^(?:wardrobe|look|scent|sale)\./u.test(type) ? 'wardrobe' : type.startsWith('reminder.') ? 'reminders' : type.startsWith('profile.') || type.startsWith('planning.') ? 'profile' : type.startsWith('task.') ? 'tasks' : type.startsWith('trip.') ? 'travel' : type.startsWith('money.') ? 'money'
   : type.startsWith('event.') || type.startsWith('place.') ? 'calendar' : type.startsWith('pilot.') ? 'pilot' : type.startsWith('order.') ? 'orders' : type.startsWith('job.') ? 'jobs'
   : type.startsWith('project.') ? 'projects' : 'shop'
-export const writableAreas: readonly Area[] = ['shop', 'tasks', 'reminders', 'travel', 'money', 'calendar', 'pilot', 'orders', 'jobs', 'projects', 'profile', 'wardrobe']
+export const writableAreas: readonly Area[] = ['shop', 'tasks', 'reminders', 'travel', 'money', 'calendar', 'pilot', 'orders', 'jobs', 'projects', 'profile', 'wardrobe', 'uni']
 const word = (value: unknown) => typeof value === 'string' && /^[A-Za-z0-9-]{1,60}$/u.test(value) ? value : ''
 const line = (value: unknown, limit: number) => typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/gu, ' ').trim().slice(0, limit) : ''
 const day = (value: unknown) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/u.test(value) ? value : ''
@@ -291,7 +293,11 @@ function apply(store: Store, op: Op, memory: SyncMemory, hooks: SyncHooks, force
     case 'wardrobe.restore': { const id = ref(op.id); if (outfitOverview(store).wardrobe.find(item => item.id === id)?.saleState !== 'sorted') return; return void changeResale(store, id, 'restore', undefined) }
     case 'wardrobe.original': { const id = ref(op.id); garment(store, id); return void restoreOutfitPhoto(store, id) }
     case 'look.vote': { voteLook(store, op.pieces, op.vote); hooks.voted?.(); return }
-    case 'look.save': if (!hooks.saveLook) throw new Problem(423, 'Looks lassen sich am Mac gerade nicht speichern.'); return hooks.saveLook(ref(op.proposal))
+    case 'look.save': if (!hooks.saveLook) throw new Problem(423, 'Looks lassen sich am Mac gerade nicht speichern.'); {
+      // Die Teile reisen mit: So lässt sich der Look auch sichern, wenn der Vorschlag am Mac längst abgelaufen ist.
+      const pieces = Array.isArray(op.pieces) ? op.pieces.slice(0, 12).map(id => ref(id)) : []
+      return hooks.saveLook(ref(op.proposal), pieces.length > 1 ? { pieces, occasion: line(op.occasion, 110), style: line(op.style, 30) } : undefined)
+    }
     case 'look.remove': return void removeOutfitData(store, 'look', ref(op.id))
     case 'scent.add': if (!hooks.saveScent) throw new Problem(423, 'Düfte lassen sich am Mac gerade nicht speichern.'); return hooks.saveScent(ref(op.token))
     case 'scent.tags': return void updateFragranceTags(store, ref(op.id), op.occasions, op.seasons)
@@ -317,6 +323,16 @@ function apply(store: Store, op: Op, memory: SyncMemory, hooks: SyncHooks, force
       const made = saveApplication(store, { company, role, location: line(op.location, 120), status: 'applied', applied_on: day(op.applied) || null })
       const temporary = word(op.id); if (temporary.startsWith('new-')) memory.ids[temporary] = made.id
       return
+    }
+    case 'uni.grade': {
+      // Nur die Note eines vorhandenen, benoteten Kurses. Alles andere am Unirechner bleibt dem Mac vorbehalten.
+      const state = loadUni(store), course = state.data.modules.find(m => m.id === op.id)
+      if (!course || !course.graded || course.average) throw new Problem(404, 'Den Kurs gibt es im Unirechner nicht mehr.')
+      const grade = parseGrade(line(op.grade, 5), state.data.scale, false)
+      if (grade === undefined) throw new Problem(400, 'Diese Note passt nicht, zum Beispiel 1,7.')
+      const now = course.grade === null ? '' : formatGrade(course.grade)
+      if (!force && now !== line(op.was, 5) && grade !== course.grade) throw new Clash(course.name, `Note ${line(op.grade, 5) || 'leer'}`, `Note ${now || 'leer'}`)
+      return void saveUni(store, { ...state.data, modules: state.data.modules.map(m => m === course ? { ...m, grade } : m) }, state.revision)
     }
     case 'job.edit': {
       const id = ref(op.id), row = store.db.prepare('SELECT * FROM applications WHERE id=?').get(id) as Record<string, string | number | null> | undefined

@@ -1,4 +1,4 @@
-# LifePilot 1.9.3
+# LifePilot 1.10.0
 
 <p align="center"><strong>Ansicht wählen:</strong>&nbsp; <a href="../README.md">🌙 Dunkler Modus</a> &nbsp;·&nbsp; ☀️ <strong>Heller Modus</strong> (diese Seite)</p>
 
@@ -247,7 +247,7 @@ Lieferstatus, Rückgabefristen und Entscheidungen je Artikel, Erstattungen und �
 
 <a href="../docs/screenshots/12-skills.png"><img src="../docs/screenshots/12-skills.png" alt="Übersicht der Skills"></a>
 
-Alle Pilot-Skills und Abläufe mit Modell, sortiert wie die linke Leiste. [Liste der Skills](../docs/SKILLS.md)
+Unter Einstellungen → Skills: alle Pilot-Skills und Abläufe mit Modell, sortiert wie die linke Leiste. [Liste der Skills](../docs/SKILLS.md)
 
 ### 16. Einstellungen
 
@@ -264,7 +264,7 @@ Profil (alle Angaben freiwillig und lokal), Planung, Erscheinungsbild, Verbindun
 
 ## iPhone-App
 
-LifePilot fürs iPhone: eine verschlüsselte Kopie deiner Daten, die der Mac auf Knopfdruck erzeugt. Sie kommt nur über dein eigenes Tailscale-Netz aufs Handy, bleibt offline lesbar und sieht aus wie die Mac-App, hell und dunkel. Kein Export, keine Cloud, kein Konto bei einem weiteren Dienst.
+LifePilot fürs iPhone: eine verschlüsselte Kopie deiner Daten, die der Mac auf Knopfdruck erzeugt. Sie kommt nur über dein eigenes Tailscale-Netz aufs Handy, bleibt offline nutzbar und sieht aus wie die Mac-App, hell und dunkel. Kein Export, keine Cloud, kein Konto bei einem weiteren Dienst.
 
 ### Was die App kann
 
@@ -274,13 +274,14 @@ LifePilot fürs iPhone: eine verschlüsselte Kopie deiner Daten, die der Mac auf
 - **Erinnerungen:** im Kalender als violette Zeile mit 🔔 und Haken, über das „+“ im Kalender, auf der Startseite die nächsten sieben Tage; dieselben vier Listen, Hinweis 1 und 2 und Wiederholung wie am Mac. Antippen einer Mitteilung öffnet sie direkt.
 - **News:** das zuletzt erstellte Briefing mit Quellen.
 - **Mehr:** Urlaubsplaner, Projekte, Bewerbungen, Posteingang, Einkauf, Bestellungen mit Produktbildern und Finanzen mit Ausgaben und Depot, alles bearbeitbar wie am Mac, nur kompakter.
-- **Einkauf und Vorrat:** Menge mit Einheit zum Auswählen (aus „Knoblauch“ wird „Stück“), Kategorie, Mindesthaltbarkeit, „Einkauf beenden“ wandert in den Vorrat.
+- **Einkauf und Vorrat:** Liste nach Abteilungen in Laufrichtung durch den Laden, Menge mit Einheit zum Auswählen (aus „Knoblauch“ wird „Stück“), Kategorie, Mindesthaltbarkeit, „Einkauf beenden“ wandert in den Vorrat.
 - **Suche:** ein Feld für Termine, Aufgaben, Projekte, Bestellungen und mehr.
 - **Outfit-Assistent:** Outfit des Tages auf der Startseite, Looks für Anlass, Termin und Wetter erstellen und speichern, Teile per Foto, Name oder Link ablegen, Koffer packen, Düfte pflegen und Kleidung mit Preisvorschlag und Inseratstext verkaufen.
 - **Bestellungen:** behalten, für jemand anderen behalten, zurückschicken, Rückgabefrist ändern.
 - **Pilot-Chat:** Symbol oben rechts. Schreiben, Sprachnachricht, Datei, Foto oder Kassenbon anhängen, Rückfragen per Knopf beantworten und Änderungen bestätigen, auch Reiseänderungen mit Ja/Nein. Ist eine Antwort fertig, kommt eine Mitteilung.
 - **Widget „Heute“:** für den Home-Bildschirm oder die Heute-Ansicht, siehe unten.
-- **Offline:** Änderungen warten und gehen automatisch an den Mac, sobald er erreichbar ist. Der Abgleich läuft unsichtbar im Hintergrund; eine neue App-Version lädt sich beim Öffnen selbst.
+- **Unirechner:** Schnitt, Ziel, Notenverlauf und Kurse; Noten eintragen. Anfangs aus, Freigabe am Mac unter Einstellungen → iPhone.
+- **Offline:** Einkaufen, Outfits aus vorbereiteten Looks, Kalender, Aufgaben, Finanzen und alle übrigen Bereiche funktionieren mit dem letzten Stand. Fotos von Kassenbons und Kleidung werden verschlüsselt aufgehoben. Den Mac brauchen nur Pilot-Chat, Diktat sowie Orts- und Produktsuche. Änderungen warten und gehen automatisch an den Mac, sobald er erreichbar ist. Der Abgleich läuft unsichtbar im Hintergrund; eine neue App-Version lädt sich beim Öffnen selbst.
 - **Code-Sperre:** einzelne Bereiche nur mit Code lesbar, am Mac wählbar.
 - **Bedienung:** vom linken Rand zurück, seitlich wischen für Reiter; jeder Tab behält seinen Verlauf. Einstellungen nach Persönlich (Profil und Planung wie am Mac), Mitteilungen (je Art ein- und ausschaltbar, Ruhezeit), App, Verbindung sowie Schutz & Info sortiert. Änderungen gehen sofort an den Mac oder, ohne Verbindung, beim nächsten Abgleich.
 
@@ -291,6 +292,7 @@ LifePilot fürs iPhone: eine verschlüsselte Kopie deiner Daten, die der Mac auf
 <table>
 <tr><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p20-mitteilungen.png"><img src="../docs/screenshots/p20-mitteilungen.png" alt="iPhone Mitteilungen je Art" width="260"></a><br><sub><strong>Mitteilungen</strong><br>je Art, mit Ruhezeit</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p21-profil.png"><img src="../docs/screenshots/p21-profil.png" alt="iPhone Profil bearbeiten" width="260"></a><br><sub><strong>Profil</strong><br>alle Angaben wie am Mac</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p12-einstellungen.png"><img src="../docs/screenshots/p12-einstellungen.png" alt="iPhone Einstellungen" width="260"></a><br><sub><strong>Einstellungen</strong><br>nach Kategorien sortiert</sub></td></tr>
 <tr><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p23-outfit.png"><img src="../docs/screenshots/p23-outfit.png" alt="iPhone Outfit" width="260"></a><br><sub><strong>Outfit</strong><br>Looks mit Begründung und Duft</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p22-kleiderschrank.png"><img src="../docs/screenshots/p22-kleiderschrank.png" alt="iPhone Kleiderschrank" width="260"></a><br><sub><strong>Kleiderschrank</strong><br>Foto, Name oder Link</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p24-verkaufen.png"><img src="../docs/screenshots/p24-verkaufen.png" alt="iPhone Verkaufen" width="260"></a><br><sub><strong>Verkaufen</strong><br>Preis und fertiges Inserat</sub></td></tr>
+<tr><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p25-unirechner.png"><img src="../docs/screenshots/p25-unirechner.png" alt="iPhone Unirechner" width="260"></a><br><sub><strong>Unirechner</strong><br>Schnitt, Verlauf, Noten eintragen</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p26-offline.png"><img src="../docs/screenshots/p26-offline.png" alt="iPhone ohne Verbindung" width="260"></a><br><sub><strong>Ohne Verbindung</strong><br>Fotos und Änderungen warten</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p07-einkauf.png"><img src="../docs/screenshots/p07-einkauf.png" alt="iPhone Einkaufsliste nach Abteilungen" width="260"></a><br><sub><strong>Einkaufsliste</strong><br>nach Abteilungen im Laden</sub></td></tr>
 </table>
 
 <table>

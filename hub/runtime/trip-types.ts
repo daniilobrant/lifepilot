@@ -32,7 +32,7 @@ export type TripPlan = { format:1, guide?:'generated', draft:TripDraft, overview
   checklist:(TripItem & {topic:string,notNeeded:boolean,notNeededReason:string})[], extra:TripItem[], packing:TripPack[],
   arrival:TripArrival, tips:TripTip[], packingWeather:string, packingTemperature?:number, preparationSummary:string, sources:[] }
 export type Trip = TripPlan & {googleCalendar?:'saved'|'pending', id:string, revision:number }
-export type TripSummary = { id:string, revision:number, destination:string, start:string, end:string, next:string, status:'ongoing'|'upcoming' }
+export type TripSummary = { id:string, revision:number, destination:string, start:string, end:string, next:string, status:'ongoing'|'upcoming', departure:string, people:number, mode:TripArrival['mode'], tasks:[number,number], packed:[number,number] }
 export type TravelWindow = { start:string,end:string,days:number,leave:string[],free:string[],
   holidays:{date:string,name:string}[],conflicts:string[],stayMatch?:'fits'|'partial'|'outside',freeReasons:{date:string,reason:string}[] }
 export type TravelWindows = { state:TripState|null, status:'known'|'unknown', options:TravelWindow[], reason?:string, stayName?:string }

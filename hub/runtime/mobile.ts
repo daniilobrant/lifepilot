@@ -14,8 +14,9 @@ import { originalPhoto, outfitPhoto } from './outfits.ts'
 import { garmentSvg } from './garment-shapes.ts'
 import { phoneOutfitRequest, type PhoneFound, type PhoneLook, type PhoneOutfitRequest } from './mobile-outfit.ts'
 import { fragranceList, fragrancePhoto } from './wardrobe-extras.ts'
-import { areas, buildSnapshot, lockKey, openSnapshot, phoneAppointments, phonePieces, lockedParts, seal, sealSnapshot, unseal, type Area, type Extras, type Lock, type PhoneAsk } from './mobile-snapshot.ts'
-import { applyPhoneOps, phoneOps, resolveConflict, writableAreas, type SyncMemory } from './mobile-sync.ts'
+import { optIn } from './mobile-areas.ts'
+import { areas, buildSnapshot, lockKey, openSnapshot, phoneAppointments, phonePieces, lockedParts, seal, sealSnapshot, unseal, type Area, type Extras, type Lock, type PhoneAsk, type ReadyLook } from './mobile-snapshot.ts'
+import { applyPhoneOps, phoneOps, resolveConflict, writableAreas, type SyncHooks, type SyncMemory } from './mobile-sync.ts'
 import { pushKeys, pushSubscription, sendPush, type PushKeys, type PushOpen, type PushSubscription } from './web-push.ts'
 import { phoneChatRequest, type PhoneChatRequest } from './phone-chat.ts'
 import { inQuiet, mergeNotify, notifyCatalog, notifyOn, waitsInQuiet, type NotifyKind, type NotifyPrefs } from './notify-prefs.ts'
@@ -46,13 +47,13 @@ export type MobileHooks = { ask?: (text: string) => string, answers?: (asks: Non
   /** Mehrere Teile auf einem Foto erkennen (mit Modell, nur nach Zustimmung am iPhone). */
   pieces?: (photo: Buffer) => Promise<{ token: string, photo: Buffer, draft: Record<string, string>, clean: boolean }[]>,
   /** Outfit des Tages und ob die Bild-KI bereitsteht. */
-  dayLook?: () => Promise<PhoneLook | undefined>, voted?: () => void, paint?: () => boolean,
+  dayLook?: () => Promise<PhoneLook | undefined>, /** Vorbereitete Looks für unterwegs ohne Verbindung. */ readyLooks?: () => Promise<ReadyLook[]>, voted?: () => void, paint?: () => boolean,
   /** Das zuvor freigestellte Foto einmalig abholen. */
   garmentPhoto?: (token: string) => { photo: Uint8Array, origin: 'own' | 'web', original?: Uint8Array } | undefined,
   /** Outfit-Bereich: Looks zusammenstellen, Produkte und Düfte suchen. */
   outfit?: (request: PhoneOutfitRequest) => Promise<{ looks?: PhoneLook[], found?: PhoneFound[] }>,
   /** Einen gezeigten Vorschlag oder Dufttreffer übernehmen (nur solange er am Mac noch vorliegt). */
-  saveLook?: (proposal: string) => void, saveScent?: (token: string) => void,
+  saveLook?: SyncHooks['saveLook'], saveScent?: (token: string) => void,
   attach?: (file: Buffer, kind: 'doc' | 'photo') => Promise<{ text: string }>,
   /** Pilot-Chat vom iPhone; `own` sind die Aufträge, die das iPhone selbst begonnen hat. */
   chat?: (request: PhoneChatRequest, own: string[]) => Promise<{ started?: string } & Record<string, unknown>> }
@@ -216,7 +217,7 @@ export class Mobile {
   status(): MobileStatus {
     const config = this.config()
     const conflicts = config ? (this.memory().conflicts ?? []).map(({ id, at, title, phone, mac }) => ({ id, at, title, phone, mac })) : []
-    return { enabled: Boolean(config), serving: Boolean(this.server?.listening), host: config?.host ?? '', areas: config?.areas ?? areas.filter(area => area !== 'pilot'), updated: config?.updated ?? '',
+    return { enabled: Boolean(config), serving: Boolean(this.server?.listening), host: config?.host ?? '', areas: config?.areas ?? areas.filter(area => !optIn.includes(area)), updated: config?.updated ?? '',
       incomplete: config?.incomplete ?? [], locked: config?.lock?.areas ?? [], auto: config?.auto !== false, shortcut: Boolean(config?.shortcut), widget: Boolean(config?.widget),
       push: { enabled: Boolean(config?.push?.enabled), connected: Boolean(config?.push?.enabled && config.push.subscription) }, notify: config?.notify ?? null, notifyCatalog: notifyCatalog(), conflicts }
   }
@@ -224,7 +225,7 @@ export class Mobile {
     const target = phoneHost(host), old = this.config()
     rmSync(join(this.folder, 'data.bin'), { force: true })
     // Aufträge an Pilot schicken Text an das Modell und sind deshalb nicht von selbst ausgewählt.
-    const base: Config = { key: old?.key ?? randomBytes(32).toString('base64url'), host: target, areas: old?.areas ?? areas.filter(area => area !== 'pilot'), updated: '', incomplete: [] }
+    const base: Config = { key: old?.key ?? randomBytes(32).toString('base64url'), host: target, areas: old?.areas ?? areas.filter(area => !optIn.includes(area)), updated: '', incomplete: [] }
     this.write('config.json', JSON.stringify(old ? fresh(old, { host: target, updated: '', incomplete: [] }) : base))
     this.start()
   }
@@ -434,7 +435,11 @@ export class Mobile {
     return { ...scan, operation: [digest.slice(0, 8), digest.slice(8, 12), digest.slice(12, 16), digest.slice(16, 20), digest.slice(20)].join('-') }
   }
   private cutting = false
-  private async outfitExtras() { return { dayLook: await Promise.race([this.hooks.dayLook?.().catch(() => undefined), new Promise<undefined>(done => { setTimeout(() => done(undefined), 8000) })]), paint: this.hooks.paint?.() === true } }
+  private async outfitExtras() {
+    const soon = <T>(work: Promise<T> | undefined) => Promise.race([work?.catch(() => undefined), new Promise<undefined>(done => { setTimeout(() => done(undefined), 8000).unref() })])
+    const [dayLook, ready] = await Promise.all([soon(this.hooks.dayLook?.()), soon(this.hooks.readyLooks?.())])
+    return { dayLook, ready, paint: this.hooks.paint?.() === true }
+  }
   /** Foto mit mehreren Teilen: am iPhone bestätigt, am Mac vom Modell gelesen, je Teil lokal ausgeschnitten. */
   private async pieces(req: IncomingMessage, config: Config) {
     this.allowed(req, config, 'image/jpeg')

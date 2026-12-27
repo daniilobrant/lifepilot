@@ -271,7 +271,9 @@ export function trips(store:Store,today=dateInBerlin()):TripSummary[] {
   return (store.db.prepare(`SELECT id,revision,plan FROM trips WHERE json_extract(plan,'$.draft.end')>=?
     ORDER BY json_extract(plan,'$.draft.start') ASC, updated DESC LIMIT 200`).all(today) as Row[])
     .map(decode).map(entry=>({id:entry.id,revision:entry.revision,destination:entry.draft.destination,start:entry.draft.start,end:entry.draft.end,
-      status:entry.draft.start<=today ? 'ongoing' : 'upcoming',
+      status:entry.draft.start<=today ? 'ongoing' : 'upcoming', departure:entry.draft.departure, people:entry.draft.people, mode:entry.arrival.mode,
+      tasks:[entry.checklist.filter(item=>item.done && !item.notNeeded).length,entry.checklist.filter(item=>!item.notNeeded).length],
+      packed:[entry.packing.filter(item=>item.done).length,entry.packing.length],
       next:entry.checklist.find(item=>!item.done && !item.notNeeded)?.text ?? 'Vorbereitung erledigt'}))
 }
 

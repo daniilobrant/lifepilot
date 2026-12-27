@@ -180,6 +180,16 @@ export function semesters(state: UniCalc, mode: Mode = 'scenario'): SemesterRow[
   })
 }
 
+export type TrendPoint = { semester: number, name: string, average: number, total: number }
+/** Notenverlauf: Schnitt je Semester und Gesamtschnitt bis dahin; Semester ohne Note fehlen. */
+export function gradeTrend(state: UniCalc, mode: Mode = 'actual'): TrendPoint[] {
+  return semesters(state, mode).flatMap(row => {
+    if (row.average === null) return []
+    const until = summarize({ ...state, modules: state.modules.filter(m => m.semester <= row.semester) }, mode).exact
+    return [{ semester: row.semester, name: row.name, average: row.average, total: until ?? row.average }]
+  })
+}
+
 /** Import aus eingefügtem Text: Name;ECTS;Note;Semester;Gruppe je Zeile (Tabulator oder Semikolon). */
 export function importModules(textInput: string, state: UniCalc): UniModule[] {
   const rows: UniModule[] = []

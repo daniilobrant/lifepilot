@@ -40,6 +40,9 @@ export const iconPaths = {
   check: 'm5 13 4 4L19 7',
   repeat: 'M4 11V9a3 3 0 0 1 3-3h12m-3-3 3 3-3 3M20 13v2a3 3 0 0 1-3 3H5m3 3-3-3 3-3',
   panel: 'M4 5h16v14H4zM15 5v14',
+  chip: 'M7 7h10v10H7zM10 3v4m4-4v4m-4 10v4m4-4v4M3 10h4m-4 4h4m10-4h4m-4 4h4',
+  landmark: 'M3 9l9-5 9 5zM5 9v8m5-8v8m4-8v8m5-8v8M3 20h18',
+  trophy: 'M8 4h8v6a4 4 0 0 1-8 0zM8 6H4v1a4 4 0 0 0 4 4m8-5h4v1a4 4 0 0 1-4 4m-4 3v4m-4 2h8',
 } as const
 export type IconName = keyof typeof iconPaths
 export function Icon({ name }: { name: IconName }) {

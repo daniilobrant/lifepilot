@@ -2,6 +2,15 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.10.0 · 27. Dezember 2026
+
+- **Einkaufsliste nach Abteilungen:** Sortiert in der Reihenfolge, in der man durch den Laden läuft, von Obst und Gemüse bis Tiefkühl. Erledigtes sammelt sich unter „Im Wagen“. Neue Artikel landen auch ohne Verbindung in der richtigen Abteilung.
+- **iPhone ohne Mac:** Outfits stellt die App aus vorbereiteten Looks zusammen, Teile lassen sich tauschen und Looks speichern. Fotos von Kassenbons und Kleidung werden verschlüsselt aufgehoben und später geprüft.
+- **Unirechner am iPhone:** Schnitt, Ziel, Notenverlauf und Kurse ansehen, Noten eintragen. Der Bereich ist anfangs aus und wird unter Einstellungen → iPhone freigegeben.
+- **Start:** Oben steht, was als Nächstes kommt, was zuerst zu erledigen ist und das Wetter. Der Wochenrückblick steht am Ende.
+- **Übersichtlicher am Mac:** Notenverlauf im Unirechner, Zeitachse bei Bestellungen, nächste Reise mit Countdown und Fortschritt, Monatsvergleich oben bei den Finanzen, Outfit des Tages vor dem Formular, lesbarere Termine im Monat.
+- **Skills** stehen jetzt in den Einstellungen.
+
 ## v1.9.3 · 27. Dezember 2026
 
 - **Suche mit allen Bereichen:** ⌘K zeigt jeden Bereich, die wichtigsten Reiter, Aufgaben und Projekte in einer Liste zum Scrollen. Auch andere Wörter führen ans Ziel, zum Beispiel „Geld“ zu den Finanzen. Am iPhone findet die Suche ebenfalls Bereiche.

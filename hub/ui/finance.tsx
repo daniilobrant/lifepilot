@@ -125,7 +125,7 @@ function HistoryChart({history}:{history:FinanceOverview['history']}) {
   const rawMax=Math.max(10000,...history.flatMap(item=>[item.income,item.spending]))
   const unit=Math.pow(10,Math.floor(Math.log10(rawMax)))
   const max=Math.ceil(rawMax/unit*2)*unit/2
-  const left=64, right=24, top=16, bottom=188, width=560
+  const left=52, right=4, top=16, bottom=222, width=320
   const step=(width-left-right)/history.length
   const x=(index:number)=>left+step*(index+.5)
   const y=(value:number)=>bottom-value/max*(bottom-top)
@@ -133,16 +133,16 @@ function HistoryChart({history}:{history:FinanceOverview['history']}) {
   return <>
     <div className="finance-trend-legend">{series.map(([key,label,color])=><span key={key}>
       <i style={{background:color}} aria-hidden/>{label}</span>)}</div>
-    <svg className="finance-history-chart" viewBox={'0 0 '+width+' 226'} role="img" aria-label="Einnahmen und Ausgaben der letzten sechs Monate">
+    <svg className="finance-history-chart" viewBox={'0 0 '+width+' 256'} role="img" aria-label="Einnahmen und Ausgaben der letzten sechs Monate">
       {[0,.5,1].map(fraction=><g key={fraction} className="finance-gridline">
         <line x1={left} x2={width-right} y1={y(max*fraction)} y2={y(max*fraction)}/>
-        <text x={left-12} y={y(max*fraction)+4} textAnchor="end">{format.format(max*fraction/100)} €</text>
+        <text x={left-8} y={y(max*fraction)+4} textAnchor="end">{format.format(max*fraction/100)} €</text>
       </g>)}
       {history.map((item,i)=>item.hasEntries?<g key={item.month}>{series.map(([key,label,color],side)=>{
         const height=Math.max(item[key]?2:0,bottom-y(item[key]))
-        return <rect key={key} x={x(i)+(side?2:-20)} y={bottom-height} width="18" height={height} rx="4" fill={color}><title>{monthName(item.month)} · {label} {money(item[key])}</title></rect>
+        return <rect key={key} x={x(i)+(side?1:-15)} y={bottom-height} width="14" height={height} rx="4" fill={color}><title>{monthName(item.month)} · {label} {money(item[key])}</title></rect>
       })}</g>:null)}
-      {history.map((item,i)=><text key={item.month} className="finance-month-label" x={x(i)} y="218" textAnchor="middle">{monthName(item.month,true)}</text>)}
+      {history.map((item,i)=><text key={item.month} className="finance-month-label" x={x(i)} y="246" textAnchor="middle">{monthName(item.month,true)}</text>)}
     </svg>
   </>
 }
@@ -230,6 +230,9 @@ export function FinancePanel({api,refreshKey,reviewTools,focus}:{api:Api,refresh
         <section className="card settings"><h2>Nach Fixkosten</h2><strong>{money(view.totals.room)}</strong>
           <small>Fix {money(view.totals.fixed)} · Abos {money(view.totals.subscriptions)}{view.totals.savings>0&&' · Sparplan '+money(view.totals.savings)}</small></section>
       </div>
+      {/* Verlauf und Verteilung direkt unter den Kennzahlen: erst verstehen, dann die Listen bearbeiten. */}
+      <div className="finance-columns finance-summary-columns"><section className="card settings finance-history"><h2>Sechsmonatsvergleich</h2><HistoryChart history={view.history}/></section>
+        <BudgetChart view={view}/></div>
       {editor?<FormWindow title={financeKinds[editor.draft.kind]+(editor.entry?' bearbeiten':' eintragen')} onClose={()=>setEditor(undefined)}>
         <FinanceForm key={editor.entry?.id??(editor.draft.kind+Boolean(editor.draft.date))} draft={editor.draft} cancel={()=>setEditor(undefined)} save={async draft=>{
           await api('/finance/entry',{draft,month,id:editor.entry?.id,revision:editor.entry?.revision,confirm:true})
@@ -243,7 +246,7 @@ export function FinancePanel({api,refreshKey,reviewTools,focus}:{api:Api,refresh
             <strong>Sparplan · Depot</strong><small>Monatlich investiert · ab {monthName(view.settings.savingsFrom??month)}</small></button>
           <strong>{money(view.totals.savings)}</strong></div>:null)}
       </div>
-      <div className="finance-columns finance-summary-columns"><BudgetChart view={view}/>
+      <div className="finance-subscriptions">
         {section('subscription','Abos & Mitgliedschaften','+ Abo',<>{reviewTools}<SubscriptionReviewPanel/></>,false,
           <button className="inline-action" type="button" disabled={reviewJob.status==='running'} onClick={()=>startSubscriptionReview(api,month)}>{reviewJob.status==='running'?'Suche läuft …':reviewJob.status==='done'?'Neu prüfen':'Günstiger?'}</button>)}
       </div>
@@ -254,7 +257,6 @@ export function FinancePanel({api,refreshKey,reviewTools,focus}:{api:Api,refresh
             {[...new Set(view.entries.filter(item=>item.kind==='expense').map(item=>item.category))].map(category=><option key={category}>{category}</option>)}</select></label>:null)}
       </div>
       <PayPalList api={api} month={month} refreshKey={refreshKey+':'+localRevision} onChange={reload}/>
-      <section className="card settings finance-history"><h2>Sechsmonatsvergleich</h2><HistoryChart history={view.history}/></section>
     </>}
   </div>
 }
