@@ -47,8 +47,8 @@ function ChevronIcon({ size = 12 }: { size?: number }) {
     <path d="M3 4.5 6 7.5 9 4.5" />
   </svg>
 }
-function TripActionsMenu({ busy, showCalendar, outfitReady, onCalendar, onWeather, onOutfit, onMaps, onRemove }: {
-  busy: boolean, showCalendar: boolean, outfitReady: boolean, onCalendar: () => void, onWeather: () => void, onOutfit: () => void, onMaps: () => void, onRemove: () => void,
+function TripActionsMenu({ busy, calendar, outfitReady, onCalendar, onWeather, onOutfit, onMaps, onRemove }: {
+  busy: boolean, calendar: Trip['googleCalendar'], outfitReady: boolean, onCalendar: () => void, onWeather: () => void, onOutfit: () => void, onMaps: () => void, onRemove: () => void,
 }) {
   const menu = useRef<HTMLDetailsElement>(null)
   const [open, setOpen] = useState(false)
@@ -63,7 +63,8 @@ function TripActionsMenu({ busy, showCalendar, outfitReady, onCalendar, onWeathe
       <ChevronIcon />
     </summary>
     <div className="travel-trip-menu-panel">
-      {showCalendar ? <button type="button" onClick={() => choose(onCalendar)}>Zu Google Kalender hinzufügen</button> : null}
+      {!calendar ? <button type="button" disabled={busy} onClick={() => choose(onCalendar)}>In Google Kalender eintragen</button>
+        : <small className="travel-menu-hint">{calendar==='saved' ? 'Steht in Google Kalender' : 'Google-Eintrag wird automatisch nachgeholt'}</small>}
       <button type="button" onClick={() => choose(onMaps)}>Für Google My Maps exportieren</button>
       <button type="button" disabled={busy} onClick={() => choose(onWeather)}>Wetter für Duftvorschlag abrufen</button>
       <button type="button" disabled={busy||!outfitReady} title={outfitReady?undefined:'Verfügbar ab einem Tag vor der Reise bis zum Reiseende'} onClick={() => choose(onOutfit)}>Outfit-Vorschlag abrufen</button>
@@ -654,6 +655,14 @@ export function TravelPlanner({ api, plan, handoff, initialId, cloudGuide, onSel
   function open(id:string) {
     fire(async()=>{setCurrent(await api('/trips/'+id));onSelect(id);setCalendarOffer(false);setView('trip')})
   }
+  /** Die Frage verschwindet mit dem Klick. Klappt es gerade nicht, holt LifePilot den Eintrag nach; der Stand steht in den Einstellungen. */
+  function addToGoogle(tripId:string) {
+    setCalendarOffer(false)
+    void api<Trip>('/trips/google',{tripId,confirm:true},45000).then(saved=>{
+      setCurrent(now=>now?.id===saved.id?{...now,googleCalendar:saved.googleCalendar}:now)
+      if (saved.googleCalendar==='saved') setFeedback('Der Reiseblock steht jetzt auch in Google Kalender.')
+    }).catch(()=>{})
+  }
   async function change(patch:object) {
     if (!current) return
     await perform(async()=>{
@@ -731,8 +740,8 @@ export function TravelPlanner({ api, plan, handoff, initialId, cloudGuide, onSel
           outfitReady={outfitWindow(current,dateInBerlin())}
           onOutfit={()=>{setOutfitOpen(true);setMapOpen(false)}}
           onMaps={()=>{setMapOpen(open=>!open);setOutfitOpen(false)}}
-          showCalendar={!current.googleCalendar}
-          onCalendar={()=>setCalendarOffer(true)}
+          calendar={current.googleCalendar}
+          onCalendar={()=>addToGoogle(current.id)}
           onWeather={()=>fire(async()=>{
             const updated=await api<Trip>('/trips/packing-weather',{tripId:current.id,confirm:true},25000)
             setCurrent(updated);setFeedback('Der Duftvorschlag berücksichtigt jetzt das Wetter am Reiseziel.')
@@ -747,14 +756,11 @@ export function TravelPlanner({ api, plan, handoff, initialId, cloudGuide, onSel
       </div>
       {outfitOpen&&onOutfit ? <TripOutfitPanel api={api} trip={current} onResult={onOutfit} onClose={()=>setOutfitOpen(false)} /> : null}
       {mapOpen ? <MapExportPanel api={api} trip={current} onClose={()=>setMapOpen(false)} /> : null}
-      {(calendarOffer || current.googleCalendar==='pending') ? <section className="card travel-stack">
+      {calendarOffer && !current.googleCalendar ? <section className="card travel-stack">
         <p>Soll ich den privaten ganztägigen Reiseblock auch in Google Kalender eintragen?</p>
         <div className="actions">
-          <button type="button" className="primary" disabled={busy} onClick={()=>fire(async()=>{
-            setCurrent(await api<Trip>('/trips/google',{tripId:current.id,confirm:true},45000))
-            setCalendarOffer(false);setFeedback('Der Reiseblock steht jetzt auch in Google Kalender.')
-          })}>Ja, in Google Kalender eintragen</button>
-          {!current.googleCalendar ? <button type="button" disabled={busy} onClick={()=>setCalendarOffer(false)}>Nur LifePilot</button> : null}
+          <button type="button" className="primary" disabled={busy} onClick={()=>addToGoogle(current.id)}>In Google Kalender eintragen</button>
+          <button type="button" onClick={()=>setCalendarOffer(false)}>Nur LifePilot</button>
         </div>
       </section> : null}
       <TripGuide key={current.id} plan={current} mutate={change} busy={busy} api={api} wardrobe={wardrobe} />

@@ -262,6 +262,9 @@ function GoogleSettings({onMailConnectionChange}: {onMailConnectionChange:()=>vo
   function connect(service: GoogleService) {
     return act(() => openGoogleSignIn(service))
   }
+  const [trips, setTrips] = useState<{ id: string, destination: string, start: string, end: string }[]>([])
+  useEffect(() => { void api<typeof trips>('/google/trips').then(setTrips, () => {}) }, [status])
+  const writable = status?.some(entry => entry.service === 'calendar-test' && entry.connected)
   return <section className="card settings google-connections" aria-label="Google-Verbindungen">
     <h2>Google-Verbindungen</h2>
     {gmailAccount && <p className="google-account"><small>Verbundenes Gmail-Konto</small><strong>{gmailAccount}</strong></p>}
@@ -287,6 +290,14 @@ function GoogleSettings({onMailConnectionChange}: {onMailConnectionChange:()=>vo
         {!entry.connected && entry.configured && <details className="google-setup"><summary>Zugangsdatei ersetzen</summary>
           <FilePick label="Zugangsdatei auswählen" accept=".json,application/json" disabled={busy} onPick={files=>void configure(entry.service,files[0])}/></details>}
       </article>)}
+    {status && trips.map(item => <article className="google-connection" key={item.id}>
+      <div><h3>Reise nach {item.destination}</h3><p className="google-purpose">{writable ? 'Der Eintrag in Google Kalender fehlt noch. LifePilot versucht es alle zehn Minuten.' : 'Wird eingetragen, sobald „' + googleNames['calendar-test'] + '“ verbunden ist.'}</p></div>
+      {writable ? <button type="button" disabled={busy} onClick={() => void act(async () => {
+        await api('/trips/google', { tripId: item.id, confirm: true }, 45000)
+        const left = await api<typeof trips>('/google/trips'); setTrips(left)
+        if (left.some(entry => entry.id === item.id)) throw new Error('Google hat den Eintrag noch nicht angenommen. LifePilot versucht es weiter.')
+      })}>Jetzt eintragen</button> : null}
+    </article>)}
   </section>
 }
 

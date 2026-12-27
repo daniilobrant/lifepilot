@@ -2,6 +2,12 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.10.1 · 27. Dezember 2026
+
+- **Einkauf beenden:** Abgehakte Artikel verschwinden jetzt immer von der Liste. Bisher blieben Artikel stehen, deren interner Name aus einer älteren Version stammte.
+- **Reise in Google Kalender:** Die Frage verschwindet mit dem Klick und kommt nicht wieder. Klappt es gerade nicht, holt LifePilot den Eintrag selbst nach, genau einmal. Der Stand steht unter Einstellungen → Verbindungen.
+- **LifePilot-Kalender bei Google:** Ging die Antwort beim Anlegen verloren, findet die App ihren Kalender wieder, statt dauerhaft zu blockieren.
+
 ## v1.10.0 · 27. Dezember 2026
 
 - **Einkaufsliste nach Abteilungen:** Sortiert in der Reihenfolge, in der man durch den Laden läuft, von Obst und Gemüse bis Tiefkühl. Erledigtes sammelt sich unter „Im Wagen“. Neue Artikel landen auch ohne Verbindung in der richtigen Abteilung.

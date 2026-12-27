@@ -51,7 +51,7 @@ export function refreshLegacyGroceryCatalog(store:Store) {
       const category=!groceryCategories.some(([id])=>id===mapped) || mapped==='other' && suggested!=='other' || mapped==='pantry' && suggested==='grains' || mapped===groceryRuleCategory(name) ? suggested : mapped
       if (name!==current.name || category!==current.category) update.run(JSON.stringify({...current,name,category}),row.id)
       const canonical=groceryKey(name)
-      if (name!==current.name && canonical!==row.key && !hasKey.get(canonical)) rekey.run(canonical,row.id)
+      if (canonical!==row.key && !hasKey.get(canonical)) rekey.run(canonical,row.id)
     }
   }
 }
@@ -102,11 +102,12 @@ function stockByName(store:Store,key:string) {
   const prior=store.db.prepare('SELECT data FROM grocery_stock WHERE key=?').get(key)
   return prior ? normalizeGrocery(JSON.parse(String(prior.data))) : null
 }
-function receive(store:Store,input:GroceryInput) {
+function receive(store:Store,input:GroceryInput&{id:string}) {
   const item=normalizeGrocery(input),key=groceryKey(item.name)
   const saved=stockByName(store,key)
   putGrocery(store,'stock',{...item,...(saved?{location:saved.location,note:saved.note||item.note}:{}),status:'stocked'})
-  store.db.prepare('DELETE FROM grocery_shopping WHERE key=?').run(key)
+  // Immer über die Kennung löschen: Der gespeicherte Namensschlüssel kann aus einer älteren Version stammen.
+  store.db.prepare('DELETE FROM grocery_shopping WHERE id=?').run(input.id)
   store.db.prepare('INSERT INTO grocery_recent VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET data=excluded.data,purchased_at=excluded.purchased_at')
     .run(key,JSON.stringify({name:item.name,category:item.category,quantity:item.quantity,note:item.note}),new Date().toISOString())
 }
@@ -116,7 +117,13 @@ function capHistory(store:Store) {
 export function checkout(store:Store, expected:string[]) {
   const items=groceryOverview(store).shopping.filter(item=>item.checked)
   if(!items.length||items.map(item=>item.id).sort().join()!==[...expected].sort().join()) throw new Problem(409,'Der Einkaufswagen hat sich geändert. Prüfe ihn erneut.')
-  for(const item of items) receive(store,item)
+  // Zwei Artikel desselben Produkts (z. B. zwei Sorten Reis): eine angegebene Menge bleibt stehen, wenn die zweite fehlt.
+  const amounts=new Map<string,string>()
+  for(const item of items) {
+    const key=groceryKey(item.name),quantity=item.quantity||amounts.get(key)||''
+    if(quantity) amounts.set(key,quantity)
+    receive(store,{...item,quantity})
+  }
   capHistory(store)
 }
 export function acceptGroceryRows(store:Store,kind:'stock'|'receipt',rows:GroceryInput[],receipt?:{title:string,cents:number,date?:string}) {

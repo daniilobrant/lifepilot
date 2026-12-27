@@ -476,6 +476,22 @@ export class GoogleConnector {
     catch (error) { if (!(error instanceof Problem && [404,410].includes(error.status))) throw error }
   }
 
+  /** Sucht den eigenen LifePilot-Kalender, wenn Googles Antwort beim Anlegen verloren ging. Nutzt nur die vorhandene Leseliste;
+   * zählt nur, wenn auch der Schreibzugriff ihn sieht. Legt nie einen zweiten Kalender an. */
+  private async findOwnCalendar(title: string, request: (url: string) => Promise<Record<string, unknown>>) {
+    const token = await this.access('calendar')
+    const params = new URLSearchParams({ minAccessRole: 'owner', showHidden: 'true', maxResults: '250', fields: 'items(id,summary,primary)' })
+    const data = await this.json('https://www.googleapis.com/calendar/v3/users/me/calendarList?' + params, { headers: { Authorization: 'Bearer ' + token } })
+    const ids = (Array.isArray(data.items) ? data.items : []).map(object)
+      .filter(item => item.primary !== true && item.summary === title && credential(item.id, 512) && String(item.id).includes('@')).map(item => String(item.id)).sort()
+    for (const id of ids) {
+      try {
+        const own = await request('https://www.googleapis.com/calendar/v3/calendars/' + encodeURIComponent(id))
+        if (own.id === id && own.summary === title) return id
+      } catch (error) { if (!(error instanceof Problem && [403, 404].includes(error.status))) throw error }
+    }
+  }
+
   private async insertCalendarEvent(calendarTitle: string, title: string, key: string, start: string, end: string,
     load: () => string | undefined, save: (calendar: string) => void, allDay = false) {
     const request = await this.writeRequest('calendar-test')
@@ -484,10 +500,18 @@ export class GoogleConnector {
     if (!calendar) {
       // Reserve creation before calling Google. Unknown network outcomes must not cause another calendar to be created.
       save('pending')
-      const created = await request(endpoint, { summary: calendarTitle, timeZone: 'Europe/Berlin' })
+      const created = await request(endpoint, { summary: calendarTitle, timeZone: 'Europe/Berlin' }).catch(error => {
+        // Eindeutige Absage (Zugriff, Limit): Es wurde nichts angelegt, ein späterer Versuch darf neu beginnen.
+        if (error instanceof Problem && [403, 409, 503].includes(error.status)) save('')
+        throw error
+      })
       if (!credential(created.id, 512) || !created.id.includes('@')) throw new Problem(502, 'Google bestätigte die Kalender-ID nicht.')
       calendar = created.id
       save(calendar)
+    }
+    if (calendar === 'pending') {
+      const found = await this.findOwnCalendar(calendarTitle, request).catch(() => undefined)
+      if (found) save(calendar = found)
     }
     if (calendar === 'pending') throw new Problem(409, 'Kalendererstellung ungeklärt. Prüfe den LifePilot-Kalender bei Google.')
     const events = endpoint + '/' + encodeURIComponent(calendar) + '/events'

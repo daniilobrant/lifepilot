@@ -97,7 +97,7 @@ import { runStructuredCodex } from '../adapters/codex.ts'
 import { applicationHistory, deleteApplication, applicationOverview, denyApplicationSource, saveApplication, scanApplicationMails } from './applications.ts'
 import { importCalendar, importedKeys, type ExternalItem } from './calendar-import.ts'
 import { recognizeDocument, uploadApplicationImage, uploadChatDocument } from '../connectors/application-ocr.ts'
-import { finishAppointmentChange, googleLifePilotCalendar, queueAppointmentChange, syncApprovedAppointment } from './google-appointment.ts'
+import { finishAppointmentChange, googleLifePilotCalendar, pendingTripBlocks, queueAppointmentChange, syncApprovedAppointment, syncTripBlock } from './google-appointment.ts'
 import { refreshInbox, planRefreshedInbox, readInboxFeed } from './refresh-inbox.ts'
 import { displayColor } from './garment-color.ts'
 import { outfitCalendarContext } from './outfit-calendar.ts'
@@ -854,6 +854,16 @@ async function sendBriefings(now = new Date()) {
   finally { briefingBusy = false }
 }
 
+/** Holt freigegebene Reiseblöcke nach, die Google beim ersten Mal nicht bestätigt hat. */
+async function retryTripBlocks() {
+  if (!googleWritable()) return
+  for (const { id: key } of pendingTripBlocks(store)) {
+    if (tripCalendarJobs.has(key)) continue
+    tripCalendarJobs.add(key)
+    try { await syncTripBlock(store, google, key) } catch { return }
+    finally { tripCalendarJobs.delete(key) }
+  }
+}
 const googleWritable = () => !acceptance && google.status().some(item => item.service === 'calendar-test' && item.connected)
 /** Freigabe eines Chat-Auftrags; gleicher Weg für Mac und iPhone, samt Überschneidungsprüfung und Google-Kalender. */
 async function decideRun(key: string, approvalId: string, decision: 'approve' | 'deny', googleSync: boolean, overlapToken: unknown, client: Channel) {
@@ -1777,19 +1787,18 @@ async function route(req: IncomingMessage, res: ServerResponse) {
         const saved=trip(store,key)
         if (!removing && saved.googleCalendar==='saved') return reply(res,200,saved)
         if (removing && !saved.googleCalendar) return reply(res,200,removeSavedTrip(store,key))
-        if (acceptance || !google.status().some(service=>service.service==='calendar-test'&&service.connected)) {
-          throw new Problem(409,'Verbinde zuerst den Google-Kalender für Schreibzugriffe.')
-        }
         if (removing) {
           const calendar=googleLifePilotCalendar(store)
-          if (!calendar || calendar==='pending') throw new Problem(409,'Der LifePilot-Kalender bei Google ist noch nicht verfügbar.')
-          await google.removeTrip(calendar,key)
+          // Ohne bekannten Kalender wurde nie etwas eingetragen: Dann genügt das Löschen in LifePilot.
+          if (calendar && calendar!=='pending') {
+            if (!googleWritable()) throw new Problem(409,'Verbinde zuerst den Google-Kalender für Schreibzugriffe.')
+            await google.removeTrip(calendar,key)
+          }
           return reply(res,200,removeSavedTrip(store,key))
         }
+        // Klappt es gerade nicht, bleibt die Freigabe gemerkt und LifePilot holt den Eintrag im Hintergrund nach.
         store.db.prepare('INSERT OR IGNORE INTO trip_google_events (trip_id) VALUES (?)').run(key)
-        const receipt=await google.syncTrip(key,tripCalendarTitle(saved.draft.destination),saved.draft.start,shiftDay(saved.draft.end,1),
-          ()=>googleLifePilotCalendar(store), calendar=>store.db.prepare('INSERT OR REPLACE INTO google_lifepilot_calendar VALUES (1,?)').run(calendar))
-        store.db.prepare('UPDATE trip_google_events SET event_id=? WHERE trip_id=?').run(receipt.event,key)
+        if (googleWritable()) await syncTripBlock(store,google,key).catch(()=>console.warn('Der Reiseblock wird später bei Google eingetragen.'))
         return reply(res,200,trip(store,key))
       } finally {tripCalendarJobs.delete(key)}
     }
@@ -1814,13 +1823,14 @@ async function route(req: IncomingMessage, res: ServerResponse) {
         const next=tripDateChange(saved,Reflect.get(patch,'start'),Reflect.get(patch,'end')).draft
         if (next.start===saved.draft.start && next.end===saved.draft.end) return reply(res,200,saved)
         if (saved.googleCalendar) {
-          const calendar=googleLifePilotCalendar(store)
-          const event=store.db.prepare('SELECT event_id FROM trip_google_events WHERE trip_id=?').get(key)?.event_id
-          if (!calendar || calendar==='pending' || typeof event!=='string') {
-            throw new Problem(409,'Bestätige zuerst den offenen Google-Kalenderblock.')
-          }
           tripCalendarJobs.add(key)
           try {
+            if (saved.googleCalendar==='pending' && googleWritable()) await syncTripBlock(store,google,key).catch(()=>undefined)
+            const calendar=googleLifePilotCalendar(store)
+            const event=store.db.prepare('SELECT event_id FROM trip_google_events WHERE trip_id=?').get(key)?.event_id
+            // Noch kein Kalender bei Google: Der Eintrag entsteht später gleich mit den neuen Daten.
+            if (!calendar || calendar==='pending') return reply(res,200,changeTrip(store,key,trip(store,key).revision,patch))
+            if (typeof event!=='string') throw new Problem(409,'Google ist gerade nicht erreichbar. Ändere den Zeitraum später erneut.')
             await google.moveTrip(calendar,event,tripCalendarTitle(saved.draft.destination),
               {start:saved.draft.start,end:shiftDay(saved.draft.end,1)},
               {start:next.start,end:shiftDay(next.end,1)})
@@ -2558,6 +2568,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     if (acceptance) throw new Problem(403, 'Google ist nur im Hauptprofil verfügbar.')
     if (method === 'GET' && path === '/api/google/account') return reply(res, 200, { gmail: await google.mailboxAddress() })
     if (method === 'GET' && path === '/api/google/status') return reply(res, 200, google.status())
+    if (method === 'GET' && path === '/api/google/trips') return reply(res, 200, pendingTripBlocks(store))
     if (method === 'POST' && path === '/api/google/sync-appointment') {
       const { run, confirm } = await body(req, ['run', 'confirm'])
       confirmLocalChange(confirm)
@@ -2912,6 +2923,10 @@ server.listen(port, '127.0.0.1', () => {
     setInterval(() => void sendBriefings(), 30_000).unref()
     setInterval(() => void sendNotifications(), 60_000).unref()
     setInterval(() => void runCalendarImport(), 10 * 60_000).unref()
+    if (!acceptance && !audit && !nightbot) {
+      setTimeout(() => void retryTripBlocks(), 20_000).unref()
+      setInterval(() => void retryTripBlocks(), 10 * 60_000).unref()
+    }
     // iPhone-Kopie automatisch aktuell halten (nicht im Test- oder Prüfprofil).
     if (!acceptance && !audit && !nightbot) setInterval(() => void mobile.auto(phoneExtras).catch(() => undefined), 30_000).unref()
     console.log(`LifePilot ${version} wartet lokal auf ${origin}`)

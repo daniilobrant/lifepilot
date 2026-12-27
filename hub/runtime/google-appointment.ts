@@ -1,6 +1,9 @@
 import type { GoogleConnector } from '../connectors/google.ts'
 import type { Store } from './store.ts'
 import { Problem } from './settings.ts'
+import { trip } from './trips.ts'
+import { tripCalendarTitle } from './trip-types.ts'
+import { dateInBerlin, shiftDay } from './values.ts'
 
 export function googleLifePilotCalendar(store: Store) {
   const value = store.db.prepare('SELECT calendar_id FROM google_lifepilot_calendar WHERE singleton=1').get()?.calendar_id
@@ -62,4 +65,21 @@ export async function finishAppointmentChange(store: Store, google: Pick<GoogleC
   store.db.prepare(`UPDATE google_appointment_sync SET pending_op=NULL, old_title=NULL, old_start=NULL, old_end=NULL, removed=?
     WHERE run_id=? AND pending_op=?`).run(next?0:1,run,row.pending_op)
   return true
+}
+
+/** Trägt den Reiseblock genau einmal ein: Die Kennung bei Google ergibt sich aus der Reise, Wiederholungen treffen denselben Eintrag. */
+export async function syncTripBlock(store: Store, google: Pick<GoogleConnector, 'syncTrip'>, key: string) {
+  const saved = trip(store, key)
+  if (saved.googleCalendar === 'saved') return
+  store.db.prepare('INSERT OR IGNORE INTO trip_google_events (trip_id) VALUES (?)').run(key)
+  const receipt = await google.syncTrip(key, tripCalendarTitle(saved.draft.destination), saved.draft.start, shiftDay(saved.draft.end, 1),
+    () => googleLifePilotCalendar(store), calendar => store.db.prepare('INSERT OR REPLACE INTO google_lifepilot_calendar VALUES (1,?)').run(calendar))
+  store.db.prepare('UPDATE trip_google_events SET event_id=? WHERE trip_id=?').run(receipt.event, key)
+}
+
+/** Freigegebene Reisen, deren Eintrag bei Google noch fehlt. */
+export function pendingTripBlocks(store: Store, today = dateInBerlin()) {
+  return store.db.prepare(`SELECT trips.id FROM trips JOIN trip_google_events AS sync ON sync.trip_id=trips.id
+    WHERE sync.event_id IS NULL AND json_extract(trips.plan,'$.draft.end')>=? ORDER BY json_extract(trips.plan,'$.draft.start') LIMIT 20`).all(today)
+    .map(row => trip(store, String(row.id))).map(item => ({ id: item.id, destination: item.draft.destination, start: item.draft.start, end: item.draft.end }))
 }
