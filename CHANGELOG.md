@@ -2,6 +2,10 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.12.1 · 27. Dezember 2026
+
+- **Linke Leiste:** Die Einträge füllen die ganze Höhe mit gleichmäßigen Abständen, ohne Scrollen. Das markierte Kästchen klebt nicht mehr am nächsten.
+
 ## v1.12.0 · 27. Dezember 2026
 
 - **Ort und Weg im Pilot-Chat:** „Freitag um 20 Uhr Kino Dune im Filmhaus Freiburg“ reicht. Pilot sucht den Ort, fragt nach dem Verkehrsmittel (Bus und Bahn, Auto, Zu Fuß, Fahrrad) und zeigt, wann du los musst. Gibt es den Ort mehrmals, fragt er nach.

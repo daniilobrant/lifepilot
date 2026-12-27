@@ -3188,8 +3188,13 @@ strong + small, strong + span.muted, .board-title + small { margin-top:var(--s-1
 /* Pfeil in Karten ohne eigenen Innenabstand: auf derselben Linie wie in allen anderen Karten */
 :is(.uni-sem.card, .order-card.card) > summary { padding-inline-end:calc(var(--s-6) + var(--s-2)); } :is(.uni-sem.card, .order-card.card) > summary::after { right:22px; }
 /* Niedrige Fenster: Die ganze Leiste samt „Skills“ bleibt sichtbar, ohne versteckt zu scrollen. */
-@media (min-width:1181px) and (max-height:1000px) { .sidebar button:not(.brand) { min-height:36px; padding-block:0; } .nav-groups { gap:var(--s-3); } .nav-group { gap:0; } }
-@media (min-width:1181px) and (max-height:820px) { .sidebar { padding-block:var(--s-3); gap:var(--s-2); } .sidebar button:not(.brand) { min-height:32px; } .nav-groups { gap:var(--s-2); } }
+/* Leiste: Einträge verteilen sich gleichmäßig auf die Fensterhöhe, immer mit Abstand, ohne Scrollen. */
+.nav-groups { display:flex; flex-direction:column; justify-content:space-between; flex:1 1 0; gap:var(--s-1); }
+.sidebar .nav-group { display:contents; }
+.sidebar .nav-group h2 { margin:0 var(--s-2); flex:none; line-height:1.2; }
+.sidebar .nav-group + .nav-group h2 { margin-top:var(--s-1); }
+.sidebar .nav-groups button:not(.brand) { flex:1 1 24px; min-height:24px; max-height:48px; height:auto; padding-block:0; }
+@media (max-height:900px) { .sidebar { padding-block:var(--s-3); gap:var(--s-2); } .nav-footer { padding-top:var(--s-2); } }
 /* Durchgang 1.9.3: Textknöpfe am linken Rand beginnen dort, wo der Text darüber beginnt. */
 .project-card-title h3 button.quiet, .uni-plan.uni-plan.quiet { padding-inline:0; }
 .card.uni-details:not([open]) { padding-block:0; }
