@@ -127,7 +127,7 @@ function ProjectOverlay({project,focus,close,save,saveEditor,archive,busy,error,
       <div className="project-overlay-content">
         {error?<p role="alert">{error}</p>:null}
         <div className="profile-grid">
-          <label>Projekttitel<input value={title} onChange={event=>setTitle(event.target.value)} maxLength={120} required autoFocus={!focus.step}/></label>
+          <label>Projekttitel<input value={title} onChange={event=>setTitle(event.target.value)} maxLength={120} required autoFocus={!focus.step} data-autofocus={(!focus.step)||undefined}/></label>
           <label>Zieldatum<DateInput aria-label="Zieldatum" value={date} onChange={event=>setDate(event.target.value)}/></label>
         </div>
         <p className="project-overlay-progress">{project?timeframeNames[project.timeframe]+' · ':''}Fortschritt {done}/{steps.length}</p>

@@ -2924,10 +2924,16 @@ kbd { font:inherit; font-size:var(--fs-xs); color:var(--muted); }
 .pilot-open { margin-left:auto; display:inline-flex; align-items:center; gap:var(--s-2); min-height:36px; padding:0 var(--s-3); font-size:var(--fs-sm); }
 .main-content { padding-block-start:var(--s-3); }
 .quick-search input { width:100%; }
-.quick-search ul { list-style:none; margin:var(--s-3) 0 0; padding:0; display:grid; gap:var(--s-0); }
-.quick-search li button { width:100%; display:flex; justify-content:space-between; align-items:center; gap:var(--s-3); min-height:var(--h-md); padding:0 var(--s-3); color:var(--ink); font-size:var(--fs-md); text-align:left; }
-.quick-search li button span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.quick-search li button[data-active] { background:var(--accent-soft); color:var(--accent-ink); }
+.form-window:has(.quick-search) { margin-top:12dvh; }
+.quick-list { max-height:min(56dvh,520px); margin:var(--s-3) 0 0; overflow-y:auto; overscroll-behavior:contain; scrollbar-gutter:stable; }
+.form-window-body .quick-list section { display:block; margin:0; }
+.form-window-body .quick-list section + section { margin-top:var(--s-3); }
+.form-window-body .quick-list h3 { margin:0; padding:var(--s-1) var(--s-3); font-size:var(--fs-xs); font-weight:600; color:var(--muted); }
+.quick-list [role="option"] { width:100%; display:flex; justify-content:flex-start; align-items:center; gap:var(--s-3); min-height:40px; padding:0 var(--s-3); border:0; border-radius:var(--r-sm); background:none; box-shadow:none; color:var(--ink); font-size:var(--fs-md); font-weight:400; text-align:left; }
+.quick-list [role="option"] span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.quick-list [role="option"] small { flex:none; color:var(--muted); }
+.quick-list [role="option"] .lp-icon { flex:none; color:var(--muted); }
+.quick-list [role="option"][aria-selected="true"], .quick-list [role="option"][aria-selected="true"] :is(small,.lp-icon) { background:var(--accent-soft); color:var(--accent-ink); }
 .section > h2 { display:flex; align-items:center; gap:var(--s-2); }
 .section > h2 .lp-icon, summary .lp-icon { color:var(--muted); flex:none; }
 
@@ -3183,3 +3189,12 @@ strong + small, strong + span.muted, .board-title + small { margin-top:var(--s-1
 @media (max-width:1180px) { .chat-head > div > small { display:none; } }
 /* Pfeil in Karten ohne eigenen Innenabstand: auf derselben Linie wie in allen anderen Karten */
 :is(.uni-sem.card, .order-card.card) > summary { padding-inline-end:calc(var(--s-6) + var(--s-2)); } :is(.uni-sem.card, .order-card.card) > summary::after { right:22px; }
+/* Niedrige Fenster: Die ganze Leiste samt „Skills“ bleibt sichtbar, ohne versteckt zu scrollen. */
+@media (min-width:1181px) and (max-height:1000px) { .sidebar button:not(.brand) { min-height:36px; padding-block:0; } .nav-groups { gap:var(--s-3); } .nav-group { gap:0; } }
+@media (min-width:1181px) and (max-height:820px) { .sidebar { padding-block:var(--s-3); gap:var(--s-2); } .sidebar button:not(.brand) { min-height:32px; } .nav-groups { gap:var(--s-2); } }
+/* Durchgang 1.9.3: Textknöpfe am linken Rand beginnen dort, wo der Text darüber beginnt. */
+.project-card-title h3 button.quiet, .uni-plan.uni-plan.quiet { padding-inline:0; }
+.card.uni-details:not([open]) { padding-block:0; }
+.project-area-group:first-child { margin-top:0; }
+.nav-footer { padding-inline:var(--s-1); }
+.resale-card.resale-card.resale-card { padding:var(--s-4); }

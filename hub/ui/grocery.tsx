@@ -213,7 +213,7 @@ function EditItem({editor,save,cancel,remove,busy}:{editor:Editor,save:(item:Gro
   }
   return <FormWindow title={item?'Artikel bearbeiten':'Neuer Artikel'} onClose={cancel} busy={busy}><form className="grocery-edit" onSubmit={submit}>
     <div className={"grocery-fields grocery-row"+(stock?" grocery-row-stock":"")}>
-      <label>Name <input name="name" required maxLength={90} autoFocus defaultValue={draft?.name}/></label>
+      <label>Name <input name="name" required maxLength={90} autoFocus data-autofocus defaultValue={draft?.name}/></label>
       <QuantityField key={draft?.name??'neu'} name={draft?.name??''} initial={draft?.quantity}/>
       <label>Kategorie <select name="category" defaultValue={draft?.category??''}><option value="">Automatisch</option>
         {groceryCategories.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
@@ -455,8 +455,8 @@ function GrocerySettingsForm({api,onClose}:{api:Api,onClose:()=>void}) {
   </form>
 }
 
-export function GroceryPanel({api,refreshKey,onAsk,recipeVersion,cloudImages}:{api:Api,refreshKey:string,onAsk:(servings:number)=>void,recipeVersion:number,cloudImages:boolean}) {
-  const [tab,setTab]=useState<GroceryTab>('Einkaufsliste')
+export function GroceryPanel({api,refreshKey,onAsk,recipeVersion,cloudImages,initialTab}:{initialTab?:string,api:Api,refreshKey:string,onAsk:(servings:number)=>void,recipeVersion:number,cloudImages:boolean}) {
+  const [tab,setTab]=useState<GroceryTab>(()=>tabs.find(name=>name===initialTab)??'Einkaufsliste')
   const [view,setView]=useState(empty)
   const [loading,setLoading]=useState(true)
   const [busy,setBusy]=useState(false)

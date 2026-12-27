@@ -54,7 +54,7 @@ export function FinanceForm({draft,save,cancel,label='Speichern'}: {
   return <form className="finance-form" onSubmit={submit}>
     <fieldset disabled={busy}>
       <div className="finance-form-grid">
-        <label>Titel<input name="title" autoFocus defaultValue={draft.title} required maxLength={120}/></label>
+        <label>Titel<input name="title" autoFocus data-autofocus defaultValue={draft.title} required maxLength={120}/></label>
         <label>Betrag in €<input name="amount" inputMode="decimal" defaultValue={draft.cents?asAmount(draft.cents):''} required/></label>
         {dated?<label>Datum<DateInput name="date"  defaultValue={draft.date??''} required/></label>:
           <label>Abrechnung<select name="cycle" defaultValue={draft.cycle}><option value="monthly">Monatlich</option><option value="yearly">Jährlich</option></select></label>}

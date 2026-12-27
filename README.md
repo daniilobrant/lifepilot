@@ -1,4 +1,4 @@
-# LifePilot 1.9.2
+# LifePilot 1.9.3
 
 <p align="center"><strong>Ansicht wählen:</strong>&nbsp; 🌙 <strong>Dunkler Modus</strong> (diese Seite) &nbsp;·&nbsp; <a href="docs/README-HELL.md">☀️ Heller Modus</a></p>
 
@@ -397,9 +397,9 @@ Für das Hauptprofil verwende dieselben Befehle ohne **--acceptance**. Die App �
 
 ## KI-Anbindung: Codex oder Claude Code
 
-Pilot, der Reiseguide und die Bildanalyse nutzen ein Sprachmodell über eine lokal installierte Kommandozeile. LifePilot unterstützt zwei Anbieter, umschaltbar unter **Einstellungen › Übersicht › Agenten-Chat**:
+Pilot, der Reiseguide und die Bildanalyse nutzen ein Sprachmodell über eine lokal installierte Kommandozeile. LifePilot unterstützt zwei Anbieter, umschaltbar unter **Einstellungen › Allgemein › Agenten-Chat**:
 
-| | Codex (Standard) | Claude Code |
+| | Codex | Claude Code (Standard) |
 |---|---|---|
 | Anbieter | OpenAI | Anthropic |
 | Programm | Codex CLI aus der ChatGPT-App für macOS | Claude Code CLI |
@@ -414,7 +414,7 @@ Der Chat im Hauptprofil arbeitet nur mit einer lokalen Freigabe für genau den i
 ### Schritt 2a: Codex anbinden
 
 1. ChatGPT-App für macOS installieren und anmelden. Die App bringt die Codex CLI mit (`/Applications/ChatGPT.app/Contents/Resources/codex-cli`).
-2. In LifePilot unter **Einstellungen › Übersicht** „Codex (ChatGPT)“ wählen. LifePilot prüft vor jedem Aufruf die Signatur der Codex CLI.
+2. In LifePilot unter **Einstellungen › Allgemein** „Codex (ChatGPT)“ wählen. LifePilot prüft vor jedem Aufruf die Signatur der Codex CLI.
 
 ### Schritt 2b: Claude Code anbinden
 
@@ -427,7 +427,7 @@ Der Chat im Hauptprofil arbeitet nur mit einer lokalen Freigabe für genau den i
        echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc && source ~/.zshrc
 
 3. `claude` starten, das Farbschema bestätigen und **„Claude account with subscription“** wählen; die Anmeldung im Browser bestätigen. Mit `/exit` beenden.
-4. In LifePilot unter **Einstellungen › Übersicht** „Claude (Claude Code CLI)“ wählen. LifePilot findet die CLI unter `~/.local/bin/claude` und nutzt deren Anmeldung aus dem macOS-Schlüsselbund.
+4. In LifePilot unter **Einstellungen › Allgemein** „Claude (Claude Code CLI)“ wählen. LifePilot findet die CLI unter `~/.local/bin/claude` und nutzt deren Anmeldung aus dem macOS-Schlüsselbund.
 
 ### Schritt 3: Anbindung prüfen
 

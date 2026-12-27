@@ -82,6 +82,13 @@ const navigation = [
   { title: 'Werkzeuge', links: [['Skills', 'wand']] },
 ] as const
 type Page = typeof navigation[number]['links'][number][0] | 'Einstellungen'
+/** Andere Wörter, unter denen man einen Bereich in der Suche findet. */
+const areaWords: Partial<Record<Page,string>> = {
+  Start:'übersicht heute', Kalender:'termine erinnerungen woche', Aufgaben:'todo fristen', Posteingang:'mails nachrichten email', News:'nachrichten',
+  Projekte:'uni arbeit privat', Unirechner:'noten schnitt studium', Bewerbungen:'jobs stellen', Urlaubsplaner:'reisen urlaub',
+  'Finanzen & Abos':'geld budget ausgaben gehalt', 'Vorrat & Einkauf':'einkaufsliste lebensmittel', 'Outfit-Assistent':'kleidung styling studio',
+  Bestellungstracker:'pakete lieferung retoure', Skills:'funktionen werkzeuge',
+}
 
 
 /** Einkäufe, Versand und Retouren bilden in der Anzeige eine Kategorie. */
@@ -1799,6 +1806,7 @@ function App() {
 
   function navigate(name: Page) {
     setBoardSource(undefined)
+    setJump(undefined)
     if(name!=='Kalender')setProjectWork(undefined)
     if(name!=='Projekte')setProjectSelection(undefined)
     if (name === 'Outfit-Assistent') setOutfitRequest(undefined)
@@ -1806,6 +1814,7 @@ function App() {
     setPage(name)
   }
   const [quickOpen,setQuickOpen]=useState(false)
+  const [jump,setJump]=useState<{tab:string,run:number}>()
   const [pilotOpen,setPilotOpen]=useState(()=>localStorage.getItem('lifepilot-pilot')!=='closed')
   function togglePilot(open:boolean){localStorage.setItem('lifepilot-pilot',open?'open':'closed');setPilotOpen(open)}
   useEffect(()=>{
@@ -1813,11 +1822,32 @@ function App() {
     addEventListener('keydown',press)
     return ()=>removeEventListener('keydown',press)
   },[])
+  /** Reiter, die man in der Suche direkt öffnen kann. Weitere Suchwörter helfen, wenn der genaue Name fehlt. */
+  const openTab=(name:Page,tab:string)=>()=>{navigate(name);setJump({tab,run:Date.now()})}
+  const openSettings=(section:typeof settingsSection)=>()=>{setSettingsSection(section);navigate('Einstellungen')}
   const quickEntries=():QuickEntry[]=>[
-    ...navigation.flatMap(group=>group.links.map(([name])=>({title:name,detail:'Bereich',open:()=>navigate(name)}))),
-    {title:'Einstellungen',detail:'Bereich',open:()=>navigate('Einstellungen')},
-    ...tasks.filter(task=>task.status!=='archived'&&task.status!=='done').map(task=>({title:task.title,detail:'Aufgabe',open:()=>openTask(task.id)})),
-    ...(projects?.projects??[]).filter(project=>project.status==='active').map(project=>({title:project.title,detail:'Projekt',open:()=>showProject(project.id)})),
+    ...navigation.flatMap(group=>group.links.map(([name,icon]):QuickEntry=>({title:name,group:'Bereiche',icon,words:areaWords[name],open:()=>navigate(name)}))),
+    {title:'Einstellungen',group:'Bereiche',icon:'settings',words:'optionen',open:()=>navigate('Einstellungen')},
+    ...([
+      ['Stellensuche','Bewerbungen','search','jobs lebenslauf anschreiben',openTab('Bewerbungen','jobs')],
+      ['Neue Reise','Urlaubsplaner','plane','urlaub planen',openTab('Urlaubsplaner','new')],
+      ['Freie Zeiträume','Urlaubsplaner','calendar','urlaub ferien',openTab('Urlaubsplaner','windows')],
+      ['Depot','Finanzen & Abos','trend','aktien etf sparplan börse',()=>{setFinanceTab('Depot');navigate('Finanzen & Abos')}],
+      ['Mein Vorrat','Vorrat & Einkauf','basket','lebensmittel',openTab('Vorrat & Einkauf','Mein Vorrat')],
+      ['Meine Rezepte','Vorrat & Einkauf','chef','kochen essen',openTab('Vorrat & Einkauf','Meine Rezepte')],
+      ['Kleiderschrank','Outfit-Assistent','shirt','kleidung schrank',openTab('Outfit-Assistent','Kleiderschrank')],
+      ['Meine Looks','Outfit-Assistent','shirt','outfits',openTab('Outfit-Assistent','Meine Looks')],
+      ['Urlaubsgarderobe','Outfit-Assistent','shirt','packen koffer reise',openTab('Outfit-Assistent','Urlaubsgarderobe')],
+      ['Parfüm','Outfit-Assistent','shirt','duft',openTab('Outfit-Assistent','Parfüm')],
+      ['Verkaufen','Outfit-Assistent','shirt','vinted kleidung',openTab('Outfit-Assistent','Verkaufen')],
+      ['Profil','Einstellungen','settings','name wohnort',openSettings('Profil')],
+      ['Planung','Einstellungen','settings','zeiten arbeitszeit',openSettings('Planung')],
+      ['Allgemein','Einstellungen','settings','aussehen dunkel hell modell ki claude codex',openSettings('Allgemein')],
+      ['Verbindungen','Einstellungen','settings','google gmail kalender konto',openSettings('Verbindungen')],
+      ['iPhone','Einstellungen','settings','handy koppeln mitteilungen',openSettings('iPhone')],
+    ] as const).map(([title,detail,icon,words,open]):QuickEntry=>({title,detail,group:'Direkt zu',icon,words,open})),
+    ...tasks.filter(task=>task.status!=='archived'&&task.status!=='done').map((task):QuickEntry=>({title:task.title,group:'Aufgaben',icon:'listtodo',open:()=>openTask(task.id)})),
+    ...(projects?.projects??[]).filter(project=>project.status==='active').map((project):QuickEntry=>({title:project.title,group:'Projekte',icon:'folder',open:()=>showProject(project.id)})),
   ]
   function openPlanning(){setSettingsSection('Planung');navigate('Einstellungen')}
 
@@ -1926,7 +1956,7 @@ function App() {
                   (run.state==='review')).map(run=><details key={'run:'+run.id} className="briefing-approval" data-area="pilot">
                     <summary>{run.projectChange?.data.title??run.result?.summary??run.input}</summary>
                     <RunDetail compact auditDetails={false} run={run} googleWrite={!!snapshot.googleAppointmentWrite}
-                      modelName={snapshot.modelName??'Codex'} busy={busy||!!offline} mutate={mutate}/>
+                      modelName={snapshot.modelName??'Claude'} busy={busy||!!offline} mutate={mutate}/>
                   </details>)}
 
                 <ReplyWaiting refreshKey={inboxFeed?.loadedAt+':'+briefingVersion}/>
@@ -2004,7 +2034,7 @@ function App() {
                 </section>)
             })()}
           </> : null}
-          {page==='Vorrat & Einkauf' ? <GroceryPanel cloudImages={snapshot.cloudModel === true} api={api} recipeVersion={recipeVersion} onAsk={servings=>openDraft('Was kann ich heute mit meinem Vorrat für '+servings+' '+(servings===1?'Portion':'Portionen')+' kochen?')} refreshKey={skillRefresh('grocery')}/> : null}
+          {page==='Vorrat & Einkauf' ? <GroceryPanel key={jump?.run} initialTab={jump?.tab} cloudImages={snapshot.cloudModel === true} api={api} recipeVersion={recipeVersion} onAsk={servings=>openDraft('Was kann ich heute mit meinem Vorrat für '+servings+' '+(servings===1?'Portion':'Portionen')+' kochen?')} refreshKey={skillRefresh('grocery')}/> : null}
           {page==='News' ? <NewsPage api={api} /> : null}
           {page==='Finanzen & Abos' ? <>
             <FinanceTabs tab={financeTab} onTab={setFinanceTab}/>
@@ -2013,11 +2043,11 @@ function App() {
             <FinancePanel focus={boardSource?.source_type==='finance'?{id:boardSource.source_id,month:boardSource.originalDue?.slice(0,7)}:undefined} api={api} refreshKey={skillRefresh('finance')+':'+financeMailRevision} />
             </>}
           </> : null}
-          {page==='Urlaubsplaner' ? <TravelPlanner key={travelRequest?.run ?? 'travel'} api={api} plan={travelRequest?.plan} handoff={travelRequest?.run}
+          {page==='Urlaubsplaner' ? <TravelPlanner key={travelRequest?.run ?? jump?.run ?? 'travel'} initialView={jump?.tab} api={api} plan={travelRequest?.plan} handoff={travelRequest?.run}
             initialId={travelSelection} cloudGuide={snapshot.cloudModel === true} onSelect={setTravelSelection}
             onOutfit={request=>{setOutfitRequest(request);openFromPilot('Outfit-Assistent')}} /> : null}
-          {page === 'Outfit-Assistent' ? <OutfitAssistant cloudImages={snapshot.cloudModel === true} key={outfitRequest?.run ?? 'studio'} api={api} initialPlan={outfitRequest?.plan} initialChoice={outfitRequest?.choice} initialError={outfitRequest?.error} fragranceNames={outfitRequest?.fragranceNames} initialRequired={outfitRequest?.required} onOpenPlanner={()=>navigate('Urlaubsplaner')} /> : null}
-          {page === 'Bewerbungen' ? <Applications initialId={boardSource?.source_type==='application'?boardSource.source_id:undefined} api={api} onBack={() => setPage('Skills')} /> : null}
+          {page === 'Outfit-Assistent' ? <OutfitAssistant cloudImages={snapshot.cloudModel === true} key={outfitRequest?.run ?? jump?.run ?? 'studio'} initialTab={jump?.tab} api={api} initialPlan={outfitRequest?.plan} initialChoice={outfitRequest?.choice} initialError={outfitRequest?.error} fragranceNames={outfitRequest?.fragranceNames} initialRequired={outfitRequest?.required} onOpenPlanner={()=>navigate('Urlaubsplaner')} /> : null}
+          {page === 'Bewerbungen' ? <Applications key={jump?.run} initialTab={jump?.tab} initialId={boardSource?.source_type==='application'?boardSource.source_id:undefined} api={api} onBack={() => setPage('Skills')} /> : null}
           {page === 'Einstellungen' ? <>
             <nav className="segmented" aria-label="Einstellungsbereiche">
               {(['Profil','Planung','Allgemein','Verbindungen','iPhone'] as const).map(item=><button type="button" key={item} aria-pressed={settingsSection===item}
@@ -2032,13 +2062,14 @@ function App() {
             <PersonalAccountOverview version={snapshot.version} testMode={snapshot.acceptance}/>
             <AppearanceSettings/>
             <div className="card settings"><h2>Agenten-Chat</h2>
-              <p>{snapshot.chatMode==='disabled' ? 'Wartet auf Freigabe' : snapshot.chatMode==='synthetic' ? 'Bereit für Testdaten' : 'Mit '+(snapshot.modelProvider==='claude'?'Claude':'Codex')+' verbunden'}</p>
+              <p>{snapshot.chatMode==='disabled' ? 'Wartet auf Freigabe' : snapshot.chatMode==='synthetic' ? 'Bereit für Testdaten' : 'Mit '+(snapshot.modelProvider==='codex'?'Codex':'Claude')+' verbunden'}</p>
               {snapshot.chatMode==='private' ? <label className="model-provider">Modell für Pilot, Reiseguide und Bildanalyse
-                <select value={snapshot.modelProvider??'codex'} disabled={busy} onChange={event=>void mutate('/model-provider',{provider:event.target.value,confirm:true})}>
-                  <option value="codex">Codex (ChatGPT)</option>
+                <select value={snapshot.modelProvider??'claude'} disabled={busy} onChange={event=>void mutate('/model-provider',{provider:event.target.value,confirm:true})}>
                   <option value="claude">Claude (Claude Code CLI){snapshot.claudeInstalled?'':' – nicht installiert'}</option>
+                  <option value="codex">Codex (ChatGPT)</option>
                 </select></label> : null}
               {snapshot.modelProvider==='claude'&&!snapshot.claudeInstalled ? <p role="alert">Die Claude Code CLI ist auf diesem Mac nicht installiert. Bis dahin schlagen Pilot-Anfragen fehl.</p> : null}
+              {snapshot.chatMode==='private' ? <p><small>Du kannst jederzeit wechseln. Produktbilder zeichnen kann nur Codex, bei Claude ist diese Funktion ausgeblendet.</small></p> : null}
             </div>
             <details className="card settings"><summary>Verbesserung anfragen</summary>
               <form onSubmit={async event => {
@@ -2105,7 +2136,7 @@ function App() {
         {group.length>0&&<div className="chat-groups">{group.map((run,index)=><section key={run.id}>
           <div className="run-meta"><strong>{run.result?.skill?chatSkills[run.result.skill]:'Aufgaben'} · {index+1}</strong></div>
           <RunDetail key={run.id+':'+run.turn} grouped compact auditDetails={false} run={run} mutate={mutate} busy={busy||!!offline}
-            modelName={snapshot?.modelName??'Codex'} googleWrite={!!snapshot?.googleAppointmentWrite}/>
+            modelName={snapshot?.modelName??'Claude'} googleWrite={!!snapshot?.googleAppointmentWrite}/>
           <button type="button" className="quiet" onClick={()=>show(run.id)}>{run.result?.questions.length?'Rückfrage öffnen':'Auftrag öffnen'}</button>
         </section>)}
           <BulkApproval items={pendingAdoptions.filter(item=>group.some(run=>run.id===item.id))}

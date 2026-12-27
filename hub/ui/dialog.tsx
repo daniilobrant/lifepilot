@@ -11,7 +11,12 @@ export function FormWindow({title,onClose,children,wide=false,busy=false,guard=t
   const dialog=useRef<HTMLDialogElement>(null)
   const changed=useRef(false)
   const id=useId()
-  useEffect(()=>{if(!dialog.current?.open)dialog.current?.showModal()},[])
+  useEffect(()=>{
+    if(!dialog.current||dialog.current.open)return
+    dialog.current.showModal()
+    // autoFocus greift vor dem Öffnen ins Leere, sonst stünde der Cursor auf dem ×.
+    dialog.current.querySelector<HTMLElement>('[data-autofocus]')?.focus()
+  },[])
   async function leave(){
     if(busy)return
     if(guard&&changed.current&&!await ask(discard))return

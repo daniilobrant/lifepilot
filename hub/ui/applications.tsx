@@ -44,7 +44,7 @@ const fields = [
   ['salary','Gehalt oder Gehaltsspanne',100,false], ['link','Link zur Stelle',500,false],
 ] as const
 
-function ApplicationTracker({ api, onBack, initialId }: { api: Api, onBack: () => void,initialId?:string }) {
+function ApplicationTracker({ api, onBack, initialId, initialTab }: { initialTab?: string, api: Api, onBack: () => void,initialId?:string }) {
   const [data, setData] = useState<ApplicationOverview>()
   const [editor, setEditor] = useState<Editor>()
   const [query, setQuery] = useState('')
@@ -250,8 +250,8 @@ export function ApplicationApprovals({api,refreshKey,onOpen,onUpdate}:{api:Api,r
 }
 
 /** Bewerbungen mit zwei Tabs: der bestehende Tracker und „Stellensuche“. */
-export function Applications({ api, onBack, initialId }: { api: Api, onBack: () => void, initialId?: string }) {
-  const [tab, setTab] = useState<'tracker' | 'jobs'>('tracker')
+export function Applications({ api, onBack, initialId, initialTab }: { initialTab?: string, api: Api, onBack: () => void, initialId?: string }) {
+  const [tab, setTab] = useState<'tracker' | 'jobs'>(initialTab === 'jobs' ? 'jobs' : 'tracker')
   const [focus, setFocus] = useState<string>()
   const [settings, setSettings] = useState(false)
   return <div className="applications-tabs-wrap">

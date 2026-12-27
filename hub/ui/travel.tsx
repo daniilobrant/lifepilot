@@ -554,11 +554,12 @@ function TripGuide({ plan,mutate,busy,api,wardrobe=[] }: { plan:TripPlan,mutate?
   </div>
 }
 
-export function TravelPlanner({ api, plan, handoff, initialId, cloudGuide, onSelect, onOutfit }: {
+export function TravelPlanner({ api, plan, handoff, initialId, cloudGuide, onSelect, onOutfit, initialView }: {
+  initialView?:string,
   api:Api, plan?:TripChatPlan,handoff?:string, initialId?:string, cloudGuide:boolean, onSelect:(id:string|undefined)=>void, onOutfit?:(request:OutfitHandoff)=>void,
 }) {
   const [startId]=useState(initialId)
-  const [view,setView]=useState<'list'|'new'|'windows'|'trip'|'preview'>(plan?.intent==='windows'?'windows':plan?.intent==='draft'?'new':initialId?'trip':'list')
+  const [view,setView]=useState<'list'|'new'|'windows'|'trip'|'preview'>(plan?.intent==='windows'?'windows':plan?.intent==='draft'?'new':initialView==='new'||initialView==='windows'?initialView:initialId?'trip':'list')
   const [entries,setEntries]=useState<TripSummary[]>([])
   const [loadingEntries,setLoadingEntries]=useState(true)
   const [current,setCurrent]=useState<Trip>()

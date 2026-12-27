@@ -2,6 +2,13 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.9.3 · 27. Dezember 2026
+
+- **Suche mit allen Bereichen:** ⌘K zeigt jeden Bereich, die wichtigsten Reiter, Aufgaben und Projekte in einer Liste zum Scrollen. Auch andere Wörter führen ans Ziel, zum Beispiel „Geld“ zu den Finanzen. Am iPhone findet die Suche ebenfalls Bereiche.
+- **Claude ist Standard:** Der Wechsel zu Codex bleibt in den Einstellungen möglich. Produktbilder zeichnet nur Codex, bei Claude ist die Funktion ausgeblendet.
+- **Datensparsamer:** Claude bekommt bei LifePilot-Aufträgen keine persönlichen Claude-Code-Anweisungen mehr mit.
+- **Behoben:** Beim Öffnen eines Formulars steht der Cursor im ersten Feld statt auf dem Schließen-Knopf.
+
 ## v1.9.2 · 27. Dezember 2026
 
 - **Einheitliche Abstände auf Mac und iPhone:** Karten, Überschriften, Formulare und Listen folgen denselben festen Stufen.

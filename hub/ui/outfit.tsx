@@ -275,10 +275,11 @@ function FitEditor({ api, overview, imageVersion, reload }: { api: Api, overview
   </section>
 }
 
-export function OutfitAssistant({ api, initialPlan, initialChoice, initialError, fragranceNames, initialRequired, cloudImages, onOpenPlanner }: {
+export function OutfitAssistant({ api, initialPlan, initialChoice, initialError, fragranceNames, initialRequired, cloudImages, onOpenPlanner, initialTab }: {
+  initialTab?:string,
   api:Api, initialPlan?:OutfitChatPlan, initialChoice?:OutfitChoice, initialError?:string, fragranceNames?:string[], initialRequired?:string[], cloudImages:boolean, onOpenPlanner?:()=>void,
 }) {
-  const [tab,setTab] = useState<Tab>(fragranceNames?.length?'Parfüm':'Styling-Studio')
+  const [tab,setTab] = useState<Tab>(fragranceNames?.length?'Parfüm':tabs.find(name=>name===initialTab)??'Styling-Studio')
   const [settingsOpen,setSettingsOpen] = useState(false)
   const [overview,setOverview] = useState<Overview>()
   const [imageVersion,setImageVersion] = useState(0)

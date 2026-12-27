@@ -1,5 +1,5 @@
 import {ask} from './dialog.tsx'
-/** Produktbild: das ausgeschnittene Foto geht an Codex, unabhängig vom sonst gewählten Modell. */
+/** Produktbild: das ausgeschnittene Foto geht an Codex. Die Funktion gibt es nur, wenn Codex gewählt ist. */
 export function confirmPainting(count = 1) {
   return ask({title:count===1?'Produktbild zeichnen lassen?':'Produktbilder zeichnen lassen?',action:'Senden',text:count === 1
     ? 'Codex (dein ChatGPT-Konto) zeichnet aus dem Foto ein Produktbild. Dafür wird das Foto des Teils übertragen. Das dauert etwa 40 Sekunden und nutzt dein Kontingent. Dein echtes Foto bleibt erhalten.'

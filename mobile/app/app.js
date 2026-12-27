@@ -559,11 +559,15 @@ async function makeLooks(trip){
   if(state.page==='wardrobe'){render();$('deck')?.scrollIntoView({behavior:'smooth',block:'start'})}
 }
 const searchBar=`<button class="searchbar" data-go="search">${icon('search',18)}<span>Alles durchsuchen</span></button>`
+/** Alle Bereiche, die es auf diesem iPhone gibt, mit anderen Wörtern, unter denen man sie sucht. */
+const searchAreas=()=>[['start','home','Heute','start übersicht'],['cal','calendar','Kalender','termine woche'],['reminders','bell','Erinnerungen','tablette'],['tasks','listtodo','Aufgaben','fristen todo'],['travel','plane','Urlaubsplaner','reisen urlaub'],['projects','folder','Projekte','uni arbeit'],['jobs','briefcase','Bewerbungen','jobs stellen'],['inbox','inbox','Posteingang','mails email'],['shop','basket','Einkauf','vorrat rezepte lebensmittel'],['orders','parcel','Bestellungen','pakete lieferung'],['money','wallet','Finanzen','geld budget depot abos'],['wardrobe','shirt','Outfit-Assistent','kleidung schrank looks'],['news','news','News','nachrichten'],['settings','gear','Einstellungen','profil mitteilungen']]
+  .filter(([page])=>pages[page]&&(!pageArea[page]||data[pageArea[page]]||isLocked(pageArea[page]))).map(([page,symbol,name,words])=>({page,symbol,name,words,small:pageArea[page]&&isLocked(pageArea[page])?'mit Code':''}))
 /** Suche über alles, was gerade auf dem iPhone liegt. Gesperrte Bereiche sind nicht dabei; nichts verlässt das Gerät. */
 function searchHits(query){
   const words=fold_(query).split(/\s+/).filter(Boolean),out=[];if(!words.length||words.join('').length<2)return[]
   const add=(area,title,small,attr,more='')=>{const text=fold_([title,small,more].join(' '));if(words.every(w=>text.includes(w)))out.push({area,title,small,attr,rank:fold_(title).startsWith(words[0])?0:fold_(title).includes(words[0])?1:2})}
   const go_=x=>`data-go="${esc(x)}"`,sh=x=>`data-sheet="${esc(x)}"`
+  for(const x of searchAreas())add('Bereiche',x.name,x.small,go_(x.page),x.words)
   if(data.calendar)for(const e of calView())if(!e.holiday&&e.day>=today())add('Termine',e.title,[fmt(e.day),e.start].filter(Boolean).join(' · '),e.trip?go_('trip:'+e.trip):sh('ev:'+evKey(e)))
   if(data.tasks)for(const t of tasksView())add('Aufgaben',t.title,[areaNames[t.area],t.due&&fmt(t.due)].filter(Boolean).join(' · '),sh('task:'+t.id))
   if(data.reminders)for(const x of remindersView())add('Erinnerungen',x.title,[fmt(x.due),x.time].filter(Boolean).join(' · '),sh('rem:'+x.id),x.note)
@@ -579,7 +583,7 @@ function searchHits(query){
   return out.sort((a,b)=>a.rank-b.rank).slice(0,60)
 }
 function searchList(){
-  const q=state.query||'',hits=searchHits(q);if(fold_(q).trim().length<2)return'<p class="free">Termine, Aufgaben, Einkauf, Bestellungen und mehr. Zwei Buchstaben reichen.</p>'
+  const q=state.query||'',hits=searchHits(q);if(fold_(q).trim().length<2)return section('Bereiche',card(searchAreas().map(x=>`<button class="row" data-go="${x.page}"><span class="rowicon">${icon(x.symbol,18)}</span>${inner(x.name,x.small)}<span class="next">${icon('chevron',16)}</span></button>`)))
   return hits.length?[...new Set(hits.map(h=>h.area))].map(a=>section(a,card(hits.filter(h=>h.area===a).slice(0,8).map(h=>`<button class="row" ${h.attr}>${inner(h.title,h.small)}<span class="next">${icon('chevron',16)}</span></button>`)))).join(''):emptyNext('Nichts gefunden',`Zu „${q.trim()}“ gibt es auf dem iPhone nichts.`)
 }
 const pages={
@@ -977,7 +981,7 @@ const fieldKey=el=>[el.form?.dataset.form,el.form?.dataset.id,el.name,/checkbox|
 const fieldsOf=root=>[...root.querySelectorAll('form:not([data-sent]):not([data-form=studio]) :is(input,select,textarea)[name]')]
 const keepForms=root=>fieldsOf(root).filter(altered).map(el=>[fieldKey(el),/checkbox|radio/.test(el.type)?el.checked:el.value])
 const backForms=(root,kept)=>{if(!kept.length)return;const all=new Map(fieldsOf(root).map(el=>[fieldKey(el),el]));for(const[k,v]of kept){const el=all.get(k);if(el)typeof v==='boolean'?el.checked=v:el.value=v}}
-const APP_VERSION='1.9 · App 41'
+const APP_VERSION='1.9 · App 42'
 // Profil, Planung und Mitteilungen: Stand vom Mac plus wartende Änderungen (gehen raus, sobald der Mac erreichbar ist).
 function profileView(){const fields={...(data.profile?.fields||{})};for(const o of ops)if(o.type==='profile.set')for(const[k,c]of Object.entries(o.fields||{}))fields[k]=c.value;return fields}
 function planningView(){const p=structuredClone(data.profile?.planning||{routine:{},blocks:[]});for(const o of ops)if(o.type==='planning.set'){if(o.routine)Object.assign(p.routine,o.routine);if(o.blocks)p.blocks=o.blocks};return p}

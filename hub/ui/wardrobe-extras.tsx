@@ -434,7 +434,7 @@ export function TravelOutfits({api,wardrobe,renderOutfit,renderPiece,requestedIt
           {travelOccasionGroups.map(([group,options])=><optgroup key={group} label={group}>{options.map(option=><option key={option}>{option}</option>)}</optgroup>)}
           <option value="eigener">Eigener Anlass …</option>
         </select></label>
-        {occasion && !travelOccasions.includes(occasion) ? <label>Eigener Anlass<input autoFocus maxLength={110} value={occasion.trimStart()}
+        {occasion && !travelOccasions.includes(occasion) ? <label>Eigener Anlass<input autoFocus data-autofocus maxLength={110} value={occasion.trimStart()}
           placeholder="z. B. Weinprobe" onChange={event=>setOccasion(event.target.value||' ')}/></label> : null}
         <label>Tageszeit<select value={daypart??''} onChange={event=>setDaypart(event.target.value as OutfitDaypart || undefined)}>
           <option value="">Egal</option>{outfitDayparts.map(part=><option key={part}>{part}</option>)}

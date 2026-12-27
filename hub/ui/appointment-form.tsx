@@ -38,7 +38,7 @@ export function AppointmentForm({api,day,close,saved}:{api:Api,day:string,close:
   const alertSelect=(name:string)=><select name={name} defaultValue=""><option value="">Keiner</option>{alerts.map(([minutes,label])=><option key={minutes} value={minutes}>{label}</option>)}</select>
   return <FormWindow title="Neuer Termin" onClose={close} busy={busy}>
     <form className="reminder-form appointment-form" onSubmit={submit}>
-      <label>Titel<input name="title" maxLength={120} required autoFocus placeholder="Zum Beispiel Zahnarzt"/></label>
+      <label>Titel<input name="title" maxLength={120} required autoFocus data-autofocus placeholder="Zum Beispiel Zahnarzt"/></label>
       <div className="appointment-place">
         {place?<p className="appointment-chosen"><strong>{place.label}</strong> <button type="button" className="quiet" onClick={()=>setPlace(undefined)}>Ändern</button></p>
           :<><span className="field-label">Ort (optional)</span><PlaceSearch label="Ort suchen" onPick={setPlace}/></>}

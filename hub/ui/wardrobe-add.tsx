@@ -51,7 +51,7 @@ export function GarmentImage({ src, alt, item }: { src?: string, alt: string, it
 function Choice({ label, value, options, limit, onChange }: { label: string, value: string, options: readonly string[], limit: number, onChange: (value: string) => void }) {
   const [free,setFree] = useState(false)
   const list = [...new Set([...options,...(value ? [value] : [])])]
-  return <label>{label}{free ? <input autoFocus maxLength={limit} value={value} onChange={event => onChange(event.target.value)} onBlur={() => setFree(false)}/> :
+  return <label>{label}{free ? <input autoFocus data-autofocus maxLength={limit} value={value} onChange={event => onChange(event.target.value)} onBlur={() => setFree(false)}/> :
     <select value={value} onChange={event => event.target.value==='__free' ? setFree(true) : onChange(event.target.value)}>
       <option value="">Offen</option>{list.map(entry => <option key={entry}>{entry}</option>)}<option value="__free">Andere Angabe …</option>
     </select>}</label>
@@ -242,8 +242,8 @@ export function WardrobeAdd({ api, items, profile, cloudImages, canPaint, imageV
       {way==='photo' ? cloudImages ? <label className="ward-file ward-many">Ein Foto mit mehreren Teilen
         <input type="file" accept={formats} multiple onChange={event => { const list = Array.from(event.currentTarget.files ?? []).slice(0,8); event.currentTarget.value = ''; if (list.length) setGroup(list) }}/></label> : null
         : <form className="ward-search" data-way={way} onSubmit={event => { event.preventDefault(); void lookUp(term.trim(),way==='name' ? brand.trim() : '') }}>
-        {way==='link' ? <label>Produktlink<input key="link" type="url" autoFocus required pattern="https://.*" title="Der Link beginnt mit https://" maxLength={2000} value={term} onChange={event => setTerm(event.target.value)} placeholder="https://"/></label> :
-          <label>Was ist es?<input key="name" type="search" autoFocus maxLength={420} value={term} onChange={event => setTerm(event.target.value)} placeholder="z. B. weißes T-Shirt oder 501"/></label>}
+        {way==='link' ? <label>Produktlink<input key="link" type="url" autoFocus data-autofocus required pattern="https://.*" title="Der Link beginnt mit https://" maxLength={2000} value={term} onChange={event => setTerm(event.target.value)} placeholder="https://"/></label> :
+          <label>Was ist es?<input key="name" type="search" autoFocus data-autofocus maxLength={420} value={term} onChange={event => setTerm(event.target.value)} placeholder="z. B. weißes T-Shirt oder 501"/></label>}
         {way==='name' ? <label>Marke (optional)<input type="text" autoComplete="off" maxLength={70} value={brand} onChange={event => setBrand(event.target.value)} placeholder="z. B. Levi’s"/></label> : null}
         <button type="submit" className="outfit-primary" disabled={term.trim().length<3}>{way==='link' ? 'Einlesen' : 'Suchen'}</button>
         {way==='name' ? <div className="ward-basics" role="group" aria-label="Häufige Basics">{basics.map(name => <button type="button" key={name} onClick={() => void lookUp(name)}>{name}</button>)}</div> : null}

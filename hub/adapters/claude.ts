@@ -18,8 +18,9 @@ import type { ModelMetrics } from '../runtime/store.ts'
 const execute = promisify(execFile)
 const providerFile = join(data, 'model-provider')
 export type ModelProvider = 'codex' | 'claude'
+/** Standard ist Claude. Codex gilt nur, wenn es in den Einstellungen gewählt ist. */
 export function modelProvider(): ModelProvider {
-  try { return readFileSync(providerFile, 'utf8').trim() === 'claude' ? 'claude' : 'codex' } catch { return 'codex' }
+  try { return readFileSync(providerFile, 'utf8').trim() === 'codex' ? 'codex' : 'claude' } catch { return 'claude' }
 }
 export function setModelProvider(value: unknown): ModelProvider {
   if (value !== 'codex' && value !== 'claude') throw new Error('Unbekannter Modellanbieter.')
@@ -83,6 +84,8 @@ export async function runStructuredClaude<T>(prompt: string, contract: object, s
     // Nur die Websuche-Ausnahme (Abo-Prüfung) bekommt nur die Suche, keinen Seitenabruf, sonst bleibt alles gesperrt.
     if (known.has('--tools')) args.push('--tools', options.web ? 'WebSearch' : '')
     else if (known.has('--disallowedTools')) args.push('--disallowedTools', 'Bash,Edit,Write,Read,Glob,Grep,WebFetch,WebSearch,NotebookEdit,Task,TodoWrite')
+    // Persönliche Anweisungen, Hooks und Erweiterungen von Claude Code gehören nicht in Aufträge von LifePilot.
+    if (known.has('--safe-mode')) args.push('--safe-mode')
     if (known.has('--strict-mcp-config')) args.push('--strict-mcp-config')
     if (known.has('--max-turns')) args.push('--max-turns', options.web ? '30' : '2')
     if (options.web && known.has('--allowedTools')) args.push('--allowedTools', 'WebSearch')

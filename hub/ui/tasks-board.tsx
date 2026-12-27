@@ -29,7 +29,7 @@ function QuickEntry({area,busy,create,close,today}:{area:ProjectArea,busy:boolea
       detail:form.get('notes')??'',kind:'task',category:areaCategory[area],priority:taskPriorities[priority],confirm:true}))close()
   }
   return <FormWindow title={"Neue Aufgabe · "+projectAreas[area]} onClose={close} busy={busy}><form className="board-quick" onSubmit={submit}>
-    <label>Titel<input name="title" maxLength={120} required autoFocus/></label>
+    <label>Titel<input name="title" maxLength={120} required autoFocus data-autofocus/></label>
     <div className="board-form-options">
       <label>Frist<DateInput name="date" aria-label="Frist" required defaultValue={shiftDay(today,7)}/></label>
       <label>Priorität<select name="priority" defaultValue="medium">
