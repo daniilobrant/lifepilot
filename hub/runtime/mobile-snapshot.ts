@@ -1,4 +1,9 @@
+import { trip } from './trips.ts'
 // Handy-Stand: eine schmale Kopie der lokalen Daten. Nur die hier aufgezählten Felder verlassen die Datenbank.
+import { activitySymbol, bookingSymbols, bookingTones, emergencyNumber, firstSentence, splitActivity, isEmergency, packSymbols, packTones, shortTitle, sightSymbols, sightTones, taskSymbols, taskTones, tipFact, tipSymbol, topicOrder, topicSymbols } from './trip-symbols.ts'
+import { tripMedia } from './trip-media.ts'
+import { tripPhrases } from './trip-phrases.ts'
+import type { PictureCredit } from './trip-extra-types.ts'
 import { outfitOverview } from './outfits.ts'
 import { outfitSlot, type Outfit, type WardrobeItem } from './outfit-types.ts'
 import { fragranceList, resaleList, travelWardrobe } from './wardrobe-extras.ts'
@@ -35,6 +40,22 @@ export { areas, areaNames, type Area } from './mobile-areas.ts'
 export type ExternalEvent = { title: string, start: string, end: string, allDay: boolean, location?: string }
 export type PhoneMail = { from: string, subject: string, preview?: string, at?: string | null }
 export type PhoneAsk = { text: string, at: string, state: string, answer: string }
+/** Tipps, Sehenswürdigkeiten, Sätze und Bilder einer Reise mit denselben Zeichen und Farben wie am Mac. Unterlagen bleiben auf dem Mac. */
+function tripExtras(store: Store, id: string, plan: Partial<TripPlan>, pictureOf: (key: string) => string) {
+  const media = tripMedia(store, trip(store, id)), phrases = tripPhrases(store, id), tips = plan.tips ?? [], used = new Map<string, PictureCredit>()
+  const show = (credit?: PictureCredit) => { if (!credit) return ''; const picture = pictureOf('t-' + credit.id); if (picture) used.set(credit.id, credit); return picture }
+  const place = text(plan.draft?.destination, 100)
+  const result = { emergency: text(emergencyNumber(tips), 20), picture: show(media.city),
+    sights: media.sights.map(sight => ({ name: text(sight.name, 100), text: text(sight.text, 240), kind: sight.kind, icon: sightSymbols[sight.kind], tone: sightTones[sight.kind], minutes: sight.minutes, area: text(sight.area, 60), top: sight.top, picture: show(sight.picture) })),
+    phrases: [...tips.filter(tip => tip.topic === 'Nützliche Sätze').flatMap(tip => tip.content.sections.filter(section => section.style === 'phrases').flatMap(section => section.items)).filter(item => item.translation)
+      .map(item => ({ category: 'Grundlagen', original: text(item.title, 200), german: text(item.translation, 200), pronunciation: text((item.pronunciation ?? '').replace(/^\[|\]$/gu, ''), 200) })),
+      ...phrases.map(({ category, original, german, pronunciation }) => ({ category, original: text(original, 300), german: text(german, 300), pronunciation: text(pronunciation, 300) }))],
+    tips: topicOrder.flatMap(topic => { const tip = tips.find(entry => entry.topic === topic); return !tip ? [] : [{ topic, label: topicSymbols[topic].label, icon: topicSymbols[topic].icon, tone: topicSymbols[topic].tone,
+      entries: (tip.content?.sections ?? []).flatMap(section => section.items.map(item => { const fact = tipFact(item.title), avoid = topic === 'Kultur' && /vermeid/iu.test(section.title), good = topic === 'Kultur' && /mach/iu.test(section.title)
+        return { title: text(shortTitle(item.title), 120), detail: text(topic === 'Lokales Essen' ? firstSentence(item.detail ?? '') : item.detail ?? item.translation, 600), section: topic === 'Kultur' ? text(section.title, 60) : '', icon: avoid ? 'ban' : good ? 'check' : tipSymbol(topic, item.title),
+          tone: avoid ? 'red' : good ? 'green' : topicSymbols[topic].tone, ...(fact && { label: text(fact.label, 40), value: text(fact.value, 60), urgent: isEmergency(fact.label) }), picture: topic === 'Lokales Essen' ? show(media.dishes[item.title]) : '' } })) }] }) }
+  return { ...result, credits: [...used.values()].map(entry => ({ title: text(entry.title.replace(/\.\w+$/u, ''), 120), author: text(entry.author, 120), license: text(entry.license, 60), page: link(entry.page) })) }
+}
 export type Extras = { events?: ExternalEvent[], holidays?: { date: string, name: string }[], mails?: PhoneMail[], incomplete?: string[], pictures?: Record<string, string>, write?: string, asks?: PhoneAsk[],
   /** Für diese Bereiche liegen die Bilder in einer eigenen Datei; im Stand steht dann nur ein Verweis. */
   separatePictures?: readonly Area[],
@@ -115,6 +136,7 @@ export function buildSnapshot(store: Store, selected: readonly Area[], now = new
   // Mitteilungen: welche Arten kommen (am iPhone umschaltbar), immer dabei.
   if (extras.notify) data.notify = { ...extras.notify, catalog: notifyCatalog() }
 
+  const pictureOf = (area: Area, key: string) => extras.pictures?.[key] ? (extras.separatePictures?.includes(area) ? 'pic:' + key : extras.pictures[key]) : ''
   if (want('calendar')) {
     const own = phoneAppointments(store)
     // Google-Termine: nur Titel und Zeit. Ganztägige Termine enden bei Google am Folgetag.
@@ -173,18 +195,17 @@ export function buildSnapshot(store: Store, selected: readonly Area[], now = new
       overview: text(p.overview, 600),
       // Eingepackte Kleidung nur, wenn auch der Kleiderschrank freigegeben ist.
       ...(want('wardrobe') && { clothes: travelWardrobe(store, String(r.id)) }),
-      days: (p.days ?? []).map(x => ({ date: text(x.date, 10), title: text(x.title, 120), activities: (x.activities ?? []).map(a => ({ id: String(a.id), period: text(a.period, 40), text: text(a.text, 600), place: text(a.place, 120), fixed: Boolean(a.booking) })) })),
+      days: (p.days ?? []).map(x => ({ date: text(x.date, 10), title: text(x.title, 120), activities: (x.activities ?? []).map(a => ({ id: String(a.id), period: text(a.period, 40), text: text(a.text, 600), place: text(a.place, 120), fixed: Boolean(a.booking), icon: activitySymbol(String(a.text ?? '')), short: text(splitActivity(String(a.text ?? ''))[0], 180) })) })),
       // Buchungsnummern bleiben auf dem Mac.
       bookings: (p.bookings ?? []).map(b => ({ kind: bookingKinds[b.kind] ?? '', name: text(b.name, 120), date: text(b.date, 10), until: text(b.until, 10), time: text(b.time, 20),
-        origin: text(b.origin, 120), location: text(b.location, 120), status: String(b.status ?? '') })),
-      checklist: [...(p.checklist ?? []).filter(x => !x.notNeeded), ...(p.extra ?? []).map(x => ({ ...x, topic: 'Eigene Aufgabe' }))].map(x => ({ id: String(x.id), text: text(x.text, 120), detail: text(x.detail, 300), topic: text(x.topic, 40), done: Boolean(x.done) })),
-      packing: (p.packing ?? []).map(x => ({ id: String(x.id), text: text(x.text, 100), category: text(x.category, 40), quantity: Number(x.quantity) || 1, done: Boolean(x.done) })),
-      tips: (p.tips ?? []).map(t => ({ topic: text(t.topic, 60), text: text(t.text, 400), entries: (t.content?.sections ?? []).flatMap(s => (s.items ?? []).map(i => ({ title: text(i.title, 120), detail: text(i.detail ?? i.translation, 600) }))) })),
+        origin: text(b.origin, 120), location: text(b.location, 120), status: String(b.status ?? ''), icon: bookingSymbols[b.kind] ?? 'ticket', tone: bookingTones[b.kind] ?? 'plain' })),
+      checklist: [...(p.checklist ?? []).filter(x => !x.notNeeded), ...(p.extra ?? []).map(x => ({ ...x, topic: 'Eigene Aufgabe' }))].map(x => ({ id: String(x.id), text: text(x.text, 120), detail: text(x.detail, 300), topic: text(x.topic, 40), done: Boolean(x.done), icon: taskSymbols[x.topic] ?? 'listtodo', tone: taskTones[x.topic] ?? 'plain' })),
+      packing: (p.packing ?? []).map(x => ({ id: String(x.id), text: text(x.text, 100), category: text(x.category, 40), icon: packSymbols[x.category] ?? 'briefcase', tone: packTones[x.category] ?? 'plain', quantity: Number(x.quantity) || 1, done: Boolean(x.done) })),
+      ...tripExtras(store, String(r.id), p, key => pictureOf('travel', key)),
     } }).sort((a, b) => a.start.localeCompare(b.start))
   if (want('projects')) data.projects = listProjects(store, today).filter(p => p.status === 'active').map(p => ({
     id: p.id, rev: p.revision, title: text(p.title, 160), area: p.area, priority: p.priority, date: p.date ?? '', approx: text(p.approxLabel, 60), timeframe: p.timeframe, description: text(p.description, 600),
     steps: p.steps.map(s => ({ id: s.id, title: text(s.title, 160), phase: text(s.phase, 60), done: Boolean(s.completed), date: s.date ?? '', approx: text(s.approxLabel, 60) })) }))
-  const pictureOf = (area: Area, key: string) => extras.pictures?.[key] ? (extras.separatePictures?.includes(area) ? 'pic:' + key : extras.pictures[key]) : ''
   // Kleiderschrank: nur, was zum Ansehen und Ablegen nötig ist. Quelle, Preis, Shop, Tags, Körpermaße, Profilfoto und Looks bleiben auf dem Mac.
   if (want('wardrobe')) {
     const shown = (i: WardrobeItem) => ({ ...piece(i), picture: pictureOf('wardrobe', 'w-' + i.id) }), all = outfitOverview(store), slotOf = new Map(all.wardrobe.map(i => [i.id, outfitSlot(i)]))

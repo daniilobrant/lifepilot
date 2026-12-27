@@ -47,6 +47,12 @@ import { newsState, savePreferences, startNews } from './news.ts'
 import { previewTripChange, decideTripChange, tripOfferRun } from './trip-chat-change.ts'
 import { trips, trip, previewTrip, chatTripPreview, generateTripPreview, saveTrip, changeTrip, tripDateChange, readTripPreview, removeSavedTrip } from './trips.ts'
 import { travelWindows } from './trip-windows.ts'
+import { destinationPicture, loadTripMedia, mediaRunning, missingPictures, travelPicture, tripMedia } from './trip-media.ts'
+import { askPhrases, chatPhrases, phraseTrip, removePhrase, savePhrases, tripPhrases } from './trip-phrases.ts'
+import { addTripDocument, documentLimit, removeTripDocument, tripDocument, tripDocuments } from './trip-documents.ts'
+import { attachMailBookings, decideMailBooking, markSearched, openMailBookings, scanBookingMails, searchedRecently } from './trip-mail.ts'
+import { translatedCategory, type TripExtras } from './trip-extra-types.ts'
+import { imageType } from '../connectors/travel-pictures.ts'
 import { tripCalendarTitle } from './trip-types.ts'
 import {searchTripAddresses,searchTripPlaces} from '../connectors/trip-places.ts'
 import { weatherFromChat } from './weather-chat.ts'
@@ -598,6 +604,24 @@ async function runAutomaticMailSync() {
   } finally { scanningInbox=false }
 }
 let analysingUni = false
+/** Bilder und Sehenswürdigkeiten im Hintergrund holen; ein Fehlschlag wird beim nächsten Öffnen erneut versucht. */
+function prepareTrip(tripId:string,refresh=false) {
+  if (acceptance) return
+  void loadTripMedia(store,tripId,cloudModel ? runStructuredCodex : undefined,{refresh}).catch(()=>console.warn('Reisebilder konnten nicht vollständig geladen werden.'))
+}
+const readsMail=()=>google.status().some(entry=>entry.service==='gmail-content' && entry.connected)
+function tripExtras(tripId:string):TripExtras {
+  const current=trip(store,tripId), media=tripMedia(store,current)
+  return {...media,state:mediaRunning(tripId) ? 'loading' : !acceptance && current.draft.end>=dateInBerlin() && (!media.complete && Boolean(cloudModel) || missingPictures(store,current).length) ? 'missing' : 'ready',
+    phrases:tripPhrases(store,tripId),documents:tripDocuments(store,tripId),open:openMailBookings(store),mail:readsMail(),model:Boolean(cloudModel) && !acceptance}
+}
+let translating=0
+async function translatePhrases(tripId:string,input:{category?:unknown,text?:unknown}) {
+  if (!cloudModel || acceptance) throw new Problem(423,'Zum Übersetzen braucht LifePilot den freigegebenen privaten Chat.')
+  if (translating>=2) throw new Problem(429,'Es laufen schon zwei Übersetzungen. Warte einen Moment.')
+  translating++
+  try { return await askPhrases(store,tripId,input,runStructuredCodex) } finally {translating--}
+}
 let suggestingReply = false
 const mailSyncTimer=setInterval(()=>void runAutomaticMailSync(),120_000)
 mailSyncTimer.unref()
@@ -1718,10 +1742,79 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     return reply(res,200,entry ? {done:entry.done,total:entry.total,seconds:Math.round((Date.now()-entry.started)/1000)} : {done:0,total:0,seconds:0})
   }
   if (path === '/api/trips/map' && method === 'GET') return reply(res,200,loadMapState(store,id(url.searchParams.get('trip'))))
-  if (path === '/api/trips' && method === 'GET') return reply(res,200,trips(store))
+  if (path === '/api/trips' && method === 'GET') return reply(res,200,trips(store).map(entry=>({...entry,picture:destinationPicture(store,entry.destination)})))
+  if (path === '/api/trips/extras' && method === 'GET') return reply(res,200,tripExtras(id(url.searchParams.get('trip'))))
+  if (path === '/api/trips/mail' && method === 'GET') return reply(res,200,{open:openMailBookings(store),mail:readsMail()})
+  if (path === '/api/trips/picture' && method === 'GET') {
+    const key=url.searchParams.get('id') ?? '', photo=/^[a-f0-9]{32}$/u.test(key) ? travelPicture(store,key) : undefined, type=photo && imageType(photo)
+    if (!photo || !type) throw new Problem(404,'Bild nicht gefunden.')
+    res.writeHead(200,{'Content-Type':type,'Cache-Control':'private, max-age=86400','X-Content-Type-Options':'nosniff'})
+    return res.end(photo)
+  }
+  if (path === '/api/trips/document' && method === 'GET') {
+    const file=tripDocument(store,id(url.searchParams.get('id')))
+    res.writeHead(200,{'Content-Type':file.type,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Content-Disposition':"inline; filename*=UTF-8''"+encodeURIComponent(file.name).replace(/['()*]/gu,char=>'%'+char.charCodeAt(0).toString(16).toUpperCase())})
+    return res.end(file.data)
+  }
+  if (path === '/api/trips/document' && method === 'POST') {
+    confirmLocalChange(req.headers['x-lifepilot-confirm']==='trip-document')
+    if (req.headers['content-type']!=='application/octet-stream') throw new Problem(415,'Wähle ein PDF, JPEG oder PNG.')
+    const tripId=id(url.searchParams.get('trip')), booking=url.searchParams.get('booking') ? id(url.searchParams.get('booking')) : ''
+    const data=await uploadOutfitPhoto(req,documentLimit).catch(error=>{throw error instanceof Problem && error.status===413 ? new Problem(413,'Die Datei darf höchstens 10 MB groß sein.') : error})
+    return reply(res,200,{documents:addTripDocument(store,tripId,booking,(url.searchParams.get('name') ?? '').slice(0,200),data)})
+  }
   const tripDetail = /^\/api\/trips\/([a-f0-9-]{36})$/iu.exec(path)
   if (tripDetail && method === 'GET') return reply(res,200,trip(store,id(tripDetail[1])))
   if (method === 'POST' && path.startsWith('/api/trips/')) {
+    if (path === '/api/trips/media') {
+      const { tripId, refresh, confirm } = await body(req,['tripId','refresh','confirm'])
+      confirmLocalChange(confirm)
+      prepareTrip(trip(store,id(tripId)).id,refresh===true)
+      return reply(res,200,tripExtras(id(tripId)))
+    }
+    if (path === '/api/trips/phrases') {
+      const { tripId, category, text, remove, confirm } = await body(req,['tripId','category','text','remove','confirm'])
+      confirmLocalChange(confirm)
+      const key=id(tripId)
+      if (remove!==undefined) { removePhrase(store,key,id(remove)); return reply(res,200,{added:[],phrases:tripPhrases(store,key)}) }
+      return reply(res,200,await translatePhrases(key,{category,text}))
+    }
+    if (path === '/api/trips/chat-phrases') {
+      // Sätze aus einer Pilot-Antwort in die passende Reise übernehmen; der Inhalt kommt aus dem gespeicherten Lauf, nicht aus der Anfrage.
+      const { run, tripId, confirm } = await body(req,['run','tripId','confirm'])
+      confirmLocalChange(confirm)
+      const view=store.present(store.run(id(run))), plan=view.result?.skill==='travel' ? view.result.skillData : undefined
+      if (!plan || !('intent' in plan) || plan.intent!=='phrases') throw new Problem(409,'Diese Antwort enthält keine Sätze.')
+      const target=tripId===undefined ? phraseTrip(store,plan.destination) : trips(store).find(entry=>entry.id===id(tripId))
+      if (!target) return reply(res,200,{choices:trips(store)})
+      const added=savePhrases(store,target.id,translatedCategory,chatPhrases(plan.brief))
+      return reply(res,200,{destination:target.destination,trip:target.id,added:added.length})
+    }
+    if (path === '/api/trips/document-remove') {
+      const { tripId, item, confirm } = await body(req,['tripId','item','confirm'])
+      confirmLocalChange(confirm)
+      return reply(res,200,{documents:removeTripDocument(store,id(tripId),id(item))})
+    }
+    if (path === '/api/trips/mail-booking') {
+      const { item, tripId, confirm } = await body(req,['item','tripId','confirm'])
+      confirmLocalChange(confirm)
+      return reply(res,200,{open:decideMailBooking(store,id(item),tripId===undefined ? undefined : id(tripId))})
+    }
+    if (path === '/api/trips/mail-search') {
+      const { tripId, auto, confirm } = await body(req,['tripId','auto','confirm'])
+      confirmLocalChange(confirm)
+      const key=trip(store,id(tripId)).id
+      if (acceptance || auto===true && (!readsMail() || scanningInbox || searchedRecently(store,key))) return reply(res,200,{checked:0,found:0,added:0,skipped:true})
+      if (!readsMail()) throw new Problem(409,'Verbinde zuerst den Gmail-Lesezugriff unter Einstellungen → Verbindungen.')
+      if (scanningInbox) throw new Problem(409,'Ein Mail-Abgleich läuft bereits. Versuche es gleich erneut.')
+      scanningInbox=true
+      try {
+        const now=Math.ceil(Date.now()/1000), result=await google.searchTravelMails(now-300*86_400,now)
+        const outcome=scanBookingMails(store,result.mails,result.account)
+        markSearched(store,key)
+        return reply(res,200,{checked:result.mails.length,...outcome})
+      } finally {scanningInbox=false}
+    }
     if (path === '/api/trips/map') {
       const input = await body(req,['tripId','state','confirm'],65_536)
       confirmLocalChange(input.confirm)
@@ -1774,7 +1867,10 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     if (path === '/api/trips/save') {
       const { preview, confirm } = await body(req,['preview','confirm'])
       confirmLocalChange(confirm)
-      return reply(res,200,saveTrip(store,id(preview)))
+      const made=saveTrip(store,id(preview))
+      attachMailBookings(store)
+      prepareTrip(made.id)
+      return reply(res,200,trip(store,made.id))
     }
     if (path==='/api/trips/google' || path==='/api/trips/remove') {
       const {tripId,confirm}=await body(req,['tripId','confirm'])

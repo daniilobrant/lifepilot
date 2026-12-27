@@ -1,4 +1,5 @@
 import { scanReplyMails } from './reply-mail.ts'
+import {scanBookingMails} from './trip-mail.ts'
 import {scanProjectMails} from './project-mail.ts'
 import {createHash} from 'node:crypto'
 import type {GoogleConnector} from '../connectors/google.ts'
@@ -48,6 +49,7 @@ export async function syncCategorizedMail(store:Store,google:GoogleConnector) {
     scanHfuCancellations(store,batch.mails,batch.account)
     scanProjectMails(store,batch.mails,batch.account)
     scanReplyMails(store,batch.mails,batch.account)
+    scanBookingMails(store,batch.mails,batch.account)
     scanInbox(store,batch.mails)
     labeled+=await google.sortInboxPage(batch.account,batch.mails)
     pageToken=batch.next?.pageToken??null

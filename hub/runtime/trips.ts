@@ -323,7 +323,7 @@ export function saveTrip(store:Store,id:string) {
   return trip(store,id)
 }
 
-function booking(raw:unknown,draft:TripDraft):TripBooking {
+export function tripBooking(raw:unknown,draft:TripDraft):TripBooking {
   const b=tripRecord(raw)
   if (!isDate(b.date) || b.date<draft.start || b.date>draft.end) throw new Problem(400,'Das Buchungsdatum muss in der Reise liegen.')
   const until=field(b.until,10)
@@ -352,7 +352,7 @@ export function tripDateChange(current:Trip,start:unknown,end:unknown) {
     packingTemperature:undefined,packingWeather:template.packingWeather}
 }
 
-export function changeTrip(store:Store,id:string,revision:number,raw:unknown,recordDecision?:()=>void) {
+export function changeTrip(store:Store,id:string,revision:number,raw:unknown,recordDecision?:()=>void,source?:'mail') {
   return store.transaction(()=>{
     const current=trip(store,id)
     if (current.revision!==revision) throw new Problem(409,'Die Reise wurde seitdem geändert. Lade sie erneut.')
@@ -380,7 +380,7 @@ export function changeTrip(store:Store,id:string,revision:number,raw:unknown,rec
         row.origin='manual'
       }
     } else if (patch.kind==='booking') {
-      const next=booking(patch.booking,plan.draft)
+      const next:TripBooking={...tripBooking(patch.booking,plan.draft),...(source && {source})}
       const same=plan.bookings.find(old=>old.kind===next.kind &&
         (next.reference && old.reference===next.reference || old.name.toLowerCase()===next.name.toLowerCase()&&old.date===next.date&&old.time===next.time))
       if (same) throw new Problem(409,'Diese Buchung ist bereits zugeordnet. Ändere ihren Status im Eintrag.')
@@ -390,6 +390,18 @@ export function changeTrip(store:Store,id:string,revision:number,raw:unknown,rec
       const existing=plan.bookings.find(entry=>entry.id===patch.item)
       if (!existing) throw new Problem(404,'Buchung nicht gefunden.')
       existing.status=choice(patch.status,['confirmed','pending','cancelled'],'Buchungsstatus')
+    } else if (patch.kind==='booking-edit') {
+      const index=plan.bookings.findIndex(entry=>entry.id===patch.item)
+      if (index<0) throw new Problem(404,'Buchung nicht gefunden.')
+      const {id,source:origin}=plan.bookings[index]
+      plan.bookings[index]={...tripBooking(patch.booking,plan.draft),id,...(origin && {source:origin})}
+    } else if (patch.kind==='booking-remove') {
+      if (!plan.bookings.some(entry=>entry.id===patch.item)) throw new Problem(404,'Buchung nicht gefunden.')
+      plan.bookings=plan.bookings.filter(entry=>entry.id!==patch.item)
+      for (const day of [...plan.days,...(plan.unplacedDays??[])]) for (const activity of day.activities) if (activity.booking===patch.item) delete activity.booking
+      store.db.prepare('DELETE FROM trip_documents WHERE trip_id=? AND booking_id=?').run(id,String(patch.item))
+      // Von Hand gelöschte Buchungen kommen beim nächsten Mail-Abgleich nicht wieder.
+      store.db.prepare("UPDATE trip_mail_bookings SET state='dismissed' WHERE booking_id=?").run(String(patch.item))
     } else if (patch.kind==='activity') {
       const day=plan.days.find(entry=>entry.date===patch.date)
       if (!day) throw new Problem(404,'Reisetag nicht gefunden.')
@@ -473,6 +485,8 @@ export function changeTrip(store:Store,id:string,revision:number,raw:unknown,rec
 
 export function removeSavedTrip(store:Store,id:string) {
   return store.transaction(()=>{
+    for (const table of ['trip_sights','trip_phrases','trip_documents','trip_mail_searches']) store.db.prepare('DELETE FROM '+table+' WHERE trip_id=?').run(id)
+    store.db.prepare("UPDATE trip_mail_bookings SET trip_id=NULL,booking_id=NULL,state='dismissed' WHERE trip_id=?").run(id)
     store.db.prepare('DELETE FROM trip_google_events WHERE trip_id=?').run(id)
     store.db.prepare('DELETE FROM wardrobe_travel WHERE trip_id=?').run(id)
     store.db.prepare('DELETE FROM trip_maps WHERE trip_id=?').run(id)

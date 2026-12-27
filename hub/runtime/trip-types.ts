@@ -1,3 +1,4 @@
+import type { PictureCredit } from './trip-extra-types.ts'
 import type { TripArrival } from './trip-routes.ts'
 
 export const packingCategories = ['Kleidung','Toilettenartikel','Hygiene','Dokumente','Technik','Gesundheit','Zubehör'] as const
@@ -9,7 +10,7 @@ export const tripStates = { BW:'Baden-Württemberg',BY:'Bayern',BE:'Berlin',BB:'
   ST:'Sachsen-Anhalt',SH:'Schleswig-Holstein',TH:'Thüringen' } as const
 export type TripState = keyof typeof tripStates
 export type TripChatPlan = {
-  intent:'draft'|'windows'|'open'|'change'|'booking', destination:string|null, departure:string|null,
+  intent:'draft'|'windows'|'open'|'change'|'booking'|'phrases', destination:string|null, departure:string|null,
   start:string|null, end:string|null, people:number|null, maxLeave:number|null, detail:string|null,
   transport:TripDraft['transport']|null, luggage:TripDraft['luggage']|null,
   brief?:string|null,stay?:string|null,stayAddress?:string|null,exclusions?:string|null,tempo?:TripDraft['tempo']|null,
@@ -20,7 +21,7 @@ export type TripDraft = {
   stay:string, stayAddress?:string, brief?:string,
 }
 export type TripBooking = { id:string, kind:keyof typeof bookingKinds, name:string, date:string, until?:string, time:string,
-  location:string, origin?:string, reference:string, timezone:string, status:'confirmed'|'pending'|'cancelled' }
+  location:string, origin?:string, reference:string, timezone:string, status:'confirmed'|'pending'|'cancelled', source?:'mail' }
 export type TripActivity = { id:string, text:string, period:typeof tripPeriods[number], place?:string, booking?:string }
 export type TripDay = { date:string, title:string, activities:TripActivity[] }
 export type TripItem = { id:string, text:string, detail:string, done:boolean, origin:'template'|'manual' }
@@ -32,7 +33,7 @@ export type TripPlan = { format:1, guide?:'generated', draft:TripDraft, overview
   checklist:(TripItem & {topic:string,notNeeded:boolean,notNeededReason:string})[], extra:TripItem[], packing:TripPack[],
   arrival:TripArrival, tips:TripTip[], packingWeather:string, packingTemperature?:number, preparationSummary:string, sources:[] }
 export type Trip = TripPlan & {googleCalendar?:'saved'|'pending', id:string, revision:number }
-export type TripSummary = { id:string, revision:number, destination:string, start:string, end:string, next:string, status:'ongoing'|'upcoming', departure:string, people:number, mode:TripArrival['mode'], tasks:[number,number], packed:[number,number] }
+export type TripSummary = { id:string, revision:number, destination:string, start:string, end:string, next:string, status:'ongoing'|'upcoming', departure:string, people:number, mode:TripArrival['mode'], tasks:[number,number], packed:[number,number], picture?:PictureCredit }
 export type TravelWindow = { start:string,end:string,days:number,leave:string[],free:string[],
   holidays:{date:string,name:string}[],conflicts:string[],stayMatch?:'fits'|'partial'|'outside',freeReasons:{date:string,reason:string}[] }
 export type TravelWindows = { state:TripState|null, status:'known'|'unknown', options:TravelWindow[], reason?:string, stayName?:string }

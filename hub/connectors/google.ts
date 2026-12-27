@@ -1,3 +1,5 @@
+import { reservationsFromMarkup, travelSubject } from '../runtime/booking-mail.ts'
+import type { MailBooking } from '../runtime/trip-extra-types.ts'
 import { parseInvite, type CalendarInvite } from '../runtime/ics.ts'
 import {needsMailBody} from '../../agents/lifepilot/tools/mail-depth.ts'
 import { htmlMailText, parseClothingMail, type ClothingMail } from '../runtime/clothing-mail.ts'
@@ -24,7 +26,7 @@ export type GoogleMail = { id: string, subject: string, from: string, at: string
 export type MailCategory = 'deadlines' | 'orders' | 'returns'
 export type GmailPage = { pageToken: string, afterEpoch: number }
 export type GmailRange = { afterEpoch:number, beforeEpoch:number, account?:string }
-export type MailContent = GoogleMail & { invite?: CalendarInvite, text: string, truncated: boolean, dates: string[], previewOnly?: boolean, replyToMessage?: boolean, originalRecipients?: string, mailingList?: boolean, clothing?:ClothingMail }
+export type MailContent = GoogleMail & { invite?: CalendarInvite, text: string, truncated: boolean, dates: string[], previewOnly?: boolean, replyToMessage?: boolean, originalRecipients?: string, mailingList?: boolean, clothing?:ClothingMail, reservations?:MailBooking[] }
 const mailQueries: Record<MailCategory, string> = {
   deadlines: '{Frist Abgabe Deadline fällig Zahlungsziel}',
   orders: '{Bestellung Bestellbestätigung Sendungsverfolgung Versand Lieferung}',
@@ -794,6 +796,37 @@ export class GoogleConnector {
     return {account,mails,limited:Boolean(next)}
   }
 
+  async searchTravelMails(afterEpoch:number,untilEpoch:number) {
+    const service='gmail-content'
+    const epoch=this.epochs[service]
+    const token=await this.access(service)
+    const headers={Authorization:'Bearer '+token}
+    const profile=await this.json('https://gmail.googleapis.com/gmail/v1/users/me/profile?fields=emailAddress',{headers})
+    const address=display(profile.emailAddress,320).toLowerCase()
+    if(!/^[^@\s]+@[^@\s]+$/u.test(address)) throw new Problem(502,'Google konnte das Gmail-Konto nicht identifizieren.')
+    const account=createHash('sha256').update(address).digest('hex')
+    const query='after:'+afterEpoch+' before:'+untilEpoch+' -in:sent -in:drafts '+
+      '{subject:Buchungsbestätigung subject:Reservierungsbestätigung subject:Reisebestätigung subject:"Buchung ist bestätigt" subject:"Reservierung bestätigt" '+
+      'subject:"booking is confirmed" subject:"booking confirmation" subject:"reservation confirmed" subject:"reservation confirmation" subject:itinerary subject:Stornierung subject:storniert subject:cancelled}'
+    const ids=new Set<string>()
+    let next=''
+    for(let page=0;page<2;page++){
+      const params=new URLSearchParams({q:query,maxResults:'50',fields:'messages(id),nextPageToken',...(next && {pageToken:next})})
+      const found=await this.json(gmailEndpoint+'?'+params,{headers})
+      for(const row of Array.isArray(found.messages)?found.messages.map(object):[]) if(validMessageId(row.id)) ids.add(row.id)
+      next=credential(found.nextPageToken,4096)?found.nextPageToken:''
+      if(!next) break
+    }
+    const list=[...ids]
+    const mails:MailContent[]=[]
+    for(let i=0;i<list.length;i+=4){
+      this.ensureEpoch(service,epoch)
+      mails.push(...await Promise.all(list.slice(i,i+4).map(id=>this.mailContent(id))))
+    }
+    this.ensureEpoch(service,epoch)
+    return {account,mails,limited:Boolean(next)}
+  }
+
   private mailThreadHeaders(data:Record<string,unknown>){
     const headers=object(data.payload).headers
     const recipients:string[]=[]
@@ -892,7 +925,8 @@ export class GoogleConnector {
     }
     const header=this.mailHeader(id,data)
     const clothing=parseClothingMail({...header,text:full},html)
+    const reservations=travelSubject(header.subject) ? reservationsFromMarkup(html) : []
     const invite=await this.calendarInvite(id,object(data.payload),token).catch(()=>undefined)
-    return { ...header, ...this.mailThreadHeaders(data), ...(invite&&{invite}), text, dates: [...dates], truncated: full.length > text.length, mailingList:this.isMailingList(data), ...(clothing && {clothing}) }
+    return { ...header, ...this.mailThreadHeaders(data), ...(invite&&{invite}), text, dates: [...dates], truncated: full.length > text.length, mailingList:this.isMailingList(data), ...(clothing && {clothing}), ...(reservations.length && {reservations}) }
   }
 }

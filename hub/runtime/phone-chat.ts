@@ -1,5 +1,6 @@
 // Pilot-Chat am iPhone: schmale, lesbare Fassung eines Chat-Auftrags. Kein Kontext, keine Erinnerungen, keine Prüfdetails;
 // nur Gesprächsverlauf, Antworttext, Rückfragen, Auswahlknöpfe und offene Bestätigungen.
+import { phraseLines } from './trip-extra-types.ts'
 import { scrubSecrets } from './model-redact.ts'
 import type { Result } from '../../agents/lifepilot/tools/validate.ts'
 import { sourceNote, type SourceNote } from './source-note.ts'
@@ -42,6 +43,7 @@ const people = (n: unknown) => typeof n === 'number' && n > 0 ? n + (n === 1 ? '
 function planLines(result: Result | null) {
   const data = result?.skillData as Record<string, unknown> | null | undefined
   if (!data || !result) return []
+  if (result.skill === 'travel' && data.intent === 'phrases') return phraseLines(data.brief).map(entry => '• ' + clean(entry.german, 200) + ': ' + clean(entry.original, 200) + (entry.pronunciation ? ' [' + clean(entry.pronunciation, 200) + ']' : ''))
   if (result.skill === 'travel' && 'intent' in data) return ['Reise: ' + [clean(data.destination, 80), data.start ? when(data.start) + (data.end ? '–' + when(data.end) : '') : '',
     people(data.people), data.departure ? 'ab ' + clean(data.departure, 60) : ''].filter(Boolean).join(' · '), ...(data.brief || data.detail ? [clean(data.brief ?? data.detail, 300)] : [])]
   if (result.skill === 'outfit' && 'place' in data) return ['Outfit: ' + [clean(data.occasion, 80), when(data.date), clean(data.place, 60)].filter(Boolean).join(' · ')]
@@ -109,7 +111,7 @@ export function phoneRun(view: View, modelName: string, googleReady: boolean): P
   const lines = busy ? [] : [...resultLines(view.result), ...planLines(view.result), ...seriesLines(view.seriesChange), ...groceryLines(view.groceryChange), ...changeLines(view)]
   if (lines.length) messages.push({ who: 'pilot', lines })
   const skill = view.result?.skill ?? ''
-  const change = (view.result?.skillData as { intent?: string } | null)?.intent === 'change'
+  const change = (view.result?.skillData as { intent?: string } | null)?.intent === 'change' || (view.result?.skillData as { intent?: string } | null)?.intent === 'phrases'
   const mac = !busy && skill && Object.hasOwn(macOnly, skill) && view.result?.skillData && !view.result.questions.length && !change ? macOnly[skill] : ''
   return {
     id: view.id, state: view.state, turn: view.turn, at: view.created_at, messages, busy, mac,

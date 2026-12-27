@@ -2,6 +2,15 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.11.0 · 27. Dezember 2026
+
+- **Sehenswürdigkeiten mit Bildern:** Alle wichtigen Orte der Stadt mit Foto, kurzer Beschreibung, Dauer und Karte, auch solche außerhalb des Tagesplans. „Reiseplan“ fügt sie an Tag und Tageszeit ein.
+- **Weniger Text, mehr Symbole:** Stadtfoto als Kopf, farbige Symbole für jedes Thema, jeden Tagespunkt und jede Buchung. Die Notrufnummer steht rot unter „Tipps“. Erklärungen klappen erst auf Klick auf.
+- **Gerichte mit Foto:** Die Bilder kommen von Wikipedia und Wikimedia Commons, mit Urheber und Lizenz.
+- **Übersetzer:** Sätze stehen in einer Zeile mit Aussprache. Eigene Sätze übersetzen oder nach Kategorie erzeugen, in der Reise und im Pilot-Chat.
+- **Buchungen:** PDF, JPEG oder PNG anhängen, Buchungen bearbeiten und löschen. Bestätigungen aus E-Mails werden lokal erkannt und mit Adresse und Zeiten eingetragen, wenn genau eine Reise passt.
+- **iPhone:** Dieselbe Ansicht mit Bildern, Sätzen und Anruf-Knopf für den Notruf, nach dem Abgleich auch ohne Verbindung. Sehenswürdigkeiten lassen sich dort einplanen.
+
 ## v1.10.2 · 27. Dezember 2026
 
 - **Google-Verbindungen:** Eine Anmeldung mit veralteter Berechtigung steht jetzt als „Abgelaufen“ mit „Neu anmelden“ in den Einstellungen, statt fälschlich als „Verbunden“.

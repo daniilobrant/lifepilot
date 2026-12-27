@@ -23,7 +23,7 @@ Als Skill zählt, was der Pilot im Chat als Skill nutzt (Ordner `agents/lifepilo
 | Unirechner (Hub, in Projekte › Uni) | Studienplan aus der öffentlichen Prüfungsordnung (Websuche) oder aus der Leistungsübersicht (nur Kursnamen, Credits, Noten, Semester); Pflicht-, Wahl- und Freimodule, Gewichtung, Notenskala Deutschland und Österreich, Auslandssemester ersetzen, Ziel und benötigte Noten; gerechnet wird lokal |
 | [Bewerbungsmanager](../agents/lifepilot/skills/bewerbungsmanager/SKILL.md) | Bestehende Bewerbungen und konkrete Rückmeldungen einordnen |
 | Stellensuche (Hub) | Passende Stellen finden, Ausschreibungen lesen, Anschreiben und gekürzten Lebenslauf aus belegten Fakten erstellen (Deutsch oder English, Text, Word oder PDF) |
-| [Urlaubsplaner](../agents/lifepilot/skills/urlaubsplaner/SKILL.md) | Reiseentwurf, Vorbereitung, Packlisten und Reiseguide |
+| [Urlaubsplaner](../agents/lifepilot/skills/urlaubsplaner/SKILL.md) | Reiseentwurf, Vorbereitung, Packlisten, Reiseguide, Sehenswürdigkeiten und Übersetzer für Reisesätze |
 
 **Persönlich**
 

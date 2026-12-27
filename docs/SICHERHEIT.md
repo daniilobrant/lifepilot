@@ -110,3 +110,9 @@ Auf Wunsch des Nutzers (2. Dezember 2026) kann LifePilot unter **Einstellungen �
 - **Ausschalten** löscht Kopie und Schlüssel auf dem Mac. Auf dem iPhone entfernt „Daten vom Handy löschen“ alles.
 
 **Eigenen Kalender wiederfinden (1.10.1).** Fehlt die Kennung des LifePilot-Kalenders, sucht die App ihn über die bereits freigegebene, nur lesende Kalenderliste. Sie übernimmt ihn nur, wenn auch der Schreibzugriff ihn sieht, der ausschließlich selbst angelegte Kalender umfasst. Keine neue Berechtigung, kein zweiter Kalender. Freigegebene Reiseblöcke werden alle zehn Minuten nachgeholt, bis Google sie bestätigt.
+
+**Reisebilder, Übersetzer, Unterlagen und Buchungsmails (1.11.0, auf Wunsch des Nutzers vom 27. Dezember 2026).**
+- **Bilder.** An Wikipedia und Wikimedia Commons gehen nur Namen von Stadt, Sehenswürdigkeit oder Gericht, nie Reisedaten, Personen oder Unterkunft. Andere Bildserver sind gesperrt. Fotos liegen danach lokal; die Oberfläche lädt nichts aus dem Netz.
+- **Sehenswürdigkeiten und Übersetzer.** Das gewählte Modell erhält nur Reiseziel und Gerichtnamen beziehungsweise den eingegebenen Satz oder die gewählte Kategorie samt schon vorhandener Sätze. Antworten werden geprüft und nur als Text angezeigt.
+- **Unterlagen.** PDF, JPEG und PNG liegen in der lokalen Datenbank. Der Dateityp wird am Inhalt geprüft. Sie gehen weder an ein Modell noch aufs iPhone, Buchungsnummern ebenfalls nicht.
+- **Buchungsmails.** LifePilot liest Bestätigungen lokal mit festen Regeln über den bestehenden Lesezugriff aus, ohne Modell und ohne neue Berechtigung. Links aus E-Mails werden nicht geöffnet. Automatisch eingetragen wird nur, wenn genau eine Reise zum Zeitraum passt, sonst fragt die App.

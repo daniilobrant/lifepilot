@@ -1,4 +1,4 @@
-# LifePilot 1.10.2
+# LifePilot 1.11.0
 
 <p align="center"><strong>Ansicht wählen:</strong>&nbsp; 🌙 <strong>Dunkler Modus</strong> (diese Seite) &nbsp;·&nbsp; <a href="docs/README-HELL.md">☀️ Heller Modus</a></p>
 
@@ -157,9 +157,13 @@ Bewerbungen nach Status, Gespräche als Termine, Vorschläge aus Mails, dazu Ste
 
 <a href="docs/screenshots/dunkel/08-reise.png"><img src="docs/screenshots/dunkel/08-reise.png" alt="Reiseplan Lissabon mit Tagesplan"></a>
 
-Reisevorschau für Städte, Regionen und Inseln, freie Reisezeiträume, Anreise, Unterkunft, Tagesplan, Tipps und Buchungen. Termine lassen sich in den Google-Kalender übernehmen. Im Pilot-Chat planst du eine gespeicherte Reise um: Tagespunkte per Stichwort verschieben („Altstadt lieber am 14. nachmittags“), ändern, löschen oder Tage umbenennen. Tagestitel und Texte passen sich an, gespeichert wird erst nach deinem „Ja“.
+Reisevorschau für Städte, Regionen und Inseln, freie Reisezeiträume, Anreise, Unterkunft, Tagesplan, Tipps und Buchungen. Zu jeder Stadt stehen alle wichtigen Sehenswürdigkeiten mit Foto und kurzer Beschreibung bereit und kommen mit einem Klick in den Reiseplan. Gerichte haben ebenfalls Fotos, jedes Thema hat sein Symbol, die Notrufnummer steht rot unter den Tipps. Ein Übersetzer liefert Sätze mit Aussprache, auch im Pilot-Chat. Buchungsbestätigungen erkennt LifePilot in den E-Mails und trägt Unterkunft, Adresse und Zeiten ein, Unterlagen hängst du als PDF oder Foto an. Termine lassen sich in den Google-Kalender übernehmen. Im Pilot-Chat planst du eine gespeicherte Reise um: Tagespunkte per Stichwort verschieben („Altstadt lieber am 14. nachmittags“), ändern, löschen oder Tage umbenennen. Tagestitel und Texte passen sich an, gespeichert wird erst nach deinem „Ja“.
 
 <table>
+<tr>
+<td width="50%" valign="top"><strong>Sehenswürdigkeiten</strong><br>Alle wichtigen Orte mit Foto, Dauer und Karte, per Klick im Reiseplan.<br><a href="docs/screenshots/dunkel/08d-reise-sehenswuerdigkeiten.png"><img src="docs/screenshots/dunkel/08d-reise-sehenswuerdigkeiten.png" alt="Sehenswürdigkeiten in Lissabon mit Fotos"></a></td>
+<td width="50%" valign="top"><strong>Nützliche Sätze</strong><br>Übersetzer mit Aussprache und Sätze nach Kategorien.<br><a href="docs/screenshots/dunkel/08e-reise-saetze.png"><img src="docs/screenshots/dunkel/08e-reise-saetze.png" alt="Nützliche Sätze mit Übersetzer"></a></td>
+</tr>
 <tr>
 <td width="50%" valign="top"><strong>Vorbereitung und Packliste</strong><br>Checkliste und Packliste zum Abhaken, auch am iPhone.<br><a href="docs/screenshots/dunkel/08b-reise-vorbereitung.png"><img src="docs/screenshots/dunkel/08b-reise-vorbereitung.png" alt="Reisevorbereitung mit Checkliste"></a></td>
 <td width="50%" valign="top"><strong>Karten für Google My Maps</strong><br>Orte nach Kategorien als CSV, ZIP oder KML.<br><a href="docs/screenshots/dunkel/08c-reise-karten.png"><img src="docs/screenshots/dunkel/08c-reise-karten.png" alt="Kartenexport einer Reise"></a></td>

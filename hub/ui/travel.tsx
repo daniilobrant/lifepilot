@@ -1,13 +1,16 @@
-import {Icon} from './icon.tsx'
+import {Icon,type IconName} from './icon.tsx'
 import {ask,FormWindow,removal} from './dialog.tsx'
 import {TripAddressField,TripDateField,TripPlaceField,TravelChoices} from './travel-fields.tsx'
 import {DateInput,TimeInput} from './presentation.tsx'
+import {Badge,pictureUrl,TripBookings,TripTips,useTripExtras} from './travel-extras.tsx'
+import {type Tone,activitySymbol,splitActivity,bookingSymbols,bookingTones,packSymbols,packTones,periodSymbols,periodTones,taskSymbols,taskTones} from '../runtime/trip-symbols.ts'
+import type {OpenMailBooking,PictureCredit} from '../runtime/trip-extra-types.ts'
 import {MapExportPanel} from './travel-maps.tsx'
 import {TripOutfitPanel,type OutfitHandoff} from './travel-outfit.tsx'
 import {outfitWindow} from '../runtime/trip-types.ts'
 import {tripIntakeExtras} from '../runtime/trip-intake.ts'
 import { mapProviders, mapRoute, type MapProvider } from '../runtime/trip-routes.ts'
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type RefObject } from 'react'
 import { dateInBerlin, shiftDay } from '../runtime/values.ts'
 import { currencyNames, destinationCurrency } from '../runtime/currency-codes.ts'
 import { itemOccasion, outerWeight, outfitSlot, type OutfitSlot, type WardrobeItem } from '../runtime/outfit-types.ts'
@@ -18,7 +21,6 @@ type Api = <T>(path:string, payload?:object, timeout?:number)=>Promise<T>
 type Patch = (value:object)=>Promise<void>
 const modes={open:'Offen',rail:'Bahn',flight:'Flug',car:'Auto',bus:'Fernbus'} as const
 const luggage={open:'Offen',backpack:'Nur Rucksack',cabin:'Handgepäck',checked:'Koffer'} as const
-const statuses={confirmed:'Bestätigt',pending:'Offen',cancelled:'Storniert'} as const
 const weekdays=[['Mo',1],['Di',2],['Mi',3],['Do',4],['Fr',5],['Sa',6],['So',0]] as const
 
 function showDay(value:string) {
@@ -244,18 +246,19 @@ function WindowFinder({ api, plan, entries, onChoose }: { api:Api, plan?:TripCha
   </section>
 }
 
-function LocalItem({ item, mutate }: { item:TripItem,mutate?:Patch }) {
-  return <label className="travel-item" data-done={item.done}>
+function LocalItem({ item, topic, mutate }: { item:TripItem,topic?:string,mutate?:Patch }) {
+  return <div className="trip-task" data-done={item.done||undefined}><label>
     <input type="checkbox" checked={item.done} disabled={!mutate} onChange={event=>void mutate?.({kind:'toggle',item:item.id,done:event.target.checked})} />
-    <span><strong>{item.text}</strong>{item.detail ? <small>{item.detail}</small>:null}</span>
-  </label>
+    <Badge icon={taskSymbols[topic??'']??'listtodo'} tone={taskTones[topic??'']??'plain'}/><strong>{item.text}</strong></label>
+    {item.detail ? <details><summary aria-label={'Erklärung zu '+item.text}>Info</summary><p>{item.detail}</p></details>:null}
+  </div>
 }
 
-function addItem(event:FormEvent<HTMLFormElement>,mutate:Patch,kind:'task'|'pack'|'activity'|'booking',date?:string) {
+function addItem(event:FormEvent<HTMLFormElement>,mutate:Patch,kind:'task'|'pack') {
   event.preventDefault()
   const form=event.currentTarget
   const fields=Object.fromEntries(new FormData(form))
-  const value=kind==='booking' ? {kind,booking:fields} : {...fields,kind,date,...(kind==='pack' && {quantity:Number(fields.quantity)})}
+  const value={...fields,kind,...(kind==='pack' && {quantity:Number(fields.quantity)})}
   void mutate(value).then(()=>{
     form.reset()
     form.closest('details.travel-add-activity')?.removeAttribute('open')
@@ -351,180 +354,158 @@ function tripCountdown(start:string,end:string){
 }
 const ticketDay=(day:string)=>new Intl.DateTimeFormat('de-DE',{weekday:'short',day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(day))
 const tripLength=(start:string,end:string)=>Math.round((Date.parse(end)-Date.parse(start))/86_400_000)+1
-function TripTicket({from,to,start,end,days,people,mode}:{from:string,to:string,start:string,end:string,days:number,people:number,mode?:string}){
-  return <div className="trip-ticket"><div className="trip-ticket-route">
+function TripTicket({from,to,start,end,days,people,mode,picture}:{picture?:PictureCredit,from:string,to:string,start:string,end:string,days:number,people:number,mode?:string}){
+  return <div className="trip-ticket" data-photo={picture ? true : undefined}>{picture ? <img className="trip-ticket-photo" src={pictureUrl(picture)} alt="" title={'Foto: '+[picture.author,picture.license].filter(Boolean).join(', ')}/>:null}<div className="trip-ticket-route">
       <div><small>Von</small><strong>{from.split(',')[0]}</strong><span>{ticketDay(start)}</span></div>
       <Icon name="plane"/>
       <div><small>Nach</small><h2>{to.split(',')[0]}</h2><span>bis {ticketDay(end)}</span></div></div>
     <div className="trip-ticket-stub"><strong>{tripCountdown(start,end)}</strong><span>{days} Tage · {people} {people===1?'Person':'Personen'}{mode?' · '+mode:''}</span></div></div>
 }
 
-function TripGuide({ plan,mutate,busy,api,wardrobe=[] }: { plan:TripPlan,mutate?:Patch,busy?:boolean,api?:Api,wardrobe?:WardrobeItem[] }) {
-  const [section,setSection]=useState<'Tagesplan'|'Tipps'|'Vorbereitung'|'Buchungen'>('Tagesplan')
+/** Erst der Kern, der Rest klappt auf. */
+function StopText({text}:{text:string}) {
+  const [first,rest]=splitActivity(text)
+  return rest ? <details><summary>{first}</summary><p>{rest}</p></details> : <p>{first}</p>
+}
+type Entry=TripPlan['days'][number]['activities'][number]
+function ActivityWindow({plan,date,entry,busy,mutate,onClose}:{plan:TripPlan,date:string,entry:Entry,busy?:boolean,mutate:Patch,onClose:()=>void}) {
+  return <FormWindow title="Tagespunkt" onClose={onClose} busy={busy}>
+    <form className="travel-stack" onSubmit={event=>{
+      event.preventDefault()
+      const data=new FormData(event.currentTarget),place=String(data.get('place')??''),day=String(data.get('date')),period=String(data.get('period'))
+      void (async()=>{
+        if (place!==(entry.place??'')) await mutate({kind:'activity-place',item:entry.id,place})
+        if (day!==date || period!==entry.period) await mutate({kind:'move',item:entry.id,date:day,period})
+        onClose()
+      })().catch(()=>{})
+    }}>
+      <p>{entry.text}</p>
+      <TripAddressField name="place" label="Ort oder Adresse" initial={entry.place} destination={plan.draft.destination} placeholder="Sehenswürdigkeit oder Adresse suchen …" />
+      <div className="travel-grid"><label>Tag<select name="date" defaultValue={date}>{plan.days.map(option=><option key={option.date} value={option.date}>{showDay(option.date)}</option>)}</select></label>
+        <label>Tageszeit<select name="period" defaultValue={entry.period}>{tripPeriods.map(value=><option key={value}>{value}</option>)}</select></label></div>
+      <div className="actions"><button type="button" className="danger" disabled={busy} onClick={()=>void mutate({kind:'remove',items:[entry.id]}).then(onClose).catch(()=>{})}>Löschen</button>
+        <button type="button" onClick={onClose}>Abbrechen</button><button className="primary" disabled={busy}>Speichern</button></div>
+    </form>
+  </FormWindow>
+}
+function ActivityForm({plan,date,busy,mutate,onClose}:{plan:TripPlan,date:string,busy?:boolean,mutate:Patch,onClose:()=>void}) {
+  return <FormWindow title="Neuer Tagespunkt" onClose={onClose} busy={busy}>
+    <form className="travel-stack" onSubmit={event=>{event.preventDefault();const data=Object.fromEntries(new FormData(event.currentTarget));void mutate({kind:'activity',date,...data}).then(onClose).catch(()=>{})}}>
+      <label>Was hast du vor?<input name="text" required maxLength={150} placeholder="z. B. Kathedrale besuchen" /></label>
+      <TripAddressField name="place" label="Ort oder Adresse (optional)" initial="" destination={plan.draft.destination} placeholder="Name oder Adresse suchen …" />
+      <label>Tageszeit<select name="period">{tripPeriods.map(value=><option key={value}>{value}</option>)}</select></label>
+      <div className="actions"><button type="button" onClick={onClose}>Abbrechen</button><button className="primary" disabled={busy}>Hinzufügen</button></div>
+    </form>
+  </FormWindow>
+}
+
+/** Kopf der Reise: Stadtbild, Ticket und vier Kacheln. Einzelheiten stehen erst nach dem Antippen darunter. */
+function TripHead({plan,mutate,busy,api,picture}:{plan:TripPlan,mutate?:Patch,busy?:boolean,api?:Api,picture?:PictureCredit}) {
+  const [open,setOpen]=useState<'arrival'|'stay'|'money'|'dates'>()
   const {arrival,draft}=plan
   const confirmed=plan.bookings.filter(entry=>entry.kind==='stay' && entry.status==='confirmed')
   const lodging=draft.stayAddress || (confirmed.length===1 ? confirmed[0].location || confirmed[0].name : '') || draft.stay
+  const foreign=destinationCurrency(draft.destination)
+  const tile=(key:NonNullable<typeof open>,label:string,value:string,icon:IconName,tone:Tone)=><button type="button" className="trip-fact" aria-expanded={open===key} onClick={()=>setOpen(open===key ? undefined : key)}>
+    <Badge icon={icon} tone={tone}/><span><small>{label}</small><strong>{value}</strong></span></button>
+  return <section className="card travel-stack trip-head">
+    <TripTicket from={draft.departure} to={draft.destination} start={draft.start} end={draft.end} days={plan.days.length} people={draft.people} mode={arrival.mode ? modes[arrival.mode] : undefined} picture={picture}/>
+        <div className="trip-facts">
+      {tile('arrival','Anreise',arrival.mode ? modes[arrival.mode] : 'Noch offen',arrival.mode==='rail' ? 'train' : arrival.mode==='car' ? 'car' : arrival.mode==='bus' ? 'bus' : 'plane','blue')}
+      {tile('stay','Unterkunft',draft.stay || (confirmed.length===1 ? confirmed[0].name : confirmed.length ? confirmed.length+' Unterkünfte' : '') || 'Noch offen','bed','purple')}
+      {tile('money','Währung',foreign==='EUR' ? 'Euro' : currencyNames[foreign]??foreign,'coin','yellow')}
+      {tile('dates','Zeitraum',plan.days.length+' Tage','calendar','green')}
+    </div>
+    {open==='arrival' ? <div className="trip-panel"><p>Ab {draft.departure}. {arrival.reason}</p><div className="actions">
+      {arrival.mode!=='flight' ? <RouteLink origin={draft.departure} destination={draft.destination} mode={arrival.mode??undefined} label="Anreiseroute öffnen" /> : null}
+      {arrival.mode==='flight' || arrival.mode===null ? <>
+        {arrival.departureAirport ? <RouteLink origin={draft.departure} destination={arrival.departureAirport} label={'Zum Flughafen '+arrival.departureAirport.split(/[,(]/u)[0].replace(/^Flughafen\s+/u,'').trim()} /> : null}
+        {arrival.arrivalAirport ? <RouteLink origin={arrival.arrivalAirport} destination={inDestination(lodging,draft.destination) ?? draft.destination} label="Vom Flughafen zum Ziel" /> : null}</> : null}</div></div>:null}
+    {open==='stay' ? <div className="trip-panel">{confirmed.map(entry=><p key={entry.id}><strong>{entry.name}</strong> · {showDay(entry.date)}{entry.until ? ' – '+showDay(entry.until) : ''}{entry.location ? ' · '+entry.location : ''}</p>)}
+      <RouteLink destination={inDestination(lodging,draft.destination)} label="Route zur Unterkunft" />
+      {mutate ? <form onSubmit={event=>{event.preventDefault();const data=new FormData(event.currentTarget)
+        void mutate({kind:'stay',text:data.get('text'),address:data.get('address')}).then(()=>setOpen(undefined)).catch(()=>{})
+      }}><fieldset disabled={busy} className="travel-stay-row"><label>Name<input name="text" maxLength={150} defaultValue={draft.stay} placeholder="Hotel oder Apartment" /></label>
+        <TripAddressField name="address" label="Adresse" initial={draft.stayAddress} destination={draft.destination} placeholder="Adresse suchen …" fillSiblingName="text" />
+        <button type="submit">Speichern</button></fieldset></form> : null}</div>:null}
+    {open==='money' ? <CurrencyConverter api={api} destination={draft.destination} />:null}
+    {plan.bookings.some(entry=>bookingOutsideTrip(entry,draft)) ? <p role="status">Mindestens eine Buchung liegt außerhalb des Reisezeitraums. Prüfe die markierten Buchungen.</p>:null}
+    {/ vom \d{4}-/.test(plan.overview) ? null : <details className="travel-inline-details"><summary>Überblick</summary><p>{plan.overview}</p></details>}
+    {mutate ? <details className="travel-inline-details" open={open==='dates'||undefined}><summary>Reisezeitraum ändern</summary>
+      <form key={draft.start+draft.end} className="travel-compact-form" onSubmit={event=>{
+        event.preventDefault()
+        const details=event.currentTarget.closest('details'),fields=new FormData(event.currentTarget)
+        void mutate({kind:'dates',start:fields.get('start'),end:fields.get('end')}).then(()=>details?.removeAttribute('open')).catch(()=>{})
+      }}><fieldset disabled={busy} className="travel-date-row">
+        <label>Anreise<DateInput name="start" defaultValue={draft.start} required /></label>
+        <label>Abreise<DateInput name="end" defaultValue={draft.end} required /></label>
+        <button type="submit">Speichern</button></fieldset></form></details>:null}
+  </section>
+}
+
+const sections={Tagesplan:'calendar',Tipps:'star',Vorbereitung:'listtodo',Buchungen:'ticket'} as const
+function TripGuide({ plan,trip,mutate,busy,api,wardrobe=[],reloadTrip }: { plan:TripPlan,trip?:string,mutate?:Patch,busy?:boolean,api?:Api,wardrobe?:WardrobeItem[],reloadTrip?:()=>Promise<void> }) {
+  const [section,setSection]=useState<keyof typeof sections>('Tagesplan')
+  const [editing,setEditing]=useState<{date:string,entry:Entry}>()
+  const [adding,setAdding]=useState('')
+  const {draft}=plan
+  const {extras,setExtras,reload}=useTripExtras(api,trip)
+  const patchExtras=useCallback((value:object)=>setExtras(now=>now&&{...now,...value}),[setExtras])
+  const nothing=useCallback(async()=>{},[])
+  const today=dateInBerlin(), tasks=[...plan.checklist,...plan.extra], packed=plan.packing.filter(item=>item.done).length, done=tasks.filter(item=>item.done).length
   return <div className="travel-stack">
-    <section className="card travel-intro">
-      <TripTicket from={draft.departure} to={draft.destination} start={draft.start} end={draft.end} days={plan.days.length} people={draft.people} mode={arrival.mode ? modes[arrival.mode] : undefined}/>
-      {/ vom \d{4}-/.test(plan.overview)?null:<p>{plan.overview}</p>}
-      {mutate ? <details className="travel-inline-details"><summary>Reisezeitraum ändern</summary>
-        <form key={draft.start+draft.end} className="travel-compact-form" onSubmit={event=>{
-          event.preventDefault()
-          const details=event.currentTarget.closest('details')
-          const fields=new FormData(event.currentTarget)
-          void mutate({kind:'dates',start:fields.get('start'),end:fields.get('end')}).then(()=>details?.removeAttribute('open')).catch(()=>{})
-        }}><fieldset disabled={busy} className="travel-date-row">
-          <label>Anreise<DateInput name="start" defaultValue={draft.start} required /></label>
-          <label>Abreise<DateInput name="end" defaultValue={draft.end} required /></label>
-          <button type="submit">Speichern</button>
-        </fieldset></form>
-      </details>:null}
-      {plan.bookings.some(entry=>bookingOutsideTrip(entry,draft)) ?
-        <p role="status">Mindestens eine Buchung liegt außerhalb des neuen Reisezeitraums. Prüfe die markierten Buchungen.</p>:null}
-      <div className="travel-intro-columns">
-        <div className="travel-stack">
-          <strong>Anreise{arrival.mode ? ' · '+modes[arrival.mode] : ''}</strong>
-          <p>Ab {draft.departure}. {arrival.reason}</p>
-          {arrival.mode!=='flight' ? <RouteLink origin={draft.departure} destination={draft.destination}
-            mode={arrival.mode??undefined} label="Anreiseroute öffnen" /> : null}
-          {arrival.mode==='flight' || arrival.mode===null ? <>
-            {arrival.departureAirport ? <div><p>Abflug prüfen: {arrival.departureAirport}</p>
-              <RouteLink origin={draft.departure} destination={arrival.departureAirport} label="Zum Abflughafen" /></div> : null}
-            {arrival.arrivalAirport ? <div><p>Ankunft prüfen: {arrival.arrivalAirport}</p>
-              <RouteLink origin={arrival.arrivalAirport} destination={inDestination(lodging,draft.destination) ?? draft.destination}
-                label="Vom Flughafen zum Ziel" /></div> : null}
-          </> : null}
-          {arrival.mode==='flight' ? <small>Flugverbindungen für die Reisedaten prüfen.</small> : null}
-        </div>
-        <div className="travel-stack travel-stay-col"><strong>Unterkunft</strong><p>{draft.stay || (confirmed.length===1 ? confirmed[0].name : '') || 'Noch offen'}</p>
-          {draft.stayAddress ? <p>{draft.stayAddress}</p> : null}
-          <RouteLink destination={inDestination(lodging,draft.destination)} label="Route zur Unterkunft" />
-          {mutate ? <details className="travel-inline-details"><summary>Unterkunft bearbeiten</summary><form className="travel-compact-form" onSubmit={event=>{
-            event.preventDefault()
-            const details=event.currentTarget.closest('details')
-            const data=new FormData(event.currentTarget)
-            void mutate({kind:'stay',text:data.get('text'),address:data.get('address')}).then(()=>details?.removeAttribute('open')).catch(()=>{})
-          }}><fieldset disabled={busy} className="travel-stay-row">
-            <label>Name<input name="text" maxLength={150} defaultValue={draft.stay} placeholder="Hotel oder Apartment" /></label>
-            <TripAddressField name="address" label="Adresse" initial={draft.stayAddress} destination={draft.destination}
-              placeholder="Adresse suchen …" fillSiblingName="text" />
-            <button type="submit">Speichern</button>
-          </fieldset></form></details> : null}
-          <CurrencyConverter api={api} destination={draft.destination} />
-        </div>
-      </div>
-    </section>
+    <TripHead plan={plan} mutate={mutate} busy={busy} api={api} picture={extras?.city}/>
     <nav className="segmented" aria-label="Reiseabschnitte">
-      {(['Tagesplan','Tipps','Vorbereitung','Buchungen'] as const).map(label=>
-        <button type="button" aria-pressed={section===label} onClick={()=>setSection(label)} key={label}>{label}</button>)}
+      {(Object.keys(sections) as (keyof typeof sections)[]).map(label=>
+        <button type="button" aria-pressed={section===label} onClick={()=>setSection(label)} key={label}><Icon name={sections[label]}/>{label}</button>)}
     </nav>
     {section==='Tagesplan' ? <>
-      {plan.guide==='generated' ? <small>Reisevorschlag. Öffnungszeiten und Verfügbarkeit sind nicht live geprüft.</small> : null}
     <section className="card travel-stack"><h2>Tagesplan</h2>
-      {plan.days.map((day,index)=><details key={day.date} className="travel-day" open={index===0 ? true : undefined}>
-        <summary>{showDay(day.date)} · {day.title}</summary>
-        {plan.bookings.filter(entry=>entry.date===day.date&&entry.status==='confirmed').map(entry=><div key={entry.id}>
-          <p><strong>{entry.time||'Zeit offen'}{entry.time && entry.timezone?' '+entry.timezone:''} · {entry.name}</strong> · {bookingKinds[entry.kind]} · {entry.location}</p>
-          <RouteLink origin={entry.origin} destination={entry.kind==='transport' ? entry.location : inDestination(entry.location,draft.destination)} />
+      {plan.days.map((day,index)=><details key={day.date} className="travel-day" open={(today>=draft.start&&today<=draft.end ? day.date===today : index===0) || undefined}>
+        <summary><span className="trip-date" data-today={day.date===today||undefined}><small>{new Intl.DateTimeFormat('de-DE',{weekday:'short',timeZone:'UTC'}).format(new Date(day.date))}</small><b>{Number(day.date.slice(8))}</b></span>
+          <span className="trip-day-title"><strong>{day.title}</strong><small>{day.activities.length ? day.activities.length+(day.activities.length===1 ? ' Punkt' : ' Punkte') : 'Noch frei'}</small></span></summary>
+        {plan.bookings.filter(entry=>entry.date===day.date&&entry.status==='confirmed').sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')).map(entry=><div key={entry.id} className="trip-stop" data-fixed>
+          <Badge icon={bookingSymbols[entry.kind]} tone={bookingTones[entry.kind]}/><div><strong>{entry.name}</strong><small>{[entry.time||'Zeit offen',bookingKinds[entry.kind],entry.location].filter(Boolean).join(' · ')}</small></div>
+          <RouteLink origin={entry.origin} destination={entry.kind==='transport' ? entry.location : inDestination(entry.location,draft.destination)} label="Route"/>
         </div>)}
-        {tripPeriods.filter(period=>day.activities.some(activity=>activity.period===period)).map(period=><div key={period} className="travel-period"><strong>{period}</strong>
-          {day.activities.filter(entry=>entry.period===period).map(entry=><div className="travel-activity" key={entry.id}>
-          <p>{entry.text}</p><RouteLink origin={plan.bookings.find(stay=>stay.kind==='stay' && stay.status==='confirmed' && stay.date<=day.date && (stay.until??stay.date)>=day.date)?.location || draft.stayAddress}
-            destination={inDestination(entry.place,draft.destination)} />
-          {mutate ? <details className="travel-inline-details"><summary>Ort und Zeit ändern</summary>
-            <div className="travel-inline-panel travel-editor-stack">
-              <form onSubmit={event=>{
-                event.preventDefault()
-                const details=event.currentTarget.closest('details')
-                const data=new FormData(event.currentTarget)
-                void mutate({kind:'activity-place',item:entry.id,place:data.get('place')}).then(()=>details?.removeAttribute('open')).catch(()=>{})
-              }}><fieldset disabled={busy} className="travel-place-edit">
-                <TripAddressField name="place" label="Ort oder Adresse" initial={entry.place} destination={draft.destination}
-                  placeholder="Sehenswürdigkeit oder Adresse suchen …" />
-                <button type="submit">Ort speichern</button>
-              </fieldset></form>
-              <form onSubmit={event=>{
-                event.preventDefault()
-                const data=new FormData(event.currentTarget)
-                void mutate({kind:'move',item:entry.id,date:data.get('date'),period:data.get('period')}).catch(()=>{})
-              }}><fieldset disabled={busy} className="travel-move-edit">
-                <label>Verschieben auf<select name="date" defaultValue={day.date}>
-                  {plan.days.map(option=><option key={option.date} value={option.date}>{showDay(option.date)}</option>)}
-                </select></label>
-                <label>Zeitblock<select name="period" defaultValue={entry.period}>{tripPeriods.map(value=><option key={value}>{value}</option>)}</select></label>
-                <button type="submit">Verschieben</button>
-              </fieldset></form>
-            </div>
-          </details>:null}</div>)}
+        {tripPeriods.filter(period=>day.activities.some(activity=>activity.period===period)).map(period=><div key={period} className="trip-period"><h3 data-tone={periodTones[period]}><Icon name={periodSymbols[period]}/>{period}</h3>
+          {day.activities.filter(entry=>entry.period===period).map(entry=><div className="trip-stop" key={entry.id}>
+            <Badge icon={activitySymbol(entry.text)}/><StopText text={entry.text}/>
+            <div className="actions"><RouteLink origin={plan.bookings.find(stay=>stay.kind==='stay' && stay.status==='confirmed' && stay.date<=day.date && (stay.until??stay.date)>=day.date)?.location || draft.stayAddress}
+              destination={inDestination(entry.place,draft.destination)} label="Route"/>
+            {mutate && !entry.booking ? <button type="button" className="icon-button" aria-label={entry.text.slice(0,60)+' bearbeiten'} onClick={()=>setEditing({date:day.date,entry})}><Icon name="pencil"/></button>:null}</div>
+          </div>)}
         </div>)}
-        {mutate ? <details className="travel-add-activity">
-          <summary className="travel-add-summary">+ Tagespunkt hinzufügen</summary>
-          <form className="travel-inline-panel" onSubmit={event=>addItem(event,mutate,'activity',day.date)}><fieldset disabled={busy} className="travel-activity-form">
-            <label>Eigener Tagespunkt<input name="text" required maxLength={150} placeholder="z. B. Kathedrale besuchen" /></label>
-            <TripAddressField name="place" label="Ort oder Adresse (optional)" initial="" destination={draft.destination}
-              placeholder="z. B. Name der Sehenswürdigkeit oder Adresse" />
-            <label>Zeitblock<select name="period">{tripPeriods.map(value=><option key={value}>{value}</option>)}</select></label>
-            <button type="submit" className="primary">Hinzufügen</button>
-          </fieldset></form>
-        </details>:null}
+        {mutate ? <button type="button" className="quiet" onClick={()=>setAdding(day.date)}><Icon name="plus"/>Tagespunkt</button>:null}
       </details>)}
+      {plan.guide==='generated' ? <small>Reisevorschlag. Öffnungszeiten und Verfügbarkeit sind nicht live geprüft.</small> : null}
     </section>
+    {editing && mutate ? <ActivityWindow plan={plan} date={editing.date} entry={editing.entry} busy={busy} mutate={mutate} onClose={()=>setEditing(undefined)}/>:null}
+    {adding && mutate ? <ActivityForm plan={plan} date={adding} busy={busy} mutate={mutate} onClose={()=>setAdding('')}/>:null}
     </> : null}
     {section==='Tagesplan' && Boolean(plan.unplacedDays?.length) ? <details className="card">
       <summary>Tagespunkte außerhalb des neuen Zeitraums</summary>
       {plan.unplacedDays?.map(day=><div key={day.date}><strong>{day.title}</strong>
         <ul>{day.activities.map(entry=><li key={entry.id}>{entry.text}</li>)}</ul></div>)}
     </details>:null}
-    {section==='Buchungen' ? <section className="card travel-stack"><h2>Buchungen</h2>
-      {plan.bookings.length?plan.bookings.map(entry=><article key={entry.id} className="travel-day">
-        <strong>{entry.name}</strong>
-        {bookingOutsideTrip(entry,draft) ?
-          <p><strong>Buchung außerhalb des Reisezeitraums</strong></p>:null}
-        <p>{bookingKinds[entry.kind]} · {showDay(entry.date)}{entry.until ? ' – '+showDay(entry.until):''} {entry.time} {entry.timezone} · {statuses[entry.status]}</p>
-        {entry.location||entry.reference ? <p>{[entry.location,entry.reference].filter(Boolean).join(' · ')}</p>:null}
-        {entry.status!=='cancelled' ? <RouteLink origin={entry.origin} destination={entry.kind==='transport' ? entry.location : inDestination(entry.location,draft.destination)} /> : null}
-        {mutate ? <label>Status<select value={entry.status} disabled={busy} onChange={event=>
-          void mutate({kind:'booking-status',item:entry.id,status:event.target.value}).catch(()=>{})}>
-          {Object.entries(statuses).map(([key,label])=><option key={key} value={key}>{label}</option>)}
-        </select></label>:null}
-      </article>):<p>Noch keine Buchung zugeordnet.</p>}
-      {mutate ? <details className="travel-day"><summary>Buchung zuordnen</summary>
-        <form onSubmit={event=>addItem(event,mutate,'booking')}><fieldset disabled={busy} className="travel-grid">
-          <label>Art<select name="kind">{Object.entries(bookingKinds).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
-          <label>Anbieter oder Buchung<input name="name" required maxLength={120} /></label>
-          <label>Tag<DateInput required name="date"  min={plan.draft.start} max={plan.draft.end} defaultValue={plan.draft.start} /></label>
-          <label>Check-out für Unterkunft<DateInput name="until"  min={plan.draft.start} max={plan.draft.end} /></label>
-          <label>Ortszeit<TimeInput name="time" /></label>
-          <label>Zeitzone (optional)<input name="timezone" maxLength={70} placeholder="z. B. Europe/Lisbon" /></label>
-          <TripAddressField name="location" label="Zielort oder Adresse" initial="" destination={draft.destination} />
-          <TripAddressField name="origin" label="Startort der Route (optional)" initial="" destination={draft.destination} />
-          <label>Belegverweis (optional)<input name="reference" maxLength={100} /></label>
-          <label>Status<select name="status">{Object.entries(statuses).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
-          <button className="primary">Buchung zuordnen</button>
-        </fieldset></form>
-      </details>:null}
-    </section>
-    : null}
-    {section==='Vorbereitung' ? <><section className="card travel-stack"><h2>Checkliste</h2><p>{[...plan.checklist, ...plan.extra].filter(entry=>entry.done).length} von {plan.checklist.length + plan.extra.length} Punkten erledigt</p>
-      {plan.checklist.length + plan.extra.length ? <progress aria-label="Reisevorbereitung" max={plan.checklist.length + plan.extra.length}
-        value={[...plan.checklist, ...plan.extra].filter(entry=>entry.done).length} /> : null}
-      <fieldset disabled={busy}>{[...plan.checklist,...plan.extra].map(entry=><LocalItem item={entry} key={entry.id} mutate={mutate ? value=>mutate(value).catch(()=>{}) : undefined} />)}</fieldset>
+    {section==='Buchungen' ? <TripBookings plan={plan} extras={extras} api={api} trip={trip} mutate={mutate} busy={busy} onExtras={patchExtras} reloadTrip={reloadTrip??nothing}/> : null}
+    {section==='Tipps' ? <TripTips plan={plan} extras={extras} api={api} trip={trip} mutate={mutate} busy={busy} onRefresh={()=>void reload(true)} onPhrases={phrases=>patchExtras({phrases})}/> : null}
+    {section==='Vorbereitung' ? <><section className="card travel-stack"><div className="trip-heading"><h2>Checkliste<small>{done} von {tasks.length}</small></h2></div>
+      {tasks.length ? <progress aria-label="Reisevorbereitung" max={tasks.length} value={done} /> : null}
+      <fieldset disabled={busy} className="trip-tasks">{plan.checklist.map(entry=><LocalItem item={entry} topic={entry.topic} key={entry.id} mutate={mutate} />)}{plan.extra.map(entry=><LocalItem item={entry} key={entry.id} mutate={mutate} />)}</fieldset>
       {mutate ? <details className="travel-add-activity travel-add-inline"><summary>+ Eigenen Punkt hinzufügen</summary>
         <form onSubmit={event=>addItem(event,mutate,'task')}><fieldset className="travel-inline-form" disabled={busy}>
           <input required name="text" maxLength={120} placeholder="z. B. Mietwagen bestätigen" aria-label="Eigener Punkt" />
           <button className="travel-small-button primary">Hinzufügen</button>
         </fieldset></form></details>:null}
     </section>
-    <section className="card travel-stack"><h2>Packliste</h2><p>{plan.packingWeather}</p>
-      {plan.packing.length ? <div className="travel-pack-progress">
-        <label htmlFor="travel-pack-progress">Eingepackt {plan.packing.filter(item=>item.done).length} von {plan.packing.length}</label>
-        <progress id="travel-pack-progress" max={plan.packing.length} value={plan.packing.filter(item=>item.done).length}/>
-      </div> : null}
+    <section className="card travel-stack"><div className="trip-heading"><h2>Packliste<small>{packed} von {plan.packing.length}</small></h2></div>
+      {plan.packing.length ? <progress aria-label="Eingepackt" max={plan.packing.length} value={packed}/> : null}
+      <p className="trip-note"><Icon name="sun"/>{plan.packingWeather}</p>
       {packingCategories.filter(category=>plan.packing.some(entry=>entry.category===category)).map(category=>{
         const rows=plan.packing.filter(entry=>entry.category===category)
-        return <details key={category} className="travel-pack-group" open>
-          <summary><span>{category}</span><span className="travel-pack-count">{rows.filter(entry=>entry.done).length}/{rows.length}</span></summary>
+        return <details key={category} className="travel-pack-group" open={rows.some(entry=>!entry.done)||undefined}>
+          <summary><Badge icon={packSymbols[category]??'briefcase'} tone={packTones[category]}/><span>{category}</span><span className="travel-pack-count">{rows.filter(entry=>entry.done).length}/{rows.length}</span></summary>
           <div className="travel-pack-list">{rows.map(entry=><PackRow key={entry.id} entry={entry} mutate={mutate} busy={busy}
             wardrobe={wardrobe} temperature={plan.packingTemperature}/>)}</div>
         </details>
@@ -538,21 +519,6 @@ function TripGuide({ plan,mutate,busy,api,wardrobe=[] }: { plan:TripPlan,mutate?
         </fieldset></form></details>:null}
     </section>
     </> : null}
-    {section==='Tipps' ? <section className="card travel-stack"><h2>Tipps</h2>
-      {plan.tips.map(tip=><details key={tip.topic} className="travel-day"><summary>{tip.topic}{tip.status==='unvollständig'?' · Offen':''}</summary>
-        {tip.content.sections.map(section=><div key={section.title} className="travel-tip-section">
-          {section.title!==tip.topic ? <h3>{section.title}</h3> : null}
-          <ul className={'travel-tip-items '+(section.style==='phrases'?'travel-tip-phrases':'')}>
-            {section.items.map(item=><li key={item.title}>
-              <div><strong>{item.title}</strong>{item.pronunciation ? <small>{' ['+item.pronunciation.replace(/^\[|\]$/gu,'')+']'}</small>:null}
-                {item.detail ? <p>{item.detail}</p>:null}</div>
-              {item.translation ? <span className="travel-translation">{item.translation}</span>:null}
-            </li>)}
-          </ul>
-        </div>)}
-      </details>)}
-    </section>
-    : null}
   </div>
 }
 
@@ -563,6 +529,7 @@ export function TravelPlanner({ api, plan, handoff, initialId, cloudGuide, onSel
   const [startId]=useState(initialId)
   const [view,setView]=useState<'list'|'new'|'windows'|'trip'|'preview'>(plan?.intent==='windows'?'windows':plan?.intent==='draft'?'new':initialView==='new'||initialView==='windows'?initialView:initialId?'trip':'list')
   const [entries,setEntries]=useState<TripSummary[]>([])
+  const [found,setFound]=useState<OpenMailBooking[]>([])
   const [loadingEntries,setLoadingEntries]=useState(true)
   const [current,setCurrent]=useState<Trip>()
   const [preview,setPreview]=useState<TripPreview>()
@@ -570,6 +537,7 @@ export function TravelPlanner({ api, plan, handoff, initialId, cloudGuide, onSel
   const [mapOpen,setMapOpen]=useState(false)
   const [outfitOpen,setOutfitOpen]=useState(false)
   const [wardrobe,setWardrobe]=useState<WardrobeItem[]>([])
+  useEffect(()=>{if(view==='list')void api<{open:OpenMailBooking[]}>('/trips/mail').then(value=>setFound(value.open)).catch(()=>{})},[api,view])
   useEffect(()=>{void api<{wardrobe:WardrobeItem[]}>('/outfits').then(value=>setWardrobe(value.wardrobe)).catch(()=>{})},[api])
   function showPreview(preview:TripPreview) {
     localStorage.setItem('lifepilot-trip-draft',preview.id)
@@ -663,6 +631,8 @@ export function TravelPlanner({ api, plan, handoff, initialId, cloudGuide, onSel
       if (saved.googleCalendar==='saved') setFeedback('Der Reiseblock steht jetzt auch in Google Kalender.')
     }).catch(()=>{})
   }
+  const currentId=current?.id
+  const reloadTrip=useCallback(async()=>{if(currentId)setCurrent(await api<Trip>('/trips/'+currentId))},[api,currentId])
   async function change(patch:object) {
     if (!current) return
     await perform(async()=>{
@@ -679,6 +649,10 @@ export function TravelPlanner({ api, plan, handoff, initialId, cloudGuide, onSel
     </nav>
     {error ? <p role="alert" className="banner">{error}</p>:null}
     {feedback ? <p role="status" className="banner">{feedback}</p>:null}
+    {view==='list' && found.length ? <section className="card travel-stack"><h2>Buchungen ohne Reise</h2><ul className="trip-bookings">{found.slice(0,4).map(entry=><li key={entry.id}>
+      <Badge icon={bookingSymbols[entry.kind]} tone={bookingTones[entry.kind]}/><div><strong>{entry.name}</strong><p>{showDay(entry.date)}{entry.until ? ' – '+showDay(entry.until) : ''}{entry.location ? ' · '+entry.location : ''}</p></div>
+      <div className="actions"><button type="button" onClick={()=>fire(async()=>setFound((await api<{open:OpenMailBooking[]}>('/trips/mail-booking',{item:entry.id,confirm:true})).open))}>Verwerfen</button>
+        <button type="button" onClick={()=>{setWindow({start:entry.date,end:entry.until??entry.date});setPreview(undefined);setView('new')}}>Reise planen</button></div></li>)}</ul></section>:null}
     {view==='list' ? <section className="card travel-stack">
       {loadingEntries ? <p role="status">Reisen werden geladen …</p> : !entries.length ? <div className="empty-state"><Icon name="plane"/><h2>Noch keine Reise geplant</h2><p>Ziel und Zeitraum reichen. Packliste und Vorbereitung legt LifePilot dazu an.</p>
         <button type="button" className="primary" onClick={()=>setView('new')}>Neue Reise</button></div> : (['ongoing','upcoming'] as const).map(status=>{
@@ -687,12 +661,12 @@ export function TravelPlanner({ api, plan, handoff, initialId, cloudGuide, onSel
         return <section className="travel-stack" key={status}><h3>{status==='ongoing'?'Laufend':'Anstehend'}</h3>
           {group.map(entry=>entry===entries[0] ? <article className="travel-next" key={entry.id}>
             <button type="button" className="quiet travel-next-open" aria-label={entry.destination+' öffnen'} onClick={()=>open(entry.id)}>
-              <TripTicket from={entry.departure} to={entry.destination} start={entry.start} end={entry.end} days={tripLength(entry.start,entry.end)} people={entry.people} mode={entry.mode ? modes[entry.mode] : undefined}/></button>
+              <TripTicket from={entry.departure} to={entry.destination} start={entry.start} end={entry.end} days={tripLength(entry.start,entry.end)} people={entry.people} mode={entry.mode ? modes[entry.mode] : undefined} picture={entry.picture}/></button>
             <div className="travel-next-progress">{([['Vorbereitung',entry.tasks],['Gepackt',entry.packed]] as const).filter(([,[,total]])=>total).map(([name,[done,total]])=>
               <div key={name}><span>{name}</span><small>{done} von {total}</small><progress value={done} max={total} aria-label={name}/></div>)}</div>
             <p>Als Nächstes: {entry.next}</p>
           </article> : <button type="button" className="travel-card travel-trip-row" key={entry.id} onClick={()=>open(entry.id)}>
-            <Icon name="plane"/>
+            {entry.picture ? <img className="trip-thumb" src={pictureUrl(entry.picture)} alt=""/> : <Badge icon="plane" tone="blue"/>}
             <span><strong>{entry.destination}</strong><small>{showDay(entry.start)} – {showDay(entry.end)}</small></span><b>{tripCountdown(entry.start,entry.end)}</b><span aria-hidden="true">›</span>
           </button>)}</section>
       })}
@@ -763,7 +737,7 @@ export function TravelPlanner({ api, plan, handoff, initialId, cloudGuide, onSel
           <button type="button" onClick={()=>setCalendarOffer(false)}>Nur LifePilot</button>
         </div>
       </section> : null}
-      <TripGuide key={current.id} plan={current} mutate={change} busy={busy} api={api} wardrobe={wardrobe} />
+      <TripGuide key={current.id} plan={current} trip={current.id} reloadTrip={reloadTrip} mutate={change} busy={busy} api={api} wardrobe={wardrobe} />
     </>:null}
   </div>
 }

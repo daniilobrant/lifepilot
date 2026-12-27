@@ -53,10 +53,16 @@ Karten `.card`, Formulare `FormWindow` und Blätter `.panel` haben alles eingeba
 | --- | --- |
 | Grün | Hauptaktion, ausgewählt, gut |
 | Gelb/Amber | bald fällig, wartet auf dich |
-| Rot | nur überfällig, Fehler, Löschen |
+| Rot | nur überfällig, Fehler, Löschen und Notrufnummern |
 | Orange, Gelb, Grün als Marke | Arbeit, Uni, Freizeit |
 
 Farbe steht nie allein, daneben steht immer ein Wort oder Symbol.
+
+## Bilder und Symbole im Urlaubsplaner
+
+- **Fotos** nur dort, wo man etwas wiedererkennen soll: Stadt, Sehenswürdigkeiten und Gerichte. Quelle ist immer Wikimedia, Urheber und Lizenz stehen unter „Bildnachweise“. Ohne passendes Foto steht das Symbol der Kategorie, nie ein ähnliches Bild.
+- **Symbole** für alles andere: Themen, Tagespunkte, Buchungen, Checkliste und Packliste. Zuordnung und Farbton stehen einmal in `hub/runtime/trip-symbols.ts` und gelten für Mac und iPhone.
+- **Text** zuerst als kurze Zeile, die Erklärung auf Klick.
 
 ## Bausteine
 

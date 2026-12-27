@@ -1,3 +1,4 @@
+import { phraseLines } from '../../../hub/runtime/trip-extra-types.ts'
 import {hasRecipeQuantity,validRecipeServings} from '../../../hub/runtime/recipe-portions.ts'
 import type {ProjectPlan} from '../../../hub/runtime/project-types.ts'
 import type {SeriesPlan} from '../../../hub/runtime/calendar-series-types.ts'
@@ -225,7 +226,15 @@ export function verifyOutput(candidate: unknown, input: string | readonly string
     }
   } else if (plan && 'intent' in plan) {
     if(candidate.skill!=='travel')throw new Error('Ungültige Reiseangaben.')
-    if(plan.intent==='draft'){
+    if(plan.intent==='phrases'){
+      if(!bounded(plan.destination??'',100) || !plan.brief || plan.brief.length>6000) {
+        if(!candidate.questions.length) throw new Error('Die Übersetzung ist unvollständig.')
+      } else {
+        const lines=phraseLines(plan.brief).filter(entry=>entry.german.length<=300 && entry.original.length<=300 && entry.pronunciation.length<=300)
+        if(!lines.length) throw new Error('Die Übersetzung ist unvollständig.')
+        candidate.skillData={...plan,brief:lines.map(entry=>[entry.german,entry.original,entry.pronunciation].join(' | ')).join('\n')}
+      }
+    }else if(plan.intent==='draft'){
       const cleaned=normalizeTripIntake(plan)
       candidate.skillData=cleaned
       const required=tripIntakeQuestions(cleaned)

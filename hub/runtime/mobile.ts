@@ -2,6 +2,9 @@
 // Dieser Server kennt keine LifePilot-Schnittstellen. Er liefert die leere App und die verschlüsselten Dateien und nimmt ausschließlich
 // die in mobile-sync.ts aufgezählten Änderungen an. Auf Wunsch beantwortet er dazu eine einzige Klartextfrage für Siri-Kurzbefehle
 // („Wann muss ich los?“), nur mit eigenem Schlüssel. Er hört nur auf 127.0.0.1 und wird nach außen höchstens über das eigene Tailnet weitergereicht.
+import { trip, trips } from './trips.ts'
+import { travelPicture, tripMedia } from './trip-media.ts'
+import type { PictureCredit } from './trip-extra-types.ts'
 import { createServer, type IncomingMessage, type Server } from 'node:http'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
@@ -143,6 +146,23 @@ async function wardrobePictures(store: Store, folder: string) {
   return pictures
 }
 
+/** Stadt-, Sehenswürdigkeiten- und Essensbilder laufender und kommender Reisen, die nächste zuerst. */
+async function tripPictures(store: Store, folder: string) {
+  const pictures: Record<string, string> = {}, today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' })
+  let size = 0
+  for (const entry of trips(store).filter(row => row.end >= today).sort((a, b) => a.start.localeCompare(b.start))) {
+    const media = tripMedia(store, trip(store, entry.id))
+    for (const [credit, width] of [[media.city, 640], ...media.sights.map(sight => [sight.picture, 420]), ...Object.values(media.dishes).map(dish => [dish, 260])] as [PictureCredit | undefined, number][]) {
+      const photo = credit && !pictures['t-' + credit.id] && size < 5_000_000 ? travelPicture(store, credit.id) : undefined
+      const picture = photo && await phonePicture(photo, folder, width)
+      if (picture) { pictures['t-' + credit!.id] = picture; size += picture.length }
+    }
+  }
+  return pictures
+}
+/** Alle Reisebilder im Stand, samt Schlüssel in der Bilddatei. */
+const travelled = (snapshot: Record<string, any>): { picture: string }[] => (snapshot.travel ?? []).flatMap((trip: any) => [trip, ...(trip.sights ?? []), ...(trip.tips ?? []).flatMap((tip: any) => tip.entries)]).filter((entry: any) => entry.picture)
+
 /** JPEG vom iPhone lesen, mit fester Obergrenze. */
 async function readPhoto(req: IncomingMessage) {
   const chunks: Buffer[] = []
@@ -273,8 +293,8 @@ export class Mobile {
       const config = this.required()
       // Bilder kommen in eine eigene Datei, die das iPhone nur bei Änderungen neu lädt. Ist ein Bereich per Code gesperrt,
       // bleiben seine Bilder im gesperrten Teil des Stands.
-      const sources = { orders: thumbnails, wardrobe: wardrobePictures }, separate: Area[] = [], open: Record<string, string> = {}
-      for (const area of ['orders', 'wardrobe'] as const) {
+      const sources = { orders: thumbnails, wardrobe: wardrobePictures, travel: tripPictures }, separate: Area[] = [], open: Record<string, string> = {}
+      for (const area of ['orders', 'wardrobe', 'travel'] as const) {
         if (!chosen.includes(area)) continue
         const pictures = await sources[area](this.store(), this.folder)
         extras.pictures = { ...extras.pictures, ...pictures }
@@ -307,10 +327,10 @@ export class Mobile {
   /** Bilder neu gesperrter Bereiche sofort aus der offenen Bilddatei in den gesperrten Teil verschieben. */
   private async lockPictures(snapshot: Record<string, any>, config: Config) {
     const file = join(this.folder, 'pictures.bin'), locked = config.lock?.areas ?? []
-    if (!existsSync(file) || !locked.some(area => area === 'orders' || area === 'wardrobe')) return
+    if (!existsSync(file) || !locked.some(area => area === 'orders' || area === 'wardrobe' || area === 'travel')) return
     const pictures = (await unseal(readFileSync(file), keyBytes(config.key))).pictures as Record<string, string>
     const entries = [...(locked.includes('orders') ? ((snapshot.orders ?? []) as { items: { picture: string }[] }[]).flatMap(order => order.items) : []),
-      ...(locked.includes('wardrobe') ? pictured(snapshot).map(([, item]) => item) : [])]
+      ...(locked.includes('wardrobe') ? pictured(snapshot).map(([, item]) => item) : []), ...(locked.includes('travel') ? travelled(snapshot) : [])]
     const moved = new Set<string>()
     for (const entry of entries) if (entry.picture.startsWith('pic:')) { const key = entry.picture.slice(4); entry.picture = pictures[key] ?? ''; moved.add(key) }
     for (const key of moved) delete pictures[key]
@@ -544,6 +564,10 @@ export class Mobile {
         const pictures: Record<string, string> = {}
         for (const item of ((snapshot.orders ?? []) as { items: { id: string, picture: string }[] }[]).flatMap(order => order.items)) pictures[item.id] = item.picture
         for (const [key, item] of pictured(snapshot)) pictures[key] = item.picture
+        if (changed.includes('travel')) {
+          if (config.lock?.areas.includes('travel')) Object.assign(pictures, await tripPictures(this.store(), this.folder))
+          else for (const { picture } of travelled(snapshot)) if (picture.startsWith('pic:')) pictures[picture.slice(4)] = picture
+        }
         const renewed = buildSnapshot(this.store(), changed, new Date(), { pictures, asks: changed.includes('pilot') ? this.asks() : [], ...(changed.includes('wardrobe') && await this.outfitExtras()) })
         for (const area of changed) for (const part of lockedParts(area)) if (part in renewed || part === area) snapshot[part] = renewed[part]
         const notify = this.config()?.notify

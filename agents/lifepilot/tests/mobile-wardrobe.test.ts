@@ -14,6 +14,8 @@ import { garmentSvg } from '../../../hub/runtime/garment-shapes.ts'
 import { phoneOutfitRequest } from '../../../hub/runtime/mobile-outfit.ts'
 import { saveFragrance } from '../../../hub/runtime/wardrobe-extras.ts'
 import { Store } from '../../../hub/runtime/store.ts'
+import { previewTrip, saveTrip, trip } from '../../../hub/runtime/trips.ts'
+import { loadTripMedia, tripMedia } from '../../../hub/runtime/trip-media.ts'
 
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')
 const fixture = () => {
@@ -202,5 +204,22 @@ test('Mehrere Teile vom iPhone: nur mit Schreibnachweis, Freigabe und ausdrückl
     await s.mobile.update(['tasks'], async () => ({}))
     assert.equal((await post({})).status, 403)
     assert.equal(calls, 1)
+  } finally { s.end() }
+})
+
+test('Reisebilder bleiben erhalten, wenn das iPhone eine Sehenswürdigkeit einplant, auch mit Code-Sperre', async () => {
+  const s = await server()
+  try {
+    const { id } = saveTrip(s.store, previewTrip({ destination: 'Musterstadt', departure: 'Beispielort', start: '2099-05-06', end: '2099-05-08', people: 1, interests: '', transport: 'rail' }).id)
+    await loadTripMedia(s.store, id, undefined, { find: async (wishes, _signal, found) => { for (const wish of wishes) found(wish.id, { title: 'Muster.png', page: 'https://commons.wikimedia.org/x', author: 'Erika Muster', license: 'CC BY 4.0', licenseUrl: '', photo: png }) } })
+    const link = 't-' + tripMedia(s.store, trip(s.store, id)).city!.id
+    const add = () => fetch(s.url + '/sync', { method: 'POST', headers: { 'content-type': 'application/json', 'x-lifepilot-write': s.write() },
+      body: JSON.stringify({ ops: [op({ type: 'trip.add', trip: id, rev: trip(s.store, id).revision, date: '2099-05-07', period: 'Abend', text: 'Musterturm', place: 'Musterturm, Musterstadt' })] }) })
+    await s.mobile.update(['travel'], async () => ({}))
+    assert.match((await s.pictures())[link], /^data:image\/jpeg/u)
+    assert.equal((await (await add()).json() as { applied: number }).applied, 1)
+    assert.equal((await openSnapshot(readFileSync(s.file('data.bin')), s.key())).travel[0].picture, 'pic:' + link)
+    await s.mobile.setLock(['travel'], 'muster-code')
+    assert.equal(link in await s.pictures(), false)
   } finally { s.end() }
 })

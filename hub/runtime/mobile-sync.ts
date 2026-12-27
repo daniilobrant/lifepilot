@@ -49,7 +49,7 @@ const known = ['shop.add', 'shop.edit', 'shop.check', 'shop.remove', 'shop.check
   'reminder.add', 'reminder.edit', 'reminder.done', 'reminder.remove', 'profile.set', 'planning.set', 'notify.set', 'place.set', 'event.create',
   'trip.create', 'project.create', 'recipe.edit', 'job.remove',
   'wardrobe.add', 'wardrobe.edit', 'wardrobe.photo', 'wardrobe.original', 'look.vote', 'wardrobe.sort', 'wardrobe.restore',
-  'look.save', 'look.remove', 'scent.add', 'scent.tags', 'scent.remove', 'sale.start', 'sale.save', 'sale.sold', 'sale.stop', 'trip.pack', 'uni.grade']
+  'look.save', 'look.remove', 'scent.add', 'scent.tags', 'scent.remove', 'sale.start', 'sale.save', 'sale.sold', 'sale.stop', 'trip.pack', 'trip.add', 'uni.grade']
 /** Welcher freigegebene Bereich eine Änderung erlaubt. */
 const areaOf = (type: string): Area | 'notify' => type.startsWith('notify.') ? 'notify' : type.startsWith('uni.') ? 'uni' : /^(?:wardrobe|look|scent|sale)\./u.test(type) ? 'wardrobe' : type.startsWith('reminder.') ? 'reminders' : type.startsWith('profile.') || type.startsWith('planning.') ? 'profile' : type.startsWith('task.') ? 'tasks' : type.startsWith('trip.') ? 'travel' : type.startsWith('money.') ? 'money'
   : type.startsWith('event.') || type.startsWith('place.') ? 'calendar' : type.startsWith('pilot.') ? 'pilot' : type.startsWith('order.') ? 'orders' : type.startsWith('job.') ? 'jobs'
@@ -231,6 +231,11 @@ function apply(store: Store, op: Op, memory: SyncMemory, hooks: SyncHooks, force
       const items = Array.isArray(op.items) ? op.items.map(word).filter(Boolean).slice(0, 20) : [], period = tripPeriods.find(entry => entry === op.period) ?? null
       if (!items.length || !day(op.date)) throw new Problem(400, 'Ungültige Verschiebung.')
       return tripChange(store, op, force, ref, `${items.length === 1 ? 'Tagespunkt' : items.length + ' Tagespunkte'} auf den ${day(op.date).split('-').reverse().join('.')}`, { kind: 'moves', items, date: day(op.date), period }, memory)
+    }
+    case 'trip.add': {
+      const title = line(op.text, 150), period = tripPeriods.find(entry => entry === op.period)
+      if (!title || !day(op.date) || !period) throw new Problem(400, 'Ungültiger Tagespunkt.')
+      return tripChange(store, op, force, ref, `„${title}“ am ${day(op.date).split('-').reverse().join('.')} einplanen`, { kind: 'activity', date: day(op.date), period, text: title, place: line(op.place, 150) }, memory)
     }
     case 'trip.remove': {
       const items = Array.isArray(op.items) ? op.items.map(word).filter(Boolean).slice(0, 20) : []

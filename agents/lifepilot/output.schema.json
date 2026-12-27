@@ -349,7 +349,8 @@
                 "windows",
                 "open",
                 "change",
-                "booking"
+                "booking",
+                "phrases"
               ],
               "type": "string"
             },
@@ -1580,7 +1581,8 @@
                       "windows",
                       "open",
                       "change",
-                      "booking"
+                      "booking",
+                      "phrases"
                     ],
                     "type": "string"
                   },

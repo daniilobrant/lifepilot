@@ -1,3 +1,4 @@
+import {ChatPhrases} from './travel-extras.tsx'
 import {Icon,iconPaths,reminderIcons,type IconName} from './icon.tsx'
 import {QuickSearch,type QuickEntry} from './quick-search.tsx'
 import {ask,FilePick,FormWindow,SafeArea} from './dialog.tsx'
@@ -1572,6 +1573,7 @@ function App() {
         openFromPilot('Bewerbungen')
       } else if (run.result.skill === 'travel') {
         const data=run.result.skillData
+        if (data && 'intent' in data && data.intent==='phrases') return
         if (data && 'intent' in data && data.intent==='change') {
           await askTripChange(run,travelSelection)
           return
@@ -2163,6 +2165,8 @@ function App() {
         {focus && !currentTripChange && !skillBusy && ['review','accepted'].includes(focus.state) && focus.result?.skill==='travel' && !focus.result.questions.length &&
           focus.result.skillData && 'intent' in focus.result.skillData && focus.result.skillData.intent==='change' ? <button type="button" className="primary"
           onClick={()=>void executeChatSkill(focus)}>Änderung anzeigen</button> : null}
+        {focus && ['review','accepted'].includes(focus.state) && focus.result?.skill==='travel' && focus.result.skillData && 'intent' in focus.result.skillData && focus.result.skillData.intent==='phrases' && focus.result.skillData.brief
+          ? <ChatPhrases key={'phrases:'+focus.id+':'+focus.turn} api={api} run={focus.id} plan={focus.result.skillData}/> : null}
         {focus && currentTripChange ? <div className="approval" aria-live="polite">
           {'offer' in currentTripChange ? <>
             {currentTripChange.offer.note ? <p className="hint">{currentTripChange.offer.note}</p> : null}
@@ -2198,7 +2202,7 @@ function App() {
           {skillResult?.orders||(focus.result?.skillData&&'orderIntent' in focus.result.skillData) ? 'Bestellungstracker öffnen' : 'Bestellungen prüfen'}</button> : null}
         {focus?.result?.skill==='finance' ? <button className="quiet" type="button" onClick={()=>{openFromPilot('Finanzen & Abos')}}>Finanzen &amp; Abos öffnen</button> : null}
         {focus && ['review','accepted'].includes(focus.state) && focus.result?.skill==='travel' && !focus.result.questions.length &&
-          !(focus.result.skillData && 'intent' in focus.result.skillData && focus.result.skillData.intent==='change') ? <button type="button"
+          !(focus.result.skillData && 'intent' in focus.result.skillData && ['change','phrases'].includes(focus.result.skillData.intent)) ? <button type="button"
           disabled={skillBusy} onClick={()=>void executeChatSkill(focus)}>{focus.result.skillData && 'intent' in focus.result.skillData &&
             focus.result.skillData.intent==='draft' ? 'Reisevorschau öffnen' : 'Urlaubsplaner öffnen'}</button> : null}
         {focus && ['review','accepted'].includes(focus.state) && focus.result?.skill === 'outfit' &&
