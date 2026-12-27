@@ -429,10 +429,10 @@ function tripTips(t,edit){
   else if(topic==='Lokales Essen')html=card(tip.entries.map(e=>`<div class="row dish">${shot(e.picture,'food','orange',e.title)}<span class="t"><b>${esc(e.title.replace(/\s*\(.*\)$/,''))}</b><small>${esc(e.detail)}</small></span></div>`))
   else if(topic==='Nützliche Sätze'){const names=[...new Set((t.phrases||[]).map(p=>p.category))]
     html=names.map(n=>section(n,card(t.phrases.filter(p=>p.category===n).map(p=>`<div class="row phrase"><span class="t"><b>${esc(p.original)}</b>${p.pronunciation?`<small>[${esc(p.pronunciation)}]</small>`:''}</span><span class="de">${esc(p.german)}</span></div>`)))).join('')||empty('Noch keine Sätze.')}
-  else{const facts=tip.entries.filter(e=>e.value&&!(t.emergency&&e.urgent&&e.value===t.emergency)),rest=tip.entries.filter(e=>!e.value),groups=[...new Set(rest.map(e=>e.section||''))]
-    html=(facts.length?`<div class="tfacts">${facts.map(e=>`<div class="tfact"${e.urgent?' data-urgent':''}>${badge(e.icon,e.urgent?'red':/wasser/i.test(e.label)?'blue':'yellow')}<span><small>${esc(e.label)}</small><b>${esc(e.value)}</b></span></div>`).join('')}</div>`:'')
+  else{const own=tip.entries.some(e=>e.urgent&&e.value),facts=[...(topic==='Sicherheit'&&!own&&t.emergency?[{label:'Notruf',value:t.emergency,urgent:true}]:[]),...tip.entries.filter(e=>e.value)],rest=tip.entries.filter(e=>!e.value),groups=[...new Set(rest.map(e=>e.section||''))]
+    html=(facts.length?`<div class="tfacts">${facts.map(e=>e.urgent?`<a class="sos" href="tel:${esc(e.value.replace(/[^\d+]/g,''))}" aria-label="${esc(e.label)} ${esc(e.value)} anrufen">${icon('phone',17)}<small>${esc(e.label)}</small><b>${esc(e.value)}</b></a>`:`<div class="tfact">${badge(e.icon,/wasser/i.test(e.label)?'blue':'yellow')}<span><small>${esc(e.label)}</small><b>${esc(e.value)}</b></span></div>`).join('')}</div>`:'')
       +groups.map(g=>(g?`<h2>${esc(g)}</h2>`:'')+card(rest.filter(e=>(e.section||'')===g).map((e,n)=>{const k='tip:'+t.id+topic+g+n;return e.detail?`<details data-k="${esc(k)}"${state.open.has(k)?' open':''}><summary class="row">${badge(e.icon,e.tone)}${inner(e.title)}<span class="next">${icon('chevron',16)}</span></summary><div class="body"><p>${esc(e.detail)}</p></div></details>`:`<div class="row">${badge(e.icon,e.tone)}${inner(e.title)}</div>`}))).join('')}
-  return tiles+(`${t.emergency?`<a class="sos" href="tel:${esc(t.emergency.replace(/\s/g,''))}" aria-label="Notruf ${esc(t.emergency)} anrufen">${icon('phone',17)}<small>Notruf</small><b>${esc(t.emergency)}</b></a>`:''}`)+html+(t.credits?.length&&/Sehens|Essen/.test(topic)?card([fold('credits:'+t.id,'Bildnachweise','Wikimedia Commons',`<ul class="credits">${t.credits.map(c=>`<li><a href="${esc(c.page)}" target="_blank" rel="noopener noreferrer">${esc(c.title)}</a> · ${esc([c.author,c.license].filter(Boolean).join(' · '))}</li>`).join('')}</ul>`)]):'')
+  return tiles+html+(t.credits?.length&&/Sehens|Essen/.test(topic)?card([fold('credits:'+t.id,'Bildnachweise','Wikimedia Commons',`<ul class="credits">${t.credits.map(c=>`<li><a href="${esc(c.page)}" target="_blank" rel="noopener noreferrer">${esc(c.title)}</a> · ${esc([c.author,c.license].filter(Boolean).join(' · '))}</li>`).join('')}</ul>`)]):'')
 }
 const section=(title,html)=>`<h2>${esc(title)}</h2>${html}`
 // Wann muss ich los? Der Mac rechnet aus Orten und Fahrzeiten; hier stehen nur Uhrzeit und Ziel.
@@ -1073,7 +1073,7 @@ const fieldKey=el=>[el.form?.dataset.form,el.form?.dataset.id,el.name,/checkbox|
 const fieldsOf=root=>[...root.querySelectorAll('form:not([data-sent]):not([data-form=studio]) :is(input,select,textarea)[name]')]
 const keepForms=root=>fieldsOf(root).filter(altered).map(el=>[fieldKey(el),/checkbox|radio/.test(el.type)?el.checked:el.value])
 const backForms=(root,kept)=>{if(!kept.length)return;const all=new Map(fieldsOf(root).map(el=>[fieldKey(el),el]));for(const[k,v]of kept){const el=all.get(k);if(el)typeof v==='boolean'?el.checked=v:el.value=v}}
-const APP_VERSION='1.11 · App 44'
+const APP_VERSION='1.11 · App 45'
 // Profil, Planung und Mitteilungen: Stand vom Mac plus wartende Änderungen (gehen raus, sobald der Mac erreichbar ist).
 function profileView(){const fields={...(data.profile?.fields||{})};for(const o of ops)if(o.type==='profile.set')for(const[k,c]of Object.entries(o.fields||{}))fields[k]=c.value;return fields}
 function planningView(){const p=structuredClone(data.profile?.planning||{routine:{},blocks:[]});for(const o of ops)if(o.type==='planning.set'){if(o.routine)Object.assign(p.routine,o.routine);if(o.blocks)p.blocks=o.blocks};return p}
@@ -1182,6 +1182,9 @@ function render(top){
   const root=state.stack[0]?.page??state.page,marked=isTab(root)?root:'more'
   // Tableiste mit Symbol und Beschriftung (HIG tab-bars.md › Best practices: Tab-Beschriftungen helfen bei der Navigation).
   $('nav').innerHTML=tabs.map(t=>`<button data-tab="${t[0]}"${marked===t[0]?' aria-current="page"':''}><i>${icon(t[1],22)}</i><span>${t[2]}</span></button>`).join('')
+  // Kürzeres Thema auf derselben Reiseseite: sichtbaren Bereich freihalten, damit nichts nach oben rutscht.
+  if(!top&&shown===here&&state.page==='trip'){const view=$('view'),hold=document.createElement('div');hold.ariaHidden='true';view.append(hold)
+    hold.style.height=Math.max(0,Math.ceil(scroll+view.clientHeight-(hold.getBoundingClientRect().top-view.getBoundingClientRect().top+view.scrollTop)))+'px'}
   $('view').scrollTop=top?(typeof top==='number'?top:0):shown===here?scroll:0
   shown=here
   sheet()

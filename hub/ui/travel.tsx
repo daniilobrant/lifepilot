@@ -443,6 +443,11 @@ function TripHead({plan,mutate,busy,api,picture}:{plan:TripPlan,mutate?:Patch,bu
   </section>
 }
 
+/** Ist das neue Thema kürzer, würde die Seite schrumpfen und nach oben rutschen. Der sichtbare Bereich bleibt deshalb reserviert. */
+const holdPosition=(event:{currentTarget:HTMLElement})=>{
+  const box=event.currentTarget
+  box.style.minHeight=Math.max(0,Math.ceil(window.innerHeight-box.getBoundingClientRect().top))+'px'
+}
 const sections={Tagesplan:'calendar',Tipps:'star',Vorbereitung:'listtodo',Buchungen:'ticket'} as const
 function TripGuide({ plan,trip,mutate,busy,api,wardrobe=[],reloadTrip }: { plan:TripPlan,trip?:string,mutate?:Patch,busy?:boolean,api?:Api,wardrobe?:WardrobeItem[],reloadTrip?:()=>Promise<void> }) {
   const [section,setSection]=useState<keyof typeof sections>('Tagesplan')
@@ -453,7 +458,7 @@ function TripGuide({ plan,trip,mutate,busy,api,wardrobe=[],reloadTrip }: { plan:
   const patchExtras=useCallback((value:object)=>setExtras(now=>now&&{...now,...value}),[setExtras])
   const nothing=useCallback(async()=>{},[])
   const today=dateInBerlin(), tasks=[...plan.checklist,...plan.extra], packed=plan.packing.filter(item=>item.done).length, done=tasks.filter(item=>item.done).length
-  return <div className="travel-stack">
+  return <div className="travel-stack trip-guide" onClickCapture={holdPosition}>
     <TripHead plan={plan} mutate={mutate} busy={busy} api={api} picture={extras?.city}/>
     <nav className="segmented" aria-label="Reiseabschnitte">
       {(Object.keys(sections) as (keyof typeof sections)[]).map(label=>

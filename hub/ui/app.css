@@ -3321,3 +3321,4 @@ strong + small, strong + span.muted, .board-title + small { margin-top:var(--s-1
 .travel-space a.icon-button { display:inline-grid; place-items:center; width:var(--h-md); height:var(--h-md); border:1px solid var(--line); border-radius:var(--r-sm); color:var(--ink); background:var(--card); } .travel-space a.icon-button .lp-icon { width:18px; height:18px; }
 .trip-dishes .trip-photo .lp-icon { width:32px; height:32px; }
 .chat-phrases .trip-phrases li { grid-template-columns:minmax(0,1fr) auto; gap:0 var(--s-2); } .chat-phrases .trip-german { grid-column:1; grid-row:2; } .chat-phrases .icon-button { grid-row:1/span 2; grid-column:2; }
+.trip-guide { align-content:start; }

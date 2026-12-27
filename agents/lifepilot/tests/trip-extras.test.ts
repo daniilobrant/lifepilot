@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { Store } from '../../../hub/runtime/store.ts'
 import { changeTrip, previewTrip, removeSavedTrip, saveTrip, trip } from '../../../hub/runtime/trips.ts'
 import { findTravelPictures, type TravelPicture } from '../../../hub/connectors/travel-pictures.ts'
-import { loadTripMedia, travelPicture, tripMedia } from '../../../hub/runtime/trip-media.ts'
+import { completeTripMedia, loadTripMedia, missingPictures, travelPicture, tripMedia } from '../../../hub/runtime/trip-media.ts'
 import { chatPhrases, savePhrases, tripPhrases } from '../../../hub/runtime/trip-phrases.ts'
 import { addTripDocument, tripDocuments } from '../../../hub/runtime/trip-documents.ts'
 import { readBookingMail, reservationsFromMarkup } from '../../../hub/runtime/booking-mail.ts'
@@ -139,4 +139,29 @@ test('Symbols: emergency number, facts and short day points', () => {
   assert.equal(tipSymbol('Apps & Transport', 'Metro und Tram'), 'train'); assert.equal(activitySymbol('Abendessen in der Altstadt'), 'food')
   const [first, rest] = splitActivity('Spaziergang durch die Altstadt bis zum Ufer. Im Januar wird es früh dunkel, nutzt also das Tageslicht und nehmt einen Schirm mit, falls es regnet.')
   assert.equal(first, 'Spaziergang durch die Altstadt bis zum Ufer.'); assert.ok(rest.startsWith('Im Januar'))
+})
+
+test('Every saved trip gets its pictures without being opened, failed ones are tried again later', withStore(async (store, id) => {
+  const other = saveTrip(store, previewTrip({ destination: 'Musterstadt', departure: 'Beispielort', start: '2027-06-06', end: '2027-06-08', people: 1, interests: '', transport: 'rail' }).id).id
+  let fail = true, runs = 0
+  const find: typeof findTravelPictures = async (wishes, _signal, found) => { runs++; for (const wish of wishes) if (!wish.known) found(wish.id, { title: wish.name + '.jpg', page: 'https://commons.wikimedia.org/x', author: 'Erika Muster', license: 'CC BY 4.0', licenseUrl: '', photo: jpeg }); if (fail) { store.db.exec('DELETE FROM travel_pictures'); throw new Error('beschäftigt') } }
+  const now = Date.parse('2027-05-01T10:00:00Z'), sweep = (minutes: number, first = false) => completeTripMedia(store, '2027-05-20', undefined, { find, now: now + minutes * 60_000, first })
+  await sweep(0, true); assert.equal(runs, 2)
+  fail = false
+  await sweep(5); assert.equal(runs, 2, 'nicht sofort erneut fragen')
+  await sweep(11); assert.equal(runs, 4)
+  for (const entry of [id, other]) { assert.ok(tripMedia(store, trip(store, entry)).city); assert.equal(missingPictures(store, trip(store, entry)).length, 0) }
+  await sweep(60); assert.equal(runs, 4, 'fertig heißt fertig')
+}))
+
+test('A busy search does not stop the other pictures, and dishes are looked up in the local language', async () => {
+  const got: string[] = [], hosts = new Set<string>()
+  await assert.rejects(findTravelPictures(['Erstes Gericht', 'Zweites Gericht', 'Regionalsuppe'].map(name => ({ id: name, kind: 'food' as const, name, place: 'Lissabon, Portugal', local: 'pt' })), AbortSignal.timeout(5000), (id, picture) => { if (picture) got.push(id) },
+    (async (input: URL | string) => { const url = new URL(String(input)), search = url.searchParams.get('gsrsearch') ?? ''; hosts.add(url.hostname)
+      if (url.hostname === 'thumb.wikimedia.org') return new Response(jpeg)
+      if (search.startsWith('Erstes')) return json({ error: { code: 'cirrussearch-too-busy-error' } })
+      if (search) return json({ query: { pages: [{ title: 'Zweites Gericht', index: 1, pageimage: 'Zwei.jpg' }] } })
+      if (url.searchParams.get('prop') === 'imageinfo') return json({ query: { pages: url.searchParams.get('titles')!.split('|').map(name => info(name.replace('File:', ''))) } })
+      return json({ query: { pages: url.hostname.startsWith('pt.') ? [{ title: 'Regionalsuppe', pageimage: 'Suppe.jpg' }] : [] } }) }) as unknown as typeof fetch, 0))
+  assert.deepEqual(got.sort(), ['Regionalsuppe', 'Zweites Gericht']); assert.ok(hosts.has('pt.wikipedia.org'))
 })

@@ -192,9 +192,9 @@ export function TripTips({plan,extras,api,trip,mutate,busy,onRefresh,onPhrases}:
   const [topic,setTopic]=useState<TripTip['topic']>('Sehenswürdigkeiten')
   const tip=plan.tips.find(entry=>entry.topic===topic)
   const credits=topic==='Sehenswürdigkeiten' ? extras?.sights.flatMap(sight=>sight.picture ? [sight.picture] : []) : topic==='Lokales Essen' ? Object.values(extras?.dishes??{}) : []
-  // Der Notruf steht über jedem Thema. Themen mit eigener Notrufnummer zeigen sie samt Erklärung selbst.
+  // Notruf nur unter Sicherheit, der Rettungsdienst unter Gesundheit. Fehlt er unter Sicherheit, kommt die Nummer aus den übrigen Tipps.
   const own=tip?.content.sections.some(section=>section.items.some(item=>isEmergency(tipFact(item.title)?.label??'')))
-  const emergency=own ? '' : emergencyNumber(plan.tips)
+  const emergency=topic!=='Sicherheit' || own ? '' : emergencyNumber(plan.tips)
   return <>
     <div className="trip-topics" role="group" aria-label="Tipp-Themen">{topicOrder.map(name=><button type="button" key={name} aria-pressed={topic===name} onClick={()=>setTopic(name)}>
       <Badge icon={topicSymbols[name].icon} tone={topicSymbols[name].tone}/><span>{topicSymbols[name].label}</span></button>)}</div>

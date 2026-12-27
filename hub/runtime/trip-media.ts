@@ -5,6 +5,7 @@ import type { Store } from './store.ts'
 import { Problem } from './settings.ts'
 import { trip } from './trips.ts'
 import type { Trip } from './trip-types.ts'
+import { tripLanguage } from './trip-symbols.ts'
 import { sightKinds, type PictureCredit, type Sight, type TripSight } from './trip-extra-types.ts'
 
 type Saved = { sights: Sight[], dishes: { title: string, wiki?: string }[], city?: string, complete: boolean }
@@ -22,7 +23,11 @@ const kindOf = (name: string): Sight['kind'] => /museum|galerie|gallery/iu.test(
   : /strand|playa|beach|bad\b|therme|heilbad/iu.test(name) ? 'Baden' : /park|garten|wald|berg|schlucht|barranco|canal|see\b/iu.test(name) ? 'Natur' : /viertel|altstadt|district/iu.test(name) ? 'Viertel' : /aussicht|observat|turm|tower/iu.test(name) ? 'Aussicht' : 'Wahrzeichen'
 function saved(store: Store, current: Trip): Saved {
   const row = store.db.prepare('SELECT data FROM trip_sights WHERE trip_id=?').get(current.id)
-  if (row) return JSON.parse(String(row.data)) as Saved
+  if (row) {
+    // Kommen später Gerichte in den Reiseguide, gehören sie dazu.
+    const data = JSON.parse(String(row.data)) as Saved, known = new Set(data.dishes.map(dish => dish.title))
+    return { ...data, dishes: [...data.dishes, ...tipTitles(current, 'Lokales Essen').filter(item => !known.has(item.title)).map(item => ({ title: item.title }))] }
+  }
   return { complete: false, dishes: tipTitles(current, 'Lokales Essen').map(item => ({ title: item.title })),
     sights: tipTitles(current, 'Sehenswürdigkeiten').map(item => ({ name: item.title, text: item.detail ?? '', kind: kindOf(item.title), minutes: 0, area: '', top: false })) }
 }
@@ -82,13 +87,15 @@ export function cleanSights(raw: unknown, dishes: string[]): Saved {
 
 const jobs = new Map<string, Promise<void>>()
 export const mediaRunning = (id: string) => jobs.has(id)
-const retryAfter = 30 * 86_400_000
-/** Welche Bilder noch fehlen. Erfolglose Suchen werden erst nach 30 Tagen wiederholt. */
+const retryAfter = 7 * 86_400_000
+/** Welche Bilder noch fehlen. Erfolglose Suchen werden erst nach sieben Tagen wiederholt. */
 export function missingPictures(store: Store, current: Trip): PictureWish[] {
   const data = saved(store, current), place = current.draft.destination
   const wishes: PictureWish[] = [{ id: pictureId('city', cityOf(current), place), kind: 'city', name: cityOf(current), place, wiki: data.city },
     ...data.sights.map(sight => ({ id: pictureId('sight', sight.name, place), kind: 'sight' as const, name: sight.name, place, wiki: sight.wiki })),
     ...data.dishes.map(dish => ({ id: pictureId('food', dishName(dish.title), place), kind: 'food' as const, name: dishName(dish.title), place, wiki: dish.wiki }))]
+  const local = tripLanguage(place).slice(0, 2)
+  if (local) for (const wish of wishes) wish.local = local
   const since = new Date(Date.now() - retryAfter).toISOString()
   const missing = wishes.filter((wish, index) => wishes.findIndex(other => other.id === wish.id) === index &&
     !store.db.prepare('SELECT 1 FROM travel_pictures WHERE id=? AND (photo IS NOT NULL OR fetched>?)').get(wish.id, since))
@@ -118,4 +125,26 @@ export function loadTripMedia(store: Store, id: string, ask?: typeof runStructur
   })().finally(() => jobs.delete(id))
   jobs.set(id, job)
   return job
+}
+
+const attempts = new Map<string, { count: number, next: number }>()
+let sweeping: Promise<void> | undefined
+/**
+ * Geht alle gespeicherten Reisen durch, kommende zuerst, und lädt nach, was fehlt. Gescheiterte Versuche warten jedes Mal länger, höchstens sechs Stunden.
+ * Die Liste der Sehenswürdigkeiten braucht das Modell und entsteht nur für laufende und kommende Reisen; Bilder gibt es für alle.
+ */
+export function completeTripMedia(store: Store, today: string, ask?: typeof runStructuredCodex, options: { find?: typeof findTravelPictures, now?: number, first?: boolean } = {}) {
+  return sweeping ??= (async () => {
+    if (options.first) { attempts.clear(); store.db.exec('DELETE FROM travel_pictures WHERE photo IS NULL') }
+    const now = options.now ?? Date.now()
+    for (const row of store.db.prepare(`SELECT id,json_extract(plan,'$.draft.end')>=? coming FROM trips ORDER BY coming DESC, json_extract(plan,'$.draft.start')`).all(today)) {
+      const id = String(row.id), model = row.coming ? ask : undefined
+      const open = () => { try { const current = trip(store, id); return Boolean(model) && !tripMedia(store, current).complete || missingPictures(store, current).length > 0 } catch { return false } }
+      if (jobs.has(id) || (attempts.get(id)?.next ?? 0) > now || !open()) continue
+      await loadTripMedia(store, id, model, { find: options.find }).catch(() => undefined)
+      if (!open()) { attempts.delete(id); continue }
+      const count = (attempts.get(id)?.count ?? 0) + 1
+      attempts.set(id, { count, next: now + Math.min(6 * 3_600_000, 10 * 60_000 * 2 ** (count - 1)) })
+    }
+  })().finally(() => { sweeping = undefined })
 }

@@ -2,10 +2,16 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.11.1 · 27. Dezember 2026
+
+- **Urlaubsplaner bleibt stehen:** Beim Wechsel von Thema, Filter oder Reiter springt die Seite nicht mehr nach oben, am Mac und am iPhone.
+- **Notruf:** Steht nur noch unter „Sicherheit“, der Rettungsdienst unter „Gesundheit“. Am iPhone lassen sich beide antippen und anrufen.
+- **Bilder für alle Reisen:** LifePilot lädt Stadt, Sehenswürdigkeiten und Gerichte für vorhandene und neue Reisen von selbst im Hintergrund. Fehlt etwas, versucht es die App später erneut. Regionale Gerichte findet sie auch in der Wikipedia des Landes.
+
 ## v1.11.0 · 27. Dezember 2026
 
 - **Sehenswürdigkeiten mit Bildern:** Alle wichtigen Orte der Stadt mit Foto, kurzer Beschreibung, Dauer und Karte, auch solche außerhalb des Tagesplans. „Reiseplan“ fügt sie an Tag und Tageszeit ein.
-- **Weniger Text, mehr Symbole:** Stadtfoto als Kopf, farbige Symbole für jedes Thema, jeden Tagespunkt und jede Buchung. Die Notrufnummer steht rot unter „Tipps“. Erklärungen klappen erst auf Klick auf.
+- **Weniger Text, mehr Symbole:** Stadtfoto als Kopf, farbige Symbole für jedes Thema, jeden Tagespunkt und jede Buchung. Erklärungen klappen erst auf Klick auf.
 - **Gerichte mit Foto:** Die Bilder kommen von Wikipedia und Wikimedia Commons, mit Urheber und Lizenz.
 - **Übersetzer:** Sätze stehen in einer Zeile mit Aussprache. Eigene Sätze übersetzen oder nach Kategorie erzeugen, in der Reise und im Pilot-Chat.
 - **Buchungen:** PDF, JPEG oder PNG anhängen, Buchungen bearbeiten und löschen. Bestätigungen aus E-Mails werden lokal erkannt und mit Adresse und Zeiten eingetragen, wenn genau eine Reise passt.

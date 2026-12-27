@@ -2,7 +2,7 @@
  * Reisebilder kommen immer aus derselben freien Quelle: Wikipedia und Wikimedia Commons. Beide sind kostenlos, brauchen kein Konto
  * und nennen Urheber und Lizenz. Übertragen werden nur Namen von Orten und Gerichten, nie Reisedaten oder Angaben zur Person.
  */
-export type PictureWish = { id: string, kind: 'city' | 'sight' | 'food', name: string, place: string, wiki?: string, known?: boolean }
+export type PictureWish = { id: string, kind: 'city' | 'sight' | 'food', name: string, place: string, wiki?: string, known?: boolean, local?: string }
 export type TravelPicture = { title: string, page: string, author: string, license: string, licenseUrl: string, photo: Buffer }
 type Point = { lat: number, lon: number }
 type Page = { title: string, index?: number, missing?: boolean, pageimage?: string, coordinates?: Point[], pageprops?: { disambiguation?: string } }
@@ -127,6 +127,21 @@ export async function findTravelPictures(wishes: PictureWish[], signal: AbortSig
     }
   }
   await deliver(hits.splice(0))
+  // Regionale Gerichte und Orte stehen oft nur in der Wikipedia des Landes. Auch das geht gesammelt und ohne Suche.
+  const local = wishes.find(wish => /^[a-z]{2}$/u.test(wish.local ?? ''))?.local
+  const regional = open.filter(wish => wish.kind !== 'city' && !/[|#<>[\]{}]/u.test(wish.name))
+  if (local && (local !== 'en' || regional.some(wish => !wish.wiki))) for (let start = 0; start < regional.length; start += 40) {
+    const part = regional.slice(start, start + 40)
+    const result = await ask(`${local}.wikipedia.org`, { titles: [...new Set(part.map(wish => wish.name))].join('|'), redirects: '1', ...details }).catch(error => { if (signal.aborted) throw error; return {} as Awaited<ReturnType<typeof ask>> })
+    const pages = new Map((result.pages ?? []).map(page => [page.title, page])), steps = new Map([...(result.normalized ?? []), ...(result.redirects ?? [])].map(step => [step.from, step.to]))
+    for (const wish of part) {
+      let title = wish.name
+      for (let i = 0; i < 4 && steps.has(title); i++) title = steps.get(title)!
+      const page = pages.get(title)
+      if (page && (wish.kind === 'food' || centre) && fits(wish, page)) take(wish, page)
+    }
+  }
+  await deliver(hits.splice(0))
   // 2. Artikel ohne Titelbild und Gerichte: direkt in der gleichnamigen Commons-Kategorie nachsehen, ganz ohne Suche.
   // Ist die Lage nicht bestätigt, muss der Dateiname auch die Stadt nennen.
   for (const wish of open.filter(entry => entry.kind === 'food' || entry.kind === 'sight' && !distant.has(entry))) {
@@ -140,26 +155,32 @@ export async function findTravelPictures(wishes: PictureWish[], signal: AbortSig
     }
   }
   await deliver(hits.splice(0))
-  // 3. Was fehlt, einzeln suchen, mit großem Abstand. Bleibt Wikimedia beschäftigt, geht es beim nächsten Öffnen weiter.
+  // 3. Was fehlt, einzeln suchen, mit großem Abstand. Ist Wikimedia beschäftigt, kommt das nächste Bild dran; der Rest folgt beim nächsten Durchlauf.
   const searched: PictureWish[] = []
+  let busy = 0, failure: unknown
   const slow = async (host: 'de.wikipedia.org' | 'commons.wikimedia.org', params: Record<string, string>) => { const result = await ask(host, params); await pause(gap * 4); return result }
   for (const wish of [...open].sort((a, b) => Number(b.kind === 'city') - Number(a.kind === 'city'))) {
-    const city = wish.place.split(',')[0]
-    const result = await slow('de.wikipedia.org', { generator: 'search', gsrsearch: wish.kind === 'sight' ? wish.name + ' ' + city : wish.name, gsrlimit: '4', gsrnamespace: '0', ...details })
-    const pages = (result.pages ?? []).sort((a, b) => (a.index ?? 9) - (b.index ?? 9))
-    const page = pages.find(entry => fits(wish, entry) && fold(entry.title) !== fold(wish.kind === 'sight' ? city : '') && Math.max(overlap(wish.name, entry.title), overlap(entry.title.replace(/\(.*\)/u, ''), wish.name)) >= .6)
-    if (wish.kind === 'city' && page?.coordinates?.[0]) centre = page.coordinates[0]
-    if (page) take(wish, page)
-    else if (wish.kind !== 'city' && nameWords(wish.name).length) {
-      // Regionale Gerichte und kleine Orte haben oft keinen Artikel, aber Fotos bei Commons.
-      const more = await slow('commons.wikimedia.org', { generator: 'search', gsrsearch: wish.name + (wish.kind === 'sight' ? ' ' + city : '') + ' filetype:bitmap', gsrnamespace: '6', gsrlimit: '6' })
-      const file = (more.pages ?? []).sort((a, b) => (a.index ?? 9) - (b.index ?? 9)).map(entry => entry.title.replace(/^File:/u, '')).find(title => !useless.test(title) && overlap(wish.name, title) === 1)
-      if (file) { hits.push({ wish, file }); open = open.filter(entry => entry !== wish) }
-    }
-    searched.push(wish)
-    await deliver(hits.splice(0))
+    if (busy >= 3) break
+    try {
+      const city = wish.place.split(',')[0]
+      const result = await slow('de.wikipedia.org', { generator: 'search', gsrsearch: wish.kind === 'sight' ? wish.name + ' ' + city : wish.name, gsrlimit: '4', gsrnamespace: '0', ...details })
+      const pages = (result.pages ?? []).sort((a, b) => (a.index ?? 9) - (b.index ?? 9))
+      const page = pages.find(entry => fits(wish, entry) && fold(entry.title) !== fold(wish.kind === 'sight' ? city : '') && Math.max(overlap(wish.name, entry.title), overlap(entry.title.replace(/\(.*\)/u, ''), wish.name)) >= .6)
+      if (wish.kind === 'city' && page?.coordinates?.[0]) centre = page.coordinates[0]
+      if (page) take(wish, page)
+      else if (wish.kind !== 'city' && nameWords(wish.name).length) {
+        // Regionale Gerichte und kleine Orte haben oft keinen Artikel, aber Fotos bei Commons.
+        const more = await slow('commons.wikimedia.org', { generator: 'search', gsrsearch: wish.name + (wish.kind === 'sight' ? ' ' + city : '') + ' filetype:bitmap', gsrnamespace: '6', gsrlimit: '6' })
+        const file = (more.pages ?? []).sort((a, b) => (a.index ?? 9) - (b.index ?? 9)).map(entry => entry.title.replace(/^File:/u, '')).find(title => !useless.test(title) && overlap(wish.name, title) === 1)
+        if (file) { hits.push({ wish, file }); open = open.filter(entry => entry !== wish) }
+      }
+      searched.push(wish)
+      await deliver(hits.splice(0))
+      busy = 0
+    } catch (error) { if (signal.aborted) throw error; failure = error; busy++; await pause(gap * 8) }
   }
   for (const wish of searched) if (open.includes(wish) && !wish.known) found(wish.id, null)
+  if (failure) throw failure
 }
 export function imageType(photo: Uint8Array) {
   const bytes = Buffer.from(photo.buffer, photo.byteOffset, Math.min(photo.byteLength, 12))

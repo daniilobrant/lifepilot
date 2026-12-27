@@ -1,4 +1,4 @@
-# LifePilot 1.11.0
+# LifePilot 1.11.1
 
 <p align="center"><strong>Ansicht wählen:</strong>&nbsp; 🌙 <strong>Dunkler Modus</strong> (diese Seite) &nbsp;·&nbsp; <a href="docs/README-HELL.md">☀️ Heller Modus</a></p>
 
@@ -157,7 +157,7 @@ Bewerbungen nach Status, Gespräche als Termine, Vorschläge aus Mails, dazu Ste
 
 <a href="docs/screenshots/dunkel/08-reise.png"><img src="docs/screenshots/dunkel/08-reise.png" alt="Reiseplan Lissabon mit Tagesplan"></a>
 
-Reisevorschau für Städte, Regionen und Inseln, freie Reisezeiträume, Anreise, Unterkunft, Tagesplan, Tipps und Buchungen. Zu jeder Stadt stehen alle wichtigen Sehenswürdigkeiten mit Foto und kurzer Beschreibung bereit und kommen mit einem Klick in den Reiseplan. Gerichte haben ebenfalls Fotos, jedes Thema hat sein Symbol, die Notrufnummer steht rot unter den Tipps. Ein Übersetzer liefert Sätze mit Aussprache, auch im Pilot-Chat. Buchungsbestätigungen erkennt LifePilot in den E-Mails und trägt Unterkunft, Adresse und Zeiten ein, Unterlagen hängst du als PDF oder Foto an. Termine lassen sich in den Google-Kalender übernehmen. Im Pilot-Chat planst du eine gespeicherte Reise um: Tagespunkte per Stichwort verschieben („Altstadt lieber am 14. nachmittags“), ändern, löschen oder Tage umbenennen. Tagestitel und Texte passen sich an, gespeichert wird erst nach deinem „Ja“.
+Reisevorschau für Städte, Regionen und Inseln, freie Reisezeiträume, Anreise, Unterkunft, Tagesplan, Tipps und Buchungen. Zu jeder Stadt stehen alle wichtigen Sehenswürdigkeiten mit Foto und kurzer Beschreibung bereit und kommen mit einem Klick in den Reiseplan. Gerichte haben ebenfalls Fotos, jedes Thema hat sein Symbol, Notruf und Rettungsdienst stehen rot unter Sicherheit und Gesundheit. Ein Übersetzer liefert Sätze mit Aussprache, auch im Pilot-Chat. Buchungsbestätigungen erkennt LifePilot in den E-Mails und trägt Unterkunft, Adresse und Zeiten ein, Unterlagen hängst du als PDF oder Foto an. Termine lassen sich in den Google-Kalender übernehmen. Im Pilot-Chat planst du eine gespeicherte Reise um: Tagespunkte per Stichwort verschieben („Altstadt lieber am 14. nachmittags“), ändern, löschen oder Tage umbenennen. Tagestitel und Texte passen sich an, gespeichert wird erst nach deinem „Ja“.
 
 <table>
 <tr>

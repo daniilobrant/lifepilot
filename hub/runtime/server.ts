@@ -47,7 +47,7 @@ import { newsState, savePreferences, startNews } from './news.ts'
 import { previewTripChange, decideTripChange, tripOfferRun } from './trip-chat-change.ts'
 import { trips, trip, previewTrip, chatTripPreview, generateTripPreview, saveTrip, changeTrip, tripDateChange, readTripPreview, removeSavedTrip } from './trips.ts'
 import { travelWindows } from './trip-windows.ts'
-import { destinationPicture, loadTripMedia, mediaRunning, missingPictures, travelPicture, tripMedia } from './trip-media.ts'
+import { completeTripMedia, destinationPicture, loadTripMedia, mediaRunning, missingPictures, travelPicture, tripMedia } from './trip-media.ts'
 import { askPhrases, chatPhrases, phraseTrip, removePhrase, savePhrases, tripPhrases } from './trip-phrases.ts'
 import { addTripDocument, documentLimit, removeTripDocument, tripDocument, tripDocuments } from './trip-documents.ts'
 import { attachMailBookings, decideMailBooking, markSearched, openMailBookings, scanBookingMails, searchedRecently } from './trip-mail.ts'
@@ -3022,6 +3022,12 @@ server.listen(port, '127.0.0.1', () => {
     if (!acceptance && !audit && !nightbot) {
       setTimeout(() => void retryTripBlocks(), 20_000).unref()
       setInterval(() => void retryTripBlocks(), 10 * 60_000).unref()
+    }
+    if (!acceptance && !audit) {
+      // Bilder und Sehenswürdigkeiten für alle vorhandenen und neuen Reisen, ohne dass man sie öffnen muss.
+      const pictures = (first = false) => { if (!stopping) void completeTripMedia(store, dateInBerlin(), cloudModel ? runStructuredCodex : undefined, { first }).catch(() => console.warn('Reisebilder konnten nicht vollständig geladen werden.')) }
+      setTimeout(() => pictures(true), 15_000).unref()
+      setInterval(() => pictures(), 10 * 60_000).unref()
     }
     // iPhone-Kopie automatisch aktuell halten (nicht im Test- oder Prüfprofil).
     if (!acceptance && !audit && !nightbot) setInterval(() => void mobile.auto(phoneExtras).catch(() => undefined), 30_000).unref()
