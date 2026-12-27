@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { GoogleConnector, googleScopes } from '../../../hub/connectors/google.ts'
@@ -93,5 +93,10 @@ test('Verlorene Kalender-Kennung: LifePilot findet den eigenen Kalender wieder u
     assert.equal(googleLifePilotCalendar(store), 'eigen@x')
     assert.deepEqual([creations, inserts], [2, 1])
     assert.equal(trip(store, key).googleCalendar, 'saved')
+    // Eine Anmeldung mit älterer Berechtigung gilt nicht als funktionierende Verbindung.
+    const file = join(temp, 'google', 'calendar-grant.json'), reading = () => connector.status().find(item => item.service === 'calendar')
+    assert.equal(reading()?.expired, undefined)
+    writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), scope: 'https://www.googleapis.com/auth/calendar.events.owned.readonly' }))
+    assert.equal(reading()?.expired, true)
   } finally { rmSync(temp, { recursive: true, force: true }) }
 })

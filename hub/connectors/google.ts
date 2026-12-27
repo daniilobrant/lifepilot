@@ -133,7 +133,8 @@ export class GoogleConnector {
           (service === 'gmail-content' && existsSync(this.path('gmail', 'client'))) ||
           (service==='calendar-write'&&existsSync(this.path('calendar','client'))), connected,
         ...(typeof grant?.since === 'string' && Number.isFinite(Date.parse(grant.since)) ? { since: grant.since } : {}),
-        ...(grant?.rejected === true ? { expired: true } : {}),
+        // Auch eine Anmeldung mit älterer Berechtigung funktioniert nicht mehr und braucht eine neue Anmeldung.
+        ...(grant?.rejected === true || grant && grant.scope !== googleScopes[service] ? { expired: true } : {}),
       }
     })
   }

@@ -2,6 +2,10 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.10.2 · 27. Dezember 2026
+
+- **Google-Verbindungen:** Eine Anmeldung mit veralteter Berechtigung steht jetzt als „Abgelaufen“ mit „Neu anmelden“ in den Einstellungen, statt fälschlich als „Verbunden“.
+
 ## v1.10.1 · 27. Dezember 2026
 
 - **Einkauf beenden:** Abgehakte Artikel verschwinden jetzt immer von der Liste. Bisher blieben Artikel stehen, deren interner Name aus einer älteren Version stammte.
