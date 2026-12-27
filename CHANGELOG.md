@@ -7,6 +7,7 @@ Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände
 - **Urlaubsplaner bleibt stehen:** Beim Wechsel von Thema, Filter oder Reiter springt die Seite nicht mehr nach oben, am Mac und am iPhone.
 - **Notruf:** Steht nur noch unter „Sicherheit“, der Rettungsdienst unter „Gesundheit“. Am iPhone lassen sich beide antippen und anrufen.
 - **Bilder für alle Reisen:** LifePilot lädt Stadt, Sehenswürdigkeiten und Gerichte für vorhandene und neue Reisen von selbst im Hintergrund. Fehlt etwas, versucht es die App später erneut. Regionale Gerichte findet sie auch in der Wikipedia des Landes.
+- **iPhone:** „Buchungen“ steht im Urlaubsplaner jetzt ganz am Ende, wie am Mac.
 
 ## v1.11.0 · 27. Dezember 2026
 
