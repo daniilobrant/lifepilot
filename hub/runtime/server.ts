@@ -3,7 +3,7 @@ import {researchPantryRecipes} from '../connectors/recipe-web.ts'
 import {localRecipePreference,recipeRequest} from './recipe-preferences.ts'
 import {taskBoardFromChat} from './tasks-board-chat.ts'
 import {changeBoardSource,taskBoard} from './tasks-board.ts'
-import { addReminder, completeReminder, dueReminderPushes, editReminder, listReminders, markReminderPushed, reminder, reminderAlerts, reminderDialog, reminderKinds, reminderRepeats, remindersBetween, remindersOn, removeReminder, syncLinkedReminders, syncMacReminders } from './reminders.ts'
+import { addReminder, completeReminder, dueReminderPushes, editReminder, listReminders, markReminderPushed, reminder, reminderAlerts, reminderDialog, type ReminderDraft, reminderKinds, reminderRepeats, remindersBetween, remindersOn, removeReminder, syncLinkedReminders, syncMacReminders } from './reminders.ts'
 import type {CalendarWindow,ExternalConflicts} from './calendar-conflicts.ts'
 import {projectFromChat} from './project-chat.ts'
 import {applyProjectChange,manualProjectPlan,prepareProjectChange,prepareProjectEditor,projectOverview} from './projects.ts'
@@ -56,7 +56,10 @@ import { translatedCategory, type TripExtras } from './trip-extra-types.ts'
 import { imageType } from '../connectors/travel-pictures.ts'
 import { tripCalendarTitle } from './trip-types.ts'
 import {searchTripAddresses,searchTripPlaces} from '../connectors/trip-places.ts'
-import { weatherFromChat } from './weather-chat.ts'
+import { chatWhen } from './chat-when.ts'
+import { lookup, type LookupTools } from './chat-lookup.ts'
+import type { LocalReply } from './chat-local.ts'
+import { cityOf, weatherFromChat } from './weather-chat.ts'
 import { fetchOutfitWeather, outfitLocation } from '../connectors/outfit-weather.ts'
 import { outfitGarment, productWardrobeFields, textProductColor } from './outfit-fields.ts'
 import { matchProductPhoto } from './outfit-catalog.ts'
@@ -77,7 +80,7 @@ import { phoneRun } from './phone-chat.ts'
 import { fetchTransit, searchStops } from '../connectors/transit.ts'
 import { join } from 'node:path'
 import { acceptance, audit, chatMode, cloudModel, data, fixtures, host, MAX_INPUT, MODEL_MS, nightbot, origin, port, Problem, root, secretPath, probeSecretPath, version } from './settings.ts'
-import { Store, type Channel } from './store.ts'
+import { partCommand, Store, type Channel } from './store.ts'
 import { connectors } from '../connectors/catalog.ts'
 import { GoogleConnector, googleService, type GoogleEvent } from '../connectors/google.ts'
 import { MacCalendar, holidayCalendar, macCalendarBridge } from '../connectors/mac-calendar.ts'
@@ -85,7 +88,7 @@ import { analyzeCodexImage, analyzeCodexPieces } from '../adapters/codex-image.t
 import { runCodex } from '../adapters/codex.ts'
 import { claudeAvailable, modelProvider, setModelProvider } from '../adapters/claude.ts'
 import { agentDirectory, type DirectoryEvent, type GoogleStatus } from './agent-directory.ts'
-import { analyseMessage } from './message-analysis.ts'
+import { analyseMessage, severalRequests } from './message-analysis.ts'
 import { berlinInstant } from '../../agents/lifepilot/tools/validate.ts'
 import type { TaskPatch, Step } from './workspace.ts'
 import { bounded, dateInBerlin, isDate, mondayOf, shiftDay } from './values.ts'
@@ -142,14 +145,14 @@ mobile.connect({
     } catch { return [] }
   }),
   // Pilot-Chat vom iPhone: dieselben Wege wie der Chat am Mac. Sichtbar sind nur Aufträge, die das iPhone selbst begonnen hat.
-  chat: async (request, own) => {
+  chat: async (request, own, shared) => {
     if (chatMode === 'disabled') throw new Problem(423, 'Der Pilot-Chat ist am Mac noch nicht freigegeben.')
     const model = cloudModel ? (modelProvider() === 'claude' ? 'Claude' : 'Codex') : 'LifePilot (lokal)'
-    const show = (key: string) => phoneRun(store.present(store.run(key)) as never, model, googleWritable())
-    const mine = (key: string) => { if (!own.includes(key)) throw new Problem(404, 'Dieser Auftrag ist am iPhone nicht verfügbar.'); return key }
+    const show = (key: string) => phoneRun(store.present(store.run(key)) as never, model, googleWritable(), store.parts(key) as never, shared)
+    const mine = (key: string) => { if (!own.includes(key) && !own.includes(store.parentOf(key) ?? '')) throw new Problem(404, 'Dieser Auftrag ist am iPhone nicht verfügbar.'); return key }
     if (request.op === 'send') {
-      if (request.run) { store.followup(mine(request.run), request.text, randomUUID(), request.turn!, 'ui', false); return { run: show(request.run), started: request.run } }
-      const made = store.create(request.text, 'lifepilot', randomUUID(), 'ui', false, request.note)
+      if (request.run) { store.followup(mine(request.run), request.text, randomUUID(), request.turn!, 'ui', false); const parent = store.parentOf(request.run); return parent ? { run: show(parent), started: parent } : { run: show(request.run), started: request.run } }
+      const made = store.create(request.text, 'lifepilot', randomUUID(), 'ui', false, request.note, false, request.previous ? mine(request.previous) : null)
       return { run: show(made.id), started: made.id }
     }
     if (request.op === 'view') return { runs: request.runs.filter(key => own.includes(key)).flatMap(key => { try { return [show(key)] } catch { return [] } }) }
@@ -176,10 +179,12 @@ mobile.connect({
         return { run: show(request.run), note: `${done.checked} Mails geprüft, ${done.added} neu im Posteingang.` + (done.limited ? ' Der Abruf hat sein Limit erreicht.' : '') }
       } finally { scanningInbox = false }
     }
+    // Bei einem Teilauftrag zeigt das iPhone weiter die ganze Nachricht.
+    const shown = store.parentOf(mine(request.run)) ?? request.run
     const result = await decideRun(mine(request.run), request.approval, request.decision, request.google === true, request.overlapToken, 'ui') as { calendarConfirmation?: { token: string, conflicts: { title: string, at: string }[], incomplete: boolean } }
-    if (result.calendarConfirmation) return { run: show(request.run), overlap: { token: result.calendarConfirmation.token, incomplete: result.calendarConfirmation.incomplete,
+    if (result.calendarConfirmation) return { run: show(shown), overlap: { token: result.calendarConfirmation.token, incomplete: result.calendarConfirmation.incomplete,
       conflicts: result.calendarConfirmation.conflicts.slice(0, 5).map(item => ({ title: String(item.title).slice(0, 120), at: String(item.at).slice(0, 16) })) } }
-    return { run: show(request.run) }
+    return { run: show(shown) }
   },
   places: query => acceptance ? Promise.resolve([]) : searchPlanningPlaces(query),
   // Kassenbon vom iPhone: nur lokale Texterkennung auf dem Mac, kein Bild an ein Modell.
@@ -1114,29 +1119,38 @@ async function work() {
   const controller = new AbortController()
   active = { id: next.id, controller }
   try {
-    const latest=next.payload.messages.at(-1)?.input??''
+    const latest=store.spoken(next.id).at(-1)??''
     // Erinnerungen im Chat: „Erinner mich morgen um 9 an …“ lokal anlegen, ohne Modell. Fehlt etwas, fragt Pilot gezielt mit Antwort-Knöpfen nach.
-    const dialog = reminderDialog(next.payload.messages.map(message => message.input), next.payload.messages.at(-1)?.referenceDay ?? dateInBerlin())
+    const dialog = reminderDialog(store.spoken(next.id), next.payload.messages.at(-1)?.referenceDay ?? dateInBerlin())
     const source = dialog ? 'chat:' + next.id + ':' + dialog.start : ''
     if (dialog && !store.db.prepare('SELECT 1 FROM reminders WHERE source=?').get(source)) {
       if ('ask' in dialog) {
-        if (!stopping && !controller.signal.aborted) store.finish(next.id, { tasks: [], questions: [dialog.ask], ...(dialog.choices.length && { choices: dialog.choices }) }, null, offlineMetrics)
+        if (!stopping && !controller.signal.aborted) store.finishLookup(next.id, { result: { tasks: [], questions: [dialog.ask], ...(dialog.choices.length && { choices: dialog.choices }) }, local: { private: true } })
         return
       }
-      const made = addReminder(store, { ...dialog.draft, source })
-      const when = made.due_date.split('-').reverse().join('.') + (made.time ? ' um ' + made.time : ' (Mitteilung um 9 Uhr)')
-      const extra = [made.repeat !== 'none' ? reminderRepeats[made.repeat] : '', made.alert1 ? 'Hinweis ' + reminderAlerts.find(([m]) => m === made.alert1)?.[1] : ''].filter(Boolean).join(', ')
-      if (!stopping && !controller.signal.aborted) store.finish(next.id, { tasks: [], questions: [],
-        summary: `${reminderKinds[made.kind][1]} Erinnerung angelegt: „${made.title}“ ${made.repeat === 'none' ? 'am' : 'ab'} ${when}${extra ? ' · ' + extra : ''}. Unter Erinnerungen kannst du Hinweise, Wiederholung und Notiz ändern.` }, null, offlineMetrics)
+      if (!stopping && !controller.signal.aborted) store.finishLookup(next.id, reminderMade(dialog.draft, source))
       return
     }
-    if (!acceptance) {
+    if (!acceptance && !severalRequests(latest)) {
       const weather = await weatherFromChat(latest, personalProfile(store).fields.location,
-        next.payload.messages.at(-1)?.referenceDay ?? dateInBerlin())
+        next.payload.messages.at(-1)?.referenceDay ?? dateInBerlin(), undefined, cityOf(planningSettings(store).home.label))
       if (weather) {
         if (!stopping && !controller.signal.aborted) store.finish(next.id, weather, null, offlineMetrics)
         return
       }
+    }
+    const answers: LookupTools = { store, now: new Date(), ways: { planning: planningSettings(store), context: [], known: knownPlaces(store), search: acceptance ? null : searchPlanningPlaces, transit: acceptance ? null : fetchTransit },
+      entries: planEntries, plan: (entries, day) => { const settings = planningSettings(store), base = dayPlan(settings, settings.routine, entries, day); return acceptance ? Promise.resolve(base) : withTransit(base, settings, settings.routine, fetchTransit, new Date(), entries) },
+      mails: async () => (await readInboxFeed(google, acceptance, store, false)).messages.map(mail => ({ from: mail.from, subject: mail.subject, at: mail.at })) }
+    const filled = store.composed(next.id), later = filled ? reminderDialog([filled]) : null
+    if (later && 'draft' in later) {
+      if (!stopping && !controller.signal.aborted) store.finishLookup(next.id, reminderMade(later.draft, 'chat:' + next.id + ':antwort'))
+      return
+    }
+    const looked = filled ? await lookup(filled, answers) ?? await lookup(latest, answers) : await lookup(latest, answers)
+    if (looked) {
+      if (!stopping && !controller.signal.aborted) store.finishLookup(next.id, looked)
+      return
     }
     // Ort und Weg: Antworten auf „Welchen Ort?“ und „Wie kommst du hin?“ brauchen kein Modell.
     const wayTools: WayTools = { planning: planningSettings(store), context: next.payload.context, known: knownPlaces(store),
@@ -1161,6 +1175,13 @@ async function work() {
     const calendarInfo=!recurring&&cloudModel ? await chatGoogleEvents().catch(():{events:DirectoryEvent[],status:GoogleStatus}=>({events:[],status:'unvollständig'})) : {events:[],status:'nicht verbunden' as GoogleStatus}
     const model=recurring ? {result:recurring,error:null,metrics:offlineMetrics} : cloudModel ?
       await runCodex({...next.payload,directory:agentDirectory(store,latest,dateInBerlin(),next.payload.messages.map(message=>message.input),calendarInfo.events,calendarInfo.status),analyse:analyseMessage(latest,next.payload.messages.at(-1)?.referenceDay??dateInBerlin())},controller.signal) : {result:fallback,error:null,metrics:offlineMetrics}
+    const command=!recurring&&model.result&&!model.result.tasks.length&&!model.result.actions?.length&&!model.result.skillData&&!model.result.parts?.length?model.result.correctedInput?.trim():undefined
+    if(command&&command.length<=200&&!stopping&&!controller.signal.aborted){
+      const known=store.translated(next.id,command)??await lookup(command,answers)
+      if(known){store.finishLookup(next.id,known);return}
+    }
+    // Nie eine leere Antwort zeigen.
+    if(model.result&&!stopping&&!recurring){const r=model.result;if(!r.tasks.length&&!r.actions?.length&&!r.skill&&!r.skillData&&!r.parts?.length&&!r.questions.length&&!r.summary&&!r.advice?.length)r.summary='Das habe ich nicht sicher verstanden. Sag es bitte noch einmal mit dem Namen des Eintrags, zum Beispiel „Verschieb den Zahnarzt auf Freitag“.'}
     const result=model.result??fallback
     const {error,metrics}=model
     if (!stopping) {
@@ -1203,11 +1224,17 @@ async function work() {
           if(cloudModel)webRecipes=await researchPantryRecipes(groceryOverview(store).stock,preference,controller.signal)
         }
       }
-      const ways=new Map<Result,WayState>()
+      const ways=new Map<Result,WayState>(),ready=new Map<Result,LocalReply>()
       const withWays=async(entry:Result)=>{const planned=await planWays(entry,wayTools);if(planned.state)ways.set(planned.result,planned.state);return planned.result}
-      if(categorized?.parts?.length){const parts:Result[]=[];for(const part of categorized.parts)parts.push(await withWays(part));categorized={...categorized,parts}}
+      if(categorized?.parts?.length){const parts:Result[]=[];for(const [n,part] of categorized.parts.entries()){
+        const command=partCommand(part)
+        const own=command&&!controller.signal.aborted?await partReply(next.id,n,command,answers):null
+        const entry=own?part:await withWays(part)
+        if(own)ready.set(entry,own)
+        parts.push(entry)
+      }categorized={...categorized,parts}}
       else if(categorized)categorized=await withWays(categorized)
-      if(!controller.signal.aborted)store.finish(next.id,categorized,categorized?null:error??(cloudModel?'Für diesen Auftrag ist kein Entwurf verfügbar.':'Im Testprofil sind externe Modelle gesperrt. Für diesen Auftrag ist kein lokaler Entwurf verfügbar.'),metrics,webRecipes,ways)
+      if(!controller.signal.aborted)store.finish(next.id,categorized,categorized?null:error??(cloudModel?'Für diesen Auftrag ist kein Entwurf verfügbar.':'Im Testprofil sind externe Modelle gesperrt. Für diesen Auftrag ist kein lokaler Entwurf verfügbar.'),metrics,webRecipes,ways,ready)
     }
   } catch {
     if (!stopping) store.finish(next.id, null, 'Der Modelladapter konnte nicht gestartet werden.', { wallMs: 0, model: null, usage: null, cost: null })
@@ -1219,6 +1246,25 @@ async function work() {
 
 /** Reiseänderung aus dem Chat übernehmen oder ablehnen (Mac und iPhone). Betroffene Tage bekommen passende Titel;
  * schlägt das fehl, bleibt die Änderung trotzdem bestehen. */
+/** Erinnerung lokal anlegen und als Karte zeigen; `source` verhindert, dass dieselbe Nachricht sie zweimal anlegt. */
+function reminderMade(draft: ReminderDraft, source: string): LocalReply {
+  const made = addReminder(store, { ...draft, source })
+  const when = chatWhen(made.due_date + (made.time ? 'T' + made.time : '')) + (made.time ? '' : ' (Mitteilung um 9 Uhr)')
+  const extra = [made.repeat !== 'none' ? reminderRepeats[made.repeat] : '', made.alert1 ? 'Hinweis ' + reminderAlerts.find(([m]) => m === made.alert1)?.[1] : ''].filter(Boolean).join(', ')
+  return { result: { tasks: [], questions: [] }, local: { private: true, title: 'Erinnerung angelegt',
+    lines: [`${reminderKinds[made.kind][1]} ${made.title}`, `${made.repeat === 'none' ? '' : 'ab '}${when}${extra ? ' · ' + extra : ''}`], open: { page: 'Kalender', tab: 'Erinnerungen', label: 'Erinnerung bearbeiten' } } }
+}
+/** Ein vom Modell abgetrennter Teilauftrag in klaren Worten: dieselben schnellen Wege wie bei einer einzelnen Nachricht. */
+async function partReply(id: string, n: number, command: string, answers: LookupTools): Promise<LocalReply | null> {
+  const known = store.translated(id, command)
+  if (known) return known
+  const dialog = reminderDialog([command]), source = `chat:${id}:teil${n}`
+  if (dialog && 'ask' in dialog) return { result: { tasks: [], questions: [dialog.ask], ...(dialog.choices.length && { choices: dialog.choices }) }, local: { private: true, compose: command.replace(/[.!?\s]+$/u, '') + ' {}' } }
+  if (dialog) return store.db.prepare('SELECT 1 FROM reminders WHERE source=?').get(source) ? null : reminderMade(dialog.draft, source)
+  const weather = acceptance ? null : await weatherFromChat(command, personalProfile(store).fields.location, dateInBerlin(), undefined, cityOf(planningSettings(store).home.label))
+  return weather ? { result: weather, local: {} } : lookup(command, answers)
+}
+
 async function decideTripFromChat(offer: string, approved: boolean): Promise<{ message: string, tripId?: string }> {
   const decided = decideTripChange(store, offer, approved)
   if (!('retitle' in decided) || !decided.retitle || !decided.tripId) return decided

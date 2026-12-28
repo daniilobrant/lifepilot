@@ -1073,7 +1073,7 @@ const fieldKey=el=>[el.form?.dataset.form,el.form?.dataset.id,el.name,/checkbox|
 const fieldsOf=root=>[...root.querySelectorAll('form:not([data-sent]):not([data-form=studio]) :is(input,select,textarea)[name]')]
 const keepForms=root=>fieldsOf(root).filter(altered).map(el=>[fieldKey(el),/checkbox|radio/.test(el.type)?el.checked:el.value])
 const backForms=(root,kept)=>{if(!kept.length)return;const all=new Map(fieldsOf(root).map(el=>[fieldKey(el),el]));for(const[k,v]of kept){const el=all.get(k);if(el)typeof v==='boolean'?el.checked=v:el.value=v}}
-const APP_VERSION='1.12 · App 47'
+const APP_VERSION='1.13 · App 48'
 // Profil, Planung und Mitteilungen: Stand vom Mac plus wartende Änderungen (gehen raus, sobald der Mac erreichbar ist).
 function profileView(){const fields={...(data.profile?.fields||{})};for(const o of ops)if(o.type==='profile.set')for(const[k,c]of Object.entries(o.fields||{}))fields[k]=c.value;return fields}
 function planningView(){const p=structuredClone(data.profile?.planning||{routine:{},blocks:[]});for(const o of ops)if(o.type==='planning.set'){if(o.routine)Object.assign(p.routine,o.routine);if(o.blocks)p.blocks=o.blocks};return p}
@@ -1616,6 +1616,29 @@ async function refreshChat(){
 function openChat(){chat.open=true;$('chat').hidden=false;document.body.classList.add('chatting');drawChat();void refreshChat()}
 function closeChat(){chat.open=false;clearTimeout(chat.timer);stopListening();$('chat').hidden=true;document.body.classList.remove('chatting')}
 const bubble=m=>`<div class="msg ${m.who}">${m.lines.map(l=>`<p>${esc(l)}</p>`).join('')}</div>`
+// Karte von LifePilot selbst, Teilaufträge einer Nachricht und Sprung in den passenden Bereich.
+const chatPages={Start:'start',Kalender:'cal',Aufgaben:'tasks',News:'news',Posteingang:'inbox',Bestellungstracker:'orders','Vorrat & Einkauf':'shop','Finanzen & Abos':'money',Projekte:'projects',Bewerbungen:'jobs',Urlaubsplaner:'travel','Outfit-Assistent':'wardrobe',Unirechner:'uni',Einstellungen:'settings'}
+function chatPage(open){const page=open?.tab==='Erinnerungen'?'reminders':chatPages[open?.page];return page&&(isTab(page)||page==='settings'||data?.[pageArea[page]])?page:''}
+// „Titel · Zeit · Zusatz“ bekommt eine ruhige zweite Zeile, wie am Mac.
+function cardLine(l){const cut=l.indexOf(' · ');return /^Bisher(?: eingetragen)?: /u.test(l)?`<small>${esc(l)}</small>`:cut<0||/^(?:\d|Neu: )/u.test(l)?esc(l):`${esc(l.slice(0,cut))}<small>${esc(l.slice(cut+3))}</small>`}
+const chatLines=c=>`<div class="chat-card">${c.title?`<b>${esc(c.title)}</b>`:''}${c.lines.length?`<ul class="chat-list">${c.lines.map(l=>`<li>${cardLine(l)}</li>`).join('')}</ul>`:''}</div>`
+const partState=p=>p.busy||p.state==='permission'?'Wird vorbereitet':p.questions.length&&p.state==='review'?'Braucht deine Antwort':p.approval?'Wartet auf dein OK':p.state==='accepted'?'Erledigt':p.state==='review'?'':'Nicht übernommen'
+function partsCard(v){
+  const open=v.parts.filter(p=>p.approval?.kind==='adopt'&&!p.questions.length)
+  return `<div class="chat-card parts"><b>${open.length?`${open.length===1?'Eine Sache':open.length+' Dinge'} vorbereitet`:v.parts.some(p=>p.questions.length&&p.state==='review')?'Noch eine Frage offen':'Alles erledigt'}</b>${v.parts.map(p=>{
+    const said=p.messages.filter(m=>m.who==='pilot').at(-1)?.lines||[],ask=p.questions.length&&p.state==='review'
+    return `<details${ask||!p.approval&&p.state==='accepted'&&said.length&&!p.detail?' open':''}><summary><span><b>${esc(p.title)}</b><small>${esc(p.approval&&p.detail?p.detail:[p.detail,partState(p)].filter(Boolean).join(' · '))}</small></span></summary>
+      ${said.length?`<ul class="chat-list">${said.map(l=>`<li>${esc(l.replace(/^• /u,''))}</li>`).join('')}</ul>`:''}${p.card?chatLines(p.card):''}${ask?p.questions.map(q=>`<p>${esc(q)}</p>`).join('')+`<div class="chips">${p.choices.map(c=>`<button data-chat="part-say" data-run="${p.id}" data-turn="${p.turn}" data-text="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:''}
+      ${p.approval?`<div class="row2"><button class="secondary" data-chat="part-yes" data-run="${p.id}">${esc(p.approval.yes)}</button><button class="secondary" data-chat="part-no" data-run="${p.id}">Nein</button></div>`:''}</details>`}).join('')}
+    ${open.length>1?`<button class="primary" data-chat="parts-all"${chat.busy?' disabled':''}>${chat.busy?'Wird übernommen …':'Alle übernehmen'}</button>`:''}</div>`
+}
+async function decideParts(parts,decision){
+  if(chat.busy)return
+  chat.busy=true;chat.error='';drawChat()
+  const failed=[]
+  for(const p of parts){try{const answer=await chatApi({op:'decide',run:p.id,approval:p.approval.id,decision});chat.view=answer.run;if(answer.overlap)failed.push(`${p.title}: Überschneidung mit ${answer.overlap.conflicts[0]?.title||'einem Termin'}. Bestätige das am Mac.`)}catch(e){failed.push(e.status?`${p.title}: ${e.message}`:'Der Mac ist gerade nicht erreichbar.')}}
+  chat.busy=false;chat.info=failed.join(' ');if(decision==='approve')void update(true);drawChat();void refreshChat()
+}
 const lastSaid=v=>[...(v?.messages||[])].reverse().find(m=>m.who==='du')?.lines.join('\n')||''
 /** Das Chatfenster wird einmal aufgebaut; danach ändern sich nur Verlauf und Knöpfe. So bleiben Text und Tastatur beim Aktualisieren erhalten. */
 function chatFrame(){
@@ -1634,16 +1657,18 @@ function drawChat(){
   const v=chat.view,away=chat.error==='offline'
   const body=away?`<div class="chat-away">${icon('leaf',30)}<b>Mac nicht erreichbar</b><span>Der Pilot-Chat läuft über deinen Mac. Schalte Tailscale ein oder wecke den Mac. Alles andere in LifePilot funktioniert weiter und wird später abgeglichen.</span><button class="secondary" data-chat="retry">Erneut versuchen</button></div>`
     :!v?`<div class="chat-hello">${icon('leaf',30)}<b>Was soll Pilot erledigen?</b><div class="chips">${['Was steht heute an?','Setz Milch auf die Einkaufsliste','Welche Fristen kommen?','Plan mir morgen Zeit für die Hausarbeit'].map(t=>`<button data-chat="say" data-text="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>`
-    :v.messages.map(bubble).join('')+(v.busy?`<div class="msg pilot typing"><i></i><i></i><i></i></div>`:'')
+    :v.messages.map(bubble).join('')+(v.card?chatLines(v.card):'')+(v.parts?.length?partsCard(v):'')+(v.busy?`<div class="msg pilot typing"><i></i><i></i><i></i></div>`:'')
       +(v.questions.length?`<div class="msg pilot">${v.questions.map(q=>`<p>${esc(q)}</p>`).join('')}</div>`:'')
       +(v.choices.length?`<div class="chips">${v.choices.map(c=>`<button data-chat="say" data-text="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:'')
       +(v.range?`<div class="chat-card range"><div class="row2"><label>Von<input type="date" data-range="from"></label><label>Bis<input type="date" data-range="to"></label></div><button class="primary" data-chat="range">Zeitraum übernehmen</button></div>`:'')
+      +(!v.approval&&v.open&&!v.open.now&&v.state!=='failed'?chatPage(v.open)?`<div class="chips"><button data-chat="open">${esc(v.open.label)}</button></div>`:`<p class="chat-note">${esc(v.open.label)} geht am Mac.</p>`:'')
+      +(v.more?.length?`<div class="chips">${v.more.map(c=>`<button data-chat="say" data-text="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:'')
       +(v.mac?`<p class="chat-note">${esc(v.mac)}</p>`:'')
       +(v.action==='inbox'?`<div class="chat-card"><b>E-Mails jetzt am Mac abrufen?</b><div class="row2"><button class="primary" data-chat="inbox"${chat.busy?' disabled':''}>${chat.busy?'Läuft …':'Durchlauf starten'}</button></div></div>`:'')
       +(v.action==='trip'?tripCard(v):'')
       +(chat.info?`<p class="chat-note">${esc(chat.info)}</p>`:'')
       +(chat.overlap?`<div class="chat-card warn"><b>Überschneidung</b>${chat.overlap.conflicts.map(c=>`<p>${esc(c.title)} · ${esc(c.at.replace('T',' '))}</p>`).join('')}${chat.overlap.incomplete?'<p>Der Google-Kalender war nicht vollständig lesbar.</p>':''}<div class="row2"><button class="primary" data-chat="overlap">Trotzdem eintragen</button><button class="secondary" data-chat="deny">Nicht eintragen</button></div></div>`
-        :v.approval?`<div class="chat-card"><b>${esc(v.approval.question)}</b><div class="row2"><button class="primary" data-chat="approve">${esc(v.approval.yes)}</button>${v.approval.google?'<button class="secondary" data-chat="google">Auch in Google</button>':''}<button class="secondary" data-chat="deny">Nein</button></div></div>`:'')
+        :v.approval&&!v.parts?.length?`<div class="chat-card"><b>${esc(v.approval.question)}</b><div class="row2"><button class="primary" data-chat="approve">${esc(v.approval.yes)}</button>${v.approval.google?'<button class="secondary" data-chat="google">Auch in Google</button>':''}<button class="secondary" data-chat="deny">Nein</button></div></div>`:'')
       +(v.error?`<p class="chat-note bad">${esc(v.error)}</p>${lastSaid(v)?'<div class="chips"><button data-chat="again">Erneut senden</button></div>':''}`:'')
   const note=chat.error&&!away?`<p class="chat-note bad">${esc(chat.error)}</p>`:''
   const log=$('chatlog')
@@ -1701,10 +1726,20 @@ async function chatSend(text){
     const note=chat.note
     if(note)answer=await chatApi({op:'send',text,note})
     else{try{answer=await chatApi(follow?{op:'send',text,run:v.id,turn:v.turn}:{op:'send',text})}
-    catch(e){if(follow&&e.status===409)answer=await chatApi({op:'send',text});else throw e}}
+    catch(e){if(follow&&e.status===409)answer=await chatApi({op:'send',text,previous:v.id});else throw e}}
     chat.note=null
     chat.view=answer.run;chat.current=answer.run.id;localStorage.setItem('chat',chat.current);chat.error=''
+    // Nur bei der frischen Antwort: Darstellung umstellen oder Bereich öffnen.
+    if(answer.run.theme){localStorage.setItem('theme',answer.run.theme);applyTheme()}
+    if(answer.run.open?.now){const page=chatPage(answer.run.open);if(page){chat.busy=false;closeChat();return page==='start'||isTab(page)?tabTo(page):go(page)}chat.info=answer.run.open.label+' geht am Mac.'}
   }catch(e){chat.error=e.status?e.message:'offline'}
+  chat.busy=false;drawChat();clearTimeout(chat.timer);chat.timer=setTimeout(refreshChat,1200)
+}
+function tabTo(page){state.stack=[];state.page=page;state.id='';say('');render(true)}
+async function partSay({run,turn,text}){
+  if(chat.busy)return
+  chat.busy=true;drawChat()
+  try{const answer=await chatApi({op:'send',text,run,turn:Number(turn)});chat.view=answer.run;chat.error=''}catch(e){chat.error=e.status?e.message:'offline'}
   chat.busy=false;drawChat();clearTimeout(chat.timer);chat.timer=setTimeout(refreshChat,1200)
 }
 async function chatDecide(decision,google=false,token){
@@ -1821,6 +1856,10 @@ function chatClick(b){
   if(a==='new'){chat.current='';chat.view=null;chat.overlap=null;chat.note=null;chat.info='';localStorage.removeItem('chat');return drawChat()}
   if(a==='retry'){chat.error='';drawChat();return refreshChat()}
   if(a==='say')return chatSend(b.dataset.text)
+  if(a==='open'){const page=chatPage(chat.view?.open);if(page){closeChat();return isTab(page)?tabTo(page):go(page)}return}
+  if(a==='part-say')return partSay(b.dataset)
+  if(a==='part-yes'||a==='part-no'){const p=chat.view?.parts?.find(x=>x.id===b.dataset.run);if(p?.approval)return decideParts([p],a==='part-yes'?'approve':'deny');return}
+  if(a==='parts-all')return decideParts(chat.view.parts.filter(p=>p.approval?.kind==='adopt'&&!p.questions.length),'approve')
   if(a==='approve')return chatDecide('approve')
   if(a==='google')return chatDecide('approve',true)
   if(a==='deny'){chat.overlap=null;return chatDecide('deny')}

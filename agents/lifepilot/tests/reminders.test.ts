@@ -49,7 +49,7 @@ test('Mitteilungen: zur Uhrzeit, Fristen 3 und 1 Tag vorher, einmal Nachfassen, 
 
 test('„Erinner mich …“ wird lokal zur Erinnerung', () => {
   assert.deepEqual(reminderFromText('Erinner mich morgen um 9 Uhr an die Prüfungsanmeldung', '2099-03-01'),
-    { title: 'Die Prüfungsanmeldung', due_date: '2099-03-02', time: '09:00', repeat: 'none', deadline: true })
+    { title: 'Prüfungsanmeldung', due_date: '2099-03-02', time: '09:00', repeat: 'none', deadline: true })
   assert.equal(reminderFromText('Erinnere mich jeden Tag um 21:30 Tablette zu nehmen', '2099-03-01')?.repeat, 'daily')
   assert.equal(reminderFromText('Erinnere mich am 15.4. Netflix zu kündigen', '2099-03-01')?.due_date, '2099-04-15')
   assert.equal(reminderFromText('Was steht heute an?'), null)
@@ -58,13 +58,13 @@ test('„Erinner mich …“ wird lokal zur Erinnerung', () => {
 test('Chat fragt gezielt nach: Tag, Uhrzeit, Serie – mit passenden Knöpfen', () => {
   const today = '2099-03-01'
   let step = reminderDialog(['Erinnere mich an die Tablette'], today)
-  assert.ok(step && 'ask' in step); assert.match(step.ask, /Wann soll ich dich an „Die Tablette“/u); assert.deepEqual(step.choices.slice(0, 2), ['Heute', 'Morgen'])
+  assert.ok(step && 'ask' in step); assert.match(step.ask, /Wann soll ich dich an „Tablette“/u); assert.deepEqual(step.choices.slice(0, 2), ['Heute', 'Morgen'])
   step = reminderDialog(['Erinnere mich an die Tablette', 'Morgen'], today)
   assert.ok(step && 'ask' in step); assert.deepEqual(step.choices, ['Um 08:00 Uhr', 'Um 09:00 Uhr', 'Um 18:00 Uhr', 'Ohne Uhrzeit'])
   step = reminderDialog(['Erinnere mich an die Tablette', 'Morgen', 'Um 21:30 Uhr'], today)
   assert.ok(step && 'ask' in step); assert.equal(step.ask, 'Einmalig oder als Serie?')
   step = reminderDialog(['Erinnere mich an die Tablette', 'Morgen', 'Um 21:30 Uhr', 'Täglich'], today)
-  assert.ok(step && 'draft' in step); assert.deepEqual(step.draft, { title: 'Die Tablette', due_date: '2099-03-02', time: '21:30', repeat: 'daily', deadline: false })
+  assert.ok(step && 'draft' in step); assert.deepEqual(step.draft, { title: 'Tablette', due_date: '2099-03-02', time: '21:30', repeat: 'daily', deadline: false })
   step = reminderDialog(['Erinner mich'], today)
   assert.ok(step && 'ask' in step); assert.equal(step.ask, 'Woran soll ich dich erinnern?')
   step = reminderDialog(['Erinner mich', 'Netflix kündigen', 'Am 15.4.', 'Ohne Uhrzeit'], today)
@@ -97,4 +97,9 @@ test('Freie Formulierungen werden als Erinnerung erkannt, Fragen nicht', () => {
   assert.equal(reminderDialog(['Kannst du mir eine Erinnerung setzen: übermorgen um 18 Uhr Paket abholen'], today) && 'draft' in reminderDialog(['Kannst du mir eine Erinnerung setzen: übermorgen um 18 Uhr Paket abholen'], today)!, true)
   assert.equal(reminderDialog(['Welche Erinnerungen habe ich morgen?'], today), null)
   assert.equal(reminderDialog(['Wie funktioniert eine Erinnerung?'], today), null)
+})
+
+test('Reminder titles drop quotes and a leading „ans“', () => {
+  assert.equal(reminderFromText('Erinner mich morgen um 18 Uhr an „Kino: Dune“')!.title, 'Kino: Dune')
+  assert.equal(reminderFromText('Erinner mich morgen um 9 ans Einkaufen')!.title, 'Einkaufen')
 })

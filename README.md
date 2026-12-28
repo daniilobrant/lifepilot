@@ -1,4 +1,4 @@
-# LifePilot 1.12.1
+# LifePilot 1.13.0
 
 <p align="center"><strong>Ansicht wählen:</strong>&nbsp; 🌙 <strong>Dunkler Modus</strong> (diese Seite) &nbsp;·&nbsp; <a href="docs/README-HELL.md">☀️ Heller Modus</a></p>
 
@@ -29,7 +29,7 @@ Pilot steht rechts neben jeder Seite. Aus einer einzigen Nachricht entstehen Ter
 
 <table>
 <tr>
-<td width="50%" valign="top"><strong>Auftrag im Chat</strong><br>Brunchtermin und Erinnerung aus einer Nachricht, links schon im Kalender.<br><a href="docs/screenshots/dunkel/15-pilot.png"><img src="docs/screenshots/dunkel/15-pilot.png" alt="Pilot-Chat mit übernommenem Termin und Aufgabe"></a></td>
+<td width="50%" valign="top"><strong>Mehrere Aufträge auf einmal</strong><br>Termin eintragen, Termin entfernen und Notenschnitt aus einer Nachricht.<br><a href="docs/screenshots/dunkel/15-pilot.png"><img src="docs/screenshots/dunkel/15-pilot.png" alt="Pilot-Chat mit einer Karte für drei Aufträge"></a></td>
 <td width="50%" valign="top"><strong>Startfragen</strong><br>Eine alltagstaugliche Frage je Bereich, gruppiert nach Heute, Planen und Persönlich.<br><a href="docs/screenshots/dunkel/15b-pilot-startfragen.png"><img src="docs/screenshots/dunkel/15b-pilot-startfragen.png" alt="Neuer Chat mit Startfragen"></a></td>
 </tr>
 </table>
@@ -53,6 +53,10 @@ Pilot kennt ein kompaktes Verzeichnis deiner Daten und ordnet jede Nachricht dem
 | „Ich habe mich bei Bosch beworben“ | Bewerbungsstatus, Gespräch als Termin | Posteingang, Outfit, Aufgaben |
 | „Die Jeans schicke ich zurück“ | Entscheidung je Artikel (behalten, für jemand anderen, Retoure), Kleiderschrank | Bestellungen, Posteingang, Finanzen |
 | „Schau in meine Mails“ | Relevante Nachrichten mit Vorschlägen für Termine, Fristen, Bestellungen | Posteingang, Kalender, Aufgaben |
+| „Verschieb das Kino auf Donnerstag“, „Fahrrad ist erledigt“ | Änderung mit neuem und bisherigem Stand, auch als Reihe; „Mach das rückgängig“ holt sie zurück | Kalender, Aufgaben, Erinnerungen |
+| „Wie ist mein Schnitt?“, „Was brauche ich für 2,0?“ | Sofortige Antwort, die auf dem Mac bleibt | Unirechner |
+| „Wann muss ich morgen los?“, „Plan mir morgen den Tag“ | Abfahrt mit Verbindung oder ein fertiger Tagesplan | Kalender, Planung, Wege |
+| „Trag Kochen ein, lösch das Kino und wie wird das Wetter?“ | Eine Karte mit allen Teilen und „Alle übernehmen“ | alle Bereiche |
 | „Was steht heute an?“ | Antwort aus deinem Verzeichnis: eigene und Google-Termine, Fristen, Projektschritte | alle Bereiche |
 | „Icod statt Orotava am 15.“ | Reiseänderung mit altem und neuem Text, erst nach „Ja“ gespeichert | Urlaubsplaner, Kalender |
 

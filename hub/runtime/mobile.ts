@@ -59,7 +59,7 @@ export type MobileHooks = { ask?: (text: string) => string, answers?: (asks: Non
   saveLook?: SyncHooks['saveLook'], saveScent?: (token: string) => void,
   attach?: (file: Buffer, kind: 'doc' | 'photo') => Promise<{ text: string }>,
   /** Pilot-Chat vom iPhone; `own` sind die Aufträge, die das iPhone selbst begonnen hat. */
-  chat?: (request: PhoneChatRequest, own: string[]) => Promise<{ started?: string } & Record<string, unknown>> }
+  chat?: (request: PhoneChatRequest, own: string[], shared: string[]) => Promise<{ started?: string } & Record<string, unknown>> }
 const fresh = (config: Config, next: Partial<Config>): Config => ({ ...((config as { v?: number }).v && { v: (config as { v?: number }).v }), key: config.key, host: config.host, areas: config.areas, updated: config.updated, incomplete: config.incomplete,
   ...(config.lock && { lock: config.lock }), ...(config.auto === false && { auto: false }), ...(config.shortcut && { shortcut: true }), ...(config.widget && { widget: true }), ...(config.push && { push: config.push }), ...(config.notify && { notify: config.notify }), ...next })
 
@@ -536,7 +536,7 @@ export class Mobile {
     try { request = phoneChatRequest(await readBody(req)) } catch (error) { throw error instanceof Problem ? error : new Problem(400, 'Ungültige Chat-Anfrage.') }
     const memory = this.memory(), own = memory.chats ?? []
     if (request.op === 'view') for (const run of request.runs) this.chatSeen.set(run, Date.now())
-    const answer = await this.hooks.chat(request, own)
+    const answer = await this.hooks.chat(request, own, config.areas.filter(area => !config.lock?.areas.includes(area)))
     if (answer.started && !own.includes(answer.started)) { memory.chats = [...own, answer.started].slice(-30); this.write('sync.json', JSON.stringify(this.merge(memory))) }
     const { started: _started, ...rest } = answer
     return rest

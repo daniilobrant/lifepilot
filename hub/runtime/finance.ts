@@ -152,11 +152,11 @@ export function financeOverview(store:Store,month:string,today=dateInBerlin()):F
 }
 export function financeChatResult(store:Store,plan:FinanceChat,day:string) {
   const month=financeMonth(plan.month,day.slice(0,7))
-  const view=financeOverview(store,month,day)
+  const view=financeOverview(store,month,day),name=new Intl.DateTimeFormat('de-DE',{timeZone:'UTC',month:'long',year:'numeric'}).format(new Date(month+'-15T12:00:00Z'))
   if(plan.financeIntent==='budget') {
     const {income,spending,balance}=view.totals
-    return income || spending ? month+' · Einnahmen '+money(income)+' · Ausgaben '+money(spending)+' · Restbudget '+money(balance)+'.' :
-      'Für '+month+' sind noch keine Einnahmen oder Ausgaben eingetragen.'
+    return income || spending ? name+' · Einnahmen '+money(income)+' · Ausgaben '+money(spending)+' · Restbudget '+money(balance)+'.' :
+      'Für '+name+' sind noch keine Einnahmen oder Ausgaben eingetragen.'
   }
   if(plan.financeIntent==='investment') {
     if(view.investable===null) return 'Hinterlege Einnahmen, geplante variable Monatsausgaben und deinen Puffer unter Budgetplanung. Dann kann ich den Spielraum ausrechnen.'
@@ -166,8 +166,11 @@ export function financeChatResult(store:Store,plan:FinanceChat,day:string) {
   }
   const subscriptions=view.entries.filter(item=>item.kind==='subscription')
   if(!subscriptions.length) return 'Für '+month+' sind keine aktiven Abos hinterlegt.'
+  // Nach einem bestimmten Abo gefragt: dessen Preis, nicht die Summe aller.
+  const asked=(plan.target??plan.title??'').toLocaleLowerCase('de-DE').trim(), one=asked.length>2?subscriptions.find(item=>{const title=item.title.toLocaleLowerCase('de-DE');return title.includes(asked)||asked.includes(title)}):undefined
+  if(one) { const yearly=one.cents*(one.cycle==='monthly'?12:1); return '„'+one.title+'“ kostet '+money(Math.round(yearly/12))+' im Monat, das sind '+money(yearly)+' im Jahr.' }
   const annual=subscriptions.reduce((sum,item)=>sum+item.cents*(item.cycle==='monthly'?12:1),0)
-  return subscriptions.length+' aktive Abos · '+money(annual)+' pro Jahr. Öffne Finanzen & Abos für Kündigungsfristen und den Vergleich mit Alternativen.'
+  return (subscriptions.length===1?'Ein aktives Abo':subscriptions.length+' aktive Abos')+' · '+money(annual)+' pro Jahr. Öffne Finanzen & Abos für Kündigungsfristen und den Vergleich mit Alternativen.'
 }
 export function prepareFinanceChange(store:Store,plan:FinanceChat,reference:string):FinanceChange {
   const month=financeMonth(plan.month,reference.slice(0,7))

@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto'
 import type { Store } from './store.ts'
 import { Problem } from './settings.ts'
 import { dateInBerlin, isDate, shiftDay } from './values.ts'
+import { severalRequests } from './message-analysis.ts'
 
 export const reminderKinds = { health: ['Gesundheit', '💊'], uni: ['Uni & Prüfungen', '🎓'], contract: ['Verträge & Geld', '📄'], errand: ['Bestellungen & Alltag', '📦'] } as const
 export type ReminderKind = keyof typeof reminderKinds
@@ -67,7 +68,8 @@ export function addReminder(store: Store, input: { title: unknown, due_date?: un
   const repeat = typeof input.repeat === 'string' && Object.hasOwn(reminderRepeats, input.repeat) ? input.repeat as ReminderRepeat : 'none'
   const deadline = input.deadline === true
   // Fristen bekommen wie gewählt Vorwarnungen 3 Tage und 1 Tag vorher, solange nichts anderes eingestellt ist.
-  const alert1 = input.alert1 === undefined ? (deadline ? 4320 : null) : input.alert1, alert2 = input.alert2 === undefined ? (deadline ? 1440 : null) : input.alert2
+  const ahead = (minutes: number) => deadline && shiftDay(due, -minutes / 1440) >= today ? minutes : null
+  const alert1 = input.alert1 === undefined ? ahead(4320) : input.alert1, alert2 = input.alert2 === undefined ? ahead(1440) : input.alert2
   if (!alertOk(alert1) || !alertOk(alert2)) throw new Problem(400, 'Wähle einen gültigen Hinweis.')
   const id = randomUUID(), at = now()
   store.db.prepare(`INSERT INTO reminders (id,title,kind,due_date,time,deadline,alert1,alert2,repeat,status,note,source,sent,revision,created_at,updated_at)
@@ -181,7 +183,9 @@ function reminderRequest(text: string): string | null {
   if (/\?\s*$/u.test(t) && !/^(?:kannst|könntest|würdest)\b/iu.test(t)) return null
   const loose = looseIntent.exec(t)
   if (!loose || !wantsReminder.test(t)) return null
-  return loose[1] ?? ''
+  // „Setz mir jeden Sonntag um 18 Uhr eine Erinnerung für …“: Zeitangaben vor dem Wort gehören dazu.
+  const ahead = t.slice(0, loose.index).match(/(?<!\p{L})(?:(?:jeden|jede|immer|am|nächsten?)\s+(?:\p{L}+tag|mittwoch|tag|morgen|abend|woche|monat)|täglich|wöchentlich|monatlich|heute|morgen|übermorgen|um\s+\d{1,2}(?::\d{2})?(?:\s*uhr)?)(?!\p{L})/giu) ?? []
+  return [...ahead, loose[1] ?? ''].join(' ').trim()
 }
 const intent = { test: (text: string) => reminderRequest(text) !== null, exec: (text: string) => { const rest = reminderRequest(text); return rest === null ? null : [text, rest] as const } }
 type Bits = { due?: string, time?: string | null, repeat?: ReminderRepeat, rest: string }
@@ -203,6 +207,8 @@ function bits(text: string, today: string): Bits {
   take(/\b(?:um\s+)?(\d{1,2})(?::(\d{2}))?\s*uhr\b|\bum\s+(\d{1,2}):(\d{2})\b|^(\d{1,2}):(\d{2})$|\bum\s+(\d{1,2})\b(?!\s*(?:tage|wochen|\.))/iu, m => { const h = Number(m[1] ?? m[3] ?? m[5] ?? m[7]), mi = Number(m[2] ?? m[4] ?? m[6] ?? 0); if (h < 24 && mi < 60) out.time = String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0') })
   take(/\b(?:jeden\s+tag|täglich|jeden\s+morgen|jeden\s+abend)\b/iu, () => { out.repeat = 'daily' })
   take(/\b(?:jede\s+woche|wöchentlich)\b/iu, () => { out.repeat = 'weekly' })
+  // „jeden ersten im Monat“, „jeden 15. im Monat“
+  take(/(?<!\p{L})(?:jeden|immer\s+am|am)\s+(ersten|1\.|\d{1,2}\.)\s*(?:tag\s+)?(?:im|des|jeden)\s+monats?(?!\p{L})/iu, m => { const day = Number(/\d+/u.exec(m[1]!)?.[0] ?? 1); if (day < 1 || day > 28) return; out.repeat = 'monthly'; const here = `${today.slice(0, 8)}${String(day).padStart(2, '0')}`; out.due = here >= today ? here : `${shiftDay(today.slice(0, 8) + '28', 7).slice(0, 8)}${String(day).padStart(2, '0')}` })
   take(/\b(?:jeden\s+monat|monatlich)\b/iu, () => { out.repeat = 'monthly' })
   take(/^(?:einmalig|einmal|nur\s+einmal)$/iu, () => { out.repeat = 'none' })
   // Füllwörter vorne und hinten weg: „für , dass ich Tabletten … abholen soll“ → „Tabletten … abholen“.
@@ -212,7 +218,7 @@ function bits(text: string, today: string): Bits {
   out.rest = clean.trim()
   return out
 }
-const pretty = (title: string) => title.charAt(0).toLocaleUpperCase('de-DE') + title.slice(1)
+const pretty = (input: string) => { const title = input.replace(/^[„“"]([^„“”"]+)[“”"]$/u, '$1').replace(/^ans?\s+(?=\p{Lu})/u, '').replace(/^(?:die|den|das|der|dem|meine[nmr]?|mein)\s+(?=\p{Lu})/u, ''); return title.charAt(0).toLocaleUpperCase('de-DE') + title.slice(1) }
 const isDeadline = (title: string) => /frist|anmeldung|kündig|abgabe|bis zum|rückmeldung/iu.test(title)
 /** Klingt nach etwas Regelmäßigem (dann fragt Pilot „Einmalig oder als Serie?“). */
 const regular = (title: string) => { const t = fold(title); return !/abhol|kauf|bestell|besorg|rezept/u.test(t) && /tablette|medikament|vitamin|pille|einnehmen|mull|tonne|giessen|blumen|training|sport/u.test(t) }
@@ -233,11 +239,25 @@ export type ReminderDraft = NonNullable<ReturnType<typeof reminderFromText>>
  * fragt Pilot gezielt nach (mit passenden Antwort-Knöpfen). Bei Regelmäßigem fragt er „Einmalig oder als Serie?“.
  * `messages` ist der Gesprächsverlauf (älteste zuerst). `start` = Index der Nachricht, mit der die Erinnerung begann.
  */
-export function reminderDialog(messages: string[], today = dateInBerlin()):
+/** „Remind me to call the bank tomorrow at 10 am“ in die deutsche Form bringen; der Inhalt bleibt, wie er geschrieben wurde. */
+function fromEnglish(text: string): string {
+  const m = /^(?:please\s+)?remind me\s+(.+)$/iu.exec(text.trim())
+  if (!m) return text
+  let rest = ' ' + m[1]!.replace(/[.!]+$/u, '') + ' ', when = ''
+  for (const [pattern, word] of [[/\s(?:the\s+)?day after tomorrow(?=\s)/iu, 'übermorgen'], [/\s(?:tomorrow)(?=\s)/iu, 'morgen'], [/\s(?:today|tonight)(?=\s)/iu, 'heute'], [/\snext week(?=\s)/iu, 'nächste Woche'], [/\severy day(?=\s)/iu, 'täglich'],
+    ...['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'].map((day, n) => [new RegExp(`\\s(?:on\\s+|next\\s+)?${day}(?=\\s)`, 'iu'), 'am ' + ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'][n]] as [RegExp, string])] as [RegExp, string][]) // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
+    if (pattern.test(rest)) { rest = rest.replace(pattern, ' '); when += word + ' ' }
+  const time = /\sat\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?(?=\s)/iu.exec(rest)
+  if (time) { rest = rest.replace(time[0], ' '); when += `um ${Number(time[1]) % 12 + (/pm/iu.test(time[3] ?? '') ? 12 : 0) || (time[3] ? 0 : Number(time[1]))}:${time[2] ?? '00'} Uhr ` }
+  return `Erinner mich ${when}an ${rest.trim().replace(/^to\s+/iu, '')}`
+}
+
+export function reminderDialog(input: string[], today = dateInBerlin()):
   { start: number, ask: string, choices: string[] } | { start: number, draft: ReminderDraft } | null {
+  const messages = input.map(fromEnglish)
   let start = -1
   for (let i = messages.length - 1; i >= 0 && i >= messages.length - 5; i--) if (intent.test(messages[i]!.trim())) { start = i; break }
-  if (start < 0) return null
+  if (start < 0 || severalRequests(messages[start]!)) return null
   const answers = messages.slice(start + 1)
   // Nach dem Anfang nur kurze Antworten; eine lange neue Frage beendet den Ablauf.
   if (answers.some(text => text.length > 80 || /\?\s*$/u.test(text) && !/^(?:um|am|ja|nein)/iu.test(text))) return null

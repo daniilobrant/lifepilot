@@ -2,6 +2,18 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.13.0 · 28. Dezember 2026
+
+- **Pilot führt mehr aus:** Aufgaben, Termine und Erinnerungen im Chat verschieben, verlängern, abhaken, umbenennen und entfernen, auch mehrere überfällige auf einmal. Vorher steht da, was neu ist und was bisher galt.
+- **Zurücknehmen:** „Mach das rückgängig“ holt die letzte Änderung aus dem Chat zurück.
+- **Mehr Bereiche verknüpft:** Noten und Notenziel, Bestellungen und Retouren, Ausgaben, Kleiderschrank, Reisetag, Stellensuche, Ernährung und Allergien, Briefing-Zeit, Hell und Dunkel. „Öffne den Unirechner“ springt direkt hin.
+- **Tag und Wege:** „Wann muss ich morgen los?“, „Was steht am Freitag an?“ und „Plan mir morgen den Tag“ mit fertigem Vorschlag.
+- **Nichts geht verloren:** Stecken mehrere Aufträge in einer Nachricht, wird jeder Teil ausgeführt oder offen als nicht erledigt genannt. Einfache Termine wie „Morgen 15 Uhr Friseur“ liest der Mac selbst und weist auf Feiertage und Überschneidungen hin.
+- **iPhone:** Überschriften von Teilaufträgen zeigen keine Angaben aus Bereichen, die dort nicht freigegeben sind.
+- **Schneller:** Die meisten Alltagssätze beantwortet der Mac sofort und ohne KI. Noten, Erinnerungen und Ausgaben bleiben dabei auf dem Mac.
+- **Ruhigere Anzeige:** Ergebnisse als kurze Karte mit einem Knopf. Mehrere Aufträge aus einer Nachricht stehen in einer Karte mit „Alle übernehmen“, am Mac und am iPhone.
+- **Bessere Rückfragen:** Passende Antworten zum Antippen, zum Beispiel sinnvolle Enden einer Serie oder deine echten Einträge.
+
 ## v1.12.1 · 27. Dezember 2026
 
 - **Linke Leiste:** Die Einträge füllen die ganze Höhe mit gleichmäßigen Abständen, ohne Scrollen. Das markierte Kästchen klebt nicht mehr am nächsten.

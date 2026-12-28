@@ -13,6 +13,7 @@ import { applicationOverview } from './applications.ts'
 import { clothingOrders } from './clothing-orders.ts'
 import { groceryOverview } from './grocery.ts'
 import { financeOverview } from './finance.ts'
+import { outfitOverview } from './outfits.ts'
 import { dateInBerlin, shiftDay } from './values.ts'
 
 const safe = <T>(read: () => T, fallback: T) => { try { return read() } catch { return fallback } }
@@ -61,6 +62,11 @@ export function contextChoices(store: Store, question: string, today = dateInBer
   if (asks('(?:abo|abonnement)')) return unique(safe(() => financeOverview(store, today.slice(0, 7), today).entries, []).filter(item => item.kind === 'subscription').map(item => item.title))
   if (asks('(?:vertrag|fixkost)')) return unique(safe(() => financeOverview(store, today.slice(0, 7), today).entries, []).filter(item => item.kind === 'subscription' || item.kind === 'fixed').map(item => item.title))
   if (asks('(?:artikel|lebensmittel|zutat)')) return unique(safe(() => groceryOverview(store).shopping.filter(item => !item.checked).map(item => item.name), []))
+  if (asks('(?:teil|kleidungsstück)')) {
+    // Je eine Auswahl aus Oberteil, Hose, Jacke und Schuhen statt vier ähnlicher Teile.
+    const items = safe(() => outfitOverview(store).wardrobe, []).filter(item => !item.orderState && !item.saleState)
+    return unique([/hemd|pullover|shirt|strick|oberteil|sweat/iu, /hose|jeans/iu, /jacke|mantel/iu, /schuh|sneaker|stiefel/iu].flatMap(kind => items.find(item => kind.test(item.category))?.name ?? []))
+  }
   if (asks('(?:termin|aufgabe|frist|abgabe)')) {
     const until = shiftDay(today, 14), appointment = /termin/u.test(text)
     return unique(store.workspace.list().filter(task => task.status === 'open' && (appointment ? task.kind === 'appointment' : task.kind !== 'appointment') &&

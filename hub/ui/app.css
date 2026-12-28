@@ -759,8 +759,26 @@ progress { display: block; width: 100%; height: 8px; accent-color: var(--mint); 
 .grocery-answer p { margin:var(--s-1) 0 var(--s-2); }
 @media (max-width:1250px) { .grocery-columns { grid-template-columns:minmax(0,1fr); } }
 @media (max-width:550px) { .grocery-metrics { gap:var(--s-2); } .grocery-metrics article { padding:var(--s-3); } }
-.chat-groups { display:grid; gap:var(--s-3); }
-.chat-groups > section { padding:var(--s-3); border:1px solid color-mix(in srgb,currentColor 16%,transparent); border-radius:var(--r-lg); }
+/* Pilot: eine Karte je Antwort, eine gemeinsame Karte für mehrere Aufträge. */
+.chat-card { display:grid; gap:var(--s-2); padding:var(--s-3); margin-bottom:var(--s-2); background:var(--card); border:1px solid var(--line); border-radius:var(--r-md); }
+.chat-card ul { display:grid; gap:var(--s-2); margin:0; padding:0; list-style:none; font-size:var(--fs-md); }
+.chat-card p { margin:0; white-space:pre-wrap; }
+.chat-hint { display:block; margin-top:var(--s-2); color:var(--muted); font-size:var(--fs-sm); }
+.chat-parts { display:grid; gap:var(--s-3); padding:var(--s-3); background:var(--card); border:1px solid var(--line); border-radius:var(--r-md); }
+.chat-parts > ul { display:grid; grid-template-columns:minmax(0,1fr); margin:0; padding:0; list-style:none; }
+.chat-parts > ul > li + li { border-top:1px solid var(--line); }
+.chat-parts summary { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:var(--s-3); padding:var(--s-3) 0; cursor:pointer; list-style:none; }
+.chat-parts summary::-webkit-details-marker { display:none; }
+.chat-parts summary::after { content:'›'; color:var(--muted); }
+.chat-parts details[open] > summary::after { transform:rotate(90deg); }
+.chat-parts summary svg { color:var(--muted); }
+.chat-parts li[data-state="done"] summary svg { color:var(--mint); }
+.chat-parts li[data-state="question"] summary svg { color:var(--warm); }
+.chat-parts summary b { display:block; font-weight:600; }
+.chat-parts summary small { color:var(--muted); font-size:var(--fs-sm); }
+.chat-parts details > div { min-width:0; padding-bottom:var(--s-3); overflow-wrap:anywhere; }
+.chat-parts .run-detail > :last-child { margin-bottom:0; }
+.chat .approval .actions button, .chat-parts > .actions button { min-width:7rem; }
 
 .finance-month { display:grid; grid-template-columns:2.55rem minmax(0,12rem) 2.55rem; gap:var(--s-2); width:max-content; max-width:100%; align-self:end; }
 .finance-month > button { padding:0; width:100%; min-height:var(--h-md); }
@@ -3327,3 +3345,10 @@ strong + small, strong + span.muted, .board-title + small { margin-top:var(--s-1
 .trip-dishes .trip-photo .lp-icon { width:32px; height:32px; }
 .chat-phrases .trip-phrases li { grid-template-columns:minmax(0,1fr) auto; gap:0 var(--s-2); } .chat-phrases .trip-german { grid-column:1; grid-row:2; } .chat-phrases .icon-button { grid-row:1/span 2; grid-column:2; }
 .trip-guide { align-content:start; }
+
+/* Pilot-Chat: Antwortknöpfe brechen um, statt aus der Spalte zu laufen; das leere Eingabefeld ist kein Fehler. */
+.chat .chat-quick-replies { flex-wrap:wrap; }
+.chat .chat-quick-replies > button { display:block; max-width:100%; font-size:var(--fs-sm); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.briefing-approval > summary small { display:block; margin-top:var(--s-0); color:var(--muted); font-weight:400; font-size:var(--fs-sm); }
+.chat textarea:user-invalid { border-color:var(--line); }
+.chat-card li small { display:block; color:var(--muted); font-size:var(--fs-sm); }

@@ -87,3 +87,15 @@ export function analyseMessage(text:string,today:string){
   }
 }
 export type MessageAnalysis=ReturnType<typeof analyseMessage>
+
+const orders = 'setz|pack|schreib|lösch|streich|entfern|trag|verschieb|schieb|hak|erinner|sag|zeig|such|plan|kauf|stell|bestell|merk|mach|nimm|leg|notier|änder|kündig|prüf|öffne|benenn|erstell'
+const nextOrder = new RegExp(`(?:\\s+und\\s+(?:dann\\s+|noch\\s+|bitte\\s+)?|[,;.!?]\\s+(?:und\\s+)?(?:dann\\s+|bitte\\s+)?)(?:${orders})e?(?!\\p{L})`, 'iu') // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
+const nextQuestion = /(?:\s+und\s+|[;.!?]\s+(?:und\s+)?)(?:wie|was|wann|wo|wer|welche[rsn]?|gibt es|hab(?:e)? ich|ich (?:hab|habe|brauch|brauche|muss|will)|muss ich|brauche? ich)(?!\p{L})/iu
+/**
+ * Stecken mehrere Aufträge in der Nachricht („lösch das Kino und sag mir meinen Schnitt“)? Dann darf keine schnelle Antwort
+ * nur einen davon bearbeiten; das Modell trennt sie, und jeder Teil läuft danach einzeln durch LifePilot.
+ */
+export function severalRequests(text: string): boolean {
+  const own = ' ' + text.trim().replace(/^(?:(?:und|bitte|ja|ok(?:ay)?|hey|hallo|hi)[,!.]?\s+)+/iu, '').replace(/^(?:kannst du |könntest du )?(?:mir )?(?:bitte )?(?:sag|zeig)e?n?\s+(?:mir\s+)?(?:bitte\s+|mal\s+)*[,:]?\s*/iu, '')
+  return nextOrder.test(own) || nextQuestion.test(own)
+}

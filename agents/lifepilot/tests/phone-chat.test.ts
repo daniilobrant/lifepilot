@@ -21,7 +21,7 @@ test('Chat-Auftrag fürs iPhone: Verlauf, Antwort, Rückfragen und Bestätigung,
   const phone = phoneRun(view as never, 'Codex', true)
   assert.equal(phone.messages[0].who, 'du')
   assert.doesNotMatch(JSON.stringify(phone), /geheim123|memory|context|evidence/u)
-  assert.deepEqual(phone.messages.at(-1), { who: 'pilot', lines: ['Ich trage den Zahnarzttermin ein.', '• Zahnarzt · 06.12.2026 09:00'] })
+  assert.deepEqual(phone.messages.at(-1), { who: 'pilot', lines: ['Ich trage den Zahnarzttermin ein.', '• Zahnarzt · So., 6. Dezember · 09:00 Uhr'] })
   assert.deepEqual(phone.questions, ['Soll ich 30 Minuten einplanen?'])
   assert.deepEqual(phone.choices, ['Ja', 'Nein, 60'])
   assert.equal(phone.approval?.kind, 'adopt')
@@ -144,4 +144,13 @@ test('Reiseänderung am iPhone: Ja/Nein statt „am Mac“, nur gültige Anfrage
   assert.throws(() => phoneChatRequest({ op: 'tripDecide', run: base.id, offer, approved: 'ja' }))
   assert.deepEqual(phoneChatRequest({ op: 'trip', run: base.id }), { op: 'trip', run: base.id })
   assert.throws(() => phoneChatRequest({ op: 'trip', run: base.id, trip: 'x' }))
+})
+
+test('Part headlines on the phone never show an area that is not shared', () => {
+  const run = { id: 'a', turn: 0, input: 'Lösch das Kino und sag mir meinen Schnitt', state: 'accepted', error: null, approvals: [], followups: [], result: { tasks: [], questions: [], summary: null } }
+  const child = { ...run, id: 'b', local: { area: 'uni', open: { page: 'Unirechner', label: 'Unirechner öffnen' } }, result: { tasks: [], questions: [], summary: 'Dein aktueller Schnitt ist 1,8.' } }
+  const closed = JSON.stringify(phoneRun(run as never, 'Claude', false, [child] as never, ['calendar']))
+  assert.doesNotMatch(closed, /1,8/u); assert.match(closed, /Antwort am Mac/u)
+  const shared = phoneRun(run as never, 'Claude', false, [child] as never, ['calendar', 'uni'])
+  assert.equal(shared.parts![0]!.title, 'Unirechner'); assert.match(JSON.stringify(shared), /1,8/u)
 })

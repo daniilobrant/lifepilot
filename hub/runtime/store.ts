@@ -28,6 +28,10 @@ import { suggestChoices } from './answer-choices.ts'
 import { directoryWords, titleMatch } from './agent-directory.ts'
 import { changeClothingOrder, clothingOrders } from './clothing-orders.ts'
 import { applicationOverview, saveApplication } from './applications.ts'
+import { localReply, type LocalData, type LocalReply, type Previous } from './chat-local.ts'
+import type { LocalView } from './chat-local-types.ts'
+import { lookupIntent } from './chat-lookup.ts'
+import { applyLocal, withUndo } from './chat-apply.ts'
 import { applicationStatuses, emptyApplication } from './application-types.ts'
 import type { ApplicationPlan, OrderDecisionPlan } from '../../agents/lifepilot/tools/validate.ts'
 import type { ChatMode } from './chat-release.ts'
@@ -54,6 +58,19 @@ export type ModelMetrics = { wallMs: number, model: string | null, usage: unknow
 
 const now = () => new Date().toISOString()
 const digest = (content: unknown) => createHash('sha256').update(JSON.stringify(content)).digest('hex')
+/** Was die Oberfläche von einer lokalen Antwort sieht: Text und Knöpfe, keine vorbereiteten Schritte. */
+/** Bilder stehen nur im Einkauf; in Antworten bleibt der Text. */
+const plainLine=(line:string)=>line.replace(/^\p{Extended_Pictographic}[\uFE0F\u200D\p{Extended_Pictographic}]*\s*/u,'')
+/** Merksatz für den Verlauf; in der Anzeige sagt die gemeinsame Karte schon alles. */
+const splitNote='Ich habe die Aufträge einzeln vorbereitet.'
+const withoutFiller=(result:Result):Result=>result.summary===splitNote?{...result,summary:null}:result
+/** Klarer Satz eines Teilauftrags, den LifePilot selbst ausführt; nur wenn das Modell sonst nichts vorbereitet hat. */
+export function partCommand(part:Result):string|undefined{
+  const command=!part.tasks.length&&!part.actions?.length&&!part.skillData&&!part.questions.length?part.correctedInput?.trim():undefined
+  return command&&command.length<=200?command:undefined
+}
+const localView=({area,title,lines,yes,open,theme,more,mail,search}:LocalData):LocalView=>({area,title,lines:lines?.map(plainLine),yes,open,theme,more,mail,search})
+
 export class Store {
   readonly db: DatabaseSync
 
@@ -69,7 +86,7 @@ export class Store {
     const current = Number(this.db.prepare('PRAGMA user_version').get()?.user_version)
     this.workspace = new Workspace(this.db)
     this.calendarConfirmations = new CalendarConfirmations(this.db)
-    const migrations = ['001-initial.sql', '002-workspace.sql', '003-proposal-history.sql', '004-dialogue.sql', '005-memory-scopes.sql', '006-memory-tags.sql', '007-source-note.sql', '008-calendar-exports.sql', '009-inbox-proposals.sql', '010-gmail-pages.sql', '011-google-calendar-test.sql', '012-task-categories.sql', '013-google-sync.sql', '014-applications.sql', '015-google-event-changes.sql', '016-outfit-studio.sql','017-travel.sql','018-trip-chat-decisions.sql','019-personal-profile-and-completion.sql','020-finance.sql','021-outfit-import-and-look-photos.sql','022-grocery.sql','023-chat-continuity.sql','024-recipes.sql','025-trips-and-wardrobe.sql','026-clothing-orders.sql','027-wardrobe-extras.sql','028-wardrobe-retailer.sql','029-mail-workflows.sql','030-order-tracker.sql','031-skill-links.sql','032-calendar-series.sql','033-projects.sql','034-project-tasks.sql','035-tasks-board.sql','036-order-activity.sql','037-resale-asking-price.sql', '038-application-source-details.sql', '039-resale-estimate.sql', '040-mail-triage.sql','041-mail-label-overrides.sql','042-trip-maps.sql','043-news.sql','044-depot.sql','045-depot-news.sql','046-jobs.sql','047-jobs-fragen.sql','048-grocery-settings.sql','049-bewerbung-vorlage.sql', '050-unirechner.sql', '051-reply-waiting.sql', '052-planning-settings.sql', '053-connections.sql', '054-order-keep-and-return-policy.sql', '055-return-reminder.sql', '056-calendar-import.sql', '057-grocery-sections.sql', '058-reminders.sql', '059-event-alerts.sql', '060-outfit-pictures.sql', '061-grocery-walk.sql', '062-trip-extras.sql', '063-chat-ways.sql']
+    const migrations = ['001-initial.sql', '002-workspace.sql', '003-proposal-history.sql', '004-dialogue.sql', '005-memory-scopes.sql', '006-memory-tags.sql', '007-source-note.sql', '008-calendar-exports.sql', '009-inbox-proposals.sql', '010-gmail-pages.sql', '011-google-calendar-test.sql', '012-task-categories.sql', '013-google-sync.sql', '014-applications.sql', '015-google-event-changes.sql', '016-outfit-studio.sql','017-travel.sql','018-trip-chat-decisions.sql','019-personal-profile-and-completion.sql','020-finance.sql','021-outfit-import-and-look-photos.sql','022-grocery.sql','023-chat-continuity.sql','024-recipes.sql','025-trips-and-wardrobe.sql','026-clothing-orders.sql','027-wardrobe-extras.sql','028-wardrobe-retailer.sql','029-mail-workflows.sql','030-order-tracker.sql','031-skill-links.sql','032-calendar-series.sql','033-projects.sql','034-project-tasks.sql','035-tasks-board.sql','036-order-activity.sql','037-resale-asking-price.sql', '038-application-source-details.sql', '039-resale-estimate.sql', '040-mail-triage.sql','041-mail-label-overrides.sql','042-trip-maps.sql','043-news.sql','044-depot.sql','045-depot-news.sql','046-jobs.sql','047-jobs-fragen.sql','048-grocery-settings.sql','049-bewerbung-vorlage.sql', '050-unirechner.sql', '051-reply-waiting.sql', '052-planning-settings.sql', '053-connections.sql', '054-order-keep-and-return-policy.sql', '055-return-reminder.sql', '056-calendar-import.sql', '057-grocery-sections.sql', '058-reminders.sql', '059-event-alerts.sql', '060-outfit-pictures.sql', '061-grocery-walk.sql', '062-trip-extras.sql', '063-chat-ways.sql', '064-chat-local.sql']
     if (current > schemaVersion) throw new Error('Diese Datenbank benötigt eine neuere Hub-Version.')
     for (let index = current; index < migrations.length; index++) {
       this.transaction(() => {
@@ -175,7 +192,7 @@ export class Store {
   }
 
   private dialogue(row: Run, rows = this.followups(row.id)): ModelMessage[] {
-    return [{input:row.input,referenceDay:row.reference_day},...rows.map(message=>{
+    return [{input:row.input,referenceDay:row.reference_day},...rows.map((message):ModelMessage=>{
       const previous=message.previous_result?JSON.parse(message.previous_result) as Result:null
       const questions=previous?.questions
       const allowed=message.share_previous?previous:
@@ -186,7 +203,10 @@ export class Store {
   }
 
   private conversation(row:Run, rows=this.followups(row.id)) {
-    return boundedDialogue([...(JSON.parse(row.conversation_context) as ModelMessage[]),...this.dialogue(row,rows)])
+    // Private Antworten (Erinnerungen, Noten, Mails, Wege) und die Fragen dazu gehören nicht in den Verlauf für das Modell.
+    const hidden=new Set(rows.length?(this.db.prepare("SELECT turn FROM chat_local WHERE run_id=? AND json_extract(data,'$.private')=1").all(row.id) as {turn:number}[]).map(entry=>entry.turn):[])
+    const own=this.dialogue(row,rows).flatMap((message,turn)=>turn<rows.length&&hidden.has(turn)?[]:[hidden.has(turn-1)?{...message,previousResult:null}:message])
+    return boundedDialogue([...(JSON.parse(row.conversation_context) as ModelMessage[]),...own])
   }
 
   private outcome(row:Run) {
@@ -208,6 +228,8 @@ export class Store {
     const primary=row.parent_run?this.run(row.parent_run):row
     if(!this.permits(row)||row.synthetic!==Number(synthetic) ||
        ['permission','queued','running'].includes(row.state)) throw new Problem(409,'Dieser Chat kann nicht fortgesetzt werden. Beginne einen neuen Chat.')
+    const quiet=this.db.prepare("SELECT 1 FROM chat_local WHERE run_id=? AND turn=? AND json_extract(data,'$.private')=1").get(primary.id,this.followups(primary.id).length)
+    if(quiet)return boundedDialogue([...(JSON.parse(primary.conversation_context) as ModelMessage[]),...this.conversation(primary).slice((JSON.parse(primary.conversation_context) as ModelMessage[]).length,-1)])
     const messages=this.conversation(primary)
     const children=this.db.prepare('SELECT * FROM runs WHERE parent_run=? ORDER BY rowid').all(primary.id) as Run[]
     const last=messages.at(-1)!
@@ -273,6 +295,57 @@ export class Store {
     return row?JSON.parse(String(row.data)) as ProjectChange:undefined
   }
 
+  private localState(run:string,turn:number){
+    const row=this.db.prepare('SELECT data FROM chat_local WHERE run_id=? AND turn=?').get(run,turn)
+    return row?JSON.parse(String(row.data)) as LocalData:undefined
+  }
+  /** Alle Nachrichten eines Vorgangs für die lokale Auswertung, auch private. Geht nie an das Modell. */
+  spoken(id:string){return this.dialogue(this.run(id)).map(message=>message.input)}
+  /** Antwort auf eine lokale Rückfrage, in den ursprünglichen Satz eingesetzt. */
+  composed(id:string){
+    const row=this.run(id),compose=this.previousTurn(row)?.local?.compose,text=this.spoken(id).at(-1)??''
+    return compose&&text.length<=120&&!/\?$/u.test(text)?compose.replace('{}',()=>text.replace(/[.!]+$/u,'')):undefined
+  }
+  private previousTurn(row:Run):Previous|undefined{
+    const turn=this.followups(row.id).length
+    if(turn){const last=this.followups(row.id).at(-1)!;return {run:row.id,state:'review',result:last.previous_result?JSON.parse(last.previous_result) as Result:null,local:this.localState(row.id,turn-1)}}
+    if(!row.previous_run)return
+    const earlier=this.run(row.previous_run)
+    return {run:earlier.id,state:earlier.state,result:earlier.result?JSON.parse(earlier.result) as Result:null,local:this.localState(earlier.id,this.followups(earlier.id).length)}
+  }
+  /** Sätze, die LifePilot selbst versteht: sofort beantworten, ohne Modell und ohne Freigabe zum Senden. */
+  private answerLocally(id:string){
+    const row=this.run(id)
+    if(this.chat!=='private'||row.source_note)return false
+    const reply=localReply({store:this,text:this.dialogue(row).at(-1)!.input,previous:this.previousTurn(row)})
+    if(!reply)return false
+    this.finishLocal(row,reply)
+    return true
+  }
+  private finishLocal(row:Run,{result,local,replaces}:LocalReply){
+    const turn=this.followups(row.id).length
+    const from=replaces?this.wayState(replaces,replaces===row.id?turn-1:this.followups(replaces).length):undefined
+    if(replaces&&replaces!==row.id){
+      this.db.prepare("UPDATE approvals SET state='revoked' WHERE run_id=? AND state='pending'").run(replaces)
+      this.db.prepare("UPDATE runs SET state='cancelled',error='Durch den neuen Vorschlag ersetzt.',updated_at=? WHERE id=? AND state='review'").run(now(),replaces)
+    }
+    this.db.prepare('INSERT OR REPLACE INTO chat_local VALUES (?,?,?)').run(row.id,turn,JSON.stringify(local))
+    this.db.prepare("UPDATE runs SET context_snapshot='[]' WHERE id=?").run(row.id)
+    this.finishResult(this.run(row.id),result,null,{wallMs:0,model:null,usage:null,cost:null},[],from)
+  }
+  /**
+   * Ungewohnte Formulierung: Das Modell hat sie in einen Satz übersetzt, den LifePilot selbst versteht („Verschieb „Kino“ auf 20:30 Uhr“).
+   * Der Satz läuft durch dieselbe Prüfung wie deine Eingabe; Änderungen warten auch hier auf dein OK.
+   */
+  translated(id:string,command:string){
+    const row=this.run(id)
+    return this.chat!=='private'||row.source_note||command===this.dialogue(row).at(-1)!.input?null:localReply({store:this,text:command,previous:undefined})
+  }
+  /** Antwort aus dem Arbeiter, die ohne Modell entstanden ist (Wege, Mailsuche, Tagesplan). */
+  finishLookup(id:string,reply:LocalReply){
+    this.transaction(()=>{const row=this.run(id);if(row.state==='running'&&this.permits(row))this.finishLocal(row,reply)})
+  }
+
   private wayState(run:string,turn:number){
     const row=this.db.prepare('SELECT data FROM chat_ways WHERE run_id=? AND turn=?').get(run,turn)
     return row?JSON.parse(String(row.data)) as WayState:undefined
@@ -293,18 +366,24 @@ export class Store {
   present(row: Run) {
     const approvals = this.db.prepare('SELECT id, action, state, expires_at, decided_at, decided_via FROM approvals WHERE run_id=? ORDER BY rowid')
       .all(row.id)
+    const shownLocal=(turn:number)=>{const local=this.localState(row.id,turn);return local&&localView(local)}
     const followups = this.followups(row.id).map(({ turn, input, origin, reference_day, previous_result, share_previous, created_at }) =>
-      ({ turn, input, origin, referenceDay: reference_day, sharesPrevious: share_previous === 1, previousResult: previous_result ? JSON.parse(previous_result) as Result : null, created_at }))
+      ({ turn, input, origin, referenceDay: reference_day, sharesPrevious: share_previous === 1, previousResult: previous_result ? JSON.parse(previous_result) as Result : null, created_at, previousLocal: shownLocal(turn - 1) }))
     const financeChanges=this.financeChanges(row.id,followups.length)
     const synced = this.db.prepare('SELECT event_id,pending_op,removed FROM google_appointment_sync WHERE run_id=?').get(row.id)
     const googleSync = synced ? synced.pending_op ? 'pending' as const : synced.removed ? 'removed' as const :
       synced.event_id ? 'saved' as const : 'pending' as const : null
     const { memory_snapshot, context_snapshot, conversation_context: _conversation, result, metrics, source_note, idempotency_key: _key, ...view } = row
     const grocery=this.groceryChange(row.id,followups.length)
-    return { ...view, googleSync, ways:(this.wayState(row.id,followups.length)?.ways??[]).map(({lat:_lat,lon:_lon,...way}):WayView=>way), followups, seriesChange:this.seriesChange(row.id,followups.length),projectChange:this.projectChange(row.id,followups.length),turn: followups.length, financeChange:financeChanges[0], financeChanges, groceryChange:grocery?normalizeRecipeAnswer(grocery):undefined, result: result ? JSON.parse(result) as Result : null,
+    const local=this.localState(row.id,followups.length)
+    return { ...view, googleSync, ...(local&&{local:localView(local)}), ways:(this.wayState(row.id,followups.length)?.ways??[]).map(({lat:_lat,lon:_lon,...way}):WayView=>way), followups, seriesChange:this.seriesChange(row.id,followups.length),projectChange:this.projectChange(row.id,followups.length),turn: followups.length, financeChange:financeChanges[0], financeChanges, groceryChange:grocery?normalizeRecipeAnswer(grocery):undefined, result: result ? withoutFiller(JSON.parse(result) as Result) : null,
       sourceName: source_note ? (JSON.parse(source_note) as SourceNote).name : null,
       context: JSON.parse(context_snapshot) as TaskContext[], memory: JSON.parse(memory_snapshot) as Memory[], metrics: metrics ? JSON.parse(metrics) as ModelMetrics : null, approvals }
   }
+
+  /** Teilaufträge einer Nachricht in der Reihenfolge des Satzes. */
+  parts(id:string){return (this.db.prepare('SELECT * FROM runs WHERE parent_run=? ORDER BY rowid').all(id) as Run[]).map(row=>this.present(row))}
+  parentOf(id:string){return this.run(id).parent_run??null}
 
   list() {
     return (this.db.prepare('SELECT * FROM runs ORDER BY created_at DESC, parent_run IS NOT NULL, rowid DESC LIMIT 150').all() as Run[])
@@ -370,6 +449,7 @@ export class Store {
   }
 
   private editContext(input:string):TaskContext[]{
+    if(lookupIntent(input))return []
     // „Der Zahnarzt ist im Musterweg 3“, „Adresse vom Zahnarzt: …“: Ort zu einem vorhandenen Termin.
     const places=/(?<!\p{L})(?:adresse|anschrift|ort|standort|treffpunkt)(?!\p{L})|https:\/\/(?:maps\.|www\.google\.|goo\.gl)|(?<!\p{L})(?:ist|sind|findet)\s+(?:\p{L}+\s+)?(?:im|in|am|an|bei|beim)(?!\p{L})/iu.test(input)&&!/\?\s*$/u.test(input)
     if(/\b(?:serie[n]?|serientermine?|wiederkehrend\w*)\b/iu.test(input)||
@@ -414,7 +494,7 @@ export class Store {
   private approvalPayload(row: Run, action: Action) {
     return action === 'model'
       ? [this.modelPayload(row), row.memory_snapshot, row.synthetic, row.agent, row.version]
-      : [row.result, row.context_snapshot, row.source_note, row.version, this.conversation(row), this.financeChanges(row.id,this.followups(row.id).length), ...(this.wayState(row.id,this.followups(row.id).length)?.ways.length?[this.wayState(row.id,this.followups(row.id).length)]:[]), ...(JSON.parse(row.result??'null')?.skill==='projects'?[this.projectChange(row.id,this.followups(row.id).length)]:[]), ...(JSON.parse(row.result??'null')?.skill==='calendar_series'?[this.seriesChange(row.id,this.followups(row.id).length)]:[]), ...(JSON.parse(row.result??'null')?.skill==='grocery'?[this.groceryChange(row.id,this.followups(row.id).length)]:[])]
+      : [row.result, row.context_snapshot, row.source_note, row.version, this.conversation(row), this.financeChanges(row.id,this.followups(row.id).length), ...(this.wayState(row.id,this.followups(row.id).length)?.ways.length?[this.wayState(row.id,this.followups(row.id).length)]:[]), ...(this.localState(row.id,this.followups(row.id).length)?.ops?[this.localState(row.id,this.followups(row.id).length)]:[]), ...(JSON.parse(row.result??'null')?.skill==='projects'?[this.projectChange(row.id,this.followups(row.id).length)]:[]), ...(JSON.parse(row.result??'null')?.skill==='calendar_series'?[this.seriesChange(row.id,this.followups(row.id).length)]:[]), ...(JSON.parse(row.result??'null')?.skill==='grocery'?[this.groceryChange(row.id,this.followups(row.id).length)]:[])]
   }
 
   private approval(row: Run, action: Action) {
@@ -428,6 +508,7 @@ export class Store {
   }
 
   private submitModelTurn(row: Run, channel: Channel, directTest = false) {
+    if (this.answerLocally(row.id)) return this.present(this.run(row.id))
     this.approval(row, 'model')
     if (row.source_note || (this.chat==='private'&&row.context_snapshot!=='[]') || (this.chat !== 'private' && !(this.chat==='synthetic' && directTest && row.synthetic))) return this.present(row)
     if (!this.permits(row)) throw new Problem(403, 'Unzulässige Daten für den persönlichen Chat.')
@@ -483,7 +564,7 @@ export class Store {
       const rows = this.followups(id)
       const previous = row.result ? JSON.parse(row.result) as Result : null
       const acknowledgedAnswer = row.state === 'accepted' && previous &&
-        previous.tasks.length === 0 && !previous.actions?.length && !this.financeChanges(id,rows.length).length && !this.groceryChange(id,rows.length)?.write
+        previous.tasks.length === 0 && !previous.actions?.length && !this.localState(id,rows.length)?.ops && !this.financeChanges(id,rows.length).length && !this.groceryChange(id,rows.length)?.write
       if (!this.permits(row) || (!['review', 'failed'].includes(row.state) && !acknowledgedAnswer) || rows.length !== expectedTurn) {
         throw new Problem(409, 'Der Vorgang kann in seinem aktuellen Stand nicht fortgesetzt werden.')
       }
@@ -535,6 +616,10 @@ export class Store {
         windows.push({title:task.title,at,endsAt,exclude:slot.id})
       }
     }
+    for(const op of this.localState(id,this.followups(id).length)?.ops??[]){
+      if(op.op==='block')windows.push({title:this.workspace.get(op.id).title,at:op.at,endsAt:op.endsAt})
+      if(op.op==='move')windows.push({title:this.workspace.get(op.id).title,at:op.at,endsAt:op.endsAt,exclude:op.slot})
+    }
     return windows
   }
 
@@ -558,7 +643,11 @@ export class Store {
         const windows=this.calendarWindows(id,approvalId)
         const calendarConfirmation=this.calendarConfirmations.check(confirmationKey,windows,overlapToken,external)
         if(calendarConfirmation)return {...this.present(row),calendarConfirmation}
-        if(!applyRecipe)this.adopt(row,channel,windows.length>0)
+        if(!applyRecipe){
+          const local=this.localState(row.id,this.followups(row.id).length)
+          if(local?.ops?.some(op=>op.op==='undo'))this.adopt(row,channel,windows.length>0)
+          else withUndo(this,row.id,this.changeTitle(row,local),()=>this.adopt(row,channel,windows.length>0))
+        }
       }
       if (syncGoogle) {
         const slots = this.db.prepare(`SELECT schedule.id, title, at, ends_at FROM schedule JOIN tasks ON tasks.id=schedule.task_id
@@ -634,7 +723,24 @@ export class Store {
     })
   }
 
+  /** Kurzer Name einer Übernahme für „Mach das rückgängig“. */
+  private changeTitle(row:Run,local?:LocalData){
+    const result=JSON.parse(row.result!) as Result
+    return result.tasks.map(task=>task.title).join(', ')||local?.lines?.[0]||result.summary?.split(/(?<=[.!?])\s/u)[0]||row.input
+  }
+
   private adopt(row: Run, actor: Channel, allowOverlap = false) {
+    const ops=this.localState(row.id,this.followups(row.id).length)?.ops
+    if(!ops)return this.adoptResult(row,actor,allowOverlap)
+    if (!this.permits(row) || row.version !== version || !row.result) throw new Problem(403, 'Dieser Vorschlag ist nicht zur Übernahme freigegeben.')
+    const result=JSON.parse(row.result) as Result
+    const before=new Set((this.db.prepare("SELECT id FROM tasks WHERE kind='appointment'").all() as {id:string}[]).map(entry=>entry.id))
+    if(result.tasks.length||result.skill==='calendar_series')this.adoptResult(row,actor,allowOverlap)
+    const created=(this.db.prepare("SELECT id FROM tasks WHERE kind='appointment'").all() as {id:string}[]).map(entry=>entry.id).filter(entry=>!before.has(entry))
+    applyLocal(this,ops,actor,created,allowOverlap)
+  }
+
+  private adoptResult(row: Run, actor: Channel, allowOverlap = false) {
     if (!this.permits(row) || row.version !== version || !row.result) throw new Problem(403, 'Dieser Vorschlag ist nicht zur Übernahme freigegeben.')
     const context = JSON.parse(row.context_snapshot) as TaskContext[]
     const result = verifyOutput(JSON.parse(row.result), this.conversation(row).map(message => message.input), context, false,
@@ -768,7 +874,7 @@ export class Store {
     })
   }
 
-  finish(id: string, result: Result | null, error: string | null, metrics: ModelMetrics, webRecipes:RecipeSource[]=[], ways?:Map<Result,WayState>) {
+  finish(id: string, result: Result | null, error: string | null, metrics: ModelMetrics, webRecipes:RecipeSource[]=[], ways?:Map<Result,WayState>, ready?:Map<Result,LocalReply>) {
     this.transaction(() => {
       const row = this.run(id)
       if (row.state !== 'running') return
@@ -787,9 +893,13 @@ export class Store {
           const key=randomUUID()
           insert.run(key,key,row.agent,row.version,input,row.origin,row.memory_snapshot,row.created_at,now(),row.context_snapshot,
             row.synthetic,reference,row.source_note,id,history)
-          this.finishResult(this.run(key),part,null,null,[],ways?.get(part))
+          // Ein übersetzter Teilauftrag („Lösch „Kino“ am …“) läuft wie eine einzelne Nachricht durch LifePilot; still verloren geht keiner.
+          const command=partCommand(part),known=ready?.get(part)??(command?this.translated(key,command):null)
+          if(known){this.finishLocal(this.run(key),known);continue}
+          const silent=!part.tasks.length&&!part.actions?.length&&!part.skill&&!part.skillData&&!part.questions.length&&!part.summary&&!part.advice?.length
+          this.finishResult(this.run(key),silent?{...part,summary:`Diesen Teil habe ich nicht vorbereitet${command?`: „${command.slice(0,120)}“`:''}. Schick ihn mir bitte noch einmal einzeln.`}:part,null,null,[],ways?.get(part))
         }
-        this.finishResult(row,{...result,parts:[],summary:result.summary??'Ich habe die Aufträge einzeln vorbereitet.'},null,metrics)
+        this.finishResult(row,{...result,parts:[],summary:result.summary??splitNote},null,metrics)
       } else this.finishResult(row,result,error,metrics,webRecipes,result?ways?.get(result):undefined)
     })
   }
@@ -877,7 +987,7 @@ export class Store {
     }
     // Rückfrage ohne Antwortvorschläge: passende Knöpfe aus Regeln und eigenen Daten ergänzen (Mac und iPhone).
     if (result?.questions.length && !result.choices?.length) { const extra = suggestChoices(this, result); if (extra?.length) result = { ...result, choices: extra } }
-    const changes = Boolean(result && (financeWrite || groceryWrite || seriesWrite || projectWrite || recordWrite || result.tasks.length || result.actions?.length))
+    const changes = Boolean(result && !(result.questions.length && result.tasks.length === 0) && (this.localState(id,this.followups(id).length)?.ops || financeWrite || groceryWrite || seriesWrite || projectWrite || recordWrite || result.tasks.length || result.actions?.length))
     const review = Boolean(result && (changes || result.questions.length || result.skill === 'inbox_refresh'))
     this.db.prepare('UPDATE runs SET state=?, result=?, error=?, metrics=?, updated_at=? WHERE id=?')
       .run(result ? review ? 'review' : 'accepted' : 'failed', result ? JSON.stringify(result) : null, error, metrics?JSON.stringify(metrics):null, now(), id)

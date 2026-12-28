@@ -31,7 +31,7 @@ test('Pilot-Chat am iPhone: Symbol oben rechts, senden, Antwort, Bestätigen, oh
   } })
   mobile.setup('mac.beispiel.ts.net')
   await mobile.update(['tasks', 'pilot'], async () => ({}))
-  const browser = spawn(chrome, ['--headless=new', `--remote-debugging-port=${debug}`, `--user-data-dir=${join(folder, 'chrome')}`, '--no-first-run', '--autoplay-policy=no-user-gesture-required', 'about:blank'], { stdio: 'ignore' })
+  const browser = spawn(chrome, ['--headless=new', `--remote-debugging-port=${debug}`, `--user-data-dir=${join(folder, 'chrome')}`, '--no-first-run', '--autoplay-policy=no-user-gesture-required', '--disable-audio-output', 'about:blank'], { stdio: 'ignore' })
   t.after(() => { browser.kill('SIGKILL'); mobile.disable(); rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }) })
   let url = ''
   for (let i = 0; i < 50 && !url; i++) { try { url = (await (await fetch(`http://127.0.0.1:${debug}/json`)).json() as { type: string, webSocketDebuggerUrl: string }[]).find(tab => tab.type === 'page')?.webSocketDebuggerUrl ?? '' } catch { await sleep(200) } }

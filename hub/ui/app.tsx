@@ -5,6 +5,9 @@ import {ask,FilePick,FormWindow,SafeArea} from './dialog.tsx'
 import { PlanningPanel } from './planning-settings.tsx'
 import { PhonePanel } from './phone-settings.tsx'
 import {BulkApproval,approveEach} from './bulk-approval.tsx'
+import {LocalCard,PartsCard,partLine,type ChatCardActions,type Part} from './chat-card.tsx'
+import {chatWhen} from '../runtime/chat-when.ts'
+import {answerTitle,type LocalOpen,type LocalView} from '../runtime/chat-local-types.ts'
 import { confirmImageTransfer } from './image-consent.ts'
 import {TasksBoard} from './tasks-board.tsx'
 import type {BoardItem,BoardSourcePatch} from '../runtime/tasks-board-types.ts'
@@ -61,8 +64,8 @@ import type { Result } from '../../agents/lifepilot/tools/validate.ts'
 type State = 'permission' | 'queued' | 'running' | 'review' | 'accepted' | 'denied' | 'cancelled' | 'failed'
 type Approval = { id: string, action: 'model' | 'adopt', state: string, expires_at: string }
 type Entry = { id: string, content: string, source: string, scope: 'owner' | 'lifepilot', replaces: string | null }
-type Followup = { turn: number, input: string, previousResult: Result | null, sharesPrevious: boolean }
-type Run = { ways?:WayView[], projectChange?:ProjectChange, seriesChange?:SeriesChange, previous_run?:string|null, parent_run?:string|null, updated_at:string, financeChanges?:FinanceChange[], groceryChange?:GroceryAnswer, financeChange?:FinanceChange, googleSync?: 'pending' | 'saved' | 'removed' | null, id: string, input: string, state: State, origin: 'ui' | 'cli', result: Result | null,
+type Followup = { turn: number, input: string, previousResult: Result | null, sharesPrevious: boolean, previousLocal?: LocalView }
+type Run = { local?:LocalView, ways?:WayView[], projectChange?:ProjectChange, seriesChange?:SeriesChange, previous_run?:string|null, parent_run?:string|null, updated_at:string, financeChanges?:FinanceChange[], groceryChange?:GroceryAnswer, financeChange?:FinanceChange, googleSync?: 'pending' | 'saved' | 'removed' | null, id: string, input: string, state: State, origin: 'ui' | 'cli', result: Result | null,
   error: string | null, turn: number, followups: Followup[], version: string, approvals: Approval[], memory: Entry[], context: TaskContext[],
   reference_day: string | null, sourceName: string | null }
 type Snapshot = { modelProvider?: 'codex'|'claude', claudeInstalled?: boolean, cloudModel?: boolean, directTestChat?:boolean, nightbot?:boolean, googleAppointmentWrite?: boolean, modelName?: string, version: string, acceptance: boolean, chatMode: 'disabled' | 'synthetic' | 'private', runs: Run[], tasks?: TaskRow[], schedule?: ScheduleRow[], connectors?: ConnectorEntry[],
@@ -957,7 +960,7 @@ function FinanceProposal({run, change, index, mutate}:{run:Run,change:FinanceCha
   const {draft,entry}=change
   return <section className="task">
     <strong>{financeKinds[draft.kind]} {entry?'ändern':'eintragen'} · {draft.title}</strong>
-    <p>{entry?money(entry.cents)+' → ':''}{money(draft.cents)} · {draft.date??change.month}{draft.kind==='expense'?'':draft.cycle==='yearly'?' · jährlich':' · monatlich'}</p>
+    <p>{entry?money(entry.cents)+' → ':''}{money(draft.cents)} · {draft.date?chatWhen(draft.date):change.month.split('-').reverse().join('.')}{draft.kind==='expense'?'':draft.cycle==='yearly'?' · jährlich':' · monatlich'}</p>
     {draft.category?<small>{draft.category}</small>:null}
     {run.state==='review' && (editing?<FinanceForm draft={draft} label="Entwurf aktualisieren" cancel={()=>setEditing(false)} save={async value=>{
       if(!await mutate('/finance/chat-draft',{run:run.id,draft:value,index,confirm:true})) throw Error('Der Entwurf konnte nicht geändert werden.')
@@ -966,8 +969,8 @@ function FinanceProposal({run, change, index, mutate}:{run:Run,change:FinanceCha
   </section>
 }
 
-function RunDetail({ run, mutate, busy, onReply, actionError, modelName, googleWrite, auditDetails, onQuickReply, onOtherReply, onRecipeRefine, onFollowUp, compact = false, grouped = false }: {
-  auditDetails: boolean, compact?:boolean, grouped?:boolean, onFollowUp?: (text: string) => void, onQuickReply?: (text: string, send?: boolean) => void, onOtherReply?: () => void, onRecipeRefine?:(ingredient:string)=>void,
+function RunDetail({ run, cardActions, mutate, busy, onReply, actionError, modelName, googleWrite, auditDetails, onQuickReply, onOtherReply, onRecipeRefine, onFollowUp, compact = false, grouped = false }: {
+  auditDetails: boolean, cardActions?:ChatCardActions, compact?:boolean, grouped?:boolean, onFollowUp?: (text: string) => void, onQuickReply?: (text: string, send?: boolean) => void, onOtherReply?: () => void, onRecipeRefine?:(ingredient:string)=>void,
   googleWrite: boolean,
   modelName: string,
   run: Run, onReply?: () => void, mutate: (path: string, payload: object) => Promise<unknown>, busy: boolean, actionError?: string
@@ -977,7 +980,7 @@ function RunDetail({ run, mutate, busy, onReply, actionError, modelName, googleW
   const approval = run.approvals.find(item => item.state === 'pending')
   const context = run.context ?? []
   const titles = new Map(context.map(task => [task.id, task.title]))
-  const actionable = Boolean(run.projectChange || run.seriesChange || run.groceryChange?.write || run.financeChange || run.result?.tasks.length || run.result?.actions?.length)
+  const actionable = Boolean(run.local?.yes || run.projectChange || run.seriesChange || run.groceryChange?.write || run.financeChange || run.result?.tasks.length || run.result?.actions?.length)
   const slotTitles = new Map(context.flatMap(task => task.schedule.map(item => [item.id, task.title] as const)))
   const actionTitle = (target: string) => titles.get(target) ?? slotTitles.get(target) ?? 'Aufgabe'
   const decide = (decision: 'approve' | 'deny', googleSync = false) => {
@@ -989,6 +992,7 @@ function RunDetail({ run, mutate, busy, onReply, actionError, modelName, googleW
     {(run.followups ?? []).map(message => <div key={message.turn}>
       {message.previousResult && !auditDetails ? <div className="chat-message-assistant">
         {message.previousResult.summary ? <p>{message.previousResult.summary}</p> : null}
+        {message.previousLocal?.title?<p>{message.previousLocal.title}{message.previousLocal.lines?.length?': '+message.previousLocal.lines.slice(0,4).join(' · '):''}</p>:null}
         {message.previousResult.questions.map((question,index) => <p key={index}>{question}</p>)}
         {message.previousResult.tasks.map((task,index) => <p key={index}>{task.title}{task.date ? ' · ' + formatDate(task.date) : ''}</p>)}
       </div> : null}
@@ -1002,13 +1006,14 @@ function RunDetail({ run, mutate, busy, onReply, actionError, modelName, googleW
       </details> : null}
       <div className="note chat-message-user">{message.input}</div>
     </div>)}
-    <div className="run-meta">{run.state === 'accepted' && !actionable ? <span className="status accepted">Beantwortet</span> : <Status state={run.state} />}{run.result?.skill ? <span className="chat-skill">{run.result.skill==='grocery'&&run.groceryChange?.steps.length?'Kochassistent':chatSkills[run.result.skill]}</span> : null}
+    <div className="run-meta">{run.state === 'accepted' && !actionable ? null : run.state==='review'&&compact ? <span className="status review"><span className="dot"/>{run.result?.questions.length?'Braucht deine Antwort':'Wartet auf dein OK'}</span> : <Status state={run.state} />}{run.result?.skill && !grouped ? <span className="chat-skill">{run.result.skill==='grocery'&&run.groceryChange?.steps.length?'Kochassistent':chatSkills[run.result.skill]}</span> : null}
       {auditDetails ? <small>LifePilot {run.version} · {run.origin === 'cli' ? 'CLI' : 'Oberfläche'}</small> : null}</div>
     {run.error ? <p className="error-text">{run.error}</p> : null}
     {run.result ? <div className="result">
       {run.result.correctedInput && !compact ? <div className="task"><strong>Sprachlich korrigiert</strong><p>{run.result.correctedInput}</p></div> : null}
       {run.result.summary ? <p className="note">{run.result.summary}</p> : null}
-      {onFollowUp&&run.result.summary&&!run.result.questions.length&&!actionable&&run.state!=='failed'?(()=>{
+      {run.local?<LocalCard key={run.id+':'+run.turn} local={run.local} settled={run.state!=='review'&&Boolean(run.local.yes)} actions={cardActions} disabled={busy}/>:null}
+      {onFollowUp&&!run.local&&run.result.summary&&!run.result.questions.length&&!actionable&&run.state!=='failed'?(()=>{
         const more=followUpSuggestions(run.input)
         return more.length?<div className="actions chat-quick-replies" role="group" aria-label="Weiterfragen">{more.map(text=><button type="button" disabled={busy} key={text} onClick={()=>onFollowUp(text)}>{text}</button>)}</div>:null
       })():null}
@@ -1026,9 +1031,9 @@ function RunDetail({ run, mutate, busy, onReply, actionError, modelName, googleW
       </ol></div> : null}
       {run.result.tasks.map((task, index) => <div className="task" key={index}>
         <strong>{task.title}</strong>
-        {task.date ? <time dateTime={task.date}>{formatDate(task.date)}</time> : null}{task.priority?<small>Priorität · {task.priority==='normal'?'Mittel':priorityText(task.priority)}</small>:null}
-        <p>{task.doneWhen}</p>{task.steps?.length ? <ul>{task.steps.map((step, i) => <li key={i}>{step}</li>)}</ul> : null}
-        {task.blocks?.length ? <ul>{task.blocks.map((block, i) => <li key={i}>
+        {task.date && !(compact && task.blocks?.length) ? <time dateTime={task.date}>{compact?chatWhen(task.date):formatDate(task.date)}</time> : null}{task.priority&&task.priority!=='normal'?<small>Priorität · {priorityText(task.priority)}</small>:null}
+        {compact ? task.blocks?.map((block,i)=><time key={i} dateTime={block.start}>{block.minutes===null?'Erinnerung · ':task.kind==='task'?'Zeitblock · ':''}{chatWhen(block.start,block.minutes,block.weeks)}</time>) : <p>{task.doneWhen}</p>}{task.steps?.length ? <ul>{task.steps.map((step, i) => <li key={i}>{step}</li>)}</ul> : null}
+        {task.blocks?.length && !compact ? <ul>{task.blocks.map((block, i) => <li key={i}>
           {block.minutes === null ? 'Erinnerung' : 'Zeitblock'} · {block.start.replace('T', ' ')} Uhr
           {block.minutes !== null ? ` · ${block.minutes} Min.` : ''}{block.weeks > 1 ? ` · jede Woche, ${block.weeks} Termine` : ''}
         </li>)}</ul> : null}<WayNote way={run.ways?.find(way=>way.of==='task'&&way.index===index)}/>{auditDetails ? <small>Beleg „{task.evidence}“</small> : null}
@@ -1036,7 +1041,7 @@ function RunDetail({ run, mutate, busy, onReply, actionError, modelName, googleW
       {run.result.actions?.map((action, index) => <div className="task" key={'a-' + index}>
         <strong>{proposalNames[action.kind]}{action.target ? ' · ' + (action.kind === 'correct_memory' ? run.memory.find(item => item.id === action.target)?.content ?? action.target : actionTitle(action.target)) : ''}</strong>
         <p>{action.kind === 'priority' ? priorityNames[action.value as keyof typeof priorityNames] :
-          action.kind === 'complete' ? 'Erledigt' : action.value}{action.duration ? ' · ' + action.duration + ' Min.' : ''}</p>
+          action.kind === 'complete' ? 'Erledigt' : /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2})?$/u.test(action.value) ? chatWhen(action.value,action.duration) : action.value}{action.duration && !/^\d{4}-/u.test(action.value) ? ' · ' + action.duration + ' Min.' : ''}</p>
         <WayNote way={run.ways?.find(way=>way.of==='action'&&way.index===index)}/>
         {!compact && action.tags?.length ? <small>Suchwörter · {action.tags.join(' · ')}</small> : null}
         {!compact ? <small>{action.reason}</small> : null}
@@ -1045,7 +1050,7 @@ function RunDetail({ run, mutate, busy, onReply, actionError, modelName, googleW
         {run.result.questions.map((question, index) => <p key={index}>{question}</p>)}
         {onQuickReply ? <ChatQuickReply key={run.id+':'+run.turn} questions={run.result.questions} choices={run.result.choices} onAnswer={onQuickReply} onOther={onOtherReply} busy={busy} /> : null}
       </div> : null}
-      {!actionable && !run.result.skillData && !run.result.questions.length && !run.result.summary && !run.result.correctedInput && !run.result.advice?.length ? <p>Aus dieser Notiz ergaben sich keine Aufgaben.</p> : null}
+      {!actionable && !run.result.parts && !run.result.skillData && !run.result.questions.length && !run.result.summary && !run.local && !run.result.correctedInput && !run.result.advice?.length ? <p>Aus dieser Notiz ergaben sich keine Aufgaben.</p> : null}
     </div> : null}
     {auditDetails ? <details><summary>Kontext und Herkunft</summary>
       <p className="identifier">{run.id}</p>
@@ -1060,12 +1065,12 @@ function RunDetail({ run, mutate, busy, onReply, actionError, modelName, googleW
     </details> : null}
     {approval?.action === 'model' ? <AnalysisApproval modelName={modelName} key={approval.id} runId={run.id} approval={approval} busy={busy} decide={decide} /> :
       approval && !recipeControls && (!compact || actionable) ? <div className="approval">
-      <strong>{actionable ? compact ? 'Soll ich das übernehmen?' : 'Lokale Änderungen freigeben' : 'Ergebnis zur Kenntnis nehmen'}</strong>
+      <strong>{actionable ? compact ? run.local?.title&&!run.result?.tasks.length ? 'Passt das so?' : 'Soll ich das übernehmen?' : 'Lokale Änderungen freigeben' : 'Ergebnis zur Kenntnis nehmen'}</strong>
       {!compact ? <p>{actionable ? 'Bestätige genau die angezeigten lokalen Änderungen.' : 'Die Antwort enthält keine lokalen Änderungen.'}</p> : null}
       {!compact && approval.action === 'adopt' && run.result && Boolean(run.result.tasks.length || run.result.actions?.some(action => !['complete', 'remember', 'correct_memory'].includes(action.kind))) ? <ProposalEditor key={approval.id} result={run.result}
         save={candidate => mutate('/runs/' + run.id + '/revise', { result: candidate, confirm: true })} /> : null}
-      <div className="actions"><button disabled={busy} className="primary" onClick={() => decide('approve')}>{run.projectChange?'Ja, übernehmen':run.seriesChange?.operation==='delete'?'Serie löschen':run.seriesChange?'Serie eintragen':run.groceryChange?.write==='shop' ? run.groceryChange.steps.length ? 'Fehlende Zutaten ('+run.groceryChange.rows.length+') auf Einkaufsliste setzen' : 'Auf Einkaufsliste setzen' :
-        run.groceryChange?.write==='remove_stock' ? 'Vorrat leeren' : run.groceryChange?.write==='remove' ? 'Artikel entfernen' : (run.financeChanges?.length??0)>1 ? run.financeChanges!.length+' Einträge übernehmen' : actionable ? compact && !run.financeChange && !run.groceryChange ? 'Ja' : 'Übernehmen' : 'Gelesen'}</button>
+      <div className="actions"><button disabled={busy} className="primary" onClick={() => decide('approve')}>{run.local?.yes?run.local.yes:run.projectChange?'Ja, übernehmen':run.seriesChange?.operation==='delete'?'Serie löschen':run.seriesChange?'Serie eintragen':run.groceryChange?.write==='shop' ? run.groceryChange.steps.length ? 'Fehlende Zutaten ('+run.groceryChange.rows.length+') auf Einkaufsliste setzen' : 'Auf Einkaufsliste setzen' :
+        run.groceryChange?.write==='remove_stock' ? 'Vorrat leeren' : run.groceryChange?.write==='remove' ? 'Artikel entfernen' : (run.financeChanges?.length??0)>1 ? run.financeChanges!.length+' Einträge übernehmen' : actionable ? 'Übernehmen' : 'Gelesen'}</button>
         {googleWrite && run.result?.skill === 'appointment' && run.result.tasks.length === 1 ?
           <button disabled={busy} onClick={() => decide('approve', true)}>In LifePilot und Google speichern</button> : null}
         <button disabled={busy} onClick={() => decide('deny')}>Nein</button></div>
@@ -1096,7 +1101,7 @@ function RunDetail({ run, mutate, busy, onReply, actionError, modelName, googleW
     {onReply && !recipe && (run.result?.questions.length||run.state==='failed') ? <button disabled={busy} className="primary" onClick={onReply}>
       {run.result?.questions.length ? 'Rückfrage beantworten' : 'Erneut versuchen'}
     </button> : null}
-    {openStates.has(run.state) && !recipeControls ? <button disabled={busy} className="quiet" onClick={() => void mutate(`/runs/${run.id}/cancel`, {})}>Vorgang abbrechen</button> : null}
+    {openStates.has(run.state) && !recipeControls && !(compact&&run.state==='review'&&approval) ? <button disabled={busy} className="quiet" onClick={() => void mutate(`/runs/${run.id}/cancel`, {})}>{compact&&run.state==='review'?'Verwerfen':'Abbrechen'}</button> : null}
   </article>
 }
 
@@ -1331,7 +1336,7 @@ function App() {
         return
       }
       const approval=focus.approvals.find(entry=>entry.action==='adopt' && entry.state==='pending')
-      if (approval && (focus.projectChange || focus.seriesChange || focus.projectChange || focus.seriesChange || focus.groceryChange?.write || focus.financeChange || focus.result?.tasks.length || focus.result?.actions?.length)) {
+      if (approval && (focus.projectChange || focus.seriesChange || focus.groceryChange?.write || focus.financeChange || focus.local?.yes || focus.result?.tasks.length || focus.result?.actions?.length)) {
         if (await mutate(`/runs/${focus.id}/decision`,{approval:approval.id,decision:answer==='ja'?'approve':'deny'})) clearDraft()
         return
       }
@@ -1367,7 +1372,7 @@ function App() {
   const startsNew = /^(?:neues thema|neuer chat|anderes thema)\b/iu.test(input.trim())
   const recentConversation = !startsNew && focus &&
     !['permission','queued','running'].includes(focus.state) ? focus:undefined
-  const group = focus ? runs.filter(run=>run.parent_run===focus.id) : []
+  const group = focus ? runs.filter(run=>run.parent_run===focus.id).reverse() : []
   const unanswered=group.filter(run=>run.state==='review'&&run.result?.questions.length&&run.turn<24)
   const replying = focus?.result?.questions.length || currentTripChange || focus?.groceryChange?.options?.length&&
     /^(?:ja[, ]|lieber |mit |ohne |als beilage|verwende |nimm )/iu.test(input.trim()) ? focus : unanswered.length===1 ? unanswered[0]:undefined
@@ -1384,7 +1389,7 @@ function App() {
   const readyAnswer=!focus?.groceryChange?.ingredients?.length && /^(ja|nein)[.!]?$/iu.test(input.trim()) && Boolean(
     currentTripChange && 'offer' in currentTripChange ||
     focus?.approvals.some(entry=>entry.action==='adopt' && entry.state==='pending') &&
-    (focus.projectChange || focus.seriesChange || focus.groceryChange?.write || focus.financeChange || focus.result?.tasks.length || focus.result?.actions?.length))
+    (focus.projectChange || focus.seriesChange || focus.groceryChange?.write || focus.financeChange || focus.local?.yes || focus.result?.tasks.length || focus.result?.actions?.length))
   const waitingForChat = (snapshot?.chatMode === 'private' || snapshot?.directTestChat) && Boolean(focus && inFlight.has(focus.state))
   const inboxShortcut = snapshot?.chatMode === 'disabled' && inboxCommand.test(input.trim()) && !activeReply && !doc
   const composerError = error && (error.path === '/runs' || error.path === `/runs/${activeReply?.id}/followup`) ? error.message : undefined
@@ -1447,7 +1452,7 @@ function App() {
   const pendingAdoptions=waiting.flatMap(run=>{
     const approval=run.approvals.find(entry=>entry.action==='adopt'&&entry.state==='pending')
     if(run.state!=='review'||!approval||run.result?.questions.length||run.groceryChange?.ingredients?.length)return []
-    return [{id:run.id,title:run.projectChange?.data.title??run.result?.summary??run.input,approval:approval.id}]
+    return [{id:run.id,title:run.projectChange?.data.title??run.local?.lines?.[0]??partLine(run.result,run.input).title,approval:approval.id}]
   })
   async function approvePilotProposals(items:readonly (typeof pendingAdoptions)[number][]){
     const result=await approveEach(items,async item=>{
@@ -1815,6 +1820,35 @@ function App() {
     })
   }
 
+  /** Rückfrage zu einem Teilauftrag direkt in der gemeinsamen Karte beantworten. */
+  async function answerPart(run:Run,text:string){
+    await mutate<Run>(`/runs/${run.id}/followup`,{input:text,key:crypto.randomUUID(),turn:run.turn,synthetic:!!snapshot?.acceptance,sendNow:snapshot?.directTestChat})
+  }
+  function partOf(run:Run):Pick<Part,'title'|'detail'|'state'>{
+    const line=partLine(run.result,run.input),change=run.financeChanges?.[0]??run.financeChange
+    const title=run.projectChange?.data.title??run.seriesChange?.definition.title??(change?change.draft.title+' · '+money(change.draft.cents):run.groceryChange?.title)??run.local?.title??line.title
+    const state=inFlight.has(run.state)||run.state==='permission'?'working':run.state==='accepted'?run.result?.tasks.length||run.result?.actions?.length||change||run.groceryChange?.write||run.seriesChange||run.projectChange||run.local?.yes?'done':'info':run.state!=='review'?'dropped':run.result?.questions.length?'question':'open'
+    return {title:state==='info'&&!run.local?.title&&run.result?.summary?answerTitle(run.local,run.result.summary):title,detail:line.detail||(run.local?.title?run.local.lines?.[0]??'':''),state}
+  }
+  function openLocal(target:LocalOpen){
+    if(target.page==='Einstellungen'){setSettingsSection((['Profil','Planung','Allgemein','Verbindungen','iPhone','Skills'] as const).find(name=>name===target.tab)??'Profil');navigate('Einstellungen')}
+    else if(target.tab)openTab(target.page as Page,target.tab)()
+    else navigate(target.page as Page)
+  }
+  const cardActions:ChatCardActions={open:openLocal,say:canChat?askPilot:undefined,searchJobs:async()=>{
+    await api('/jobs/search',{refresh:true,confirm:true},20000);openLocal({page:'Bewerbungen',tab:'jobs',label:''})}}
+  const applied=useRef('')
+  const runLocal=useEffectEvent((run:Run)=>{
+    if(run.local?.theme){applyTheme(run.local.theme);try{localStorage.setItem('lifepilot-theme',run.local.theme)}catch{/* gilt bis zum Neuladen */}}
+    if(run.local?.open?.now)openLocal(run.local.open)
+  })
+  // Nur bei einer frisch gesendeten Nachricht, nie beim Wiederherstellen eines alten Chats.
+  useEffect(()=>{
+    const key=focus&&focus.id+':'+focus.turn
+    if(!focus?.local||!key||applied.current===key||autoReadSelection.current!==focus.id)return
+    applied.current=key;runLocal(focus)
+  },[focus])
+
   function askPilot(text: string) {
     setInput(text)
     requestAnimationFrame(() => requestAnimationFrame(() => composer.current?.form?.requestSubmit()))
@@ -1913,7 +1947,7 @@ function App() {
             updateKey={calendarUpdateKey+':'+reminderKey} lectureNotices={lectureNotices} onReminder={setReminderEdit} onAppointment={setAppointmentDay} /> : null}
           {page === 'Kalender' ? <details className="card settings departure-card"><summary><Icon name="clock"/>Wann muss ich los?</summary>
             <DepartureNote both api={api} refreshKey={calendarUpdateKey} onSettings={openPlanning}/></details> : null}
-          {page === 'Kalender' ? <details className="card settings reminders-card"><summary><Icon name="bell"/>Alle Erinnerungen</summary>
+          {page === 'Kalender' ? <details key={'erinnerungen:'+(jump?.run??0)} open={jump?.tab==='Erinnerungen'} className="card settings reminders-card"><summary><Icon name="bell"/>Alle Erinnerungen</summary>
             <RemindersList key={reminderKey} api={api} mutate={async (path,payload)=>{const value=await mutate(path,payload);setReminderKey(value=>value+1);return value}} today={today} busy={busy||!!offline}/></details> : null}
           {appointmentDay ? <AppointmentForm api={api} day={appointmentDay} close={()=>setAppointmentDay(undefined)} saved={()=>{setReminderKey(value=>value+1);void refresh()}}/> : null}
           {reminderEdit ? <ReminderDialog key={reminderEdit} api={api} id={reminderEdit} today={today} close={()=>setReminderEdit(undefined)} changed={()=>setReminderKey(value=>value+1)}/> : null}
@@ -1971,7 +2005,7 @@ function App() {
               <Section title="Wartet auf dein OK" icon="check" className="ok-section">
                 {waiting.filter(run=>run.approvals.some(item=>item.action==='adopt'&&item.state==='pending')&&
                   (run.state==='review')).map(run=><details key={'run:'+run.id} className="briefing-approval" data-area="pilot">
-                    <summary>{run.projectChange?.data.title??run.result?.summary??run.input}</summary>
+                    <summary><span>{partOf(run).title}{partOf(run).detail?<small>{partOf(run).detail}</small>:null}</span></summary>
                     <RunDetail compact auditDetails={false} run={run} googleWrite={!!snapshot.googleAppointmentWrite}
                       modelName={snapshot.modelName??'Claude'} busy={busy||!!offline} mutate={mutate}/>
                   </details>)}
@@ -2133,7 +2167,7 @@ function App() {
         </details>}
         {projectReview?.step?<button type="button" onClick={()=>goProjectWork({title:projectReview.step!,date:projectReview.date??undefined})}>Freie Zeit finden</button>:null}
         {focus?.parent_run&&<button type="button" className="quiet" onClick={()=>show(focus.parent_run!)}>Alle Aufträge dieser Nachricht</button>}
-        {focus ? <RunDetail key={focus.id+':'+focus.turn} compact auditDetails={false} onQuickReply={activeReply && canChat ? useQuickReply : undefined} onFollowUp={canChat&&mayReply&&focus.turn<24&&!activeReply?askPilot:undefined} onOtherReply={activeReply && canChat ? () => composer.current?.focus() : undefined} googleWrite={!!snapshot?.googleAppointmentWrite} modelName={snapshot?.modelName ?? 'Codex'} run={focus} busy={busy || !!offline} mutate={mutate}
+        {focus ? <RunDetail key={focus.id+':'+focus.turn} compact auditDetails={false} cardActions={cardActions} grouped={false} onQuickReply={activeReply && canChat ? useQuickReply : undefined} onFollowUp={canChat&&mayReply&&focus.turn<24&&!activeReply?askPilot:undefined} onOtherReply={activeReply && canChat ? () => composer.current?.focus() : undefined} googleWrite={!!snapshot?.googleAppointmentWrite} modelName={snapshot?.modelName ?? 'Codex'} run={focus} busy={busy || !!offline} mutate={mutate}
           onRecipeRefine={canChat&&mayReply&&focus.turn<24?ingredient=>{
             chooseReply(focus)
             setInput('Verwende als Zutat: '+ingredient+'.')
@@ -2151,16 +2185,11 @@ function App() {
           </section>:null}
         {focus?.result?.skill === 'inbox_refresh' && focus.state === 'review' ? <button className="primary" type="button"
           disabled={refreshingInbox || !!offline} onClick={() => void runInboxRefresh()}>Vorgeschlagenen E-Mail-Durchlauf starten</button> : null}
-        {group.length>0&&<div className="chat-groups">{group.map((run,index)=><section key={run.id}>
-          <div className="run-meta"><strong>{run.result?.skill?chatSkills[run.result.skill]:'Aufgaben'} · {index+1}</strong></div>
-          <RunDetail key={run.id+':'+run.turn} grouped compact auditDetails={false} run={run} mutate={mutate} busy={busy||!!offline}
-            modelName={snapshot?.modelName??'Claude'} googleWrite={!!snapshot?.googleAppointmentWrite}/>
-          <button type="button" className="quiet" onClick={()=>show(run.id)}>{run.result?.questions.length?'Rückfrage öffnen':'Auftrag öffnen'}</button>
-        </section>)}
-          <BulkApproval items={pendingAdoptions.filter(item=>group.some(run=>run.id===item.id))}
-            disabled={busy||!!offline} approve={approvePilotProposals}
-            description="LifePilot übernimmt die angezeigten Pilot-Vorschläge dieses Auftrags."/>
-        </div>}
+        {group.length>0&&<PartsCard key={focus!.id} disabled={busy||!!offline} parts={group.map((run):Part=>({id:run.id,...partOf(run),
+          body:<RunDetail key={run.id+':'+run.turn} grouped compact auditDetails={false} run={run} mutate={mutate} busy={busy||!!offline} cardActions={cardActions}
+            onQuickReply={canChat&&run.state==='review'&&run.result?.questions.length&&run.turn<24?text=>void answerPart(run,text):undefined}
+            onOtherReply={canChat?()=>chooseReply(run):undefined} modelName={snapshot?.modelName??'Claude'} googleWrite={!!snapshot?.googleAppointmentWrite}/>}))}
+          adopt={()=>approvePilotProposals(pendingAdoptions.filter(item=>group.some(run=>run.id===item.id)))}/>}
         {focus && ['review','accepted'].includes(focus.state) && focus.result?.skill === 'deadline_guardian' && (snapshot?.acceptance || skillResult?.error) ? <button type="button" className="primary"
           disabled={skillBusy} onClick={() => void executeChatSkill(focus)}>Offene Fristen anzeigen</button> : null}
         {focus && ['review','accepted'].includes(focus.state) && focus.result?.skill === 'smart_planning' && focus.result.skillData && (snapshot?.acceptance || skillResult?.error) ? <button type="button" className="primary"

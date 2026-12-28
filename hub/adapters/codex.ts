@@ -98,6 +98,13 @@ Arbeitsweise im persönlichen Chat:
 11. Erkenne Datumsangaben schon in der ersten Nachricht und frage sie nie ab. Nutze analyse.daten (lokal aufgelöst) und rechne sonst selbst vom heutigen Tag: „morgen“/„heute“, „nächsten Dienstag“ (nächster Dienstag nach heute), „nächste Woche Mittwoch“, „in zwei Wochen“, „nächstes Wochenende“, „Anfang/Mitte/Ende des Monats“, „nächsten Monat“ (1. bis letzter Tag), „Ende des Jahres“ (31.12.), „Neujahr“, „bis 0 Uhr“/„Mitternacht“ (Ende 23:59 am selben Tag). Ein einzelner Tag („morgen um 20 Uhr treffen“) ist ein Einzeltermin, keine Serie. Bei Serien ist „ab …“ der Beginn und „bis …“ das Ende. Frage nur nach, was wirklich fehlt.`
 
 /** Feste Zusatzhinweise zu bekannten Prüffehlern, damit die Selbstkorrektur die richtige Form trifft. */
+/** Antwortet das Modell versehentlich auf Englisch? Zählt nur eindeutige Füllwörter; ein einzelner Titel reicht nicht. */
+export function english(text:string){
+  const words=text.toLowerCase().match(/\p{L}+/gu)??[]
+  const count=(list:RegExp)=>words.filter(word=>list.test(word)).length
+  return words.length>=5&&count(/^(?:the|and|your|you|is|for|with|does|what|when|have|this|from|to|of)$/u)>=3&&count(/^(?:der|die|das|und|ist|für|mit|du|dein\p{L}*|ich|nicht|ein\p{L}*|am|im|um|von|zu)$/u)===0
+}
+
 function repairHint(error:string){
   if(error===outfitPlanFormatError)return '\nFür skill outfit muss skillData die Outfit-Form haben: place (Ort oder Reiseziel), date (ISO-Datum oder null), occasion, anchorStep, anchor und daypart. Beispiel für eine Reise nach Teneriffa: place „Teneriffa“, date Reisebeginn, occasion „Reise nach Teneriffa“, anchorStep „decision“. Die Felder days, minutes, start und end gehören nicht dazu.'
   if(/Duftliste/u.test(error))return '\nNenne in skillData.fragrances nur Düfte, die der Nutzer ausdrücklich genannt hat. Geht es um ein Outfit, verwende stattdessen die Outfit-Form.'
@@ -182,6 +189,7 @@ export async function runCodex(payload: ModelPayload, signal: AbortSignal) {
     }
     const check=(input:unknown)=>verifyOutput(input,messages.map(message=>message.input),context,true,memory.map(entry=>entry.id),payload.sourceNote?.text)
     const result=check(value)
+    if(result.skill!=='travel'&&[result,...(result.parts??[])].some(part=>english([part.summary,...part.questions].join(' ')))) throw new Error('Die Antwort muss auf Deutsch sein.')
     const next=result.skill==='travel'?result.skillData:undefined
     if(priorTravel&&'intent' in priorTravel&&next&&'intent' in next&&next.intent==='draft')
       return check({...result,skillData:mergeTripIntake(priorTravel,next,last?.input)})

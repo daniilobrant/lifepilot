@@ -55,7 +55,7 @@ export function modeFromAnswer(text: string): TravelMode | null {
   return found.length === 1 && !has('nicht|kein|ohne') ? found[0]! : null
 }
 
-function ownPlace(query: string, planning: PlanningValues) {
+export function ownPlace(query: string, planning: PlanningValues) {
   const value = words(query).join(' ')
   if (/^(?:zu ?hause|daheim|home)$/u.test(value)) return 'home' as const
   const key = /^(?:meiner? )?(?:arbeit|buro|firma)$/u.test(value) ? 'work' : /^(?:meiner? )?(?:uni|hochschule|universitat)$/u.test(value) ? 'university' : null
@@ -110,7 +110,9 @@ async function settle(result: Result, items: Item[], tools: WayTools): Promise<{
         if (!tools.search) throw Error()
         const found = await tools.search(item.query)
         hits = link ? found.slice(0, 1) : matchingPlaces(item.query, found)
-        if (!hits.length && found.length) return ask('place', n, `„${item.query.slice(0, 80)}“ finde ich nicht genau. Welchen Ort meinst du?`, [...new Set(found.map(label))].slice(0, 3).concat(withoutPlace), found)
+        // Ungenaue Treffer nur aus deiner Umgebung anbieten, nicht dieselbe Straße in einem anderen Land.
+        const { home } = tools.planning, close = home.lat === null || home.lon === null ? found : found.filter(hit => kilometres({ lat: home.lat!, lon: home.lon! }, hit) <= 60)
+        if (!hits.length && close.length) return ask('place', n, `„${item.query.slice(0, 80)}“ finde ich nicht genau. Welchen Ort meinst du?`, [...new Set(close.map(label))].slice(0, 3).concat(withoutPlace), close)
       } catch { item.hit = { label: item.query.slice(0, 160), detail: '', lat: null, lon: null }; item.mode ??= 'transit'; item.note = 'Die Ortssuche ist gerade nicht erreichbar. Der Ort ist nur als Text gemerkt.'; continue }
     }
     if (!hits.length) return ask('place', n, `„${item.query.slice(0, 80)}“ finde ich nicht. Schreib mir Straße und Ort oder schick einen Google-Maps-Link.`, [withoutPlace])

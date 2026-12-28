@@ -470,3 +470,12 @@ b+small,strong+small{margin-top:var(--s-1)}
 .phrase .de{max-width:45%;text-align:right;color:var(--muted);font-size:var(--fs-sm)}.credits{margin:0;padding-left:var(--s-4);font-size:var(--fs-sm)}h2.cat{display:flex;align-items:center;gap:var(--s-2)}
 .tasked{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:var(--s-3)}.tasked+.tasked{border-top:1px solid var(--line)}.tasked .row{border:0}.tasked details>summary{display:grid;place-items:center;min-width:44px;min-height:44px;list-style:none;color:var(--muted)}.tasked details[open]{display:contents}.tasked details[open] p{grid-column:1/-1;margin:0 0 var(--s-3);color:var(--muted);font-size:var(--fs-sm)}
 .tasked details{border:0}.period+.row.stop{border-top:0}
+
+/* Pilot-Chat: Teilaufträge einer Nachricht in einer Karte */
+.chat-card .chat-list{list-style:none;margin:0;padding:0;display:grid;gap:var(--s-2)}
+.chat-card.parts details{border-top:1px solid var(--line)}.chat-card.parts details .chat-card{padding:0;border:0}
+.chat-card.parts summary{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);min-height:44px;padding-block:var(--s-2);list-style:none}.chat-card.parts summary::-webkit-details-marker{display:none}
+.chat-card.parts summary::after{content:'›';color:var(--muted)}.chat-card.parts details[open]>summary::after{transform:rotate(90deg)}
+.chat-card.parts summary b{display:block}.chat-card.parts summary small{color:var(--muted);font-size:var(--fs-sm)}
+.chat-card.parts details[open]{padding-bottom:var(--s-3)}.chat-card.parts .row2,.chat-card.parts .chips{margin-top:var(--s-2)}
+.chat-card .chat-list small{display:block;color:var(--muted);font-size:var(--fs-sm)}
