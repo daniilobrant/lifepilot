@@ -1,6 +1,6 @@
 import { garmentBrand } from './garment-brand.ts'
 import {personalProfile} from './personal-profile.ts'
-import { fragranceList, suitableFragrances, travelWardrobe } from './wardrobe-extras.ts'
+import { dropFromLooks, fragranceList, suitableFragrances, travelWardrobe } from './wardrobe-extras.ts'
 import { paletteScore, colorRelation } from './outfit-palette.ts'
 import { combine, diverse, lookIdea } from './outfit-composer.ts'
 import { guessedStyleTags } from './outfit-fields.ts'
@@ -222,10 +222,10 @@ export function removeOutfitData(store: Store, target: 'item' | 'look' | 'profil
     if (store.db.prepare("SELECT 1 FROM clothing_order_items WHERE wardrobe_id=? AND decision='pending'").get(key)) {
       throw new Problem(409,'Entscheide bei der Bestellung, ob du das Teil behältst.')
     }
-    if (store.db.prepare("SELECT 1 FROM outfit_looks, json_each(outfit_looks.result,'$.itemIds') WHERE json_each.value=? LIMIT 1").get(key)) {
-      throw new Problem(409,'Das Stück gehört zu einem gespeicherten Look. Lösche zuerst den Look.')
-    }
-    if (!store.db.prepare('DELETE FROM wardrobe_items WHERE id=?').run(key).changes) throw new Problem(404,'Kleidungsstück nicht gefunden.')
+    store.transaction(() => {
+      if (!store.db.prepare('DELETE FROM wardrobe_items WHERE id=?').run(key).changes) throw new Problem(404,'Kleidungsstück nicht gefunden.')
+      dropFromLooks(store,key)
+    })
   }
   return { removed:true }
 }

@@ -3385,3 +3385,5 @@ strong + small, strong + span.muted, .board-title + small { margin-top:var(--s-1
 .outfit-space .fragrance-grid { grid-auto-rows:auto; align-items:start; }
 .form-window-body > .scent-form { display:grid; gap:var(--s-4); } .scent-form legend { padding:0; margin:0 0 var(--s-2); font-size:var(--fs-sm); font-weight:500; } .scent-form .outfit-check { padding-left:0; }
 .form-window-body > .scent-form > .actions:last-child { gap:var(--s-2); margin-top:0; } .form-window-body > .scent-form > .actions > button { padding:0 var(--s-4); }
+/* Fehlermeldungen im Outfit-Assistenten bleiben beim Scrollen sichtbar. */
+.outfit-space :is(.outfit-feedback, .fragrance-panel > p, .resale-panel > p)[role="alert"] { position:sticky; top:var(--s-3); z-index:5; padding:var(--s-3) var(--s-4); background:var(--card); border:1px solid var(--error); border-radius:var(--r-md); box-shadow:var(--shadow-pop); }

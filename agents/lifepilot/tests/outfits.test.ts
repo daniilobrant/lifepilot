@@ -56,9 +56,14 @@ test('Outfit studio starts empty outside the example profile and pins only owned
     studio.save(store,result.proposal)
     studio.save(store,result.proposal)
     assert.equal(outfitOverview(store).looks.length,1)
-    assert.throws(()=>removeOutfitData(store,'item',pinned),{status:409})
+    // Ein Teil aus einem gespeicherten Look lässt sich löschen; der Look behält den Rest.
+    removeOutfitData(store,'item',pinned); owned.delete(pinned)
+    assert.deepEqual(outfitOverview(store).looks[0].itemIds,result.look.itemIds.filter(id=>id!==pinned))
+    assert.throws(()=>removeOutfitData(store,'item',pinned),{status:404})
     removeOutfitData(store,'look',result.proposal)
+    const own=randomUUID(); studio.own(store,own,[...owned].slice(0,2),'','Schlicht'); studio.save(store,own)
     for (const id of owned) removeOutfitData(store,'item',id)
+    assert.equal(outfitOverview(store,true).looks.length,0)
     assert.equal(outfitOverview(store,true).wardrobe.length,0)
     assert.throws(()=>studio.save(store,result.proposal),{status:409})
   } finally { store.db.close() }

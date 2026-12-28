@@ -197,6 +197,14 @@ export function resaleList(store:Store):ResaleDraft[] {
       priceClass,quantity,estimateNote:estimate.note}
   })
 }
+/** Nimmt ein gelöschtes Teil aus gespeicherten Looks. Ein Look ohne Teile und ohne Foto verschwindet mit. */
+export function dropFromLooks(store: Store, key: string) {
+  for (const row of store.db.prepare("SELECT id,result FROM outfit_looks WHERE EXISTS (SELECT 1 FROM json_each(outfit_looks.result,'$.itemIds') WHERE json_each.value=?)").all(key) as { id: string, result: string }[]) {
+    const outfit = JSON.parse(row.result) as {itemIds:string[]}, itemIds = outfit.itemIds.filter(id => id !== key)
+    if (itemIds.length || store.db.prepare('SELECT 1 FROM outfit_look_photos WHERE look_id=?').get(row.id)) store.db.prepare('UPDATE outfit_looks SET result=? WHERE id=?').run(JSON.stringify({ ...outfit, itemIds }), row.id)
+    else store.db.prepare('DELETE FROM outfit_looks WHERE id=?').run(row.id)
+  }
+}
 export function changeResale(store:Store,id:string,action:unknown,raw:unknown) {
   const item=saleRow(store,id)
   if (!item) throw new Problem(404,'Kleidungsstück nicht gefunden.')
@@ -209,6 +217,7 @@ export function changeResale(store:Store,id:string,action:unknown,raw:unknown) {
   } else if (action==='delete') {
     if (item.state!=='sold') throw new Problem(409,'Nur verkaufte Teile lassen sich hier endgültig entfernen.')
     store.db.prepare('DELETE FROM wardrobe_items WHERE id=?').run(id)
+    dropFromLooks(store,id)
     return resaleList(store)
   } else if (action==='sold') {
     if (!store.db.prepare("UPDATE wardrobe_sales SET state='sold',sold=coalesce(sold,?) WHERE wardrobe_id=? AND state IN ('selling','sold')").run(dateInBerlin(),id).changes) {

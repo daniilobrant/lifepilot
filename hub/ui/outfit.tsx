@@ -377,10 +377,13 @@ export function OutfitAssistant({ api, initialPlan, initialChoice, initialError,
       requestAnimationFrame(()=>board.current?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}))
     }).finally(()=>setGenerating(false))
   }
+  const inLooks = (item: string) => {
+    const count = overview?.looks.filter(look=>look.itemIds.includes(item)).length ?? 0
+    return count ? ' und aus '+(count===1?'einem gespeicherten Look':count+' gespeicherten Looks') : ''
+  }
   function remove(target: 'item' | 'look', item: string) {
     void perform(async () => {
       await api('/outfits/remove',{target,item,confirm:true})
-     
       await reload()
     })
   }
@@ -407,7 +410,7 @@ export function OutfitAssistant({ api, initialPlan, initialChoice, initialError,
           <button type="button" disabled={busy || Boolean(item.orderState)}
             onClick={()=>toggleWardrobeSorting(item)}>{item.saleState==='sorted'?'Einsortieren':'Aussortieren'}</button>
           <button type="button" className="wardrobe-remove-action" disabled={busy || Boolean(item.orderState)}
-            onClick={()=>void ask({title:'„'+item.name+'“ löschen?',text:'Das Teil verschwindet dauerhaft aus deinem Kleiderschrank.',action:'Löschen',danger:true}).then(yes=>{if(yes)remove('item',item.id)})}>Löschen</button>
+            onClick={()=>void ask({title:'„'+garmentTitle(item)+'“ löschen?',text:'Das Teil verschwindet dauerhaft aus deinem Kleiderschrank'+inLooks(item.id)+'.',action:'Löschen',danger:true}).then(yes=>{if(yes)remove('item',item.id)})}>Löschen</button>
         </WardrobeMenu>
         {item.saleState==='sorted' ? <div className="outfit-actions">
           <button type="button" disabled={busy} onClick={()=>toggleWardrobeSorting(item)}>Zurücklegen</button>

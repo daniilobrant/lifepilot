@@ -2,6 +2,11 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.15.3 · 28. Dezember 2026
+
+- **Kleidung löschen klappt immer:** Auch Teile aus gespeicherten Looks lassen sich löschen. Sie verschwinden dann auch aus dem Look, die Rückfrage sagt das vorher.
+- **Fehler bleiben sichtbar:** Meldungen im Outfit-Assistenten stehen beim Scrollen am oberen Rand, statt unbemerkt darüber.
+
 ## v1.15.2 · 28. Dezember 2026
 
 - **Düfte füllen sich selbst aus:** Nach dem Hinzufügen sucht die KI genau diesen Duft im Netz und trägt Anlass, Jahreszeit, Intensität, Charakter, Duftnoten und Styling ein. Düfte mit fehlenden Duftnoten holt sie nach. Findet sie nichts Verlässliches, erfindet sie nichts.
