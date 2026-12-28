@@ -218,7 +218,7 @@ export function buildSnapshot(store: Store, selected: readonly Area[], now = new
     data.outfits = { ...(extras.dayLook && { day: extras.dayLook }), ready: extras.ready ?? [], sorted: all.wardrobe.filter(i => !i.orderState && i.saleState === 'sorted').map(shown),
       looks: all.looks.map(look => ({ id: look.id, saved: text(look.savedAt, 10), own: look.photoIds.length > 0, ...phoneLook(look) })),
       scents: fragranceList(store).map(f => ({ id: f.id, name: text(f.name, 120), brand: text(f.brand, 75), ml: f.containerMl ?? 0, profile: f.profile, notes: text(f.notes, 180), pairing: text(f.pairing ?? '', 220),
-        occasions: f.occasions, seasons: f.seasons, guide: usage(f.guide), picture: pictureOf('wardrobe', 's-' + f.id) })),
+        occasions: f.occasions, seasons: f.seasons, times: f.times, guide: usage(f.guide), picture: pictureOf('wardrobe', 's-' + f.id) })),
       sales: resaleList(store).map(r => ({ id: r.id, slot: slotOf.get(r.id) ?? '', name: text(r.name, 120), state: r.state, condition: r.condition, flaws: text(r.flaws, 350), original: r.originalPrice, asking: r.askingPriceCents, priceClass: r.priceClass, quantity: r.quantity,
         created: r.created, sold: r.sold ?? '', title: text(r.listing.title, 120), text: text(r.listing.description, 1200), from: r.listing.minimum, to: r.listing.maximum, start: r.listing.start, note: text(r.estimateNote, 240), picture: pictureOf('wardrobe', 'w-' + r.id) })) }
   }

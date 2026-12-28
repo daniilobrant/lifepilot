@@ -2,10 +2,11 @@ import { randomUUID } from 'node:crypto'
 import type { Store } from './store.ts'
 import { Problem } from './settings.ts'
 import { productAddress } from '../connectors/outfit-import.ts'
-import { dateInBerlin } from './values.ts'
+import { dateInBerlin, shiftDay } from './values.ts'
+import type { FoundScent } from './fragrance-facts.ts'
 import { withScentGuide } from './scent-profile.ts'
 import { wardrobeCategories, type WardrobeCategory, type OutfitDaypart } from './outfit-types.ts'
-import { priceClasses, saleConditions, fragranceProfiles, fragranceOccasions, fragranceSeasons, fragranceTimes, type Fragrance, type FragranceDraft,
+import { priceClasses, saleConditions, fragranceProfiles, fragranceOccasions, fragranceSeasons, fragranceTimes, scentIntensities, type Fragrance, type FragranceDraft,
   type ResaleDraft, type ScentChoice } from './wardrobe-extras-types.ts'
 
 type Fields=Record<string,unknown>
@@ -56,16 +57,41 @@ export function saveFragrance(store:Store,value:unknown,photo:Uint8Array,mime:st
   }
   const id=randomUUID()
   store.db.prepare('INSERT INTO wardrobe_fragrances VALUES (?,?,?,?)').run(id,JSON.stringify(draft),photo,mime)
-  return {id,...draft}
-}
-export function updateFragranceTags(store:Store,id:string,occasions:unknown,seasons:unknown) {
-  const row=store.db.prepare('SELECT details FROM wardrobe_fragrances WHERE id=?').get(id)
-  if (!row) throw new Problem(404,'Duft nicht gefunden.')
-  const details=JSON.parse(String(row.details)) as FragranceDraft
-  // Gespeicherte Tags gelten ab jetzt als bewusst gewählt und werden nicht mehr abgeleitet.
-  const draft={...details,occasions:choices(occasions,fragranceOccasions),seasons:choices(seasons,fragranceSeasons),tagsConfirmed:true}
-  store.db.prepare('UPDATE wardrobe_fragrances SET details=? WHERE id=?').run(JSON.stringify(draft),id)
   return fragranceList(store).find(item=>item.id===id)!
+}
+const stored=(store:Store,id:string)=>{
+  const row=store.db.prepare('SELECT details FROM wardrobe_fragrances WHERE id=?').get(id)
+  return row && JSON.parse(String(row.details)) as FragranceDraft & {tagsConfirmed?:boolean}
+}
+const keep=(store:Store,id:string,details:object)=>void store.db.prepare('UPDATE wardrobe_fragrances SET details=? WHERE id=?').run(JSON.stringify(details),id)
+/** Angaben von Hand ändern. Fehlende Felder bleiben, wie sie sind; Gespeichertes wird danach nicht mehr abgeleitet. */
+export function updateFragrance(store:Store,id:string,input:Fields) {
+  const details=stored(store,id), shown=fragranceList(store).find(item=>item.id===id)
+  if (!details || !shown) throw new Problem(404,'Duft nicht gefunden.')
+  const {character,purpose,intensity,...rest}=input
+  const texts=['character','purpose','intensity','notes','pairing'].some(key=>input[key]!==undefined)
+  const strength=intensity===undefined ? shown.guide!.intensity : scentIntensities.find(entry=>entry===intensity)
+  if (!strength) throw new Problem(400,'Wähle die Intensität.')
+  const draft=normalizeFragrance({...details,notes:shown.notes,pairing:shown.pairing,occasions:shown.occasions,seasons:shown.seasons,times:shown.times,
+    ...Object.fromEntries(Object.entries(rest).filter(([,value])=>value!==undefined)),source:details.source,description:details.description})
+  if (!draft.occasions.length || !draft.seasons.length || !draft.times.length) throw new Problem(400,'Wähle mindestens einen Anlass, eine Jahreszeit und eine Tageszeit.')
+  const facts=texts ? {character:text(character ?? shown.guide!.character,60,true),purpose:text(purpose ?? shown.guide!.purpose,90,true),intensity:strength} : details.facts
+  keep(store,id,{...draft,...(facts && {facts}),tagsConfirmed:true})
+  return fragranceList(store).find(item=>item.id===id)!
+}
+/** Düfte ohne gespeicherte Angaben, von denen höchstens drei Duftnoten bekannt sind. Nach einer Suche ohne Treffer ruht der Duft 30 Tage. */
+export function fragrancesToResearch(store:Store,today=dateInBerlin()) {
+  return fragranceList(store).filter(item=>!item.facts && !item.tagsConfirmed && item.notes.split(',').length<4 && !(item.searched && item.searched>shiftDay(today,-30))).map(item=>item.id)
+}
+/** Trägt Gefundenes ein. Was der Nutzer selbst gespeichert hat, bleibt unberührt. */
+export function fillFragrance(store:Store,id:string,found:FoundScent|null) {
+  const details=stored(store,id)
+  if (!details || details.facts) return
+  if (!found) return keep(store,id,{...details,searched:dateInBerlin()})
+  const words=(value:string):string[]=>value.toLocaleLowerCase('de-DE').match(/[\p{L}\p{N}]+/gu) ?? []
+  const known=words(details.brand+' '+details.name), name=words(found.name).length && words(found.name).every(word=>known.includes(word)) ? found.name : details.name
+  const {occasions,seasons,times,notes,pairing,profile,facts}=found
+  keep(store,id,{...details,name,brand:details.brand || found.brand,notes,pairing,profile,facts,...(!details.tagsConfirmed && {occasions,seasons,times})})
 }
 
 export function fragrancePhoto(store:Store,id:string) {

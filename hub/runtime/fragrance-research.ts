@@ -88,7 +88,9 @@ function cleanName(value:string) {
   const title=value.split(/\s+»/u,1)[0].replace(/\s+image number \d+$/iu,'')
   const catalogue=title.match(/^(.+?)\s+\((Eau de [^)]+|Parfum)\)\s+von\s+/iu)
   if (catalogue) return catalogue[1]+' '+catalogue[2]
-  return title.split(/\s*(?:\||→|->|\bBild\s+\d+\b)\s*/u,1)[0].replace(/\s+\d+(?:[,.]\d+)?\s*ml.*$/iu,'').trim()
+  // „Eau de Toilette for Men,“ → „Eau de Toilette“; „For Her“ mitten im Namen bleibt.
+  return title.split(/\s*(?:\||→|->|\bBild\s+\d+\b)\s*/u,1)[0].replace(/\s+\d+(?:[,.]\d+)?\s*ml.*$/iu,'')
+    .replace(/(\b(?:eau de (?:parfum|toilette|cologne)|parfum|edp|edt))\s+(?:spray\s+)?(?:for|für)\s+(?:men|women|everyone|him|her|herren|damen|männer|frauen|unisex)\b.*$/iu,'$1').replace(/[\s,;·-]+$/u,'').trim()
 }
 const decoded=(value:string)=>{
   try {return decodeURIComponent(value)} catch {return value}

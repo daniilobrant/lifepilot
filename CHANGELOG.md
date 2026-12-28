@@ -2,6 +2,13 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.15.2 · 28. Dezember 2026
+
+- **Düfte füllen sich selbst aus:** Nach dem Hinzufügen sucht die KI genau diesen Duft im Netz und trägt Anlass, Jahreszeit, Intensität, Charakter, Duftnoten und Styling ein. Düfte mit fehlenden Duftnoten holt sie nach. Findet sie nichts Verlässliches, erfindet sie nichts.
+- **Kürzere Duftkarten:** Sichtbar sind Anlass, Jahreszeit und Intensität, der Rest steht unter „Mehr zum Duft“ zum Aufklappen, am Mac und am iPhone.
+- **Alles bearbeitbar:** Im Fenster „Duft bearbeiten“ änderst du jede Angabe oder lässt sie mit „Mit KI ausfüllen“ neu vorschlagen. Deine eigenen Angaben überschreibt die KI nie von selbst.
+- **Einheitliche Rückfragen:** Beim Löschen sind beide Knöpfe überall gleich groß und haben einen festen Abstand.
+
 ## v1.15.1 · 28. Dezember 2026
 
 - **Startseite halb und halb:** links was ansteht und wann du los musst, rechts genauso groß das Wetter. Durch die Stunden scrollst du in der Karte, die sieben Tage öffnen sich auf Klick. „Zuerst erledigen“ entfällt, Fristen stehen direkt darunter.

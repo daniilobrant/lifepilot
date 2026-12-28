@@ -1,8 +1,9 @@
 import {ask,FormWindow,removal} from './dialog.tsx'
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
-import { fragranceProfiles, fragranceOccasions, fragranceSeasons, fragranceTimes, saleConditions, priceClasses,
+import { fragranceProfiles, fragranceOccasions, fragranceSeasons, fragranceTimes, scentIntensities, seasonText, saleConditions, priceClasses,
   type Fragrance, type FragranceDraft, type ResaleDraft } from '../runtime/wardrobe-extras-types.ts'
 import { outfitSlot, outfitSlotOrder, outfitSlots, outfitDayparts, type OutfitDaypart, type Outfit, type OutfitChoice, type WardrobeItem } from '../runtime/outfit-types.ts'
+import type { FoundScent } from '../runtime/fragrance-facts.ts'
 import type { TripSummary } from '../runtime/trip-types.ts'
 
 type Api=<T>(path:string,payload?:object,timeout?:number)=>Promise<T>
@@ -125,7 +126,7 @@ export function ResalePanel({api,item,wardrobe,onDone}:{api:Api,item?:WardrobeIt
             }}>Als verkauft markieren</button>
           </> : null}
           {row.state==='selling' ? <button type="button" disabled={busy} onClick={()=>void perform(()=>change(row.id,'restore'))}>Verkauf stoppen</button> :
-            <button type="button" className="resale-remove" disabled={busy} onClick={()=>{
+            <button type="button" className="danger" disabled={busy} onClick={()=>{
               void ask(removal(row.name)).then(yes=>{if(yes)void perform(()=>change(row.id,'delete'))})
             }}>Löschen</button>}
         </div>
@@ -157,14 +158,13 @@ export function ResalePanel({api,item,wardrobe,onDone}:{api:Api,item?:WardrobeIt
   </section>
 }
 
-export function FragrancePanel({api,names=[]}:{api:Api,names?:string[]}) {
+export function FragrancePanel({api,names=[],ai}:{api:Api,names?:string[],ai:boolean}) {
   const [rows,setRows]=useState<Fragrance[]>([])
   const [pendingNames,setPendingNames]=useState(names)
   const [selectedName,setSelectedName]=useState(names[0]??'')
   const [query,setQuery]=useState(names[0]??'')
-  const [editingTags,setEditingTags]=useState<Fragrance>()
+  const [editing,setEditing]=useState<Fragrance>()
   const [candidates,setCandidates]=useState<Candidate[]>([])
-  const [chosen,setChosen]=useState<Candidate>()
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
   const [notice,setNotice]=useState('')
@@ -173,12 +173,19 @@ export function FragrancePanel({api,names=[]}:{api:Api,names?:string[]}) {
     void api<Fragrance[]>('/outfits/fragrances').then(rows=>{if(active)setRows(rows)}).catch(error=>{if(active)setError(errorMessage(error))})
     return ()=>{active=false}
   },[api])
+  const searching=rows.some(row=>row.searching)
+  useEffect(()=>{
+    if (!searching) return
+    // Die KI sucht im Hintergrund; die Karte füllt sich, sobald sie fertig ist.
+    const timer=setInterval(()=>void api<Fragrance[]>('/outfits/fragrances').then(setRows,()=>{}),4000)
+    return ()=>clearInterval(timer)
+  },[api,searching])
   async function perform(action:()=>Promise<void>) {
     setBusy(true);setError('');setNotice('')
     try {await action()} catch(error) {setError(errorMessage(error))} finally {setBusy(false)}
   }
   async function search(value:string) {
-    setCandidates([]);setChosen(undefined)
+    setCandidates([])
     const found=await api<{candidates:Candidate[],query:string}>('/outfits/fragrance-search',{query:value,confirm:true},76000)
     setQuery(found.query)
     setCandidates(found.candidates)
@@ -196,27 +203,23 @@ export function FragrancePanel({api,names=[]}:{api:Api,names?:string[]}) {
   async function nextName() {
     const next=pendingNames.filter(name=>name!==selectedName)
     setPendingNames(next);setSelectedName(next[0]??'');setQuery(next[0]??'')
-    setCandidates([]);setChosen(undefined)
+    setCandidates([])
     if (next[0]) await search(next[0])
   }
   function saveCandidate(candidate:Candidate) {
     void perform(async()=>{
       const saved=await api<Fragrance>('/outfits/fragrances',{...candidate,confirm:true})
       setRows(current=>[saved,...current])
-      setNotice(saved.name+' wurde gespeichert.')
+      setNotice(saved.name+' wurde gespeichert.'+(saved.searching?' Die KI trägt die Angaben gleich ein.':''))
       await nextName()
     })
   }
-  function edit<K extends keyof FragranceDraft>(key:K,value:FragranceDraft[K]) {
-    setChosen(current=>current ? {...current,draft:{...current.draft,[key]:value}} : undefined)
-  }
-  function toggles(label:string,key:'occasions'|'times'|'seasons',options:readonly string[]) {
-    const current=chosen?.draft[key]??[]
-    return <fieldset><legend>{label}</legend><div className="outfit-chips">{options.map(value=><label key={value} className="outfit-check">
-      <input type="checkbox" checked={current.includes(value)} onChange={()=>edit(key,current.includes(value)?
-        current.filter(item=>item!==value):[...current,value])}/>{value}
-    </label>)}</div></fieldset>
-  }
+  const closeEditor=()=>{setEditing(undefined);setNotice('');setError('')}
+  const change=(values:Partial<Fragrance>)=>setEditing(current=>current && {...current,...values})
+  const describe=(values:Partial<NonNullable<Fragrance['guide']>>)=>setEditing(current=>current && {...current,guide:{...current.guide!,...values}})
+  const chips=(title:string,key:'occasions'|'seasons'|'times',options:readonly string[])=>editing && <fieldset><legend>{title}</legend><div className="outfit-chips">{options.map(value=>
+    <label key={value} className="outfit-check"><input type="checkbox" checked={editing[key].includes(value)}
+      onChange={()=>change({[key]:options.filter(option=>option===value?!editing[key].includes(value):editing[key].includes(option))})}/>{value}</label>)}</div></fieldset>
   return <section className="outfit-form wardrobe-extras fragrance-panel">
     <h2>Parfüm &amp; Düfte</h2>
     {pendingNames.length>0 ? <section className="wardrobe-extra-card" aria-label="Aus Pilot übernehmen">
@@ -227,12 +230,12 @@ export function FragrancePanel({api,names=[]}:{api:Api,names?:string[]}) {
         }}>{name}</button>)}</div>
       {selectedName ? <button type="button" className="quiet" disabled={busy} onClick={()=>void perform(nextName)}>Diesen Namen überspringen</button>:null}
     </section>:null}
-    {error ? <p role="alert">{error}</p>:null}{notice ? <p role="status">{notice}</p>:null}
+    {error && !editing ? <p role="alert">{error}</p>:null}{notice ? <p role="status">{notice}</p>:null}
     <form className="ward-search fragrance-search-form" onSubmit={event=>{
       event.preventDefault();if (query.trim()) void perform(()=>search(query.trim()))
     }}>
       <label>Duft hinzufügen<input type="search" aria-label="Name oder Produktlink des Dufts" value={query} maxLength={500} required disabled={busy}
-        placeholder="Name oder Produktlink" onChange={event=>{setQuery(event.target.value);setCandidates([]);setChosen(undefined)}}/></label>
+        placeholder="Name oder Produktlink" onChange={event=>{setQuery(event.target.value);setCandidates([])}}/></label>
       <button type="submit" className="outfit-primary" disabled={busy||query.trim().length<3}>Suchen</button>
     <label className="ward-file">Flakon fotografiert<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,.heic,.heif" disabled={busy}
       onChange={event=>{
@@ -249,77 +252,72 @@ export function FragrancePanel({api,names=[]}:{api:Api,names?:string[]}) {
         })
       }}/></label></form>
     {busy ? <progress aria-label="Duftdaten werden geladen"/>:null}
-    {candidates.length && !chosen ? <div className="fragrance-results">{candidates.map(candidate=><article className="wardrobe-extra-card fragrance-result" key={candidate.photoToken}>
+    {candidates.length ? <div className="fragrance-results">{candidates.map(candidate=><article className="wardrobe-extra-card fragrance-result" key={candidate.photoToken}>
       <img className="wardrobe-extra-image" src={imagePath(candidate.photoToken)} alt={'Flakon von '+candidate.draft.name}/>
       <div>
         {candidate.draft.brand ? <small>{candidate.draft.brand}</small>:null}
         <h3>{candidate.draft.name}</h3>
         {candidate.draft.notes ? <p><strong>Duftnoten</strong> · {candidate.draft.notes}</p>:null}
-        <p><strong>Passend für</strong> · {candidate.draft.occasions.join(', ')}</p>
-        {candidate.draft.pairing ? <p><strong>Styling</strong> · {candidate.draft.pairing}</p>:null}
         <div className="outfit-actions">
           <button type="button" className="outfit-primary" disabled={busy} onClick={()=>saveCandidate(candidate)}>Zur Sammlung hinzufügen</button>
-          <button type="button" className="quiet" disabled={busy} onClick={()=>setChosen(candidate)}>Angaben bearbeiten</button>
         </div>
       </div>
     </article>)}</div>:null}
-    {chosen ? <form className="outfit-form" onSubmit={event=>{
-      event.preventDefault()
-      saveCandidate(chosen)
-    }}>
-      <img className="wardrobe-extra-image" src={imagePath(chosen.photoToken)} alt="Ausgewähltes Produktfoto"/>
-      <div className="outfit-form-grid">
-        <label>Name in der Sammlung<input value={chosen.draft.name} required maxLength={120} onChange={event=>edit('name',event.target.value)}/></label>
-        <label>Marke<input value={chosen.draft.brand} maxLength={75} onChange={event=>edit('brand',event.target.value)}/></label>
-        <label>Flakongröße in Millilitern<input type="number" min={1} max={2000} value={chosen.draft.containerMl??''}
-          onChange={event=>edit('containerMl',event.target.value?Number(event.target.value):null)}/></label>
-        <label>Duftcharakter<select value={chosen.draft.profile} onChange={event=>edit('profile',event.target.value as FragranceDraft['profile'])}>
-          {fragranceProfiles.map(label=><option key={label}>{label}</option>)}
-        </select></label>
-      </div>
-      <label>Kurzbeschreibung<textarea value={chosen.draft.description} maxLength={330} required onChange={event=>edit('description',event.target.value)}/></label>
-      <label>Styling-Kombination<input value={chosen.draft.pairing??''} maxLength={220} onChange={event=>edit('pairing',event.target.value)}/></label>
-      <label>Duftnoten<input value={chosen.draft.notes} maxLength={180} onChange={event=>edit('notes',event.target.value)}/></label>
-      {toggles('Anlass','occasions',fragranceOccasions)}{toggles('Jahreszeit','seasons',fragranceSeasons)}{toggles('Tageszeit','times',fragranceTimes)}
-      <div className="outfit-actions"><button type="submit" className="outfit-primary" disabled={busy}>Duft speichern</button>
-        <button type="button" disabled={busy} onClick={()=>setChosen(undefined)}>Anderen Treffer wählen</button></div>
-    </form>:null}
     <div className="outfit-wardrobe-grid fragrance-grid">{rows.map(item=><article className="wardrobe-extra-card fragrance-card" key={item.id}>
       <h3>{item.name}</h3>
       <img className="wardrobe-extra-image" src={scentPhotoPath(item.id)} alt={item.name} loading="lazy"/>
-      <small>{[item.brand,item.containerMl && item.containerMl+' ml',item.profile].filter(Boolean).join(' · ')}</small>
-      {item.guide ? <dl className="scent-usage">
-        <div><dt>Charakter</dt><dd>{item.guide.character}</dd></div>
-        <div><dt>Wofür</dt><dd>{item.guide.purpose}</dd></div>
-        <div><dt>Intensität</dt><dd>{item.guide.intensity}</dd></div>
-        <div><dt>Wann</dt><dd>{item.guide.timing}</dd></div>
-        <div><dt>Jahreszeit</dt><dd>{item.guide.seasonText}</dd></div>
-        {item.notes && <div><dt>Duftnoten</dt><dd>{item.notes}</dd></div>}
-        {item.pairing && <div><dt>Styling</dt><dd>{item.pairing}</dd></div>}
-      </dl> : item.occasions.length>0 && <p>{item.occasions.join(' · ')}</p>}
+      <small>{[item.brand,item.containerMl && item.containerMl+' ml'].filter(Boolean).join(' · ') || 'Marke fehlt'}</small>
+      {item.searching ? <p className="scent-search" role="status">Die KI sucht die Angaben …</p> : <>
+        <dl className="scent-usage">
+          <div><dt>Anlass</dt><dd>{item.occasions.join(', ')}</dd></div>
+          <div><dt>Jahreszeit</dt><dd>{seasonText(item.seasons)}</dd></div>
+          <div><dt>Intensität</dt><dd>{item.guide?.intensity}</dd></div>
+        </dl>
+        <details><summary>Mehr zum Duft</summary><dl className="scent-usage">
+          {([['Charakter',item.guide?.character],['Ideal für',item.guide?.purpose],['Wann',item.guide?.timing],['Duftnoten',item.notes||'Noch nicht bekannt'],['Styling',item.pairing]] as const)
+            .map(([title,value])=>value ? <div key={title}><dt>{title}</dt><dd>{value}</dd></div> : null)}
+        </dl></details>
+      </>}
       <div className="outfit-actions">
-        <button type="button" aria-expanded={editingTags?.id===item.id} onClick={()=>setEditingTags(editingTags?.id===item.id?undefined:item)}>Bearbeiten</button>
+        <button type="button" disabled={busy||item.searching} onClick={()=>{setError('');setEditing(item)}}>Bearbeiten</button>
         <button type="button" className="danger" disabled={busy} onClick={()=>void ask(removal(item.name)).then(yes=>{if(yes)void perform(async()=>{
           await api('/outfits/fragrances',{remove:item.id,confirm:true});setRows(rows=>rows.filter(row=>row.id!==item.id))
         })})}>Löschen</button>
       </div>
     </article>)}</div>
-    {editingTags && <FormWindow title={editingTags.name} onClose={()=>setEditingTags(undefined)} busy={busy}><form className="outfit-form" onSubmit={event=>{
+    {editing ? <FormWindow title="Duft bearbeiten" onClose={closeEditor} busy={busy}><form className="outfit-form scent-form" onSubmit={event=>{
       event.preventDefault()
       void perform(async()=>{
-        const {id:scent,occasions,seasons}=editingTags
-        const updated=await api<Fragrance>('/outfits/fragrance-tags',{scent,occasions,seasons,confirm:true})
-        setRows(rows=>rows.map(row=>row.id===updated.id?updated:row));setEditingTags(undefined)
+        const {id:scent,name,brand,containerMl,profile,notes,pairing='',occasions,seasons,times}=editing, {character,purpose,intensity}=editing.guide!
+        const updated=await api<Fragrance>('/outfits/fragrance-edit',{scent,name,brand,containerMl,profile,notes,pairing,occasions,seasons,times,character,purpose,intensity,confirm:true})
+        setRows(rows=>rows.map(row=>row.id===updated.id?updated:row));setEditing(undefined)
       })
     }}>
-      {([['occasions','Anlässe',fragranceOccasions],['seasons','Jahreszeiten',fragranceSeasons]] as const).map(([key,title,options])=>
-        <fieldset key={key}><legend>{title}</legend><div className="outfit-chips">{options.map(value=>
-          <label key={value} className="outfit-check"><input type="checkbox" checked={editingTags[key].includes(value)}
-            onChange={()=>setEditingTags(current=>current?{...current,[key]:current[key].includes(value)?
-              current[key].filter(choice=>choice!==value):[...current[key],value]}:undefined)}/>{value}</label>)}</div></fieldset>)}
-      <div className="outfit-actions"><button type="button" onClick={()=>setEditingTags(undefined)}>Abbrechen</button>
+      <div className="outfit-form-grid">
+        <label>Name<input value={editing.name} required maxLength={120} onChange={event=>change({name:event.target.value})}/></label>
+        <label>Marke<input value={editing.brand} maxLength={75} onChange={event=>change({brand:event.target.value})}/></label>
+        <label>Intensität<select value={editing.guide?.intensity} onChange={event=>describe({intensity:event.target.value})}>{scentIntensities.map(value=><option key={value}>{value}</option>)}</select></label>
+        <label>Grundrichtung<select value={editing.profile} onChange={event=>change({profile:event.target.value as FragranceDraft['profile']})}>{fragranceProfiles.map(value=><option key={value}>{value}</option>)}</select></label>
+      </div>
+      {chips('Anlass','occasions',fragranceOccasions)}{chips('Jahreszeit','seasons',fragranceSeasons)}{chips('Tageszeit','times',fragranceTimes)}
+      <div className="outfit-form-grid">
+        <label>Charakter<input value={editing.guide?.character} required maxLength={60} onChange={event=>describe({character:event.target.value})}/></label>
+        <label>Ideal für<input value={editing.guide?.purpose} required maxLength={90} onChange={event=>describe({purpose:event.target.value})}/></label>
+      </div>
+      <label>Duftnoten<textarea rows={2} value={editing.notes} maxLength={180} placeholder="Mit Komma getrennt" onChange={event=>change({notes:event.target.value.replace(/\s*\n/gu,' ')})}/></label>
+      <label>Styling<input value={editing.pairing??''} maxLength={220} onChange={event=>change({pairing:event.target.value})}/></label>
+      <label>Flakongröße in ml<input type="number" min={1} max={2000} value={editing.containerMl??''} onChange={event=>change({containerMl:event.target.value?Number(event.target.value):null})}/></label>
+      {error ? <p role="alert">{error}</p> : null}{notice ? <p role="status">{notice}</p> : null}{busy ? <progress aria-label="Wird bearbeitet"/> : null}
+      <div className="actions">
+        {ai ? <button type="button" disabled={busy} onClick={()=>void perform(async()=>{
+          const {facts,...found}=await api<FoundScent>('/outfits/fragrance-fill',{name:editing.name,brand:editing.brand,confirm:true},105_000)
+          setEditing(current=>current && {...current,...found,name:current.name,brand:current.brand||found.brand,guide:{...current.guide!,...facts}})
+          setNotice('Ausgefüllt. Prüfe die Angaben und speichere sie.')
+        })}>Mit KI ausfüllen</button> : null}
+        <span className="spacer"/>
+        <button type="button" disabled={busy} onClick={closeEditor}>Abbrechen</button>
         <button type="submit" className="primary" disabled={busy}>Speichern</button></div>
-    </form></FormWindow>}
+    </form></FormWindow> : null}
   </section>
 }
 

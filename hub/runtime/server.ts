@@ -13,9 +13,10 @@ import {honorSeriesPeriod,seriesFromChat} from './calendar-series-chat.ts'
 import {publicHoliday,travelDays} from './trip-windows.ts'
 import {approveLectureCancellation,inboxWithLectureTargets,removeReplacedLecture,replacementTarget} from './university-calendar.ts'
 import {MAX_CHAT_BODY_BYTES,MAX_CHAT_INPUT} from './model-payload.ts'
-import { addTravelWardrobeItem, changeResale, fragranceList, fragrancePhoto, updateFragranceTags, resaleList, saveFragrance, saveTravelWardrobe, travelWardrobe } from './wardrobe-extras.ts'
+import { addTravelWardrobeItem, changeResale, fragranceList, fragrancePhoto, updateFragrance, fillFragrance, fragrancesToResearch, resaleList, saveFragrance, saveTravelWardrobe, travelWardrobe } from './wardrobe-extras.ts'
 import { exchangeRate } from './currency.ts'
 import { researchFragrance, normalizedFragranceQuery } from './fragrance-research.ts'
+import { lookUpScent } from './fragrance-facts.ts'
 import type { FragranceDraft } from './wardrobe-extras-types.ts'
 import { emptyWardrobe, type OutfitChoice, type WardrobeDraft } from './outfit-types.ts'
 import { garmentTitle } from './garment-title.ts'
@@ -416,8 +417,27 @@ function keepFragrance(key:string,draft:unknown) {
   if (!source || !draft || typeof draft!=='object' || Array.isArray(draft)) throw new Problem(400,'Wähle ein Duft-Produktfoto.')
   const result=store.transaction(()=>saveFragrance(store,{...draft,source},image,'image/png'))
   preparedPhotos.delete(key)
-  return result
+  researchScents([result.id])
+  return shownScents().find(item=>item.id===result.id)!
 }
+const scentQueue = new Set<string>(), scentTried = new Set<string>()
+let researchingScents = false
+/** Angaben zu neuen Düften und zu solchen ohne Duftnoten: Die KI sucht sie nacheinander im Hintergrund. Hinaus gehen nur Marke und Name. */
+function researchScents(ids:string[]) {
+  if (!cloudModel || acceptance || stopping) return
+  for (const key of ids) if (!scentTried.has(key)) scentQueue.add(key)
+  if (researchingScents || !scentQueue.size) return
+  researchingScents=true
+  void (async()=>{
+    for (const key of scentQueue) {
+      scentTried.add(key)
+      const scent=fragranceList(store).find(item=>item.id===key)
+      if (scent && !scent.facts && !stopping) await lookUpScent(scent,runStructuredCodex).then(found=>fillFragrance(store,key,found)).catch(()=>console.warn('Duftangaben konnten nicht nachgeschlagen werden.'))
+      scentQueue.delete(key)
+    }
+  })().finally(()=>{researchingScents=false})
+}
+const shownScents = () => fragranceList(store).map(item=>scentQueue.has(item.id) ? {...item,searching:true} : item)
 /** Produktseite lesen und auf Wunsch gleich ein freigestelltes Bild vorbereiten. */
 async function readProduct(address:unknown,color:string|undefined,prepareImage:boolean) {
   const product = await inspectProduct(address,color)
@@ -2057,12 +2077,26 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     if (item!==undefined || !Array.isArray(items) || items.length>80) throw new Problem(400,'Wähle bis zu 80 Kleidungsstücke.')
     return reply(res,200,store.transaction(()=>saveTravelWardrobe(store,tripKey,items.map(id))))
   }
-  if (path==='/api/outfits/fragrance-tags' && method==='POST') {
-    const {scent,occasions,seasons,confirm}=await body(req,['scent','occasions','seasons','confirm'])
+  if (path==='/api/outfits/fragrance-edit' && method==='POST') {
+    const {scent,confirm,...fields}=await body(req,['scent','name','brand','containerMl','profile','character','purpose','intensity','notes','pairing','occasions','seasons','times','confirm'])
     confirmLocalChange(confirm)
-    return reply(res,200,updateFragranceTags(store,id(scent),occasions,seasons))
+    return reply(res,200,updateFragrance(store,id(scent),fields))
   }
-  if (path==='/api/outfits/fragrances' && method==='GET') return reply(res,200,fragranceList(store))
+  // Vorschlag fürs Bearbeiten-Fenster; gespeichert wird erst mit „Speichern“.
+  if (path==='/api/outfits/fragrance-fill' && method==='POST') {
+    const {name,brand,confirm}=await body(req,['name','brand','confirm'])
+    confirmLocalChange(confirm)
+    if (!cloudModel || acceptance) throw new Problem(423,'Die KI-Suche ist in diesem Profil gesperrt.')
+    const title=field(name,120).trim()
+    if (title.length<3) throw new Problem(400,'Gib zuerst den Namen des Dufts ein.')
+    const found=await lookUpScent({name:title,brand:typeof brand==='string'?brand.slice(0,75):''},runStructuredCodex).catch(()=>{throw new Problem(502,'Die KI-Suche hat nicht geklappt. Versuche es gleich noch einmal.')})
+    if (!found) throw new Problem(404,'Zu diesem Duft gab es keine verlässlichen Angaben. Prüfe Name und Marke.')
+    return reply(res,200,found)
+  }
+  if (path==='/api/outfits/fragrances' && method==='GET') {
+    researchScents(fragrancesToResearch(store))
+    return reply(res,200,shownScents())
+  }
   if (path==='/api/outfits/fragrance-photo' && method==='GET') {
     const image=fragrancePhoto(store,id(url.searchParams.get('scent')))
     if (!image) throw new Problem(404,'Produktfoto nicht gefunden.')

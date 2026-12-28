@@ -1,4 +1,4 @@
-import type { FragranceDraft } from './wardrobe-extras-types.ts'
+import { scentIntensities, seasonText, timeText, type FragranceDraft } from './wardrobe-extras-types.ts'
 
 /**
  * Leitet aus Duftnoten und Konzentration ab, wofür ein Duft gedacht ist, wie intensiv er wirkt,
@@ -82,7 +82,7 @@ export function scentGuide(fragrance: Pick<FragranceDraft, 'name' | 'brand' | 'n
       seasonText: 'Ganzjährig, außer an heißen Sommertagen', pairing: 'Zu Henley-Shirts, Denim und schlichtem Strick.',
       occasions: ['Alltag', 'Büro'], seasons: ['Frühling', 'Herbst', 'Winter'], times: ['Tagsüber', 'Abends'] },
   }
-  const intensity = ['', 'Dezent · 3–4 Sprühstöße', 'Mittel · 2–3 Sprühstöße', 'Kräftig · 2 Sprühstöße', 'Sehr kräftig · 1–2 Sprühstöße'][level]
+  const intensity = scentIntensities[level - 1]
   const guide = { ...profiles[kind], intensity }
   // Sehr kräftige Düfte gehören in die kalte Jahreszeit und nicht ins Büro.
   if (level === 4) return { ...guide, seasonText: 'Winter, an kühlen Herbstabenden', seasons: ['Herbst', 'Winter'],
@@ -108,9 +108,12 @@ const template = (occasions: string[], seasons: string[], times: string[]) => {
     'Alltag+Büro+Date|Frühling+Herbst+Sommer+Winter|Abends+Tagsüber', 'Alltag+Büro+Date|Frühling+Herbst+Sommer|Abends+Tagsüber',
   ]).has(key)
 }
-/** Ersetzt Vorlagen-Tags durch die abgeleiteten Angaben. Selbst gewählte Tags bleiben erhalten. */
+/** Ersetzt Vorlagen-Tags durch die abgeleiteten Angaben. Selbst gewählte Tags und gespeicherte Angaben (`facts`) bleiben erhalten. */
 export function withScentGuide<T extends FragranceDraft & { tagsConfirmed?: boolean }>(fragrance: T): T & { guide: ScentGuide } {
-  const guide = scentGuide(fragrance)
+  const base = scentGuide(fragrance), { occasions, seasons, times } = fragrance
+  const chosen = { occasions, seasons, times, seasonText: seasonText(seasons), timing: timeText(times) }
+  if (fragrance.facts) return { ...fragrance, guide: { ...base, ...chosen, ...fragrance.facts, pairing: fragrance.pairing ?? '' } }
+  const guide = fragrance.tagsConfirmed ? { ...base, ...chosen } : base
   const notes = scentNotes(fragrance)
   const derived = !fragrance.tagsConfirmed && template(fragrance.occasions, fragrance.seasons, fragrance.times)
   return { ...fragrance, notes, pairing: scentPairing(fragrance.pairing, guide),

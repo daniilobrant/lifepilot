@@ -1,4 +1,4 @@
-# LifePilot 1.15.1
+# LifePilot 1.15.2
 
 <p align="center"><strong>Ansicht wählen:</strong>&nbsp; 🌙 <strong>Dunkler Modus</strong> (diese Seite) &nbsp;·&nbsp; <a href="docs/README-HELL.md">☀️ Heller Modus</a></p>
 
@@ -231,7 +231,7 @@ Outfits nach Anlass, Tageszeit und Wetter aus dem eigenen Kleiderschrank, mit Ba
 <table>
 <tr>
 <td width="50%" valign="top"><strong>Urlaubsgarderobe</strong><br>Packauswahl aus dem Schrank für eine Reise.<br><a href="docs/screenshots/dunkel/20-urlaubsgarderobe.png"><img src="docs/screenshots/dunkel/20-urlaubsgarderobe.png" alt="Urlaubsgarderobe"></a></td>
-<td width="50%" valign="top"><strong>Parfüm und Düfte</strong><br>Düfte mit Duftnoten und Anlässen.<br><a href="docs/screenshots/dunkel/14-duefte.png"><img src="docs/screenshots/dunkel/14-duefte.png" alt="Duftsammlung"></a></td>
+<td width="50%" valign="top"><strong>Parfüm und Düfte</strong><br>Die KI trägt Anlass, Jahreszeit, Intensität und Duftnoten ein.<br><a href="docs/screenshots/dunkel/14-duefte.png"><img src="docs/screenshots/dunkel/14-duefte.png" alt="Duftsammlung"></a></td>
 </tr>
 </table>
 

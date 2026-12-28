@@ -1508,7 +1508,9 @@ select[multiple],select[size]:not([size="1"]) { padding-inline:var(--s-3); backg
 .fragrance-grid {grid-template-columns:repeat(auto-fill,minmax(min(100%,13.5rem),1fr));margin-top:var(--s-4)}
 .fragrance-card {min-width:0;display:flex;flex-direction:column;gap:var(--s-2)}
 .fragrance-card > img {width:100%;height:auto;aspect-ratio:4/5;object-fit:contain;background:var(--bg);border-radius:var(--r-md)}
-.fragrance-card > :is(h3,p) {margin:0;overflow-wrap:break-word}
+.fragrance-card > :is(h3,p) {margin:0;overflow-wrap:break-word} .fragrance-card > h3 {min-height:2lh;display:grid;align-content:end} .fragrance-card > .scent-search {color:var(--muted)}
+.fragrance-card .scent-usage {grid-template-columns:minmax(0,1fr);gap:var(--s-2);margin:0} .fragrance-card > details {border-top:1px solid var(--line)} .fragrance-card > details[open] {padding-bottom:var(--s-2)}
+.outfit-space .outfit-actions > button.danger, .resale-actions > button.danger {border-color:var(--line)}
 .fragrance-card .outfit-actions {display:grid;grid-template-columns:1fr 1fr;gap:var(--s-2);margin-top:auto;padding-top:var(--s-2)}
 .fragrance-card .outfit-actions button {font-size:var(--fs-sm);padding-inline:var(--s-1);white-space:nowrap}
 
@@ -1793,7 +1795,6 @@ input[type=file]::file-selector-button {
 .resale-summary { display: grid; gap: var(--s-2); }
 .resale-summary button { justify-self: start; min-height:var(--h-sm); padding: var(--s-1) var(--s-4); font-size:var(--fs-sm); }
 .resale-note { color: var(--muted); font-size:var(--fs-xs); }
-.resale-remove { color: var(--error); }
 
 .grocery-quantity { display: grid; gap: var(--s-1); align-content: start; }
 .grocery-quantity-inputs { display: grid; grid-template-columns: minmax(0, 1fr) 74px; gap: var(--s-2); }
@@ -2887,7 +2888,9 @@ input:user-invalid, select:user-invalid, textarea:user-invalid { border-color:va
 .ask-window { width:min(400px,calc(100vw - 32px)); padding:var(--s-4); }
 .ask-window h2 { margin:0 0 var(--s-2); font-size:var(--fs-lg); overflow-wrap:anywhere; }
 .ask-window p { margin:0; color:var(--muted); overflow-wrap:anywhere; }
-.ask-window .actions { margin:var(--s-4) 0 0; display:flex; justify-content:flex-end; }
+/* Rückfragen: überall zwei gleich große Knöpfe mit festem Abstand. */
+.ask-window .actions { margin:var(--s-5) 0 0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--s-3); }
+.ask-window .actions > button { width:100%; min-height:var(--h-md); margin:0; padding:0 var(--s-2); }
 .choice-cards { display:grid; gap:var(--s-2); }
 .choice-cards > button { display:grid; gap:var(--s-0); justify-items:start; text-align:left; padding:var(--s-4) var(--s-4); border-radius:var(--r-md); }
 .choice-cards .file-button { width:100%; }
@@ -3198,7 +3201,7 @@ strong + small, strong + span.muted, .board-title + small { margin-top:var(--s-1
 .project-overlay-content details + :is(h3,h2,div,section) { margin-top:var(--s-4); } .travel-form > h2, .travel-space form > h2 { margin-bottom:var(--s-3); }
 :is(.inbox-filter, .order-filters, .board-filters, .outfit-chips, .ward-filter, .grocery-filters, .news-topics) { gap:var(--s-1); } :is(.inbox-filter, .order-filters, .board-filters, .outfit-chips, .ward-filter, .grocery-filters, .news-topics) > button { padding-inline:var(--s-3); }
 .profile-form .profile-grid > label { margin:0; } .profile-header { margin-bottom:var(--s-5); } .profile-form fieldset { gap:var(--s-4); }
-.outfit-space .outfit-actions, .grocery-page .actions, .jobs-tabs { gap:var(--s-1); }
+.outfit-space .outfit-actions { gap:var(--s-2); } .grocery-page .actions, .jobs-tabs { gap:var(--s-1); }
 .order-item-info strong + small, .order-card summary strong + small, .application-column strong + *, .finance-metrics strong + small { margin-top:0; }
 .board-column h3, .outfit-inventory h3 { margin-bottom:var(--s-1); } .travel-space .travel-grid label { gap:var(--s-2); }
 .project-checklist li, .project-step-editor { margin-block:0; }
@@ -3377,3 +3380,8 @@ strong + small, strong + span.muted, .board-title + small { margin-top:var(--s-1
 .weather-days button { display:grid; justify-items:center; gap:var(--s-1); min-width:0; height:auto; margin:0; padding:var(--s-2) 0; border:0; border-radius:var(--r-sm); background:none; color:var(--ink); font-size:var(--fs-sm); font-weight:500; } .weather-days small { color:var(--muted); font-size:var(--fs-xs); }
 .weather-days button:hover { background:var(--panel); } .weather-days button[aria-pressed=true] { background:var(--accent-soft); color:var(--accent-ink); }
 .weather-source { color:var(--muted); font-size:var(--fs-xs); }
+
+/* Duftkarten: aufgeklappt wächst nur die eigene Karte. */
+.outfit-space .fragrance-grid { grid-auto-rows:auto; align-items:start; }
+.form-window-body > .scent-form { display:grid; gap:var(--s-4); } .scent-form legend { padding:0; margin:0 0 var(--s-2); font-size:var(--fs-sm); font-weight:500; } .scent-form .outfit-check { padding-left:0; }
+.form-window-body > .scent-form > .actions:last-child { gap:var(--s-2); margin-top:0; } .form-window-body > .scent-form > .actions > button { padding:0 var(--s-4); }

@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Store } from '../../../hub/runtime/store.ts'
 import { attachOutfitPhoto, OutfitStudio, outfitOverview, saveWardrobe } from '../../../hub/runtime/outfits.ts'
-import { addTravelWardrobeItem, changeResale, fragranceList, recommendFragrance, saveFragrance, updateFragranceTags, saveTravelWardrobe, travelWardrobe } from '../../../hub/runtime/wardrobe-extras.ts'
+import { addTravelWardrobeItem, changeResale, fragranceList, recommendFragrance, saveFragrance, updateFragrance, fillFragrance, fragrancesToResearch, saveTravelWardrobe, travelWardrobe } from '../../../hub/runtime/wardrobe-extras.ts'
 import { previewTrip, saveTrip, changeTrip, trip, removeSavedTrip } from '../../../hub/runtime/trips.ts'
 import { savePersonalProfile } from '../../../hub/runtime/personal-profile.ts'
 import { canonicalGroceryName,grocerySuggestions } from '../../../hub/runtime/grocery-catalog.ts'
@@ -105,9 +105,9 @@ test('Fragrance choice follows occasions, time, weather and the verified full si
     assert.equal(recommendFragrance(fragrances.filter(row=>row.containerMl===150),{cabin:true}),undefined)
     assert.equal(recommendFragrance([{...fragrances[0],containerMl:null}],{cabin:true}),undefined)
     assert.ok(recommendFragrance([{...fragrances[0],containerMl:100}],{cabin:true}))
-    const updated=updateFragranceTags(store,fragrances[0].id,['Alltag','Date'],['Frühling','Sommer'])
+    const updated=updateFragrance(store,fragrances[0].id,{occasions:['Alltag','Date'],seasons:['Frühling','Sommer']})
     assert.deepEqual(fragranceList(store)[0],updated)
-    assert.throws(()=>updateFragranceTags(store,updated.id,['invalid'],[]),{status:400})
+    assert.throws(()=>updateFragrance(store,updated.id,{occasions:['invalid'],seasons:[]}),{status:400})
   } finally {store.db.close()}
 })
 
@@ -227,3 +227,26 @@ test('Scent guides describe purpose, intensity, timing and season from the notes
   assert.deepEqual(confirmed.occasions,['Alltag','Büro','Date'])
 })
 
+
+test('Gefundene Duftangaben werden geprüft, eingetragen und überschreiben nie eigene',async()=>{
+  const {readScent,scentPrompt}=await import('../../../hub/runtime/fragrance-facts.ts')
+  const raw={found:true,name:'Nachtholz Eau de Toilette',brand:'Musterhaus',character:'Holzig und dunkel',purpose:'Dates und Abende',intensity:'Kräftig · 2 Sprühstöße',profile:'Warm & intensiv',
+    notes:['Kardamom','Leder','<b>Ambra</b>'],pairing:'Zu dunklem Strick und Leder.',occasions:['Date','Erfunden'],seasons:['Herbst','Winter'],times:['Abends']}
+  const found=readScent(raw)!
+  assert.deepEqual(found.occasions,['Date']); assert.doesNotMatch(found.notes,/[<>]/u)
+  assert.equal(readScent({...raw,found:false}),null); assert.equal(readScent({...raw,notes:[]}),null); assert.equal(readScent({...raw,intensity:'egal'}),null)
+  const prompt=scentPrompt({name:'Nachtholz',brand:'Musterhaus'}); assert.match(prompt,/"Musterhaus Nachtholz"/u)
+  const store=new Store(':memory:')
+  try {
+    const saved=saveFragrance(store,{...fresh,name:'Nachtholz Eau de Toilette for Men,',brand:'',notes:''},photo,'image/png')
+    assert.ok(saved.guide?.intensity); assert.deepEqual(fragrancesToResearch(store),[saved.id])
+    fillFragrance(store,saved.id,null); assert.deepEqual(fragrancesToResearch(store),[])
+    fillFragrance(store,saved.id,found)
+    const [full]=fragranceList(store)
+    assert.deepEqual([full.name,full.brand,full.guide?.intensity,full.guide?.seasonText,full.guide?.timing],['Nachtholz Eau de Toilette','Musterhaus','Kräftig · 2 Sprühstöße','Herbst und Winter','Abends'])
+    const own=updateFragrance(store,saved.id,{notes:'Zeder',purpose:'Kino',intensity:'Dezent · 3–4 Sprühstöße',seasons:['Frühling','Sommer','Herbst','Winter']})
+    assert.deepEqual([own.notes,own.guide?.purpose,own.guide?.intensity,own.guide?.seasonText,own.guide?.character],['Zeder','Kino','Dezent · 3–4 Sprühstöße','Ganzjährig','Holzig und dunkel'])
+    fillFragrance(store,saved.id,found); assert.equal(fragranceList(store)[0].notes,'Zeder')
+    assert.throws(()=>updateFragrance(store,saved.id,{times:[]}),{status:400}); assert.throws(()=>updateFragrance(store,saved.id,{intensity:'egal'}),{status:400})
+  } finally {store.db.close()}
+})

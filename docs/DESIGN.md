@@ -77,7 +77,7 @@ Farbe steht nie allein, daneben steht immer ein Wort oder Symbol.
 | Frist anzeigen | `DueDate`, `dueText` | `until()` |
 | Aufklappen | `details` als Zeile mit Pfeil rechts | `fold()` |
 | Fortschritt | `ProgressRing` | `bars()` |
-| Nachfragen | `ask`, `removal`, `discard` | Rückgängig-Meldung |
+| Nachfragen | `ask`, `removal`, `discard`, immer zwei gleich breite Knöpfe | Rückgängig-Meldung |
 | Datei wählen | `FilePick` | eigener Knopf |
 | Leerer Bereich | ein Satz und ein Knopf zum Anfangen | `emptyNext()` |
 | Symbol | `Icon` | `icon()` |

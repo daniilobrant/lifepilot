@@ -538,7 +538,7 @@ export function OutfitAssistant({ api, initialPlan, initialChoice, initialError,
         </>} /></div> : null}
       </> : null}
       {overview && tab==='Verkaufen' ? <ResalePanel key={resaleItem?.id??'sales'} api={api} item={resaleItem} wardrobe={overview.wardrobe} onDone={reload}/>:null}
-      {overview && tab==='Parfüm' ? <FragrancePanel api={api} names={fragranceNames}/>:null}
+      {overview && tab==='Parfüm' ? <FragrancePanel api={api} names={fragranceNames} ai={cloudImages}/>:null}
       {overview && tab==='Urlaubsgarderobe' ? <TravelOutfits key={packingItem??'pack'} api={api} wardrobe={overview.wardrobe} requestedItem={packingItem} onOpenPlanner={onOpenPlanner}
         renderPiece={item=><Piece item={item} imageVersion={imageVersion}/> } renderOutfit={look=><Board look={look} wardrobe={overview.wardrobe} imageVersion={imageVersion}/>}/>:null}
       {overview && tab==='Kleiderschrank' ? <>

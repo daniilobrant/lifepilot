@@ -489,3 +489,4 @@ b+small,strong+small{margin-top:var(--s-1)}
 .w-strip li{flex:0 0 58px;display:grid;justify-items:center;align-content:start;gap:var(--s-1);font-variant-numeric:tabular-nums}.w-strip span{color:var(--muted);white-space:nowrap}:is(.w-strip,.w-days) :is(span,small),.w-week .w-source{font-size:var(--fs-xs)}.w-strip b{font-weight:600}:is(.weather,.w-week) small[data-wet]{color:var(--blue-ink);font-weight:600}
 .w-week{display:grid;gap:var(--s-4);min-width:0}.w-week .w-strip{padding:var(--s-3) 0;border-block:1px solid var(--line)}
 .w-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}.w-days button{display:grid;justify-items:center;gap:var(--s-1);min-height:44px;padding:var(--s-2) 0;border-radius:var(--r-sm);font-variant-numeric:tabular-nums}.w-days button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent-ink)}
+.facts.inset{padding:0}.facts.inset p{color:var(--ink)}

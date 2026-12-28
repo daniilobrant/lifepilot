@@ -23,7 +23,7 @@ import { saveEventPlace } from './event-places.ts'
 import { createAppointment, moveAppointment } from './appointments.ts'
 import { changeTrip, previewTrip, saveTrip, trip } from './trips.ts'
 import { attachOutfitPhoto, outfitOverview, removeOutfitData, restoreOutfitPhoto, saveWardrobe, voteLook } from './outfits.ts'
-import { changeResale, resaleList, saveTravelWardrobe, travelWardrobe, updateFragranceTags } from './wardrobe-extras.ts'
+import { changeResale, resaleList, saveTravelWardrobe, travelWardrobe, updateFragrance } from './wardrobe-extras.ts'
 import { garmentTitle } from './garment-title.ts'
 import { displayColor } from './garment-color.ts'
 import { phoneWardrobe } from './mobile-snapshot.ts'
@@ -305,7 +305,10 @@ function apply(store: Store, op: Op, memory: SyncMemory, hooks: SyncHooks, force
     }
     case 'look.remove': return void removeOutfitData(store, 'look', ref(op.id))
     case 'scent.add': if (!hooks.saveScent) throw new Problem(423, 'Düfte lassen sich am Mac gerade nicht speichern.'); return hooks.saveScent(ref(op.token))
-    case 'scent.tags': return void updateFragranceTags(store, ref(op.id), op.occasions, op.seasons)
+    case 'scent.tags': {
+      const { occasions, seasons, times, intensity, character, purpose, notes, pairing } = op
+      return void updateFragrance(store, ref(op.id), { occasions, seasons, times, intensity, character, purpose, notes, pairing })
+    }
     case 'scent.remove': return void store.db.prepare('DELETE FROM wardrobe_fragrances WHERE id=?').run(ref(op.id))
     case 'sale.start': { const id = ref(op.id); garment(store, id); return void changeResale(store, id, 'start', undefined) }
     case 'sale.save': case 'sale.sold': case 'sale.stop': {
