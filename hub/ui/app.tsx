@@ -1986,9 +1986,9 @@ function App() {
             <LiveInbox silent={boardSource?.source_type!=='email'} sourceId={boardSource?.source_type==='email'?boardSource.source_id:undefined} onLectures={setLectureNotices} onDecision={()=>{setLectureRefresh(value=>value+1);void refresh()}} batch={inboxBatch} mailRefresh={inboxFeed?.loadedAt} />
           </> : null}
           {page === 'Start' ? <>
-            <NowCard api={api} refreshKey={briefingVersion+':'+calendarUpdateKey+':'+reminderKey} onCalendar={()=>navigate('Kalender')} onTasks={()=>navigate('Aufgaben')}>
+            <div className="start-top"><NowCard api={api} refreshKey={briefingVersion+':'+calendarUpdateKey+':'+reminderKey} onCalendar={()=>navigate('Kalender')}>
               <DepartureNote api={api} refreshKey={String(briefingVersion)} onSettings={openPlanning}/></NowCard>
-            <WeatherCard api={api}/>
+            <WeatherCard api={api}/></div>
             <div className="start-grid briefing-grid"><div className="start-column">
               <CalendarOverview key="start-week" mode="week" today={today} openTask={openTask} onReminder={setReminderEdit} openTrip={id=>{setTravelSelection(id);navigate('Urlaubsplaner')}} updateKey={calendarUpdateKey+':'+reminderKey}
                 briefing={briefing} lectureNotices={lectureNotices} onCalendar={()=>navigate('Kalender')}/>

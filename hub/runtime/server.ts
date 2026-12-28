@@ -227,7 +227,7 @@ mobile.connect({
   outfit: async request => {
     if (request.op === 'looks') {
       const context = request.event ? outfitCalendarContext(request.event.title, request.event.start ? berlinInstant(request.date + 'T' + request.event.start) : undefined, request.event.category) : undefined
-      const occasion = request.occasion || context?.occasion || '', home = personalProfile(store).fields.location
+      const occasion = request.occasion || context?.occasion || '', home = weatherPlace()
       const place = request.weather && !request.trip && request.date <= shiftDay(dateInBerlin(), 15) && outfitLocation(home) ? home : undefined
       const style = request.style ?? context?.style, daypart = request.daypart ?? context?.daypart
       const result = await composeOutfit({ mode: request.required.length ? 'anchor' : occasion ? 'occasion' : 'inspiration', occasion, required: request.required, date: request.date, variant: 0,
@@ -335,7 +335,7 @@ async function dayLook() {
   const contexts=events.map(event=>outfitCalendarContext(event.title,event.at,event.category)).filter(entry=>!entry.occasion.startsWith('Sport')), found=contexts.find(entry=>!entry.occasion.startsWith('Alltag')) ?? contexts[0]
   // Nur die Art des Anlasses, nie der Termintitel: das Outfit steht auch am iPhone, wenn der Kalender dort nicht freigegeben ist.
   const context=found && {...found,occasion:found.occasion.split(' · ')[0]}
-  const home=personalProfile(store).fields.location, weather=!acceptance && outfitLocation(home) ? await fetchOutfitWeather(home,date).catch(()=>undefined) : undefined
+  const home=weatherPlace(), weather=!acceptance && outfitLocation(home) ? await fetchOutfitWeather(home,date).catch(()=>undefined) : undefined
   const set=outfits.compose(store,{mode:context?.occasion ? 'occasion' : 'inspiration',occasion:context?.occasion ?? '',required:[],date,variant:0,...(context?.style && {style:context.style}),...(context?.daypart && {daypart:context.daypart}),...(context?.time && {time:context.time})},'',weather)
   if (!set.looks.length) return undefined
   const look={...set.looks[0],title:'Outfit des Tages'}
@@ -350,7 +350,7 @@ async function readyLooks():Promise<ReadyLook[]> {
   const trips=store.db.prepare("SELECT id FROM trips WHERE json_extract(plan,'$.draft.end')>=? ORDER BY json_extract(plan,'$.draft.start') LIMIT 2").all(date).map(row=>String(row.id)).filter(trip=>travelWardrobe(store,trip).length>1)
   const key=[date,wardrobe.map(item=>item.id).join(),...trips.map(trip=>trip+':'+travelWardrobe(store,trip).join())].join('|')
   if (ready?.key===key) return ready.list
-  const home=personalProfile(store).fields.location, weather=!acceptance && outfitLocation(home) ? await fetchOutfitWeather(home,date).catch(()=>undefined) : undefined
+  const home=weatherPlace(), weather=!acceptance && outfitLocation(home) ? await fetchOutfitWeather(home,date).catch(()=>undefined) : undefined
   const list=[...readyOccasions.map(kind=>({kind,trip:''})),...trips.map(trip=>({kind:'',trip}))].flatMap(({kind,trip})=>{
     try {
       const set=outfits.compose(store,{mode:kind ? 'occasion' : 'inspiration',occasion:kind,required:[],date,variant:0,...(trip && {tripId:trip})},'',trip ? undefined : weather)
@@ -879,7 +879,7 @@ async function sendBriefings(now = new Date()) {
     const deadlines = taskBoard(store, today).filter(item => !item.completed && item.due_date === day).map(item => item.title)
     syncLinkedReminders(store, today)
     const reminders = remindersOn(store, day, today).map(item => item.title + (item.time ? ' (' + item.time + ')' : ''))
-    const place = personalProfile(store).fields.location
+    const place = weatherPlace()
     const weather = due === 'morning' && outfitLocation(place) ? await fetchOutfitWeather(place, today).catch(() => null) : null
     const text = briefingMessage(due, { plan, events, deadlines, reminders, weather, week: due === 'evening' && overview.sunday ? overview.week : null }, now)
     if (routine.notify) await notifyMac(text.title, text.subtitle, text.message)
@@ -921,7 +921,7 @@ async function phoneExtras(areas: Area[]): Promise<Extras> {
       extras.plans = { today: overview.today, tomorrow: overview.tomorrow, week: overview.week }
     } catch (error) { if (!(error instanceof Problem)) throw error }
   }
-  if (!acceptance) extras.weather = await weekForecast(newsPlace())
+  if (!acceptance) extras.weather = await homeForecast()
   if (areas.includes('calendar') && !acceptance) {
     await runCalendarImport()
     const sources = calendarSources()
@@ -1110,6 +1110,15 @@ function advisedPriority(input:string){
   return value?.startsWith('ho')?'high' as const:value?.startsWith('niedrig')?'low' as const:value?'normal' as const:undefined
 }
 
+/** Reiseziel, solange eine Reise läuft; bei mehreren zählt die zuletzt begonnene. */
+const tripPlace = () => { const now = trips(store).filter(trip => trip.status === 'ongoing').at(-1)?.destination.split(',')[0]!.trim(); return outfitLocation(now) ? now : '' }
+/** Ort für jedes Wetter in LifePilot: Wohnort, unterwegs das Reiseziel. */
+const weatherPlace = () => tripPlace() || newsPlace()
+/** Vorhersage für die Startseite. Findet der Wetterdienst das Reiseziel nicht, gilt der Wohnort. */
+async function homeForecast() {
+  const trip = tripPlace(), away = trip ? await weekForecast(trip) : null
+  return away ? { ...away, away: true } : weekForecast(newsPlace())
+}
 const newsPlace = () => { const place = personalProfile(store).fields.location; return outfitLocation(place) ? String(place).trim() : '' }
 const newsTried = new Map<string, { text: string, error: string }>()
 /** News-Fragen: Bei altem Stand erst neue Meldungen holen und den Auftrag danach fortsetzen; andere Nachrichten laufen solange weiter. Je Nachricht höchstens ein Abruf. */
@@ -1158,7 +1167,7 @@ async function work() {
     }
     if (!stopping && !controller.signal.aborted && newsHandled(next.id, latest)) return
     if (!acceptance && !severalRequests(latest)) {
-      const weather = await weatherFromChat(latest, personalProfile(store).fields.location,
+      const weather = await weatherFromChat(latest, weatherPlace(),
         next.payload.messages.at(-1)?.referenceDay ?? dateInBerlin(), undefined, cityOf(planningSettings(store).home.label))
       if (weather) {
         if (!stopping && !controller.signal.aborted) store.finish(next.id, weather, null, offlineMetrics)
@@ -1288,7 +1297,7 @@ async function partReply(id: string, n: number, command: string, answers: Lookup
   const dialog = reminderDialog([command]), source = `chat:${id}:teil${n}`
   if (dialog && 'ask' in dialog) return { result: { tasks: [], questions: [dialog.ask], ...(dialog.choices.length && { choices: dialog.choices }) }, local: { private: true, compose: command.replace(/[.!?\s]+$/u, '') + ' {}' } }
   if (dialog) return store.db.prepare('SELECT 1 FROM reminders WHERE source=?').get(source) ? null : reminderMade(dialog.draft, source)
-  const weather = acceptance ? null : await weatherFromChat(command, personalProfile(store).fields.location, dateInBerlin(), undefined, cityOf(planningSettings(store).home.label))
+  const weather = acceptance ? null : await weatherFromChat(command, weatherPlace(), dateInBerlin(), undefined, cityOf(planningSettings(store).home.label))
   return weather ? { result: weather, local: {} } : lookup(command, answers)
 }
 
@@ -1337,7 +1346,7 @@ async function widgetData(now = new Date()) {
   const remind = remindersOn(store, today, today)
   const reminders = remind.slice(0, 5).map(item => ({ icon: reminderKinds[item.kind][1], title: cut(item.title), time: item.time ?? '', overdue: item.due_date < today }))
   const next = upcoming(overview.today, now)[0]
-  const place = personalProfile(store).fields.location, key = today + ':' + now.getUTCHours()
+  const place = weatherPlace(), key = today + ':' + now.getUTCHours() + ':' + place
   if (!acceptance && outfitLocation(place) && widgetWeather?.key !== key) {
     const found = await fetchOutfitWeather(place, today).catch(() => null)
     widgetWeather = { key, value: found ? { min: Math.round(found.min), max: Math.round(found.max), rain: found.rain ?? null, now: found.current !== undefined ? Math.round(found.current) : null, snow: Boolean(found.snow && found.snow > 0) } : null }
@@ -1776,7 +1785,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
   if (path === '/api/planning-settings' && method === 'GET') return reply(res, 200, planningSettings(store))
   // „Jetzt dran“ auf Start: dieselbe kurze Auswahl wie im Widget.
   // Wetterkarte auf Start; ohne Wohnort im Profil bleibt sie leer.
-  if (path === '/api/weather' && method === 'GET') return reply(res, 200, { forecast: acceptance ? null : await weekForecast(newsPlace()), place: Boolean(newsPlace()) })
+  if (path === '/api/weather' && method === 'GET') return reply(res, 200, { forecast: acceptance ? null : await homeForecast(), place: Boolean(weatherPlace()) })
   if (path === '/api/now' && method === 'GET') return reply(res, 200, await widgetData())
   if (path === '/api/day-plan' && method === 'GET') {
     const { entries: _, ...overview } = await dayOverview()
@@ -2084,7 +2093,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     return reply(res,200,keepFragrance(id(photoToken),draft))
   }
   if (path === '/api/outfits' && method === 'GET') return reply(res, 200, {
-    ...outfitOverview(store, acceptance), canPaint:canPaint(), weatherPlace: outfitLocation(personalProfile(store).fields.location) ? personalProfile(store).fields.location : '',
+    ...outfitOverview(store, acceptance), canPaint:canPaint(), weatherPlace: weatherPlace(),
   })
   if (path === '/api/clothing-orders/photo' && method === 'GET') {
     const photo = orderItemPhoto(store,id(url.searchParams.get('item')))

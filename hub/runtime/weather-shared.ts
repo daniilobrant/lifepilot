@@ -2,7 +2,8 @@
 export type Sky = 'clear' | 'partly' | 'cloudy' | 'fog' | 'drizzle' | 'rain' | 'snow' | 'thunder'
 export type WeatherHour = { at: string, temp: number, rain: number | null, sky: Sky, night: boolean }
 export type WeatherDay = { day: string, min: number, max: number, rain: number | null, sky: Sky, rise: string, set: string }
-export type Forecast = { place: string, updated: string, now: { temp: number, feels: number | null, sky: Sky, night: boolean } | null, hours: WeatherHour[], days: WeatherDay[] }
+/** `zone` ist die Zeitzone des Orts, `away` heißt: Reiseziel statt Wohnort. */
+export type Forecast = { place: string, zone: string, away?: boolean, updated: string, now: { temp: number, feels: number | null, sky: Sky, night: boolean } | null, hours: WeatherHour[], days: WeatherDay[] }
 
 export const skyNames: Record<Sky, string> = { clear: 'Klar', partly: 'Teils bewölkt', cloudy: 'Bewölkt', fog: 'Nebel', drizzle: 'Leichter Regen', rain: 'Regen', snow: 'Schnee', thunder: 'Gewitter' }
 export const skyName = (sky: Sky, night: boolean) => sky === 'clear' && !night ? 'Sonnig' : skyNames[sky]

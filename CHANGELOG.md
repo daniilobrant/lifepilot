@@ -2,6 +2,11 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.15.1 · 28. Dezember 2026
+
+- **Startseite halb und halb:** links was ansteht und wann du los musst, rechts genauso groß das Wetter. Durch die Stunden scrollst du in der Karte, die sieben Tage öffnen sich auf Klick. „Zuerst erledigen“ entfällt, Fristen stehen direkt darunter.
+- **Wetterort:** immer dein Wohnort, während einer Reise automatisch das Reiseziel mit dortiger Uhrzeit. Der Ort steht auf der Karte. Das gilt auch für Briefing, Widget, Outfit und Wetterfragen im Chat.
+
 ## v1.15.0 · 28. Dezember 2026
 
 - **Wetterkarte auf Start:** aktuelles Wetter mit Symbol, Tiefst- und Höchstwert, Regenwahrscheinlichkeit, Sonnenauf- und -untergang.

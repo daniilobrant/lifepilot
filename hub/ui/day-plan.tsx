@@ -43,11 +43,10 @@ export function DepartureNote({ api, refreshKey, onSettings, both = false }: { a
 
 type Now = { day: string, events: { start: string, end: string, title: string, now: boolean, category: string | null }[], allDay: string[],
   holiday: string | null,
-  deadlines: { title: string, overdue: boolean, today: boolean }[], reminders: { title: string, time: string, overdue: boolean }[],
-  more: { deadlines: number, reminders: number }, tomorrow: { count: number, first: { start: string, title: string } | null } }
+  tomorrow: { count: number, first: { start: string, title: string } | null } }
 
-/** Was jetzt zählt, in einem Blick: der nächste Termin, das Dringendste. Die ganzen Listen stehen darunter. */
-export function NowCard({ api, refreshKey, onCalendar, onTasks, children }: { api: Api, refreshKey: string, onCalendar: () => void, onTasks: () => void, children?: ReactNode }) {
+/** Was gerade ansteht: der nächste Termin, und wann du los musst. Das Wetter steht daneben. */
+export function NowCard({ api, refreshKey, onCalendar, children }: { api: Api, refreshKey: string, onCalendar: () => void, children?: ReactNode }) {
   const [now, setNow] = useState<Now>()
   useEffect(() => {
     let active = true
@@ -57,24 +56,14 @@ export function NowCard({ api, refreshKey, onCalendar, onTasks, children }: { ap
     const timer = setInterval(() => { if (!document.hidden) load() }, 300_000)
     return () => { active = false; clearInterval(timer) }
   }, [api, refreshKey])
-  if (!now) return <section className="card now-card" aria-label="Jetzt dran" aria-busy="true"><div className="now-main"><small>Als Nächstes</small><strong>Wird geladen …</strong></div></section>
-  const event = now.events[0], later = now.tomorrow.first
-  // Dringendes: erst Überfälliges, dann Heutiges; dieselbe Sache als Frist und Erinnerung zählt einmal.
-  const urgent = [...now.deadlines.filter(item => item.overdue || item.today).map(item => ({ title: item.title, overdue: item.overdue, time: '' })), ...now.reminders]
-    .filter((item, index, list) => list.findIndex(other => other.title.toLowerCase() === item.title.toLowerCase()) === index)
-    .sort((a, b) => Number(b.overdue) - Number(a.overdue))
-  const first = urgent[0], rest = urgent.length - 1 + now.more.reminders
-  return <section className="card now-card" aria-label="Jetzt dran">
+  if (!now) return <section className="card now-card" aria-label="Was ansteht" aria-busy="true"><div className="now-main"><small>Als Nächstes</small><strong>Wird geladen …</strong></div></section>
+  const event = now.events[0], later = event ? undefined : now.tomorrow.first
+  return <section className="card now-card" aria-label="Was ansteht">
     <div className="now-main">
       <small>{event?.now ? 'Läuft gerade' : 'Als Nächstes'}</small>
       <button type="button" className="link now-title" onClick={onCalendar}>{event ? event.title : later ? later.title : now.allDay[0] ?? 'Nichts mehr geplant'}</button>
       <span>{event ? event.now ? event.end ? 'bis ' + event.end + ' Uhr' : 'seit ' + event.start + ' Uhr' : 'heute um ' + event.start + ' Uhr' : later ? 'morgen um ' + later.start + ' Uhr' : now.allDay.length ? 'heute ganztägig' : 'Heute und morgen ist frei.'}</span>
       {children}
-    </div>
-    <div>
-      <small>Zuerst erledigen</small>
-      {first ? <button type="button" className="link now-title" onClick={onTasks}>{first.title}</button> : <strong className="now-title">Alles erledigt</strong>}
-      <span data-late={first?.overdue || undefined}>{first ? (first.overdue ? 'überfällig' : first.time ? 'heute um ' + first.time + ' Uhr' : 'heute fällig') + (rest > 0 ? ' · ' + rest + ' weitere' : '') : 'Heute ist nichts fällig.'}</span>
     </div>
   </section>
 }

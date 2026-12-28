@@ -110,12 +110,12 @@ async function lookupWeather(input:string,date:string):Promise<OutfitWeather> {
  * Vorhersage für die Startseite: sieben Tage stündlich. Standardquelle ist Open-Meteo, in Deutschland mit dem ICON-Modell des Deutschen Wetterdienstes.
  * Übertragen wird nur der Ortsname (Suche) und die Koordinate dieses Orts. Höchstens alle 30 Minuten; fällt der Dienst aus, gilt der letzte Stand.
  */
-let latest: { place: string, tried: number, value: Forecast | null, job: Promise<Forecast | null> | null } | null = null
+const forecasts = new Map<string, { tried: number, value: Forecast | null, job: Promise<Forecast | null> | null }>()
 export async function weekForecast(input: string, now = Date.now(), load = loadForecast): Promise<Forecast | null> {
   if (!outfitLocation(input)) return null
   const place = normalize(input)
-  if (latest?.place !== place) latest = { place, tried: 0, value: null, job: null }
-  const entry = latest
+  if (!forecasts.has(place)) { if (forecasts.size >= 4) forecasts.delete(forecasts.keys().next().value!); forecasts.set(place, { tried: 0, value: null, job: null }) }
+  const entry = forecasts.get(place)!
   if (entry.job) return entry.job
   if (now - entry.tried < (entry.value && now - Date.parse(entry.value.updated) < 1_800_000 ? 1_800_000 : 60_000)) return entry.value
   entry.tried = now
@@ -125,7 +125,7 @@ export async function weekForecast(input: string, now = Date.now(), load = loadF
 async function loadForecast(input: string): Promise<Forecast> {
   const found = await openMeteoLocations(input.split(',')[0].trim(), 8), place = choosePlace(found?.results, input)
   return readForecast(await weatherJson('https://api.open-meteo.com', '/v1/forecast', {
-    latitude: String(place.latitude), longitude: String(place.longitude), timezone: 'Europe/Berlin', forecast_days: '7',
+    latitude: String(place.latitude), longitude: String(place.longitude), timezone: 'auto', forecast_days: '7',
     current: 'temperature_2m,apparent_temperature,weather_code,is_day', hourly: 'temperature_2m,precipitation_probability,weather_code,is_day',
     daily: 'weather_code,temperature_2m_min,temperature_2m_max,precipitation_probability_max,sunrise,sunset',
   }), place.name)
@@ -147,5 +147,6 @@ export function readForecast(raw: any, place: string, now = new Date()): Forecas
   })
   if (!hours.length || !days.length) throw Error()
   const temp = degrees(current?.temperature_2m), kind = sky(current?.weather_code)
-  return { place: place.slice(0, 80), updated: now.toISOString(), now: temp !== null && kind ? { temp, feels: degrees(current.apparent_temperature), sky: kind, night: current.is_day === 0 } : null, hours, days }
+  const zone = typeof raw.timezone === 'string' && /^[A-Za-z_]+(?:\/[A-Za-z0-9_+-]+){0,2}$/u.test(raw.timezone) ? raw.timezone : 'Europe/Berlin'
+  return { place: place.slice(0, 80), zone, updated: now.toISOString(), now: temp !== null && kind ? { temp, feels: degrees(current.apparent_temperature), sky: kind, night: current.is_day === 0 } : null, hours, days }
 }

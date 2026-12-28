@@ -661,17 +661,20 @@ function weatherStrip(w,day,now){
   return [...hours.map((h,n)=>({at:h.at,label:isToday&&!n?'Jetzt':h.at.slice(11,13)+' Uhr',icon:skyKey(h.sky,h.night),name:skyName(h.sky,h.night),temp:h.temp,rain:h.rain})),
     ...w.days.flatMap(d=>[{at:d.day+'T'+d.rise,label:d.rise,icon:'rise',name:'Sonnenaufgang'},{at:d.day+'T'+d.set,label:d.set,icon:'set',name:'Sonnenuntergang'}]).filter(i=>i.at.length===16&&i.at>=start&&i.at<=last)].sort((a,b)=>a.at.localeCompare(b.at))
 }
+const stripList=list=>`<ol class="w-strip" tabindex="0" aria-label="Verlauf">${list.map(i=>`<li aria-label="${esc([i.label,i.name,i.temp===undefined?'':i.temp+' Grad, '+(i.rain||0)+' Prozent Regen'].filter(Boolean).join(', '))}"><span>${esc(i.label)}</span>${skyIcon(i.icon,24)}${i.temp===undefined?`<small>${i.icon==='rise'?'Aufgang':'Untergang'}</small>`:`<b>${i.temp}°</b><small${(i.rain||0)>=30?' data-wet':''}>${i.rain||0} %</small>`}</li>`).join('')}</ol>`
+const weatherNow=()=>{const w=data.weather;if(!w)return null
+  const at_=new Date().toLocaleString('sv-SE',{timeZone:w.zone||'Europe/Berlin'}).replace(' ','T').slice(0,16),day=at_.slice(0,10),list=w.days.filter(d=>d.day>=day);return list.length?{w,at_,day,list,place:w.place+(w.away?' · auf Reise':'')}:null}
+// Klein auf Start: jetzt und die nächsten 24 Stunden. Die sieben Tage stehen im Blatt.
 function weatherCard(){
-  const w=data.weather,day=today(),list=w?.days?.filter(d=>d.day>=day)||[];if(!list.length)return''
-  // Neuer Tag: wieder bei heute anfangen.
-  if(state.weatherDay!==day){state.weatherDay=day;state.seg.weather=0}
-  const d=list[at('weather')]||list[0],isToday=d.day===day,strip=weatherStrip(w,d.day,day+'T'+clockNow()),hour=strip.find(i=>i.temp!==undefined)
-  if(!strip.length)return''
-  return `<div class="card weather" role="group" aria-label="Wetter"><div class="w-head">${skyIcon(isToday&&hour?hour.icon:d.sky,46)}<div><b>${isToday&&hour?hour.temp:d.max}°</b><small>${isToday?esc(hour?.name||''):esc(fmt(d.day,{weekday:'long'})+' · '+skyName(d.sky,false))}</small></div>
-    <p>${d.min}° bis ${d.max}°<br>Regen bis ${d.rain||0} %${d.rise&&d.set?`<br>Sonne ${esc(d.rise)} – ${esc(d.set)}`:''}</p></div>
-    <ol class="w-strip" tabindex="0" aria-label="Verlauf">${strip.map(i=>`<li aria-label="${esc([i.label,i.name,i.temp===undefined?'':i.temp+' Grad, '+(i.rain||0)+' Prozent Regen'].filter(Boolean).join(', '))}"><span>${esc(i.label)}</span>${skyIcon(i.icon)}${i.temp===undefined?`<small>${i.icon==='rise'?'Aufgang':'Untergang'}</small>`:`<b>${i.temp}°</b><small${(i.rain||0)>=30?' data-wet':''}>${i.rain||0} %</small>`}</li>`).join('')}</ol>
-    <div class="w-days">${list.map((x,i)=>`<button data-seg="${i}" data-seg-name="${esc(segKey('weather'))}" aria-pressed="${x===d}" aria-label="${esc(`${x.day===day?'Heute':fmt(x.day,{weekday:'long'})}, ${skyName(x.sky,false)}, ${x.min} bis ${x.max} Grad`)}"><span>${x.day===day?'Heute':esc(fmt(x.day,{weekday:'short'}))}</span>${skyIcon(x.sky,24)}<span>${x.max}°</span><small>${x.min}°</small></button>`).join('')}</div>
-    <small class="w-source">${esc(w.place)} · Stand ${esc(new Date(w.updated).toLocaleString('de-DE',{...(new Date(w.updated).toLocaleDateString('sv-SE')!==day&&{weekday:'short'}),hour:'2-digit',minute:'2-digit'}))} · <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>, DWD</small></div>`
+  const n=weatherNow(),strip=n?weatherStrip(n.w,n.day,n.at_):[],hour=strip.find(i=>i.temp!==undefined);if(!hour)return''
+  return `<div class="card weather" role="group" aria-label="${esc('Wetter in '+n.place)}"><button class="w-now" data-sheet="weather:${n.day}"><small>${esc(n.place)}</small><span>${skyIcon(hour.icon,30)}<b>${hour.temp}°</b></span><small>${esc(hour.name)}</small><i>7 Tage</i></button>${stripList(strip)}</div>`
+}
+function weatherSheet(id){
+  const n=weatherNow();if(!n)return''
+  const d=n.list.find(x=>x.day===id)||n.list[0],isToday=d.day===n.day
+  return `${head('Wetter in '+n.place).replace('>Abbrechen<','>Fertig<')}<div class="w-week"><div class="w-days">${n.list.map(x=>`<button type="button" data-sheet="weather:${x.day}" aria-pressed="${x===d}" aria-label="${esc(`${x.day===n.day?'Heute':fmt(x.day,{weekday:'long'})}, ${skyName(x.sky,false)}, ${x.min} bis ${x.max} Grad, Regen bis ${x.rain||0} Prozent`)}"><span>${x.day===n.day?'Heute':esc(fmt(x.day,{weekday:'short'}))}</span>${skyIcon(x.sky,24)}<span>${x.max}°</span><small>${x.min}°</small><small${(x.rain||0)>=30?' data-wet':''}>${x.rain||0} %</small></button>`).join('')}</div>
+    <p><b>${isToday?'Heute':esc(fmt(d.day,{weekday:'long'}))} · ${skyName(d.sky,false)}</b><br>${d.min}° bis ${d.max}°${d.rise&&d.set?` · Sonne ${esc(d.rise)} – ${esc(d.set)}`:''}</p>${stripList(weatherStrip(n.w,d.day,n.at_))}
+    <small class="w-source">Stand ${esc(new Date(n.w.updated).toLocaleString('de-DE',{...(new Date(n.w.updated).toLocaleDateString('sv-SE')!==today()&&{weekday:'short'}),hour:'2-digit',minute:'2-digit'}))} · <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>, DWD</small></div>`
 }
 const pages={
 search:()=>['Suche','',`<div class="searchbar field">${icon('search',18)}<input id="q" type="search" enterkeyhint="search" value="${esc(state.query||'')}" placeholder="Alles durchsuchen" aria-label="Alles durchsuchen" autocomplete="off"></div><div id="hits" aria-live="polite">${searchList()}</div>`],
@@ -1030,6 +1033,7 @@ function sheet(){
   if(kind==='money'&&data?.money){const [mid,month]=id.split('|'),e=moneyView().months.flatMap(x=>x.entries).find(x=>x.id===mid&&x.month===month)
     if(e)html=`<form data-form="money-edit" data-id="${esc(id)}">${head(e.title)}<label>Betrag in €<input name="amount" inputmode="decimal" value="${esc((e.cents/100).toFixed(2).replace('.',','))}" required></label><label>Bezeichnung<input name="title" maxlength="120" value="${esc(e.title)}"></label><details class="more"><summary>Weitere Angaben</summary>${e.kind==='expense'?`<label>Kategorie${sel('category',spendKinds.map(k=>[k,k]),spendKinds.includes(e.category)?e.category:'Sonstiges')}</label>`:''}${e.date?`<label>Datum<input name="date" type="date" value="${esc(e.date)}"></label>`:''}<p class="note">${esc(kinds[e.kind]||'')}${e.yearly?' · jährlich, anteilig je Monat':''}${e.kind!=='expense'?' · Löschen beendet den Eintrag ab diesem Monat.':''}</p></details><p class="error" id="sheet-error" hidden></p><div class="row2"><button type="button" class="danger" data-act="money-drop">Löschen</button><button class="primary">Speichern</button></div></form>`}
   if(kind==='pair')html=`<form data-form="pair">${head('Neu koppeln')}<p class="note">Kopiere am Mac unter Einstellungen → iPhone → „iPhone koppeln“ den Schlüssel und füge ihn hier ein. Die bisherigen Daten auf diesem iPhone werden ersetzt.</p><input class="key" name="code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Schlüssel vom Mac" required><button class="primary">Koppeln</button></form>`
+  if(kind==='weather'&&data)html=weatherSheet(id)
   if(kind==='ev'&&data){
     const e=evBy(id),series=e?.id&&calView().filter(x=>x.id===e.id).length>1
     const when=e?`${fmt(e.day,{weekday:'long',day:'numeric',month:'long'})}${e.start?' · '+e.start+(e.end?' bis '+e.end:''):' · ganztägig'}`:''
@@ -1216,7 +1220,7 @@ function render(top){
 function go(target){
   const [page,id='']=target.split(/:(.*)/)
   state.stack.push({page:state.page,id:state.id,scroll:$('view').scrollTop})
-  state.page=page;state.id='';state.seg.weather=0
+  state.page=page;state.id=''
   if(page==='search'){state.id='';say('');render(true);return $('q')?.focus()}
   if(page==='tasks'&&id)state.seg.tasks=Object.keys(areaNames).indexOf(id)
   else state.id=id

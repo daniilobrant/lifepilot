@@ -14,6 +14,7 @@ test('Forecast answers are checked and shown as symbols', () => {
   const forecast = readForecast(raw(), 'Beispielstadt')
   assert.equal(forecast.hours.length, 48); assert.deepEqual(forecast.now, { temp: 10, feels: 6, sky: 'cloudy', night: false })
   assert.deepEqual(forecast.days[0], { day: '2026-12-28', min: 3, max: 10, rain: 40, sky: 'clear', rise: '08:17', set: '16:42' }, 'Eine nasse Stunde am Abend prägt nicht den Tag')
+  assert.equal(forecast.zone, 'Europe/Berlin'); assert.equal(readForecast({ ...raw(), timezone: 'Europe/Lisbon' }, 'X').zone, 'Europe/Lisbon'); assert.equal(readForecast({ ...raw(), timezone: '<b>' }, 'X').zone, 'Europe/Berlin')
   const broken = raw(); broken.hourly.temperature_2m[0] = 999 as number; broken.hourly.weather_code[1] = 12
   assert.equal(readForecast(broken, 'X').hours.length, 46); assert.throws(() => readForecast({}, 'X'))
   assert.deepEqual([0, 2, 3, 45, 53, 63, 75, 95, 12].map(skyOf), ['clear', 'partly', 'cloudy', 'fog', 'drizzle', 'rain', 'snow', 'thunder', null])
