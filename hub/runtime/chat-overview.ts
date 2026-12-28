@@ -14,8 +14,7 @@ import { listProjects } from './projects.ts'
 import { listReminders } from './reminders.ts'
 import { taskBoard } from './tasks-board.ts'
 import { trips } from './trips.ts'
-import { loadNews } from './news.ts'
-import { newsCategories, newsTitles } from './news-types.ts'
+import { newsCard, newsStale } from './chat-news.ts'
 import type { Store } from './store.ts'
 import { dateInBerlin, isDate, shiftDay } from './values.ts'
 
@@ -86,13 +85,6 @@ function depot(store: Store, key: Preset, today: string): LocalReply {
   return page(`${total} im Depot`, [...(gain ? [`Gewinn/Verlust · ${signed(gain.euro, amount(gain.euro))}${gain.prozent === null ? '' : ` (${signed(gain.prozent, percent(gain.prozent))})`}`] : []), ...(trend ? [`30 Tage · ${signed(trend.veraenderungEuro, amount(trend.veraenderungEuro))}`] : []), ...cut(info.positionen!.map(item => `${item.name} · ${amount(item.wert)}`), 5)], date, ['Wie hat sich mein Depot in 30 Tagen entwickelt?', 'Wie ist mein Depot verteilt?'])
 }
 
-function news(store: Store, key: Preset): LocalReply {
-  const briefing = loadNews(store), wanted = key === 'newsTech' ? ['technik'] as const : newsCategories
-  const lines = wanted.flatMap(name => (briefing?.categories[name] ?? []).slice(0, key === 'newsTech' ? 5 : 2).map(item => `${key === 'newsTech' ? '' : newsTitles[name] + ': '}${item.headline} · ${item.source}`))
-  if (!lines.length) return reply(undefined, 'News', 'News holen', undefined, [], key === 'newsTech' && briefing ? 'Im letzten Briefing steht nichts zur Technik.' : 'Dein News-Briefing ist noch leer. Im Bereich News holst du mit einem Klick die aktuellen Meldungen.')
-  return reply(undefined, 'News', 'News öffnen', key === 'newsTech' ? 'Neues aus der Technik' : 'Aktuelle News', lines, `Stand ${longDay(briefing!.created.slice(0, 10))}.`)
-}
-
 /** Antwort auf eine Frage zum Antippen, sonst null. „today“, „free“, „mails“, „weather“ und „recipes“ beantwortet der Arbeiter, weil sie Kalender oder Netz brauchen. */
 export function overview({ store, text, today = dateInBerlin() }: LocalTurn): LocalReply | null {
   const key = presetOf(text)
@@ -100,7 +92,7 @@ export function overview({ store, text, today = dateInBerlin() }: LocalTurn): Lo
     case 'deadlines': return deadlines(store, today)
     case 'left': case 'room': case 'savings': case 'fixedShare': case 'invest': return money(store, key, today)
     case 'depot': case 'depotTrend': case 'depotSplit': case 'depotSalaries': case 'depotNews': case 'depotOutlook': return depot(store, key, today)
-    case 'news': case 'newsTech': return news(store, key)
+    case 'news': case 'newsTech': return newsStale(store) ? null : newsCard(store, text)
     case 'projects': {
       const all = listProjects(store, today).filter(item => item.status === 'active')
       return reply('tasks', 'Projekte', 'Projekte öffnen', all.length ? all.length === 1 ? 'Ein aktives Projekt' : `${all.length} aktive Projekte` : undefined, cut(all.map(item => {

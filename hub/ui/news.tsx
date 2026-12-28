@@ -141,6 +141,6 @@ export function NewsPage({api}:{api:Api}) {
     </div>:null}
     {briefing&&quiet.length?<p className="news-quiet"><b>Heute ohne Meldung:</b> {quiet.map(id=>newsTitles[id]).join(', ')}{failed.length?'. Nicht geladen: '+failed.map(id=>newsTitles[id]).join(', ')+'. Starte die Aktualisierung erneut.':''}</p>
       :failed.length?<p className="news-quiet">Nicht geladen: {failed.map(id=>newsTitles[id]).join(', ')}. Starte die Aktualisierung erneut.</p>:null}
-    <p className="news-footnote">Von Pilot zusammengefasst, Fehler sind möglich. Maßgeblich ist die Quelle. Übermittelt wird nur dein Wohnort.</p>
+    <p className="news-footnote">Von Pilot zusammengefasst, Fehler sind möglich. Maßgeblich ist die Quelle. Übermittelt werden nur dein Wohnort, deine Themenwünsche und die Namen deiner Depotwerte.</p>
   </div>
 }

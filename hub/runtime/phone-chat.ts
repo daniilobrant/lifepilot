@@ -10,7 +10,7 @@ import { chatWhen } from './chat-when.ts'
 import { answerTitle, type LocalView } from './chat-local-types.ts'
 
 type Approval = { id: string, action: string, state: string }
-type View = { id: string, state: string, turn: number, input: string, error?: string | null, created_at: string, result: Result | null,
+type View = { waiting?: 'news', id: string, state: string, turn: number, input: string, error?: string | null, created_at: string, result: Result | null,
   followups: { input: string, previousResult: Result | null, previousLocal?: LocalView }[], approvals: Approval[], projectChange?: { summary?: string, changes?: string[] } | null, seriesChange?: SeriesView | null,
   local?: LocalView, ways?: WayView[], groceryChange?: { write?: string | null, title?: string, rows?: { name: string, quantity?: string }[], available?: string[], missing?: { name: string }[], onList?: string[], askAll?: string } | undefined,
   financeChanges?: { draft: { kind: string, title: string, cents: number, date?: string | null }, month: string, entry?: unknown }[] }
@@ -134,6 +134,7 @@ export function phoneRun(view: View, modelName: string, googleReady: boolean, ch
   const change = (view.result?.skillData as { intent?: string } | null)?.intent === 'change' || (view.result?.skillData as { intent?: string } | null)?.intent === 'phrases'
   const mac = !busy && skill && Object.hasOwn(macOnly, skill) && view.result?.skillData && !view.result.questions.length && !change ? macOnly[skill] : ''
   return {
+    ...(busy && view.waiting === 'news' && { note: 'Ich hole neue Meldungen. Das dauert etwa eine Minute.' }),
     id: view.id, state: view.state, turn: view.turn, at: view.created_at, messages, busy, mac,
     // Zeitraum-Frage („Von wann bis wann …?“): am iPhone zwei Datumsfelder wie am Mac.
     range: !busy && (view.result?.questions.length ?? 0) === 1 && quickReplyFor(view.result!.questions)?.kind === 'date-range',

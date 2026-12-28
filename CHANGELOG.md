@@ -2,6 +2,11 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.14.2 · 28. Dezember 2026
+
+- **News im Chat immer von heute:** Fragst du nach News und der Stand ist älter, holt Pilot zuerst neue Meldungen. Chat und News-Bereich zeigen danach denselben Stand.
+- **„News aktualisieren“** geht jetzt auch im Chat, am Mac und am iPhone.
+
 ## v1.14.1 · 28. Dezember 2026
 
 - **Fragen zum Antippen ohne KI:** Alle vorgefertigten Fragen, auch zu Finanzen, Depot, Projekten, Bewerbungen, Reisen, Einkauf und Rückgaben, beantwortet der Mac selbst aus deinen Daten.

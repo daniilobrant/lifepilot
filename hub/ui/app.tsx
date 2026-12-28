@@ -33,7 +33,7 @@ import { ChatRecipe, ChatRecipeOptions, GroceryAnswerCard, GroceryPanel, scanGro
 import type { GroceryAnswer } from '../runtime/grocery-types.ts'
 import { DepotPage } from './depot.tsx'
 import { FinanceForm, FinancePanel, FinanceTabs } from './finance.tsx'
-import { NewsPage } from './news.tsx'
+import { loadNews, NewsPage } from './news.tsx'
 import { UniCalculator } from './uni-rechner.tsx'
 import { financeKinds, money, type FinanceChange } from '../runtime/finance-types.ts'
 import type { TripChangeResult, TripChatPlan } from '../runtime/trip-types.ts'
@@ -67,7 +67,7 @@ type State = 'permission' | 'queued' | 'running' | 'review' | 'accepted' | 'deni
 type Approval = { id: string, action: 'model' | 'adopt', state: string, expires_at: string }
 type Entry = { id: string, content: string, source: string, scope: 'owner' | 'lifepilot', replaces: string | null }
 type Followup = { turn: number, input: string, previousResult: Result | null, sharesPrevious: boolean, previousLocal?: LocalView }
-type Run = { local?:LocalView, ways?:WayView[], projectChange?:ProjectChange, seriesChange?:SeriesChange, previous_run?:string|null, parent_run?:string|null, updated_at:string, financeChanges?:FinanceChange[], groceryChange?:GroceryAnswer, financeChange?:FinanceChange, googleSync?: 'pending' | 'saved' | 'removed' | null, id: string, input: string, state: State, origin: 'ui' | 'cli', result: Result | null,
+type Run = { waiting?:'news', local?:LocalView, ways?:WayView[], projectChange?:ProjectChange, seriesChange?:SeriesChange, previous_run?:string|null, parent_run?:string|null, updated_at:string, financeChanges?:FinanceChange[], groceryChange?:GroceryAnswer, financeChange?:FinanceChange, googleSync?: 'pending' | 'saved' | 'removed' | null, id: string, input: string, state: State, origin: 'ui' | 'cli', result: Result | null,
   error: string | null, turn: number, followups: Followup[], version: string, approvals: Approval[], memory: Entry[], context: TaskContext[],
   reference_day: string | null, sourceName: string | null }
 type Snapshot = { modelProvider?: ModelProvider, modelChoice?: ModelChoice, codexInstalled?: boolean, claudeInstalled?: boolean, cloudModel?: boolean, directTestChat?:boolean, nightbot?:boolean, googleAppointmentWrite?: boolean, modelName?: string, version: string, acceptance: boolean, chatMode: 'disabled' | 'synthetic' | 'private', runs: Run[], tasks?: TaskRow[], schedule?: ScheduleRow[], connectors?: ConnectorEntry[],
@@ -1392,6 +1392,8 @@ function App() {
     currentTripChange && 'offer' in currentTripChange ||
     focus?.approvals.some(entry=>entry.action==='adopt' && entry.state==='pending') &&
     (focus.projectChange || focus.seriesChange || focus.groceryChange?.write || focus.financeChange || focus.local?.yes || focus.result?.tasks.length || focus.result?.actions?.length))
+  const newsWaiting = focus?.waiting === 'news'
+  useEffect(() => { void loadNews(api) }, [newsWaiting])
   const waitingForChat = (snapshot?.chatMode === 'private' || snapshot?.directTestChat) && Boolean(focus && inFlight.has(focus.state))
   const inboxShortcut = snapshot?.chatMode === 'disabled' && inboxCommand.test(input.trim()) && !activeReply && !doc
   const composerError = error && (error.path === '/runs' || error.path === `/runs/${activeReply?.id}/followup`) ? error.message : undefined
@@ -2237,7 +2239,7 @@ function App() {
           disabled={skillBusy} onClick={() => void executeChatSkill(focus)}>Styling-Studio öffnen</button> : null}
         {focus && ['review','accepted'].includes(focus.state) && focus.result?.skill === 'applications' ? <button type="button"
           disabled={skillBusy} onClick={() => void executeChatSkill(focus)}>Bewerbungsmanager öffnen</button> : null}
-        {waitingForChat || skillBusy ? <Loading label="Pilot arbeitet …" /> : null}
+        {waitingForChat || skillBusy ? <Loading label={focus?.waiting === 'news' ? 'Ich hole neue Meldungen. Das dauert etwa eine Minute …' : 'Pilot arbeitet …'} /> : null}
         {skillResult?.error ? <p role="alert">{skillResult.error}</p> : null}
         {skillResult?.deadlines ? <TaskList tasks={skillResult.deadlines} onSelect={openTask} /> : null}
         {skillResult?.planning ? <div className="note">

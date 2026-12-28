@@ -29,6 +29,7 @@ import { directoryWords, titleMatch } from './agent-directory.ts'
 import { changeClothingOrder, clothingOrders } from './clothing-orders.ts'
 import { applicationOverview, saveApplication } from './applications.ts'
 import { localReply, type LocalData, type LocalReply, type Previous } from './chat-local.ts'
+import { waitingForNews } from './chat-news.ts'
 import type { LocalView } from './chat-local-types.ts'
 import { lookupIntent } from './chat-lookup.ts'
 import { applyLocal, withUndo } from './chat-apply.ts'
@@ -376,7 +377,7 @@ export class Store {
     const { memory_snapshot, context_snapshot, conversation_context: _conversation, result, metrics, source_note, idempotency_key: _key, ...view } = row
     const grocery=this.groceryChange(row.id,followups.length)
     const local=this.localState(row.id,followups.length)
-    return { ...view, googleSync, ...(local&&{local:localView(local)}), ways:(this.wayState(row.id,followups.length)?.ways??[]).map(({lat:_lat,lon:_lon,...way}):WayView=>way), followups, seriesChange:this.seriesChange(row.id,followups.length),projectChange:this.projectChange(row.id,followups.length),turn: followups.length, financeChange:financeChanges[0], financeChanges, groceryChange:grocery?normalizeRecipeAnswer(grocery):undefined, result: result ? withoutFiller(JSON.parse(result) as Result) : null,
+    return { ...view, googleSync, ...(waitingForNews.has(row.id) && row.state === 'running' && { waiting: 'news' as const }), ...(local&&{local:localView(local)}), ways:(this.wayState(row.id,followups.length)?.ways??[]).map(({lat:_lat,lon:_lon,...way}):WayView=>way), followups, seriesChange:this.seriesChange(row.id,followups.length),projectChange:this.projectChange(row.id,followups.length),turn: followups.length, financeChange:financeChanges[0], financeChanges, groceryChange:grocery?normalizeRecipeAnswer(grocery):undefined, result: result ? withoutFiller(JSON.parse(result) as Result) : null,
       sourceName: source_note ? (JSON.parse(source_note) as SourceNote).name : null,
       context: JSON.parse(context_snapshot) as TaskContext[], memory: JSON.parse(memory_snapshot) as Memory[], metrics: metrics ? JSON.parse(metrics) as ModelMetrics : null, approvals }
   }
@@ -873,6 +874,9 @@ export class Store {
         memory: entries.map(({ id, content, source, synthetic }) => ({ id, content, source, synthetic })) }
     })
   }
+
+  /** Wartender Auftrag kommt zurück in die Schlange; die Freigabe wird dort erneut geprüft. */
+  requeue(id: string) { this.db.prepare("UPDATE runs SET state='queued',updated_at=? WHERE id=? AND state='running'").run(now(), id) }
 
   finish(id: string, result: Result | null, error: string | null, metrics: ModelMetrics, webRecipes:RecipeSource[]=[], ways?:Map<Result,WayState>, ready?:Map<Result,LocalReply>) {
     this.transaction(() => {

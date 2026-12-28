@@ -160,13 +160,20 @@ export function saveNews(store:Store,briefing:NewsBriefing) {
 
 /** Hintergrund-Job: läuft weiter, auch wenn der Nutzer den Bereich wechselt; der Zustand wird über /api/news abgefragt. */
 let running=false
+let job:Promise<void>=Promise.resolve()
 let lastError:string|null=null
 export const newsState=(store:Store):NewsState=>({briefing:loadNews(store),running,error:lastError,preferences:loadPreferences(store)})
 export function startNews(store:Store,location:string,collect:typeof collectNews=collectNews) {
   if(running) throw new Problem(409,'Das News-Briefing wird bereits erstellt.')
   running=true;lastError=null
   const watch=listHoldings(store).filter(item=>item.category!=='Cash').sort((a,b)=>b.valueCents-a.valueCents).slice(0,10).map(item=>item.name)
-  void collect(location,loadPreferences(store),AbortSignal.timeout(175_000),loadNews(store),watch).then(
+  job=collect(location,loadPreferences(store),AbortSignal.timeout(175_000),loadNews(store),watch).then(
     briefing=>{saveNews(store,briefing)},
     reason=>{lastError=reason instanceof Error?reason.message:'Das News-Briefing ist fehlgeschlagen.'}).finally(()=>{running=false})
+}
+/** Startet ein Briefing oder wartet auf das laufende; liefert die Fehlermeldung oder ''. */
+export async function refreshNews(store:Store,location:string,collect:typeof collectNews=collectNews) {
+  if(!running) startNews(store,location,collect)
+  await job
+  return lastError??''
 }

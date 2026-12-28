@@ -1657,7 +1657,7 @@ function drawChat(){
   const v=chat.view,away=chat.error==='offline'
   const body=away?`<div class="chat-away">${icon('leaf',30)}<b>Mac nicht erreichbar</b><span>Der Pilot-Chat läuft über deinen Mac. Schalte Tailscale ein oder wecke den Mac. Alles andere in LifePilot funktioniert weiter und wird später abgeglichen.</span><button class="secondary" data-chat="retry">Erneut versuchen</button></div>`
     :!v?`<div class="chat-hello">${icon('leaf',30)}<b>Was soll Pilot erledigen?</b><div class="chips">${['Was steht heute an?','Setz Milch auf die Einkaufsliste','Welche Fristen kommen?','Plan mir morgen den Tag'].map(t=>`<button data-chat="say" data-text="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>`
-    :v.messages.map(bubble).join('')+(v.card?chatLines(v.card):'')+(v.parts?.length?partsCard(v):'')+(v.busy?`<div class="msg pilot typing"><i></i><i></i><i></i></div>`:'')
+    :v.messages.map(bubble).join('')+(v.card?chatLines(v.card):'')+(v.parts?.length?partsCard(v):'')+(v.busy?`${v.note?`<div class="msg pilot">${esc(v.note)}</div>`:''}<div class="msg pilot typing"><i></i><i></i><i></i></div>`:'')
       +(v.questions.length?`<div class="msg pilot">${v.questions.map(q=>`<p>${esc(q)}</p>`).join('')}</div>`:'')
       +(v.choices.length?`<div class="chips">${v.choices.map(c=>`<button data-chat="say" data-text="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:'')
       +(v.range?`<div class="chat-card range"><div class="row2"><label>Von<input type="date" data-range="from"></label><label>Bis<input type="date" data-range="to"></label></div><button class="primary" data-chat="range">Zeitraum übernehmen</button></div>`:'')

@@ -9,10 +9,11 @@ import { presetOf, presets } from '../../../hub/runtime/chat-presets.ts'
 import { openDeadlines } from '../../../hub/runtime/chat-overview.ts'
 import { planningSettings } from '../../../hub/runtime/planning-settings.ts'
 import { saveHolding } from '../../../hub/runtime/depot.ts'
+import { newsWish } from '../../../hub/runtime/chat-news.ts'
 import { recipeRequest } from '../../../hub/runtime/recipe-preferences.ts'
 import { followUpSuggestions, pageQuestions, starterSuggestions } from '../../../hub/ui/chat-suggestions.ts'
 
-const worker = new Set(['today', 'free', 'mails', 'weather', 'recipes'])
+const worker = new Set(['news', 'newsTech', 'today', 'free', 'mails', 'weather', 'recipes'])
 const open = (work: (store: Store) => void | Promise<void>) => async () => { const store = new Store(':memory:', 'private'); try { await work(store) } finally { store.db.close() } }
 
 test('Every question to tap has a fixed answer without a model', open(store => {
@@ -22,7 +23,7 @@ test('Every question to tap has a fixed answer without a model', open(store => {
   for (const text of asked) {
     const key = presetOf(text), local = localReply({ store, text })
     assert.ok(local || key && worker.has(key) || lookupIntent(text), `„${text}“ ginge an das Modell`)
-    for (const more of local?.local.more ?? []) assert.ok(presetOf(more) || localReply({ store, text: more }) || lookupIntent(more), `Vorschlag „${more}“ ginge an das Modell`)
+    for (const more of local?.local.more ?? []) assert.ok(presetOf(more) || localReply({ store, text: more }) || lookupIntent(more) || newsWish(more), `Vorschlag „${more}“ ginge an das Modell`)
   }
   assert.ok(recipeRequest('Was koche ich mit meinem Vorrat?')); assert.ok(recipeRequest('Was kann ich heute aus meinem Vorrat kochen?'))
 }))

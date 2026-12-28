@@ -29,7 +29,6 @@ import { trip, trips } from './trips.ts'
 import { applicationOverview } from './applications.ts'
 import { listListings, loadJobProfile } from './jobs.ts'
 import { listReplies } from './reply-mail.ts'
-import { loadNews } from './news.ts'
 import { overview } from './chat-overview.ts'
 import { presetOf, typedQuestion } from './chat-presets.ts'
 import { dateInBerlin, isDate, shiftDay } from './values.ts'
@@ -552,12 +551,6 @@ function mailReply({ store, text }: LocalTurn): LocalReply | null {
   return { result: empty(), local: { private: true, title: 'Antwort vorbereiten', lines: [`Von ${item.sender}`, item.subject], mail: { id: item.id, subject: item.subject, sender: item.sender, suggestions: item.suggestions }, open } }
 }
 
-function news({ store, text }: LocalTurn): LocalReply | null {
-  const t = fold(text)
-  if (t.length > 100 || !/\b(?:news|nachrichten|neues|schlagzeilen|neuigkeiten)\b/u.test(t) || /\b(?:depot|aktien?|position\w*|mail\w*|bestellung|projekt\w*)\b/u.test(t) || Object.values(loadNews(store)?.categories ?? {}).some(items => items.length)) return null
-  return say('Dein News-Briefing ist noch leer. Im Bereich News wählst du deine Themen und holst mit einem Klick die aktuellen Meldungen; danach beantworte ich Fragen dazu auch hier.', { open: { page: 'News', label: 'News holen' } })
-}
-
 function cancelSubscription({ store, text, today = dateInBerlin() }: LocalTurn): LocalReply | null {
   const t = fold(text)
   if (t.length > 100 || !/\bkundig\w*\b/u.test(t) || !/\b(?:abo\w*|vertrag|mitgliedschaft)\b/u.test(t) || /\?$/u.test(t)) return null
@@ -668,7 +661,7 @@ function bare({ text }: LocalTurn): LocalReply | null {
 
 /** Selbst getippte Fragen dazu versteht das Modell besser als eine feste Regel. */
 const byModel = new Set<(turn: LocalTurn) => LocalReply | null>([orders, outfit])
-const handlers: [(turn: LocalTurn) => LocalReply | null, LocalView['area']?][] = [[cancelled], [takeBack, 'tasks'], [help], [navigate], [settings], [alert, 'calendar'], [weekly, 'calendar'], [tweak, 'calendar'], [grades, 'uni'], [rename, 'tasks'], [bulk, 'tasks'], [reminders, 'reminders'], [orders, 'orders'], [changeTask, 'tasks'], [remember, 'profile'], [wardrobe, 'wardrobe'], [tripDay, 'travel'], [jobs, 'jobs'], [mailReply, 'inbox'], [news], [cancelSubscription, 'money'], [spending, 'money'], [shopping, 'shop'], [outfit], [appointment, 'calendar'], [bare]]
+const handlers: [(turn: LocalTurn) => LocalReply | null, LocalView['area']?][] = [[cancelled], [takeBack, 'tasks'], [help], [navigate], [settings], [alert, 'calendar'], [weekly, 'calendar'], [tweak, 'calendar'], [grades, 'uni'], [rename, 'tasks'], [bulk, 'tasks'], [reminders, 'reminders'], [orders, 'orders'], [changeTask, 'tasks'], [remember, 'profile'], [wardrobe, 'wardrobe'], [tripDay, 'travel'], [jobs, 'jobs'], [mailReply, 'inbox'], [cancelSubscription, 'money'], [spending, 'money'], [shopping, 'shop'], [outfit], [appointment, 'calendar'], [bare]]
 
 /** Antwort ohne Modell oder null. */
 export function localReply(turn: LocalTurn): LocalReply | null {

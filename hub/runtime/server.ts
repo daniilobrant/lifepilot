@@ -44,7 +44,8 @@ import { fallbackTitles, refreshDays, rewriteActivities } from './trip-titles.ts
 import { reviewSubscriptions } from './subscription-review.ts'
 import { startDepotNews } from './depot-news.ts'
 import { depotState, imageFormat, importHoldings, recognizeDepot, removeHolding, removeSnapshot, saveHolding, searchInstruments, searchQuery, startRefresh } from './depot.ts'
-import { newsState, savePreferences, startNews } from './news.ts'
+import { newsState, refreshNews, savePreferences, startNews } from './news.ts'
+import { newsCard, newsStale, newsWish, waitingForNews } from './chat-news.ts'
 import { previewTripChange, decideTripChange, tripOfferRun } from './trip-chat-change.ts'
 import { trips, trip, previewTrip, chatTripPreview, generateTripPreview, saveTrip, changeTrip, tripDateChange, readTripPreview, removeSavedTrip } from './trips.ts'
 import { travelWindows } from './trip-windows.ts'
@@ -1108,6 +1109,26 @@ function advisedPriority(input:string){
   return value?.startsWith('ho')?'high' as const:value?.startsWith('niedrig')?'low' as const:value?'normal' as const:undefined
 }
 
+const newsPlace = () => { const place = personalProfile(store).fields.location; return outfitLocation(place) ? String(place).trim() : '' }
+const newsTried = new Map<string, { text: string, error: string }>()
+/** News-Fragen: Bei altem Stand erst neue Meldungen holen und den Auftrag danach fortsetzen; andere Nachrichten laufen solange weiter. Je Nachricht höchstens ein Abruf. */
+function newsHandled(id: string, latest: string): boolean {
+  const key = id + ':' + store.spoken(id).length, tried = newsTried.get(key), text = tried?.text ?? latest, wish = newsWish(text)
+  if (!wish) return false
+  if (!tried && cloudModel && !acceptance && (wish === 'refresh' || newsStale(store))) {
+    if (newsTried.size > 200) newsTried.clear()
+    waitingForNews.add(id)
+    void refreshNews(store, newsPlace()).catch(cause => cause instanceof Error ? cause.message : 'Bitte versuche es später noch einmal.').then(error => {
+      newsTried.set(key, { text, error }); waitingForNews.delete(id)
+      if (!stopping) store.requeue(id)
+    })
+    return true
+  }
+  if (wish === 'ask') return false
+  store.finishLookup(id, newsCard(store, text, tried?.error))
+  return true
+}
+
 async function work() {
   if (chatMode === 'disabled' || stopping || active) return
   const next = store.next()
@@ -1134,6 +1155,7 @@ async function work() {
       if (!stopping && !controller.signal.aborted) store.finishLookup(next.id, reminderMade(dialog.draft, source))
       return
     }
+    if (!stopping && !controller.signal.aborted && newsHandled(next.id, latest)) return
     if (!acceptance && !severalRequests(latest)) {
       const weather = await weatherFromChat(latest, personalProfile(store).fields.location,
         next.payload.messages.at(-1)?.referenceDay ?? dateInBerlin(), undefined, cityOf(planningSettings(store).home.label))
@@ -1182,6 +1204,7 @@ async function work() {
     if(command&&command.length<=200&&!stopping&&!controller.signal.aborted){
       const known=store.translated(next.id,command)??await lookup(command,answers)
       if(known){store.finishLookup(next.id,known);return}
+      if(newsHandled(next.id,command))return
     }
     // Nie eine leere Antwort zeigen.
     if(model.result&&!stopping&&!recurring){const r=model.result;if(!r.tasks.length&&!r.actions?.length&&!r.skill&&!r.skillData&&!r.parts?.length&&!r.questions.length&&!r.summary&&!r.advice?.length)r.summary='Das habe ich nicht sicher verstanden. Sag es bitte noch einmal mit dem Namen des Eintrags, zum Beispiel „Verschieb den Zahnarzt auf Freitag“.'}
@@ -1704,8 +1727,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     const input=await body(req,['confirm'])
     confirmLocalChange(input.confirm)
     if (!cloudModel) throw new Problem(423,'Das News-Briefing mit Websuche ist in diesem Profil gesperrt.')
-    const place=personalProfile(store).fields.location
-    startNews(store,outfitLocation(place)?String(place).trim():'')
+    startNews(store,newsPlace())
     return reply(res, 202, newsState(store))
   }
   if (path === '/api/appointments' && method === 'POST') {
