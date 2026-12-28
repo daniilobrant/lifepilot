@@ -1,3 +1,4 @@
+import type { Forecast } from './weather-shared.ts'
 import { trip } from './trips.ts'
 // Handy-Stand: eine schmale Kopie der lokalen Daten. Nur die hier aufgezählten Felder verlassen die Datenbank.
 import { activitySymbol, bookingSymbols, bookingTones, emergencyNumber, firstSentence, splitActivity, isEmergency, packSymbols, packTones, shortTitle, sightSymbols, sightTones, taskSymbols, taskTones, tipFact, tipSymbol, topicOrder, topicSymbols } from './trip-symbols.ts'
@@ -60,6 +61,8 @@ export type Extras = { events?: ExternalEvent[], holidays?: { date: string, name
   /** Für diese Bereiche liegen die Bilder in einer eigenen Datei; im Stand steht dann nur ein Verweis. */
   separatePictures?: readonly Area[],
   plans?: { today: DayPlan, tomorrow: DayPlan, week: WeekReview },
+  /** Vorhersage für den Wohnort: sieben Tage stündlich, damit sie auch ohne Mac stimmt. */
+  weather?: Forecast | null,
   /** Mitteilungs-Einstellungen aus der Kopplung (nur Schalter, keine Inhalte). */
   notify?: NotifyPrefs,
   /** Outfit des Tages (nur Teile und Text) und ob der Mac Produktbilder zeichnen kann. */
@@ -136,6 +139,7 @@ export function buildSnapshot(store: Store, selected: readonly Area[], now = new
   // Mitteilungen: welche Arten kommen (am iPhone umschaltbar), immer dabei.
   if (extras.notify) data.notify = { ...extras.notify, catalog: notifyCatalog() }
 
+  if (extras.weather) data.weather = extras.weather
   const pictureOf = (area: Area, key: string) => extras.pictures?.[key] ? (extras.separatePictures?.includes(area) ? 'pic:' + key : extras.pictures[key]) : ''
   if (want('calendar')) {
     const own = phoneAppointments(store)

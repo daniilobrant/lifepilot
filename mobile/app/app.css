@@ -479,3 +479,12 @@ b+small,strong+small{margin-top:var(--s-1)}
 .chat-card.parts summary b{display:block}.chat-card.parts summary small{color:var(--muted);font-size:var(--fs-sm)}
 .chat-card.parts details[open]{padding-bottom:var(--s-3)}.chat-card.parts .row2,.chat-card.parts .chips{margin-top:var(--s-2)}
 .chat-card .chat-list small{display:block;color:var(--muted);font-size:var(--fs-sm)}
+/* Wetter auf Start, wie am Mac */
+:root{--sky-sun:#c98500;--sky-moon:#6a5bb0;--sky-cloud:#76808a;--sky-fill:#f3f5f7}
+:root[data-theme=dark]{--sky-sun:#f2bd45;--sky-moon:#b9adf2;--sky-cloud:#a9b0b7;--sky-fill:#33363a}
+.sky{flex:none}.sky path{fill:none;stroke:var(--sky-cloud);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.sky [data-tone=sun]{stroke:var(--sky-sun)}.sky [data-tone=moon]{stroke:var(--sky-moon)}.sky [data-tone=rain]{stroke:var(--blue-ink)}.sky [data-tone=cloud]{fill:var(--sky-fill)}
+.weather{display:grid;gap:var(--s-3);padding:var(--s-4);min-width:0}.weather small,.weather p{color:var(--muted);font-size:var(--fs-sm)}
+.w-head{display:flex;align-items:center;gap:var(--s-3)}.w-head>div{flex:1;min-width:0}.w-head b{display:block;font-size:var(--fs-xxl);font-weight:600;line-height:1.1}.w-head small{display:block}.w-head p{text-align:right;line-height:1.45;font-variant-numeric:tabular-nums}
+.w-strip{display:flex;list-style:none;padding:var(--s-3) 0;border-block:1px solid var(--line);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}.w-strip::-webkit-scrollbar{display:none}
+.w-strip li{flex:0 0 58px;display:grid;justify-items:center;align-content:start;gap:var(--s-2);font-variant-numeric:tabular-nums}.w-strip span{font-size:var(--fs-sm);color:var(--muted);white-space:nowrap}.w-strip b{font-weight:600}.w-strip small,.weather .w-source{font-size:var(--fs-xs)}.w-strip small[data-wet]{color:var(--blue-ink);font-weight:600}
+.w-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}.w-days button{display:grid;justify-items:center;gap:var(--s-1);min-height:44px;padding:var(--s-2) 0;border-radius:var(--r-sm);font-size:var(--fs-sm);font-variant-numeric:tabular-nums}.w-days button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent-ink)}

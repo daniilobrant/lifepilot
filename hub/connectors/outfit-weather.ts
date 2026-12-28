@@ -1,6 +1,7 @@
 import { Problem } from '../runtime/settings.ts'
 import { dateInBerlin, isDate, shiftDay } from '../runtime/values.ts'
 import type { OutfitWeather } from '../runtime/outfit-types.ts'
+import { daySky, skyOf, type Forecast, type Sky } from '../runtime/weather-shared.ts'
 
 type Place = { name:string, admin1?:string, country?:string, latitude:number, longitude:number, timezone?:string, population?:number }
 const groups = new Map<string,{ at:number, promise:Promise<OutfitWeather> }>()
@@ -103,4 +104,48 @@ async function lookupWeather(input:string,date:string):Promise<OutfitWeather> {
     ...(coordinate(wind,300) && wind>=0 && {wind}),
     ...(coordinate(snow,500) && snow>=0 && {snow}),
   }
+}
+
+/*
+ * Vorhersage für die Startseite: sieben Tage stündlich. Standardquelle ist Open-Meteo, in Deutschland mit dem ICON-Modell des Deutschen Wetterdienstes.
+ * Übertragen wird nur der Ortsname (Suche) und die Koordinate dieses Orts. Höchstens alle 30 Minuten; fällt der Dienst aus, gilt der letzte Stand.
+ */
+let latest: { place: string, tried: number, value: Forecast | null, job: Promise<Forecast | null> | null } | null = null
+export async function weekForecast(input: string, now = Date.now(), load = loadForecast): Promise<Forecast | null> {
+  if (!outfitLocation(input)) return null
+  const place = normalize(input)
+  if (latest?.place !== place) latest = { place, tried: 0, value: null, job: null }
+  const entry = latest
+  if (entry.job) return entry.job
+  if (now - entry.tried < (entry.value && now - Date.parse(entry.value.updated) < 1_800_000 ? 1_800_000 : 60_000)) return entry.value
+  entry.tried = now
+  entry.job = load(input).then(value => entry.value = value, () => entry.value).finally(() => { entry.job = null })
+  return entry.job
+}
+async function loadForecast(input: string): Promise<Forecast> {
+  const found = await openMeteoLocations(input.split(',')[0].trim(), 8), place = choosePlace(found?.results, input)
+  return readForecast(await weatherJson('https://api.open-meteo.com', '/v1/forecast', {
+    latitude: String(place.latitude), longitude: String(place.longitude), timezone: 'Europe/Berlin', forecast_days: '7',
+    current: 'temperature_2m,apparent_temperature,weather_code,is_day', hourly: 'temperature_2m,precipitation_probability,weather_code,is_day',
+    daily: 'weather_code,temperature_2m_min,temperature_2m_max,precipitation_probability_max,sunrise,sunset',
+  }), place.name)
+}
+/** Prüft die Antwort Feld für Feld; unvollständige Stunden fallen weg. */
+export function readForecast(raw: any, place: string, now = new Date()): Forecast {
+  const degrees = (value: unknown) => coordinate(value, 95) ? Math.round(value) : null
+  const chance = (value: unknown) => coordinate(value, 100) && value >= 0 ? Math.round(value) : null
+  const sky = (value: unknown): Sky | null => typeof value === 'number' ? skyOf(value) : null
+  const clock = (value: unknown, day: string) => typeof value === 'string' && value.startsWith(day + 'T') && /T\d\d:\d\d$/u.test(value) ? value.slice(11) : ''
+  const { hourly, daily, current } = raw ?? {}
+  const hours = (Array.isArray(hourly?.time) ? hourly.time.slice(0, 192) : []).flatMap((at: unknown, n: number) => {
+    const temp = degrees(hourly.temperature_2m?.[n]), kind = sky(hourly.weather_code?.[n])
+    return typeof at === 'string' && /^\d{4}-\d\d-\d\dT\d\d:00$/u.test(at) && temp !== null && kind ? [{ at, temp, rain: chance(hourly.precipitation_probability?.[n]), sky: kind, night: hourly.is_day?.[n] === 0 }] : []
+  })
+  const days = (Array.isArray(daily?.time) ? daily.time.slice(0, 8) : []).flatMap((day: unknown, n: number) => {
+    const min = degrees(daily.temperature_2m_min?.[n]), max = degrees(daily.temperature_2m_max?.[n]), kind = sky(daily.weather_code?.[n])
+    return isDate(day) && min !== null && max !== null && kind ? [{ day, min, max, rain: chance(daily.precipitation_probability_max?.[n]), sky: daySky(hours, day) ?? kind, rise: clock(daily.sunrise?.[n], day), set: clock(daily.sunset?.[n], day) }] : []
+  })
+  if (!hours.length || !days.length) throw Error()
+  const temp = degrees(current?.temperature_2m), kind = sky(current?.weather_code)
+  return { place: place.slice(0, 80), updated: now.toISOString(), now: temp !== null && kind ? { temp, feels: degrees(current.apparent_temperature), sky: kind, night: current.is_day === 0 } : null, hours, days }
 }

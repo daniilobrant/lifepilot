@@ -42,11 +42,11 @@ export function DepartureNote({ api, refreshKey, onSettings, both = false }: { a
 }
 
 type Now = { day: string, events: { start: string, end: string, title: string, now: boolean, category: string | null }[], allDay: string[],
-  weather: { min: number, max: number, rain: number | null, now: number | null, snow: boolean } | null, holiday: string | null,
+  holiday: string | null,
   deadlines: { title: string, overdue: boolean, today: boolean }[], reminders: { title: string, time: string, overdue: boolean }[],
   more: { deadlines: number, reminders: number }, tomorrow: { count: number, first: { start: string, title: string } | null } }
 
-/** Was jetzt zählt, in einem Blick: der nächste Termin, das Dringendste und das Wetter. Die ganzen Listen stehen darunter. */
+/** Was jetzt zählt, in einem Blick: der nächste Termin, das Dringendste. Die ganzen Listen stehen darunter. */
 export function NowCard({ api, refreshKey, onCalendar, onTasks, children }: { api: Api, refreshKey: string, onCalendar: () => void, onTasks: () => void, children?: ReactNode }) {
   const [now, setNow] = useState<Now>()
   useEffect(() => {
@@ -76,8 +76,6 @@ export function NowCard({ api, refreshKey, onCalendar, onTasks, children }: { ap
       {first ? <button type="button" className="link now-title" onClick={onTasks}>{first.title}</button> : <strong className="now-title">Alles erledigt</strong>}
       <span data-late={first?.overdue || undefined}>{first ? (first.overdue ? 'überfällig' : first.time ? 'heute um ' + first.time + ' Uhr' : 'heute fällig') + (rest > 0 ? ' · ' + rest + ' weitere' : '') : 'Heute ist nichts fällig.'}</span>
     </div>
-    {now.weather ? <div><small>Wetter</small><strong className="now-title">{now.weather.now ?? now.weather.max} °C</strong>
-      <span>{now.weather.min} bis {now.weather.max} °C{now.weather.snow ? ' · Schnee' : now.weather.rain != null && now.weather.rain >= 30 ? ' · Regen ' + now.weather.rain + ' %' : ''}</span></div> : null}
   </section>
 }
 

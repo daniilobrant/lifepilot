@@ -62,7 +62,7 @@ import { forModel, lookup, type LookupTools } from './chat-lookup.ts'
 import { presetOf } from './chat-presets.ts'
 import type { LocalReply } from './chat-local.ts'
 import { cityOf, weatherFromChat } from './weather-chat.ts'
-import { fetchOutfitWeather, outfitLocation } from '../connectors/outfit-weather.ts'
+import { fetchOutfitWeather, outfitLocation, weekForecast } from '../connectors/outfit-weather.ts'
 import { outfitGarment, productWardrobeFields, textProductColor } from './outfit-fields.ts'
 import { matchProductPhoto } from './outfit-catalog.ts'
 import { analyzeOutfitPhoto, cropPhoto, prepareFullOutfitPhoto, wornKind } from '../connectors/outfit-vision.ts'
@@ -921,6 +921,7 @@ async function phoneExtras(areas: Area[]): Promise<Extras> {
       extras.plans = { today: overview.today, tomorrow: overview.tomorrow, week: overview.week }
     } catch (error) { if (!(error instanceof Problem)) throw error }
   }
+  if (!acceptance) extras.weather = await weekForecast(newsPlace())
   if (areas.includes('calendar') && !acceptance) {
     await runCalendarImport()
     const sources = calendarSources()
@@ -1774,6 +1775,8 @@ async function route(req: IncomingMessage, res: ServerResponse) {
   }
   if (path === '/api/planning-settings' && method === 'GET') return reply(res, 200, planningSettings(store))
   // „Jetzt dran“ auf Start: dieselbe kurze Auswahl wie im Widget.
+  // Wetterkarte auf Start; ohne Wohnort im Profil bleibt sie leer.
+  if (path === '/api/weather' && method === 'GET') return reply(res, 200, { forecast: acceptance ? null : await weekForecast(newsPlace()), place: Boolean(newsPlace()) })
   if (path === '/api/now' && method === 'GET') return reply(res, 200, await widgetData())
   if (path === '/api/day-plan' && method === 'GET') {
     const { entries: _, ...overview } = await dayOverview()

@@ -35,6 +35,7 @@ Seit 1.0.36 (auf Wunsch des Nutzers, 25. November 2026) erhält jede freigegeben
 - Antworten mit Erinnerungen (auch zur Gesundheit), Noten, Bestellungen, Ausgaben oder Mails sind als privat markiert. Sie stehen im Chatverlauf auf dem Mac, werden aber aus dem Verlauf entfernt, den ein Modell bei späteren Nachrichten erhält.
 - Erkennt LifePilot einen Satz nicht, geht er wie bisher an das gewählte Modell. Das Modell darf ihn in einen klaren Satz übersetzen („Verschieb „Titel“ auf Freitag“). Dieser läuft durch dieselbe lokale Prüfung wie eine Eingabe; das Ergebnis (etwa Noten oder Erinnerungen) geht nicht zurück an das Modell.
 - „Mach das rückgängig“: Vor einer bestätigten Änderung aus dem Chat speichert LifePilot die betroffenen Zeilen in der lokalen Tabelle chat_undo (höchstens 20 Änderungen, nutzbar sieben Tage). Wurde der Eintrag danach anders geändert oder mit Google abgeglichen, nimmt LifePilot nichts zurück.
+- Wetterkarte auf Start (seit 1.15.0, auf Wunsch des Nutzers vom 28. Dezember 2026): Standardquelle ist Open-Meteo, ohne Konto und Schlüssel. Übertragen werden nur der Ortsname aus dem Profil und die Koordinate dieses Orts, höchstens alle 30 Minuten. Die Vorhersage (Ortsname, sieben Tage) steht nur im Arbeitsspeicher und geht mit dem Stand ans eigene iPhone.
 - Fehlt bei einer Wetterfrage der Ort, geht nur die Stadt aus der eigenen Adresse an Open-Meteo, nie Straße oder Hausnummer.
 - Am iPhone zeigt der Chat nur Antworten aus Bereichen, die dort freigegeben sind. Sonst steht dort ein Hinweis statt des Inhalts.
 

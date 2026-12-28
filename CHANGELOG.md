@@ -2,6 +2,13 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.15.0 · 28. Dezember 2026
+
+- **Wetterkarte auf Start:** aktuelles Wetter mit Symbol, Tiefst- und Höchstwert, Regenwahrscheinlichkeit, Sonnenauf- und -untergang.
+- **Zeitstrahl:** Stunde für Stunde mit Symbol, Temperatur und Regen in Prozent. Sieben Tage zum Antippen, beim Öffnen immer heute.
+- **Am iPhone ebenso,** auch ohne Verbindung zum Mac.
+- **Quelle:** Open-Meteo, in Deutschland mit der Vorhersage des Deutschen Wetterdienstes.
+
 ## v1.14.2 · 28. Dezember 2026
 
 - **News im Chat immer von heute:** Fragst du nach News und der Stand ist älter, holt Pilot zuerst neue Meldungen. Chat und News-Bereich zeigen danach denselben Stand.

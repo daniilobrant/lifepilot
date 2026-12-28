@@ -1,4 +1,4 @@
-# LifePilot 1.14.2
+# LifePilot 1.15.0
 
 <p align="center"><strong>Ansicht wählen:</strong>&nbsp; 🌙 <strong>Dunkler Modus</strong> (diese Seite) &nbsp;·&nbsp; <a href="docs/README-HELL.md">☀️ Heller Modus</a></p>
 
@@ -20,6 +20,7 @@ Die Reihenfolge folgt der linken Leiste der App.
 - **Wann muss ich los?** Direkt unter dem Datum: „Los um 14:30 zur Uni“ mit Weg und Verbindung. Abends steht dort die Aufstehzeit für morgen.
 - **Wartet auf dein OK:** Pilot-Vorschläge, Mails mit Antwortbedarf (drei Antwortentwürfe auf Knopfdruck), Finanzvorschläge, Bestellungen und Bewerbungen aus Mails. Leere Bereiche sind in einer Zeile „Alles erledigt“ zusammengefasst.
 - **Wichtige Nachrichten:** bis zu fünf Mails von echten Personen, je Absender die neueste.
+- **Wetterkarte:** Symbol, Temperatur und Regen in Prozent Stunde für Stunde, Sonnenauf- und -untergang, sieben Tage zum Antippen. Quelle ist Open-Meteo mit der Vorhersage des Deutschen Wetterdienstes.
 - **Morgen- und Abendbriefing:** um 7:30 Uhr und am Vorabend um 20 Uhr als Mac-Mitteilung, mit Losgehzeit, Fristen, Wetter und Aufstehzeit. Uhrzeiten änderbar, abschaltbar.
 - **Sonntags Wochenrückblick und Ausblick:** erledigte Aufgaben und Termine der Woche, dazu Termine, Fristen, vollster Tag und Aufstehzeit am Montag.
 

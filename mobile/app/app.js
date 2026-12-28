@@ -650,6 +650,29 @@ function searchList(){
   const q=state.query||'',hits=searchHits(q);if(fold_(q).trim().length<2)return section('Bereiche',card(searchAreas().map(x=>`<button class="row" data-go="${x.page}"><span class="rowicon">${icon(x.symbol,18)}</span>${inner(x.name,x.small)}<span class="next">${icon('chevron',16)}</span></button>`)))
   return hits.length?[...new Set(hits.map(h=>h.area))].map(a=>section(a,card(hits.filter(h=>h.area===a).slice(0,8).map(h=>`<button class="row" ${h.attr}>${inner(h.title,h.small)}<span class="next">${icon('chevron',16)}</span></button>`)))).join(''):emptyNext('Nichts gefunden',`Zu „${q.trim()}“ gibt es auf dem iPhone nichts.`)
 }
+// Wetter: dieselben Symbole und derselbe Zeitstrahl wie am Mac (hub/runtime/weather-shared.ts). Der Stand reicht sieben Tage, auch ohne Mac.
+const skyIcons={"clear":[["sun","M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"]],"clear-night":[["moon","M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z"]],"partly":[["sun","M19.5 8.5a3.5 3.5 0 1 0-7 0 3.5 3.5 0 0 0 7 0ZM16 1.5v1.5m7 5.5h-1.5M21 3.5l-1 1M11 3.5l1 1"],["cloud","M6.5 20a3.6 3.6 0 0 1-.4-7.18A5 5 0 0 1 15.5 12.3a3.9 3.9 0 0 1 .3 7.7z"]],"partly-night":[["moon","M21.5 9.5A5.5 5.5 0 0 1 14.5 2.5a5.5 5.5 0 1 0 7 7Z"],["cloud","M6.5 20a3.6 3.6 0 0 1-.4-7.18A5 5 0 0 1 15.5 12.3a3.9 3.9 0 0 1 .3 7.7z"]],"cloudy":[["cloud","M7 18a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17 9.5a4.3 4.3 0 0 1 .3 8.5z"]],"fog":[["cloud","M7 15a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17 6.5a4.3 4.3 0 0 1 .3 8.5z"],["rain","M6 18.5h12M8 21.5h8"]],"drizzle":[["cloud","M7 15a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17 6.5a4.3 4.3 0 0 1 .3 8.5z"],["rain","M9.5 18l-.7 2.5M14.5 18l-.7 2.5"]],"rain":[["cloud","M7 15a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17 6.5a4.3 4.3 0 0 1 .3 8.5z"],["rain","M8 18l-1 3.5M12.5 18l-1 3.5M17 18l-1 3.5"]],"snow":[["cloud","M7 15a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17 6.5a4.3 4.3 0 0 1 .3 8.5z"],["rain","M8 18.2v.1M12 18.2v.1M16 18.2v.1M10 21.3v.1M14 21.3v.1"]],"thunder":[["cloud","M7 15a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17 6.5a4.3 4.3 0 0 1 .3 8.5z"],["sun","m12.5 15.5-2.5 3.5h3.5l-2 3.5"]],"rise":[["sun","M3 19h18M7 19a5 5 0 0 1 10 0M12 4v6M9.5 6.5 12 4l2.5 2.5"]],"set":[["sun","M3 19h18M7 19a5 5 0 0 1 10 0M12 4v6M9.5 7.5 12 10l2.5-2.5"]]}
+const skyNames={"clear":"Klar","partly":"Teils bewölkt","cloudy":"Bewölkt","fog":"Nebel","drizzle":"Leichter Regen","rain":"Regen","snow":"Schnee","thunder":"Gewitter"}
+const skyName=(s,night)=>s==='clear'&&!night?'Sonnig':skyNames[s],skyKey=(s,night)=>night&&skyIcons[s+'-night']?s+'-night':s
+const skyIcon=(n,s=26)=>`<svg class="sky" aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24">${skyIcons[n].map(([t,d])=>`<path data-tone="${t}" d="${d}"/>`).join('')}</svg>`
+function weatherStrip(w,day,now){
+  const isToday=day===now.slice(0,10),from=isToday?now.slice(0,13)+':00':day+'T00:00',first=w.hours.findIndex(h=>h.at>=from);if(first<0)return[]
+  const hours=w.hours.slice(first,first+24),last=hours[hours.length-1].at.slice(0,13)+':59',start=isToday?now:from
+  return [...hours.map((h,n)=>({at:h.at,label:isToday&&!n?'Jetzt':h.at.slice(11,13)+' Uhr',icon:skyKey(h.sky,h.night),name:skyName(h.sky,h.night),temp:h.temp,rain:h.rain})),
+    ...w.days.flatMap(d=>[{at:d.day+'T'+d.rise,label:d.rise,icon:'rise',name:'Sonnenaufgang'},{at:d.day+'T'+d.set,label:d.set,icon:'set',name:'Sonnenuntergang'}]).filter(i=>i.at.length===16&&i.at>=start&&i.at<=last)].sort((a,b)=>a.at.localeCompare(b.at))
+}
+function weatherCard(){
+  const w=data.weather,day=today(),list=w?.days?.filter(d=>d.day>=day)||[];if(!list.length)return''
+  // Neuer Tag: wieder bei heute anfangen.
+  if(state.weatherDay!==day){state.weatherDay=day;state.seg.weather=0}
+  const d=list[at('weather')]||list[0],isToday=d.day===day,strip=weatherStrip(w,d.day,day+'T'+clockNow()),hour=strip.find(i=>i.temp!==undefined)
+  if(!strip.length)return''
+  return `<div class="card weather" role="group" aria-label="Wetter"><div class="w-head">${skyIcon(isToday&&hour?hour.icon:d.sky,46)}<div><b>${isToday&&hour?hour.temp:d.max}°</b><small>${isToday?esc(hour?.name||''):esc(fmt(d.day,{weekday:'long'})+' · '+skyName(d.sky,false))}</small></div>
+    <p>${d.min}° bis ${d.max}°<br>Regen bis ${d.rain||0} %${d.rise&&d.set?`<br>Sonne ${esc(d.rise)} – ${esc(d.set)}`:''}</p></div>
+    <ol class="w-strip" tabindex="0" aria-label="Verlauf">${strip.map(i=>`<li aria-label="${esc([i.label,i.name,i.temp===undefined?'':i.temp+' Grad, '+(i.rain||0)+' Prozent Regen'].filter(Boolean).join(', '))}"><span>${esc(i.label)}</span>${skyIcon(i.icon)}${i.temp===undefined?`<small>${i.icon==='rise'?'Aufgang':'Untergang'}</small>`:`<b>${i.temp}°</b><small${(i.rain||0)>=30?' data-wet':''}>${i.rain||0} %</small>`}</li>`).join('')}</ol>
+    <div class="w-days">${list.map((x,i)=>`<button data-seg="${i}" data-seg-name="${esc(segKey('weather'))}" aria-pressed="${x===d}" aria-label="${esc(`${x.day===day?'Heute':fmt(x.day,{weekday:'long'})}, ${skyName(x.sky,false)}, ${x.min} bis ${x.max} Grad`)}"><span>${x.day===day?'Heute':esc(fmt(x.day,{weekday:'short'}))}</span>${skyIcon(x.sky,24)}<span>${x.max}°</span><small>${x.min}°</small></button>`).join('')}</div>
+    <small class="w-source">${esc(w.place)} · Stand ${esc(new Date(w.updated).toLocaleString('de-DE',{...(new Date(w.updated).toLocaleDateString('sv-SE')!==day&&{weekday:'short'}),hour:'2-digit',minute:'2-digit'}))} · <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>, DWD</small></div>`
+}
 const pages={
 search:()=>['Suche','',`<div class="searchbar field">${icon('search',18)}<input id="q" type="search" enterkeyhint="search" value="${esc(state.query||'')}" placeholder="Alles durchsuchen" aria-label="Alles durchsuchen" autocomplete="off"></div><div id="hits" aria-live="polite">${searchList()}</div>`],
 start:()=>{const now=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}),day=today(),events=calView()
@@ -657,7 +680,7 @@ start:()=>{const now=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minut
   const mine=events.filter(e=>!e.holiday&&e.day===day&&e!==next&&(!e.start||(e.end||e.start)>=now))
   let html=next?`<button class="hero" data-sheet="ev:${esc(evKey(next))}"><span>Nächster Termin</span><b>${esc(next.title)}</b><span>${esc(next.day===day?'Heute':fmt(next.day))}${next.start?' · '+esc(next.start):''}</span></button>`:''
   const all=data.tasks?tasksView():[],late=all.filter(t=>t.due&&t.due<day),now_=all.filter(t=>t.due===day),soon=all.filter(t=>t.due>day&&days(t.due)<=14).slice(0,4)
-  html=waiting()+searchBar+shotCard()+html+(free.length?`<p class="holiday-band">${esc(free.map(e=>`${e.title} · ${e.day===day?'heute':fmt(e.day)}`).join(' · '))}</p>`:'')+going()
+  html=waiting()+searchBar+shotCard()+html+(free.length?`<p class="holiday-band">${esc(free.map(e=>`${e.title} · ${e.day===day?'heute':fmt(e.day)}`).join(' · '))}</p>`:'')+weatherCard()+going()
   // Reihenfolge nach Dringlichkeit: Fälliges, Rest des Tages, Erinnerungen; Outfit und Rückblick danach.
   if(now_.length)html+=section('Heute fällig',card(now_.map(dueRow)))
   if(late.length)html+=`<div class="card">${fold('start:late',plural(late.length,'überfällige Frist','überfällige Fristen'),'Antippen zum Anzeigen',late.map(dueRow).join(''),pill(String(late.length),'warn'))}</div>`
@@ -1193,7 +1216,7 @@ function render(top){
 function go(target){
   const [page,id='']=target.split(/:(.*)/)
   state.stack.push({page:state.page,id:state.id,scroll:$('view').scrollTop})
-  state.page=page;state.id=''
+  state.page=page;state.id='';state.seg.weather=0
   if(page==='search'){state.id='';say('');render(true);return $('q')?.focus()}
   if(page==='tasks'&&id)state.seg.tasks=Object.keys(areaNames).indexOf(id)
   else state.id=id

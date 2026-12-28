@@ -56,6 +56,8 @@ Karten `.card`, Formulare `FormWindow` und Blätter `.panel` haben alles eingeba
 | Rot | nur überfällig, Fehler, Löschen und Notrufnummern |
 | Orange, Gelb, Grün als Marke | Arbeit, Uni, Freizeit |
 
+**Ausnahme Wetter:** Die Wettersymbole haben eigene Töne (`--sky-sun`, `--sky-moon`, `--sky-cloud`, Regen in Blau). Sie stehen einmal in `hub/runtime/weather-shared.ts` und gelten für Mac und iPhone.
+
 Farbe steht nie allein, daneben steht immer ein Wort oder Symbol.
 
 ## Bilder und Symbole im Urlaubsplaner

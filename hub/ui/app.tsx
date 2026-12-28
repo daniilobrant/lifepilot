@@ -22,6 +22,7 @@ import {briefingClock,calendarWeek,visibleOnStart} from './home-briefing.ts'
 import {WayNote} from './event-place.tsx'
 import type {WayView} from '../runtime/way-types.ts'
 import {DepartureNote,WeekCard, NowCard } from './day-plan.tsx'
+import { WeatherCard } from './weather.tsx'
 import {calendarLanes} from './calendar-lanes.ts'
 import {quickReplyFor} from './chat-quick-replies.ts'
 import {followUpSuggestions,pageQuestions,starterGroups} from './chat-suggestions.ts'
@@ -1987,6 +1988,7 @@ function App() {
           {page === 'Start' ? <>
             <NowCard api={api} refreshKey={briefingVersion+':'+calendarUpdateKey+':'+reminderKey} onCalendar={()=>navigate('Kalender')} onTasks={()=>navigate('Aufgaben')}>
               <DepartureNote api={api} refreshKey={String(briefingVersion)} onSettings={openPlanning}/></NowCard>
+            <WeatherCard api={api}/>
             <div className="start-grid briefing-grid"><div className="start-column">
               <CalendarOverview key="start-week" mode="week" today={today} openTask={openTask} onReminder={setReminderEdit} openTrip={id=>{setTravelSelection(id);navigate('Urlaubsplaner')}} updateKey={calendarUpdateKey+':'+reminderKey}
                 briefing={briefing} lectureNotices={lectureNotices} onCalendar={()=>navigate('Kalender')}/>
