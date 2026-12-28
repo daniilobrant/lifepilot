@@ -66,7 +66,7 @@ Entscheide je Mail genau eine Art:
 - "irrelevant": Werbung, Newsletter, Benachrichtigungen ohne Folgen, Info ohne Handlungsbedarf für dich.
 Im Zweifel zwischen "important" und "irrelevant" wähle "important", wenn ein Mensch persönlich schreibt. Titel kurz und konkret (z. B. "Meeting mit Tom", "Zusage Werkstudentenstelle"), summary ein Satz: was ist passiert und was folgt daraus.
 Mails:\n${JSON.stringify(payload)}`
-  const outcome = await runStructuredCodex(maskContact(prompt, { keepEmailDomain: true }), contract, signal, raw => raw as { mails: Verdict[] })
+  const outcome = await runStructuredCodex(maskContact(prompt, { keepEmailDomain: true }), contract, signal, raw => raw as { mails: Verdict[] }, undefined, { area: 'feed' })
   if (!outcome.result) return {...result,failed:true}
   const ids = new Set(candidates.map(mail => mail.id))
   const insertProposal = store.db.prepare(`INSERT OR IGNORE INTO inbox_proposals (id,source_key,subject,category,evidence,due_date,created_at) VALUES (?,?,?,?,?,?,?)`)

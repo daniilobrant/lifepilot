@@ -1,4 +1,4 @@
-# LifePilot 1.13.0
+# LifePilot 1.14.0
 
 <p align="center"><strong>Ansicht wählen:</strong>&nbsp; 🌙 <strong>Dunkler Modus</strong> (diese Seite) &nbsp;·&nbsp; <a href="docs/README-HELL.md">☀️ Heller Modus</a></p>
 
@@ -263,6 +263,10 @@ Unter Einstellungen → Skills: alle Pilot-Skills und Abläufe mit Modell, sorti
 
 Profil (alle Angaben freiwillig und lokal), Planung, Erscheinungsbild, Verbindungen zu Google und KI-Anbieter sowie der iPhone-Zugriff.
 
+<a href="docs/screenshots/dunkel/13b-ki-modelle.png"><img src="docs/screenshots/dunkel/13b-ki-modelle.png" alt="KI-Modelle je Bereich wählen"></a>
+
+KI-Modelle: Claude oder ChatGPT antippen, LifePilot belegt vier Bereiche vor, jeder lässt sich einzeln ändern.
+
 <table>
 <tr>
 <td width="50%" valign="top"><strong>Planung</strong><br>Wochenrhythmus, Orte mit Fahrzeit, bei Bus und Bahn eine feste Einstiegshaltestelle, Morgenroutine und Uhrzeiten der Briefings.<br><a href="docs/screenshots/dunkel/27-planung.png"><img src="docs/screenshots/dunkel/27-planung.png" alt="Planung mit Orten, Haltestelle und Briefing"></a></td>
@@ -407,7 +411,16 @@ Für das Hauptprofil verwende dieselben Befehle ohne **--acceptance**. Die App �
 
 ## KI-Anbindung: Codex oder Claude Code
 
-Pilot, der Reiseguide und die Bildanalyse nutzen ein Sprachmodell über eine lokal installierte Kommandozeile. LifePilot unterstützt zwei Anbieter, umschaltbar unter **Einstellungen › Allgemein › Agenten-Chat**:
+Pilot, der Reiseguide und die Bildanalyse nutzen ein Sprachmodell über eine lokal installierte Kommandozeile. LifePilot unterstützt zwei Anbieter. Unter **Einstellungen › Allgemein › KI-Modelle** wählst du Claude oder ChatGPT, LifePilot belegt vier Bereiche passend vor und du kannst jeden einzeln ändern:
+
+| Bereich | Claude | ChatGPT |
+|---|---|---|
+| Pilot-Chat | Sonnet | GPT-6.2 Sol |
+| Mails und News | Sonnet | GPT-6.2 Sol |
+| Reisen, Bewerbungen, Finanzen | Opus | GPT-6.3 Astra |
+| Outfits und Fotos | Opus | GPT-6.3 Astra |
+
+Mischst du beide Anbieter, gehen Angaben aus einem Bereich an die Firma des dort gewählten Modells. Produktbilder zeichnet nur ChatGPT.
 
 | | Codex | Claude Code (Standard) |
 |---|---|---|
@@ -424,7 +437,7 @@ Der Chat im Hauptprofil arbeitet nur mit einer lokalen Freigabe für genau den i
 ### Schritt 2a: Codex anbinden
 
 1. ChatGPT-App für macOS installieren und anmelden. Die App bringt die Codex CLI mit (`/Applications/ChatGPT.app/Contents/Resources/codex-cli`).
-2. In LifePilot unter **Einstellungen › Allgemein** „Codex (ChatGPT)“ wählen. LifePilot prüft vor jedem Aufruf die Signatur der Codex CLI.
+2. In LifePilot unter **Einstellungen › Allgemein** „ChatGPT“ wählen. LifePilot prüft vor jedem Aufruf die Signatur der Codex CLI.
 
 ### Schritt 2b: Claude Code anbinden
 
@@ -437,7 +450,7 @@ Der Chat im Hauptprofil arbeitet nur mit einer lokalen Freigabe für genau den i
        echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc && source ~/.zshrc
 
 3. `claude` starten, das Farbschema bestätigen und **„Claude account with subscription“** wählen; die Anmeldung im Browser bestätigen. Mit `/exit` beenden.
-4. In LifePilot unter **Einstellungen › Allgemein** „Claude (Claude Code CLI)“ wählen. LifePilot findet die CLI unter `~/.local/bin/claude` und nutzt deren Anmeldung aus dem macOS-Schlüsselbund.
+4. In LifePilot unter **Einstellungen › Allgemein** „Claude“ wählen. LifePilot findet die CLI unter `~/.local/bin/claude` und nutzt deren Anmeldung aus dem macOS-Schlüsselbund.
 
 ### Schritt 3: Anbindung prüfen
 

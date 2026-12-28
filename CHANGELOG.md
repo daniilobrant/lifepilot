@@ -2,6 +2,13 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.14.0 · 28. Dezember 2026
+
+- **KI-Modelle wählen:** In Einstellungen › Allgemein Claude oder ChatGPT antippen, LifePilot belegt Pilot-Chat, Mails und News, Reisen/Bewerbungen/Finanzen sowie Outfits und Fotos passend vor. Jeder Bereich lässt sich einzeln ändern, „Empfohlene Auswahl“ setzt alles zurück.
+- **Schnellerer Chat:** Pilot, Mails und News laufen mit Claude Sonnet, die gründlichen Aufgaben mit Claude Opus.
+- **Produktbilder:** Funktionieren auch, wenn der Chat bei Claude bleibt; dafür bei „Outfits und Fotos“ ein GPT-Modell wählen.
+- **Klare Meldung:** Ist das Nutzungslimit eines Anbieters erreicht, steht das jetzt so da.
+
 ## v1.13.0 · 28. Dezember 2026
 
 - **Pilot führt mehr aus:** Aufgaben, Termine und Erinnerungen im Chat verschieben, verlängern, abhaken, umbenennen und entfernen, auch mehrere überfällige auf einmal. Vorher steht da, was neu ist und was bisher galt.

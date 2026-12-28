@@ -119,7 +119,7 @@ export function readCategory(raw:unknown,key:NewsCategory,location:string):NewsI
 async function collectCategory(key:NewsCategory,location:string,preferences:NewsPreferences,signal:AbortSignal,watch:string[]=[]) {
   let last='Das News-Briefing war unvollständig. Bitte starte es erneut.'
   for(let round=0;round<2&&!signal.aborted;round++){
-    const outcome=await runStructuredCodex(newsRules(key,location,preferences,dateInBerlin(),watch),contract,signal,raw=>readCategory(raw,key,location),undefined,{web:true})
+    const outcome=await runStructuredCodex(newsRules(key,location,preferences,dateInBerlin(),watch),contract,signal,raw=>readCategory(raw,key,location),undefined,{web:true,area:'feed'})
     if(outcome.result) return outcome.result
     last=outcome.error??last
     if(!/unvollständig/u.test(last)) break

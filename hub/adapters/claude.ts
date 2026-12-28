@@ -1,10 +1,11 @@
 import { spawn, execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { mkdtemp, rm, stat } from 'node:fs/promises'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { homedir, tmpdir, userInfo } from 'node:os'
 import { join } from 'node:path'
-import { data, modelBudget, type ModelOptions } from '../runtime/settings.ts'
+import { limitReached, limitText } from './model-choice.ts'
+import { modelBudget, type ModelOptions } from '../runtime/settings.ts'
 import { scrubSecrets } from '../runtime/model-redact.ts'
 import { MAX_MODEL_PAYLOAD_BYTES } from '../runtime/model-payload.ts'
 import type { ModelMetrics } from '../runtime/store.ts'
@@ -16,17 +17,6 @@ import type { ModelMetrics } from '../runtime/store.ts'
  */
 
 const execute = promisify(execFile)
-const providerFile = join(data, 'model-provider')
-export type ModelProvider = 'codex' | 'claude'
-/** Standard ist Claude. Codex gilt nur, wenn es in den Einstellungen gewählt ist. */
-export function modelProvider(): ModelProvider {
-  try { return readFileSync(providerFile, 'utf8').trim() === 'codex' ? 'codex' : 'claude' } catch { return 'claude' }
-}
-export function setModelProvider(value: unknown): ModelProvider {
-  if (value !== 'codex' && value !== 'claude') throw new Error('Unbekannter Modellanbieter.')
-  writeFileSync(providerFile, value, { mode: 0o600 })
-  return value
-}
 
 const candidates = () => [join(homedir(), '.local/bin/claude'), join(homedir(), '.claude/local/claude'), '/opt/homebrew/bin/claude', '/usr/local/bin/claude']
 async function claudeBinary() {
@@ -80,6 +70,7 @@ export async function runStructuredClaude<T>(prompt: string, contract: object, s
     const schema = JSON.stringify(contract)
     const instruction = prompt + '\n\nAntworte ausschließlich mit einem JSON-Objekt, das genau diesem JSON-Schema entspricht, ohne Erklärung davor oder danach:\n' + schema
     const args = ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose']
+    if (options.model && known.has('--model')) args.push('--model', options.model)
     if (known.has('--json-schema')) args.push('--json-schema', schema)
     // Nur die Websuche-Ausnahme (Abo-Prüfung) bekommt nur die Suche, keinen Seitenabruf, sonst bleibt alles gesperrt.
     if (known.has('--tools')) args.push('--tools', options.web ? 'WebSearch' : '')
@@ -145,6 +136,7 @@ export async function runStructuredClaude<T>(prompt: string, contract: object, s
     }
     if (code !== 0 || !final || final.is_error === true) {
       const said = typeof final?.result === 'string' ? final.result.replace(/\s+/gu, ' ').slice(0, 240) : ''
+      if (limitReached(said)) throw new Error(limitText('claude'))
       const detail = /login|auth|anmeld|credit|limit/iu.test(said) ? ' Prüfe Anmeldung oder Nutzungslimit der Claude Code CLI.' : said ? ' Meldung: ' + said : ''
       const turns = final?.subtype === 'error_max_turns' ? ' Die Suche hat das Schrittlimit erreicht.' : ''
       throw new Error('Claude konnte den Auftrag nicht abschließen.' + (turns || detail))

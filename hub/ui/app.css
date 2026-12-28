@@ -3352,3 +3352,10 @@ strong + small, strong + span.muted, .board-title + small { margin-top:var(--s-1
 .briefing-approval > summary small { display:block; margin-top:var(--s-0); color:var(--muted); font-weight:400; font-size:var(--fs-sm); }
 .chat textarea:user-invalid { border-color:var(--line); }
 .chat-card li small { display:block; color:var(--muted); font-size:var(--fs-sm); }
+
+/* Einstellungen: ein Modell je Bereich, Beschriftung links, Auswahl rechts. */
+.model-settings ul { display:grid; margin:var(--s-3) 0 0; padding:0; list-style:none; }
+.model-settings li { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,17rem); align-items:center; gap:var(--s-4); padding:var(--s-3) 0; border-top:1px solid var(--line); }
+.model-settings li label { display:block; margin:0; line-height:1.4; } .model-settings li strong { display:block; color:var(--ink); } .model-settings li small { display:block; color:var(--muted); font-weight:400; }
+.model-settings li select { width:100%; margin:0; }
+@media (max-width:640px) { .model-settings li { grid-template-columns:minmax(0,1fr); gap:var(--s-2); } }

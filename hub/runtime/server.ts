@@ -85,8 +85,10 @@ import { connectors } from '../connectors/catalog.ts'
 import { GoogleConnector, googleService, type GoogleEvent } from '../connectors/google.ts'
 import { MacCalendar, holidayCalendar, macCalendarBridge } from '../connectors/mac-calendar.ts'
 import { analyzeCodexImage, analyzeCodexPieces } from '../adapters/codex-image.ts'
-import { runCodex } from '../adapters/codex.ts'
-import { claudeAvailable, modelProvider, setModelProvider } from '../adapters/claude.ts'
+import { codexInstalled, runCodex } from '../adapters/codex.ts'
+import { claudeAvailable } from '../adapters/claude.ts'
+import { modelChoice, modelFor, modelProvider, setAreaModel, setModelProvider } from '../adapters/model-choice.ts'
+import { providerNames } from './model-areas.ts'
 import { agentDirectory, type DirectoryEvent, type GoogleStatus } from './agent-directory.ts'
 import { analyseMessage, severalRequests } from './message-analysis.ts'
 import { berlinInstant } from '../../agents/lifepilot/tools/validate.ts'
@@ -147,7 +149,7 @@ mobile.connect({
   // Pilot-Chat vom iPhone: dieselben Wege wie der Chat am Mac. Sichtbar sind nur Aufträge, die das iPhone selbst begonnen hat.
   chat: async (request, own, shared) => {
     if (chatMode === 'disabled') throw new Problem(423, 'Der Pilot-Chat ist am Mac noch nicht freigegeben.')
-    const model = cloudModel ? (modelProvider() === 'claude' ? 'Claude' : 'Codex') : 'LifePilot (lokal)'
+    const model = cloudModel ? providerNames[modelFor('chat').provider] : 'LifePilot (lokal)'
     const show = (key: string) => phoneRun(store.present(store.run(key)) as never, model, googleWritable(), store.parts(key) as never, shared)
     const mine = (key: string) => { if (!own.includes(key) && !own.includes(store.parentOf(key) ?? '')) throw new Problem(404, 'Dieser Auftrag ist am iPhone nicht verfügbar.'); return key }
     if (request.op === 'send') {
@@ -2596,7 +2598,13 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     const {provider,confirm}=await body(req,['provider','confirm'])
     confirmLocalChange(confirm)
     if(acceptance)throw new Problem(403,'Im Testprofil bleibt der Modellanbieter fest.')
-    try{return reply(res,200,{provider:setModelProvider(provider)})}catch{throw new Problem(400,'Wähle Codex oder Claude.')}
+    try{return reply(res,200,{provider:setModelProvider(provider)})}catch{throw new Problem(400,'Wähle ChatGPT oder Claude.')}
+  }
+  if (path==='/api/model-area' && method==='POST') {
+    const {area,model,confirm}=await body(req,['area','model','confirm'])
+    confirmLocalChange(confirm)
+    if(acceptance)throw new Problem(403,'Im Testprofil bleibt der Modellanbieter fest.')
+    try{return reply(res,200,{choice:setAreaModel(area,model)})}catch{throw new Problem(400,'Wähle einen Bereich und ein Modell aus der Liste.')}
   }
   if (path==='/api/clothing-orders/change' && method==='POST') {
     const {order,item,action,value,confirm}=await body(req,['order','item','action','value','confirm'])
@@ -2626,7 +2634,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), 90_000)
     try {
-      const outcome = await runStructuredCodex(replyPrompt(item), replyContract, controller.signal, raw => raw)
+      const outcome = await runStructuredCodex(replyPrompt(item), replyContract, controller.signal, raw => raw, undefined, { area: 'feed' })
       if (!outcome.result) throw new Problem(502, outcome.error ?? 'Das Modell hat nicht geantwortet.')
       return reply(res, 200, { id: item.id, suggestions: saveSuggestions(store, item.id, outcome.result) })
     } finally { clearTimeout(timer); suggestingReply = false }
@@ -2816,7 +2824,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     if (path === '/api/state') {
       store.expire()
       const target = acceptance ? undefined : macCalendar.preferred(store)
-      return reply(res, 200, { version, acceptance, nightbot, chatMode,directTestChat:audit, modelName: cloudModel ? (modelProvider()==='claude'?'Claude':'Codex') : 'LifePilot (lokal)', modelProvider: modelProvider(), claudeInstalled: await claudeAvailable(), cloudModel,
+      return reply(res, 200, { version, acceptance, nightbot, chatMode,directTestChat:audit, modelName: cloudModel ? providerNames[modelFor('chat').provider] : 'LifePilot (lokal)', modelProvider: modelProvider(), modelChoice: modelChoice(), codexInstalled: codexInstalled(), claudeInstalled: await claudeAvailable(), cloudModel,
         googleAppointmentWrite: !acceptance && google.status().some(item => item.service === 'calendar-test' && item.connected), calendarTarget: target ? { name: target.name, account: target.account } : null,
         agents: [manifest], connectors, runs: store.list(), tasks: store.workspace.list(), schedule: store.workspace.schedule(), fixtures: acceptance ? fixtures : null })
     }

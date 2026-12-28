@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import {mergeTripIntake} from '../runtime/trip-intake.ts'
 import { spawn, execFile } from 'node:child_process'
 import { promisify } from 'node:util'
@@ -10,11 +11,13 @@ import { cloudModel, modelBudget, type ModelOptions } from '../runtime/settings.
 import { scrubSecrets } from '../runtime/model-redact.ts'
 import { MAX_CHAT_INPUT, MAX_CHAT_APPROVAL_BYTES, MAX_MODEL_PAYLOAD_BYTES, splitLongInput, modelDialogue, dialogueOrderInstruction, type ModelPayload } from '../runtime/model-payload.ts'
 import type { ModelMetrics } from '../runtime/store.ts'
-import { modelProvider, runStructuredClaude } from './claude.ts'
+import { runStructuredClaude } from './claude.ts'
+import { limitReached, limitText, modelFor } from './model-choice.ts'
 
 const codexBundle = '/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app'
 const codex = codexBundle + '/Contents/MacOS/codex'
 export const codexProgram = codex
+export const codexInstalled = () => existsSync(codex)
 const execute = promisify(execFile)
 /** Pfad der Codex CLI, nachdem ihre Signatur bestätigt ist. */
 export async function verifiedCodex(signal: AbortSignal) {
@@ -70,7 +73,7 @@ async function prepareLongDialogue(payload:ModelPayload,signal:AbortSignal){
           const notes=raw&&typeof raw==='object'?Reflect.get(raw,'notes'):undefined
           if(typeof notes!=='string')throw new Error('Ein Abschnitt der langen Nachricht konnte nicht gelesen werden.')
           return notes.trim().slice(0,3200)
-        })
+        },undefined,{area:'chat'})
       if(result.result===null)throw new Error(result.error||'Ein Abschnitt der langen Nachricht konnte nicht gelesen werden.')
       return {part,notes:result.result}
     }))
@@ -208,28 +211,28 @@ export async function runCodex(payload: ModelPayload, signal: AbortSignal) {
   }
   if (prior && 'place' in prior && prior.anchorStep==='name') focusOutfitContract()
   // Reine Fragen ohne Änderungswunsch („Was steht heute an?“) brauchen kein langes Nachdenken; das spart spürbar Wartezeit.
-  const result=await runStructuredCodex(prompt,contract,signal,validate,undefined,simpleQuestion(last?.input??'')&&!last?.previousResult?{quick:true}:{})
+  const result=await runStructuredCodex(prompt,contract,signal,validate,undefined,simpleQuestion(last?.input??'')&&!last?.previousResult?{quick:true,area:'chat'}:{area:'chat'})
   if(result.error===projectPlanFormatError&&!signal.aborted){
     contract.properties.skill={enum:['projects']}
     contract.properties.skillData.anyOf=contract.properties.skillData.anyOf.filter((member:{properties?:Record<string,unknown>,type?:string})=>
       member.type==='null'||member.properties?.projectIntent)
-    return runStructuredCodex(prompt+'\nErstelle genau einen gültigen Projektentwurf oder eine gezielte Rückfrage. Alle Projektaufgaben stehen in skillData.steps. Lasse tasks, actions und parts leer. Verwende gültige ISO-Daten.',contract,signal,validate)
+    return runStructuredCodex(prompt+'\nErstelle genau einen gültigen Projektentwurf oder eine gezielte Rückfrage. Alle Projektaufgaben stehen in skillData.steps. Lasse tasks, actions und parts leer. Verwende gültige ISO-Daten.',contract,signal,validate,undefined,{area:'chat'})
   }
   if (singleOutfit && result.error===outfitPlanFormatError && !signal.aborted) {
     // The model can select a different structured union member even after choosing the correct skill.
     focusOutfitContract()
-    return runStructuredCodex(prompt+'\nBeantworte den Outfit-Auftrag einzeln mit passenden Outfit-Feldern und ohne Zeitplanung.',contract,signal,validate)
+    return runStructuredCodex(prompt+'\nBeantworte den Outfit-Auftrag einzeln mit passenden Outfit-Feldern und ohne Zeitplanung.',contract,signal,validate,undefined,{area:'chat'})
   }
   if (!singleOutfit && result.error===outfitPlanFormatError && !signal.aborted) {
     // Bei Mehrfach-Aufträgen verwechselt das Modell die Outfit-Form mit der Freie-Zeit-Abfrage (date, days, minutes): diese Variante entfällt beim zweiten Versuch.
     for (const data of [contract.properties.skillData,contract.properties.parts.items.properties.skillData])
       data.anyOf=data.anyOf.filter((variant:{properties?:Record<string,unknown>})=>!variant.properties?.minutes)
-    return runStructuredCodex(prompt+'\nDein letzter Entwurf wurde abgelehnt: '+outfitPlanFormatError+repairHint(outfitPlanFormatError)+'\nErstelle alle Teile neu; der Outfit-Teil verwendet die Outfit-Form.',contract,signal,validate)
+    return runStructuredCodex(prompt+'\nDein letzter Entwurf wurde abgelehnt: '+outfitPlanFormatError+repairHint(outfitPlanFormatError)+'\nErstelle alle Teile neu; der Outfit-Teil verwendet die Outfit-Form.',contract,signal,validate,undefined,{area:'chat'})
   }
   // Selbstkorrektur: Verwirft die lokale Prüfung einen Entwurf (z. B. Termin ohne Dauer), erhält das Modell die feste Fehlermeldung
   // einmal zurück und soll stattdessen gezielt nachfragen. Technische Fehler (Zeitbudget, Anmeldung) werden nicht wiederholt.
   if (result.error && !signal.aborted && !/nicht erreichbar|abgebrochen|Zeitbudget|Ausgabebudget|gesperrt|nicht installiert|zu groß|Anmeldung/iu.test(result.error)) {
-    return runStructuredCodex(prompt+'\nDein letzter Entwurf wurde von der lokalen Prüfung abgelehnt: '+result.error.slice(0,200)+repairHint(result.error)+'\nErstelle den Entwurf für denselben Auftrag und denselben Skill neu und behebe genau diesen Fehler. Fehlt dir dafür eine Angabe des Nutzers, stelle stattdessen genau eine gezielte Rückfrage (questions) mit passenden choices.',contract,signal,validate)
+    return runStructuredCodex(prompt+'\nDein letzter Entwurf wurde von der lokalen Prüfung abgelehnt: '+result.error.slice(0,200)+repairHint(result.error)+'\nErstelle den Entwurf für denselben Auftrag und denselben Skill neu und behebe genau diesen Fehler. Fehlt dir dafür eine Angabe des Nutzers, stelle stattdessen genau eine gezielte Rückfrage (questions) mit passenden choices.',contract,signal,validate,undefined,{area:'chat'})
   }
   return result
 }
@@ -239,7 +242,9 @@ export async function runStructuredCodex<T>(prompt: string, contract: object, si
   const metrics: ModelMetrics = { wallMs: 0, model: null, usage: null, cost: null }
   if (signal.aborted) return { result: null, error: 'Vorgang abgebrochen.', metrics }
   if (!cloudModel) return { result: null, error: 'Der externe Modelladapter ist in diesem Profil gesperrt.', metrics }
-  if (modelProvider() === 'claude') return runStructuredClaude(prompt, contract, signal, validate, image, options)
+  const chosen = modelFor(options.area ?? 'plan')
+  if (chosen.provider === 'claude') return runStructuredClaude(prompt, contract, signal, validate, image, { ...options, model: chosen.model })
+  metrics.model = chosen.model
   const directory = await mkdtemp(join(tmpdir(), 'lifepilot-model-'))
   const resultPath = join(directory, 'result.json')
   let abortReason = ''
@@ -257,7 +262,7 @@ export async function runStructuredCodex<T>(prompt: string, contract: object, si
     const args = [
       '--disable', 'shell_tool', '--disable', 'unified_exec',
       '--disable', 'hooks', '--disable', 'apps', '--disable', 'multi_agent_v2', '--disable', 'skill_mcp_dependency_install',
-      '-c', options.web ? 'web_search="live"' : 'web_search="disabled"', '-c', 'model_provider="openai"', '-c', 'project_doc_max_bytes=0', ...(options.quick ? ['-c', 'model_reasoning_effort="low"'] : []),
+      '-c', options.web ? 'web_search="live"' : 'web_search="disabled"', '-c', 'model_provider="openai"', '-c', `model="${chosen.model}"`, '-c', 'project_doc_max_bytes=0', ...(options.quick ? ['-c', 'model_reasoning_effort="low"'] : []),
       '-a', 'never', 'exec', '--ignore-user-config', '--ignore-rules', '--sandbox', 'read-only',
       '--skip-git-repo-check', '--ephemeral', '--json', '--color', 'never', '--cd', directory,
       '--output-schema', contractPath, '--output-last-message', resultPath,
@@ -280,7 +285,7 @@ export async function runStructuredCodex<T>(prompt: string, contract: object, si
     signal.addEventListener('abort', abort, { once: true })
     let events = 0
     let pending = ''
-    let schemaRejected = false
+    let schemaRejected = false, unknownModel = false, limited = false
     let code: number | null
     try {
       command.stdout.setEncoding('utf8')
@@ -295,6 +300,8 @@ export async function runStructuredCodex<T>(prompt: string, contract: object, si
             const event = JSON.parse(line)
             if (event.type === 'error' && typeof event.message === 'string') {
               schemaRejected ||= event.message.includes('invalid_json_schema')
+              limited ||= limitReached(event.message)
+              unknownModel ||= /model/iu.test(event.message) && /not (?:supported|found|exist|available)|does not exist|unknown model|requires a newer/iu.test(event.message)
             }
             if (event.type === 'turn.completed') {
               const usage = event.usage
@@ -326,6 +333,8 @@ export async function runStructuredCodex<T>(prompt: string, contract: object, si
       signal.removeEventListener('abort', abort)
     }
     if (abortReason) throw new Error(abortReason)
+    if (limited) throw new Error(limitText('codex'))
+    if (unknownModel) throw new Error('Dieses GPT-Modell ist in deinem ChatGPT-Konto nicht verfügbar. Wähle unter Einstellungen › Allgemein ein anderes.')
     if (schemaRejected) throw new Error('Das Antwortformat von LifePilot wurde vom Modellanbieter abgelehnt.')
     if (code !== 0) throw new Error('Codex konnte den Auftrag nicht abschließen. Prüfe Anmeldung und Verbindung.')
     const raw = await boundedReply(resultPath)

@@ -9,7 +9,7 @@
  */
 import {writeFileSync} from 'node:fs'
 import {runCodex} from '../../../hub/adapters/codex.ts'
-import {modelProvider} from '../../../hub/adapters/claude.ts'
+import {modelProvider} from '../../../hub/adapters/model-choice.ts'
 import {agentDirectory} from '../../../hub/runtime/agent-directory.ts'
 import {analyseMessage} from '../../../hub/runtime/message-analysis.ts'
 import type {ModelMessage} from '../../../hub/runtime/model-payload.ts'

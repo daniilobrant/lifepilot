@@ -144,7 +144,7 @@ export function readRecognized(raw:unknown) {
   })
 }
 export async function recognizeDepot(photo:Buffer, format:'png'|'jpeg', signal=AbortSignal.timeout(110_000)) {
-  const {result,error}=await runStructuredCodex(recognizePrompt,recognizeContract,signal,raw=>raw,{photo,format})
+  const {result,error}=await runStructuredCodex(recognizePrompt,recognizeContract,signal,raw=>raw,{photo,format},{area:'look'})
   if(error) throw new Problem(502,error)
   return readRecognized(result)
 }

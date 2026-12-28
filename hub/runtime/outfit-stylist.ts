@@ -40,7 +40,7 @@ export function stylistPrompt(looks: Outfit[], wardrobe: WardrobeItem[], context
 
 export async function styleLooks(looks: Outfit[], wardrobe: WardrobeItem[], context: Parameters<typeof stylistPrompt>[2], ask: typeof runStructuredCodex) {
   if (looks.length<2) return undefined
-  const { result } = await ask(stylistPrompt(looks,wardrobe,context),contract,AbortSignal.timeout(45_000),raw => parsePicks(raw,looks.length),undefined,{ quick:true, timeoutMs:40_000 })
+  const { result } = await ask(stylistPrompt(looks,wardrobe,context),contract,AbortSignal.timeout(45_000),raw => parsePicks(raw,looks.length),undefined,{ quick:true, timeoutMs:40_000, area:'look' })
   if (!result?.length) return undefined
   return result.map(({look,title,why}) => ({ ...looks[look-1], ...(title && { title }), ...(why && { rationale:why }) }))
 }

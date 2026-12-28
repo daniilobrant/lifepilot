@@ -65,7 +65,7 @@ export async function collectDepotNews(holdings:Holding[], signal:AbortSignal, r
   const names=chosen.map(item=>item.name)
   let last='Der Depot-Überblick war unvollständig. Bitte starte ihn erneut.'
   for(let round=0;round<2&&!signal.aborted;round++) {
-    const outcome=await run(depotNewsPrompt(chosen),contract,signal,raw=>readDepotNews(raw,names),undefined,{web:true})
+    const outcome=await run(depotNewsPrompt(chosen),contract,signal,raw=>readDepotNews(raw,names),undefined,{web:true,area:'feed'})
     if(outcome.result) return outcome.result
     last=outcome.error??last
     if(!/unvollständig/u.test(last)) break

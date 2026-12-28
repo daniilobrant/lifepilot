@@ -42,7 +42,7 @@ async function modelPages(item: GarmentQuery, ask: typeof runStructuredCodex): P
     'Bevorzuge Seiten mit einem Foto ohne Model: Hersteller, kleinere Händler und Zweitmarkt. Suche auf Englisch und Deutsch, höchstens vier Suchen. '+
     'Nenne nur Adressen einzelner Produkte aus den Suchergebnissen, möglichst von verschiedenen Shops, auch wenn du nicht sicher bist, ob es exakt dieses Teil ist.\nTeil: '+
     JSON.stringify({ name:item.name.slice(0,160), marke:item.brand ?? '', farbe:item.color ?? '' }),
-    pageList,AbortSignal.timeout(75_000),raw => raw,undefined,{ web:true, quick:true, timeoutMs:70_000 })
+    pageList,AbortSignal.timeout(75_000),raw => raw,undefined,{ web:true, quick:true, timeoutMs:70_000, area:'look' })
   const pages = result && typeof result==='object' ? Reflect.get(result,'pages') : undefined
   const addresses = Array.isArray(pages) ? pages.filter((page): page is string => typeof page==='string' && page.startsWith('https://')).slice(0,12) : []
   const found = await Promise.all(addresses.map(address => inspectProduct(address,undefined,false,false).then(page =>
@@ -101,7 +101,7 @@ async function judge(item: GarmentQuery, reference: Buffer | undefined, shots: P
     'same: Nummern, die dieses Teil im selben Design und derselben Farbe zeigen (gleicher Kragen, Verschluss, Taschen, Ärmellänge, Schnitt). '+
     'similar: Nummern mit gleicher Art und nahezu gleicher Farbe, aber erkennbar anderem Modell. Beste zuerst; '+
     'Nimm nur Felder auf, die genau ein vollständiges Teil (oder ein Paar Schuhe) von vorn beziehungsweise von der Seite zeigen, sauber freigestellt, ohne Körperteile, ohne Gürtel oder andere Kleidung, ohne ausgefranste oder abgeschnittene Ränder, ohne Detailausschnitt und ohne Rückansicht. Im Zweifel weglassen.'
-  const { result } = await ask(prompt,judgement,signal,raw => parseJudgement(raw,shots.length),{ photo:sheet, format:'jpeg' },{ quick:true, timeoutMs:80_000 })
+  const { result } = await ask(prompt,judgement,signal,raw => parseJudgement(raw,shots.length),{ photo:sheet, format:'jpeg' },{ quick:true, timeoutMs:80_000, area:'look' })
   return result
 }
 

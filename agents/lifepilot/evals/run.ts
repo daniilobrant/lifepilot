@@ -9,7 +9,7 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { runCodex } from '../../../hub/adapters/codex.ts'
-import { modelProvider } from '../../../hub/adapters/claude.ts'
+import { modelProvider } from '../../../hub/adapters/model-choice.ts'
 import { analyseMessage } from '../../../hub/runtime/message-analysis.ts'
 import { cloudModel } from '../../../hub/runtime/settings.ts'
 import { seriesFromChat } from '../../../hub/runtime/calendar-series-chat.ts'
