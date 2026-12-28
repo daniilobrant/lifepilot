@@ -57,7 +57,8 @@ import { imageType } from '../connectors/travel-pictures.ts'
 import { tripCalendarTitle } from './trip-types.ts'
 import {searchTripAddresses,searchTripPlaces} from '../connectors/trip-places.ts'
 import { chatWhen } from './chat-when.ts'
-import { lookup, type LookupTools } from './chat-lookup.ts'
+import { forModel, lookup, type LookupTools } from './chat-lookup.ts'
+import { presetOf } from './chat-presets.ts'
 import type { LocalReply } from './chat-local.ts'
 import { cityOf, weatherFromChat } from './weather-chat.ts'
 import { fetchOutfitWeather, outfitLocation } from '../connectors/outfit-weather.ts'
@@ -1144,12 +1145,12 @@ async function work() {
     const answers: LookupTools = { store, now: new Date(), ways: { planning: planningSettings(store), context: [], known: knownPlaces(store), search: acceptance ? null : searchPlanningPlaces, transit: acceptance ? null : fetchTransit },
       entries: planEntries, plan: (entries, day) => { const settings = planningSettings(store), base = dayPlan(settings, settings.routine, entries, day); return acceptance ? Promise.resolve(base) : withTransit(base, settings, settings.routine, fetchTransit, new Date(), entries) },
       mails: async () => (await readInboxFeed(google, acceptance, store, false)).messages.map(mail => ({ from: mail.from, subject: mail.subject, at: mail.at })) }
-    const filled = store.composed(next.id), later = filled ? reminderDialog([filled]) : null
+    const filled = presetOf(latest) ? null : store.composed(next.id), later = filled ? reminderDialog([filled]) : null
     if (later && 'draft' in later) {
       if (!stopping && !controller.signal.aborted) store.finishLookup(next.id, reminderMade(later.draft, 'chat:' + next.id + ':antwort'))
       return
     }
-    const looked = filled ? await lookup(filled, answers) ?? await lookup(latest, answers) : await lookup(latest, answers)
+    const looked = filled ? await lookup(filled, answers) ?? await lookup(latest, answers) : forModel(latest) ? null : await lookup(latest, answers)
     if (looked) {
       if (!stopping && !controller.signal.aborted) store.finishLookup(next.id, looked)
       return
@@ -1175,7 +1176,7 @@ async function work() {
     }:null
     const recurring=projectFromChat(store,next.payload)??seriesFromChat(next.payload)??taskBoardFromChat(next.payload)
     const calendarInfo=!recurring&&cloudModel ? await chatGoogleEvents().catch(():{events:DirectoryEvent[],status:GoogleStatus}=>({events:[],status:'unvollständig'})) : {events:[],status:'nicht verbunden' as GoogleStatus}
-    const model=recurring ? {result:recurring,error:null,metrics:offlineMetrics} : cloudModel ?
+    const model=recurring ? {result:recurring,error:null,metrics:offlineMetrics} : cloudModel && !(presetOf(latest)==='recipes'&&fallback) ?
       await runCodex({...next.payload,directory:agentDirectory(store,latest,dateInBerlin(),next.payload.messages.map(message=>message.input),calendarInfo.events,calendarInfo.status),analyse:analyseMessage(latest,next.payload.messages.at(-1)?.referenceDay??dateInBerlin())},controller.signal) : {result:fallback,error:null,metrics:offlineMetrics}
     const command=!recurring&&model.result&&!model.result.tasks.length&&!model.result.actions?.length&&!model.result.skillData&&!model.result.parts?.length?model.result.correctedInput?.trim():undefined
     if(command&&command.length<=200&&!stopping&&!controller.signal.aborted){
@@ -2448,7 +2449,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
   }
   if (path === '/api/skills/deadlines' && method === 'GET') {
     const through = shiftDay(dateInBerlin(), 14)
-    return reply(res, 200, store.workspace.list().filter(task => task.status === 'open' && task.due_date && task.due_date <= through).slice(0,20))
+    return reply(res, 200, store.workspace.list().filter(task => task.status === 'open' && task.kind === 'task' && task.due_date && task.due_date <= through).slice(0,20))
   }
   if (path === '/api/skills/planning' && method === 'POST') {
     const values = await body(req, ['date', 'days', 'start', 'end', 'minutes', 'confirm'])

@@ -2,6 +2,12 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.14.1 · 28. Dezember 2026
+
+- **Fragen zum Antippen ohne KI:** Alle vorgefertigten Fragen, auch zu Finanzen, Depot, Projekten, Bewerbungen, Reisen, Einkauf und Rückgaben, beantwortet der Mac selbst aus deinen Daten.
+- **Getippte Fragen versteht die KI:** Fragen nach Terminen, Bestellungen und Kleidung liest das gewählte Modell statt einer starren Regel.
+- **Behoben:** „Was steht heute an?“ führte zu einer Kleiderfrage. „Welche Fristen kommen?“ zeigte alte Termine als überfällig.
+
 ## v1.14.0 · 28. Dezember 2026
 
 - **KI-Modelle wählen:** In Einstellungen › Allgemein Claude oder ChatGPT antippen, LifePilot belegt Pilot-Chat, Mails und News, Reisen/Bewerbungen/Finanzen sowie Outfits und Fotos passend vor. Jeder Bereich lässt sich einzeln ändern, „Empfohlene Auswahl“ setzt alles zurück.

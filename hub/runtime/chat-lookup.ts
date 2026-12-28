@@ -9,6 +9,7 @@ import { matchingPlaces, modeFromAnswer, ownPlace, type WayTools } from './chat-
 import type { LocalOp } from './chat-apply.ts'
 import { dayIn, longDay, shortDay, timeIn, type LocalData, type LocalReply } from './chat-local.ts'
 import { directoryWords, similarWord } from './agent-directory.ts'
+import { presetOf, typedQuestion } from './chat-presets.ts'
 import { severalRequests } from './message-analysis.ts'
 import { routeSteps, type DayPlan, type PlanEntry } from './day-plan.ts'
 import { estimateTravel, type TravelMode } from './planning-types.ts'
@@ -19,7 +20,7 @@ import { taskBoard } from './tasks-board.ts'
 import { dateInBerlin, shiftDay } from './values.ts'
 import { cityOf } from './weather-chat.ts'
 
-export type Intent = 'leave' | 'route' | 'plan' | 'agenda' | 'mail' | 'waiting' | 'check'
+export type Intent = 'leave' | 'route' | 'plan' | 'agenda' | 'mail' | 'waiting' | 'check' | 'free'
 export type LookupTools = {
   store: Store, ways: WayTools, now: Date,
   /** Termine mit Uhrzeit, eigene und aus dem Kalender. */ entries: (day: string, days: number) => Promise<{ entries: PlanEntry[], incomplete: boolean }>,
@@ -35,6 +36,8 @@ const ask = (question: string, choices: string[], compose?: string): LocalReply 
 const near = (day: string, today: string) => day === today ? 'heute' : day === shiftDay(today, 1) ? 'morgen' : day === shiftDay(today, 2) ? 'übermorgen' : 'am ' + longDay(day)
 
 export function lookupIntent(text: string): Intent | undefined {
+  const preset = presetOf(text)
+  if (preset) return preset === 'today' ? 'agenda' : preset === 'free' ? 'free' : preset === 'mails' ? 'check' : undefined
   const t = fold(text)
   if (t.length > 160 || text.includes('\n') || severalRequests(text)) return
   // Zwei Anliegen in einer Nachricht trennt das Modell.
@@ -140,6 +143,17 @@ async function plan(text: string, today: string, { store, entries, ways, now }: 
   return list(`Vorschlag für ${when.replace(/^am /u, '')}`, sorted, { ops, yes: ops.length === 1 ? 'Block eintragen' : `${ops.length} Blöcke eintragen` })
 }
 
+/** „Wann habe ich 2 Stunden frei?“: Lücken der nächsten sieben Tage aus allen Kalendern, höchstens zwei je Tag. */
+async function free(today: string, { store, entries, ways, now }: LookupTools): Promise<LocalReply> {
+  const found = await entries(today, 7), busy = found.entries.map(entry => ({ at: new Date(entry.start).toISOString(), endsAt: entry.end ? new Date(entry.end).toISOString() : new Date(Date.parse(entry.start) + 3_600_000).toISOString() }))
+  const { windows } = availability(store.workspace, { date: today, days: 7, start: '08:00', end: '21:00', minutes: 120 }, now.valueOf(), busy, ways.planning)
+  const shown = windows.filter((item, index) => windows.slice(0, index).filter(other => other.day === item.day).length < 2).slice(0, 7), open = { page: 'Kalender', label: 'Kalender öffnen' }
+  const gap = found.incomplete ? 'Der Google-Kalender war gerade nicht vollständig erreichbar.' : ''
+  if (!shown.length) return say(`In den nächsten sieben Tagen finde ich keine zwei freien Stunden am Stück. ${gap}`.trim(), { open })
+  const reply = list('Da hast du 2 Stunden frei', shown.map(item => `${upper(item.day === today ? 'heute' : item.day === shiftDay(today, 1) ? 'morgen' : shortDay(item.day))} · ${clock(item.at)}–${clock(item.endsAt)}`), { open })
+  return gap ? { ...reply, result: { ...reply.result, summary: gap } } : reply
+}
+
 async function mail(text: string, today: string, { store, mails }: LookupTools): Promise<LocalReply> {
   const open = { page: 'Posteingang', label: 'Posteingang öffnen' }
   const words = directoryWords(text).filter(word => !/^(?:hat|haben|gibt|such|find|zeig|mail|email|geschrieb|gemeld|geantwort|sich|neue?s?$|wichtig|letzt|von|uber|schon|mir|prof)/u.test(word))
@@ -156,6 +170,7 @@ async function find(text: string, tools: LookupTools, today: string): Promise<Lo
   if (intent === 'route') return route(text, today, tools)
   if (intent === 'agenda') return agenda(text, today, tools)
   if (intent === 'plan') return plan(text, today, tools)
+  if (intent === 'free') return free(today, tools)
   if (intent === 'mail') return mail(text, today, tools)
   if (intent === 'check') return { result: { skill: 'inbox_refresh', tasks: [], questions: [] }, local: {} }
   if (intent === 'waiting') {
@@ -165,7 +180,9 @@ async function find(text: string, tools: LookupTools, today: string): Promise<Lo
   return null
 }
 
-const areaOf: Partial<Record<Intent, LocalData['area']>> = { leave: 'calendar', agenda: 'calendar', plan: 'calendar', mail: 'inbox', waiting: 'inbox' }
+const areaOf: Partial<Record<Intent, LocalData['area']>> = { leave: 'calendar', agenda: 'calendar', free: 'calendar', plan: 'calendar', mail: 'inbox', waiting: 'inbox' }
+/** Getippte Fragen nach Terminen („Hab ich Freitag was?“) liest das Modell; es kennt den Kalender aus dem Verzeichnis. */
+export const forModel = (text: string) => lookupIntent(text) === 'agenda' && typedQuestion(text)
 /** Antwort oder null, wenn doch das Modell gebraucht wird. */
 export async function lookup(text: string, tools: LookupTools, today = dateInBerlin(tools.now)): Promise<LocalReply | null> {
   const reply = await find(text, tools, today), area = areaOf[lookupIntent(text)!]

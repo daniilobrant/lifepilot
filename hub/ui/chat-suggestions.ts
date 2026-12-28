@@ -37,7 +37,7 @@ const follow={
     {text:'Wie hoch ist meine Sparquote?',skip:/\bsparquote/u},
     {text:'Was bleibt nach Fixkosten und Sparplan übrig?',skip:/\b(?:uebrig|bleibt)/u},
     {text:'Wie viel Prozent vom Gehalt gehen für Abos und Fixkosten drauf?',skip:/\b(?:prozent|fixkosten)/u},
-    {text:'Wie viele Monatsgehälter steckt in meinem Depot?',skip:/\bmonatsgehalt/u},
+    {text:'Wie viele Monatsgehälter stecken in meinem Depot?',skip:/\bmonatsgehalt/u},
   ],
   news:[
     {text:'Was ist der Ausblick für mein Depot?',skip:/\b(?:ausblick|prognose)/u},

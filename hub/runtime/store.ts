@@ -339,7 +339,7 @@ export class Store {
    */
   translated(id:string,command:string){
     const row=this.run(id)
-    return this.chat!=='private'||row.source_note||command===this.dialogue(row).at(-1)!.input?null:localReply({store:this,text:command,previous:undefined})
+    return this.chat!=='private'||row.source_note||command===this.dialogue(row).at(-1)!.input?null:localReply({store:this,text:command,previous:undefined,direct:true})
   }
   /** Antwort aus dem Arbeiter, die ohne Modell entstanden ist (Wege, Mailsuche, Tagesplan). */
   finishLookup(id:string,reply:LocalReply){

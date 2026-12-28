@@ -30,6 +30,8 @@ import { applicationOverview } from './applications.ts'
 import { listListings, loadJobProfile } from './jobs.ts'
 import { listReplies } from './reply-mail.ts'
 import { loadNews } from './news.ts'
+import { overview } from './chat-overview.ts'
+import { presetOf, typedQuestion } from './chat-presets.ts'
 import { dateInBerlin, isDate, shiftDay } from './values.ts'
 
 export type LocalData = LocalView & { ops?: LocalOp[], /** Austausch geht nicht als Verlauf an das Modell. */ private?: boolean,
@@ -37,7 +39,7 @@ export type LocalData = LocalView & { ops?: LocalOp[], /** Austausch geht nicht 
   /** Terminvorschlag, zu dem gerade nachgefragt wird. */ draft?: Result }
 export type LocalReply = { result: Result, local: LocalData, /** Baut auf dem offenen Vorschlag dieses Vorgangs auf und ersetzt ihn (Ort und Weg bleiben). */ replaces?: string }
 export type Previous = { run: string, state: string, result: Result | null, local?: LocalData }
-export type LocalTurn = { store: Store, text: string, today?: string, now?: Date, /** Frühere Nachrichten des Gesprächs, älteste zuerst. */ earlier?: string[], previous?: Previous }
+export type LocalTurn = { store: Store, text: string, today?: string, now?: Date, /** Frühere Nachrichten des Gesprächs, älteste zuerst. */ earlier?: string[], previous?: Previous, /** Satz stammt vom Modell oder ist ein fertiger Knopf: alle Regeln gelten. */ direct?: boolean }
 
 /* ——— Bausteine ——— */
 const fold = (text: string) => text.toLocaleLowerCase('de-DE').replace(/ß/gu, 'ss').normalize('NFD').replace(/[̀-ͯ]/gu, '').replace(/[„“"»«]/gu, '"').replace(/\s+/gu, ' ').trim()
@@ -584,7 +586,8 @@ function shopping({ text }: LocalTurn): LocalReply | null {
 
 /** „Was soll ich morgen in der Uni anziehen?“ führt direkt ins Styling-Studio; nur die eine übliche Rückfrage bleibt. */
 function outfit({ store, text, today = dateInBerlin() }: LocalTurn): LocalReply | null {
-  const m = /^was\s+(?:soll|kann|könnte)?\s*(?:ich\s+)?(?:zieh\p{L}*\s+ich\s+)?(.*?)\s*(?:anziehen|tragen|an)\s*\?*$/iu.exec(text)
+  // „an“ allein genügt nur nach „ziehe ich“; „Was steht heute an?“ ist keine Kleiderfrage.
+  const m = /^was\s+(?:(?:soll|kann|könnte)\s+)?(?:ich\s+)?(.*?)\s*(?:anziehen|tragen)\s*\?*$/iu.exec(text) ?? /^was\s+zieh\p{L}*\s+ich\s+(.*?)\s*an\s*\?*$/iu.exec(text)
   if (!m || text.length > 80) return null
   let day = dayIn(text, today)
   const occasion = m[1]!.replace(/(?<!\p{L})(?:heute|morgen|übermorgen|am\s+\p{L}+tag|am\s+mittwoch|früh|abend)(?!\p{L})/giu, ' ').replace(/\s+/gu, ' ').trim().replace(/^(?:in\s+(?:der|die)|im|ins|zum|zur|für\s+(?:den|die|das)|auf\s+(?:der|die|dem)|bei\s+(?:der|dem))\s+/iu, '')
@@ -663,13 +666,16 @@ function bare({ text }: LocalTurn): LocalReply | null {
   return null
 }
 
+/** Selbst getippte Fragen dazu versteht das Modell besser als eine feste Regel. */
+const byModel = new Set<(turn: LocalTurn) => LocalReply | null>([orders, outfit])
 const handlers: [(turn: LocalTurn) => LocalReply | null, LocalView['area']?][] = [[cancelled], [takeBack, 'tasks'], [help], [navigate], [settings], [alert, 'calendar'], [weekly, 'calendar'], [tweak, 'calendar'], [grades, 'uni'], [rename, 'tasks'], [bulk, 'tasks'], [reminders, 'reminders'], [orders, 'orders'], [changeTask, 'tasks'], [remember, 'profile'], [wardrobe, 'wardrobe'], [tripDay, 'travel'], [jobs, 'jobs'], [mailReply, 'inbox'], [news], [cancelSubscription, 'money'], [spending, 'money'], [shopping, 'shop'], [outfit], [appointment, 'calendar'], [bare]]
 
 /** Antwort ohne Modell oder null. */
 export function localReply(turn: LocalTurn): LocalReply | null {
   const text = turn.text.trim()
   if (!text || text.length > 200 || text.includes('\n')) return null
-  const run = (input: string) => { for (const [handler, area] of handlers) { const reply = handler({ ...turn, text: input }); if (reply) return area ? { ...reply, local: { ...reply.local, area } } : reply } return null }
+  const run = (input: string) => { for (const [handler, area] of handlers) { if (byModel.has(handler) && !turn.direct && input === text && typedQuestion(text)) continue; const reply = handler({ ...turn, text: input }); if (reply) return area ? { ...reply, local: { ...reply.local, area } } : reply } return null }
+  if (presetOf(text)) { const fixed = overview(turn); if (fixed) return fixed }
   const compose = turn.previous?.local?.compose
   if (compose) {
     const stop = cancelled(turn)
