@@ -1,9 +1,10 @@
+import {reach} from './reach.ts'
 import {Icon} from './icon.tsx'
 import {DateInput} from './presentation.tsx'
 import {ask,FormWindow,removal} from './dialog.tsx'
 import { useEffect, useRef, useState } from 'react'
 import { money } from '../runtime/finance-types.ts'
-import { depotCategories, depotColors, depotSectors, investedCents, type Candidate, type DepotCategory, type DepotSector, type DepotState, type Holding } from '../runtime/depot-types.ts'
+import { depotCategories, depotColors, depotSectors, growth, investedCents, type Candidate, type DepotCategory, type DepotSector, type DepotState, type Holding } from '../runtime/depot-types.ts'
 
 type Api=<T>(path:string,payload?:object,timeout?:number)=>Promise<T>
 type Form={id?:string,name:string,isin:string,symbol:string,category:DepotCategory,sector:DepotSector,quantity:string,buyPrice:string,buyDate:string,price:string}
@@ -75,9 +76,9 @@ function History({history}:{history:DepotState['history']}) {
   const t0=first?stamp(first.date):0, t1=shown.length>1?stamp(shown.at(-1)!.date):t0+1
   const x=(date:string)=>shown.length<2?width/2:(stamp(date)-t0)/(t1-t0)*width
   const y=(value:number)=>top+(1-(value-min)/span)*(height-top-bottom)
-  const up=!first||!current||current.totalCents>=first.totalCents
+  const change=first&&current?growth(first,current,withCost):{cents:0,percent:null}, diff=change.cents
+  const up=diff>=0
   const color=up?'var(--chart-up)':'var(--chart-down)'
-  const diff=first&&current?current.totalCents-first.totalCents:0
   const line=shown.map(item=>x(item.date).toFixed(1)+','+y(item.totalCents).toFixed(1)).join(' ')
   function move(event:React.PointerEvent<SVGSVGElement>) {
     const box=event.currentTarget.getBoundingClientRect()
@@ -89,7 +90,7 @@ function History({history}:{history:DepotState['history']}) {
   return <div className="depot-chart">
     <div className="depot-chart-head">
       <strong>{current?money(current.totalCents):'–'}</strong>
-      <span style={{color}}>{first&&current?(diff>=0?'+':'−')+money(Math.abs(diff))+(first.totalCents>0?' · '+percent(diff/first.totalCents*100):''):''}</span>
+      <span data-up={up}>{first&&current?(diff>=0?'+':'−')+money(Math.abs(diff))+(change.percent===null?'':' · '+percent(change.percent)):''}</span>
       <small>{current?day(current.date):''}{hover===null&&first&&shown.length>1?' · seit '+day(first.date):''}</small>
     </div>
     <div className="depot-chart-plot">{shown.length<2?<p className="empty">Ab dem zweiten Tag mit einem Stand erscheint hier der Verlauf. Jede Änderung und jede Aktualisierung legt den Stand des Tages ab.</p>:
@@ -103,7 +104,7 @@ function History({history}:{history:DepotState['history']}) {
     </svg>}
     {shown.length>=2&&hover!==null?<span className="depot-chart-dot" style={{left:(x(shown[hover].date)/width*100)+'%',top:(y(shown[hover].totalCents)/height*100)+'%',background:color}} aria-hidden/>:null}</div>
     <div className="depot-ranges" role="group" aria-label="Zeitraum">{ranges.map(([name])=><button key={name} type="button" aria-pressed={range===name} onClick={()=>{setRange(name);setHover(null)}}>{name}</button>)}</div>
-    {withCost&&shown.length>=2?<small className="depot-hint">Gestrichelt: investierter Betrag</small>:null}
+    {withCost&&shown.length>=2?<small className="depot-hint">Gewinn ohne Einzahlungen. Gestrichelt: investierter Betrag</small>:null}
   </div>
 }
 
@@ -193,7 +194,7 @@ export function DepotPage({api}:{api:Api}) {
     if(!await ask({title:'Screenshot auslesen lassen?',text:'Er geht zur Erkennung an das Modell deines Profils und enthält Depotpositionen und Beträge. Gespeichert wird nur das Ergebnis, das du bestätigst.',action:'Senden'})) return
     setBusy(true);setError('')
     try {
-      const response=await fetch('/api/depot/recognize',{method:'POST',headers:{'Content-Type':'application/octet-stream','X-LifePilot-Confirm':'codex-image'},body:await prepare(file),signal:AbortSignal.timeout(125_000)})
+      const response=await reach('/api/depot/recognize',{method:'POST',headers:{'Content-Type':'application/octet-stream','X-LifePilot-Confirm':'codex-image'},body:await prepare(file),signal:AbortSignal.timeout(125_000)})
       const value=await response.json()
       if(!response.ok) throw Error(value.error)
       setRecognized(value.positions);setForm(undefined)

@@ -82,7 +82,7 @@ function OrderCard({order,api,onChanged,onTask}:{
     </summary>
     <div className="order-card-body">
       <ol className="order-way" aria-label="Verlauf der Bestellung">{way.map(step=><li key={step.name} data-open={step.open||undefined} data-late={step.late||undefined}>
-        <strong>{step.name}</strong><small>{day(step.on)}</small></li>)}</ol>
+        <strong>{step.name}</strong><small>{day(step.on)}</small>{step.name==='Rückgabe bis'&&step.on?<small className="order-left" data-soon={leftDays(step.on)<=3||undefined}>{leftText(step.on)}</small>:null}</li>)}</ol>
       {order.tracking.length ? <details className="order-optional"><summary>Sendungsnummern</summary><ul>{order.tracking.map(value=><li key={value}>{value}</li>)}</ul></details>:null}
       {!order.deliveredOn && !cancelled && order.items.length ? <button type="button" disabled={busy} onClick={()=>change('received')}>Alle Artikel erhalten</button>:null}
       {error ? <p role="alert">{error}</p>:null}
@@ -143,6 +143,9 @@ function OrderCard({order,api,onChanged,onTask}:{
     </div>
   </details>
 }
+
+const leftDays=(deadline:string)=>Math.round((Date.parse(deadline)-Date.parse(dateInBerlin()))/86_400_000)
+const leftText=(deadline:string)=>{const days=leftDays(deadline);return days<0?'abgelaufen':!days?'letzter Tag heute':days===1?'noch bis morgen':`noch ${days} Tage`}
 
 export function OrderTracker({api,refreshKey,onTask,onUpdate,focusId}:{
   api:Api,refreshKey:string,focusId?:string,onTask:(id:string)=>void,onUpdate:()=>void,
@@ -242,7 +245,7 @@ export function OrderApprovals({api,refreshKey,onOpen,onUpdate}:{api:Api,refresh
       <div className="order-approval-head">
         <button type="button" className="quiet order-approval-shop" onClick={()=>onOpen(order.id)}>{displayIdentity(order.merchant)}</button>
         <small>Bestellung {order.reference}</small>
-        {order.deadline&&(returns.length||pending.length)?<small>Rückgabe bis {day(order.deadline)}</small>:null}
+        {order.deadline&&(returns.length||pending.length)?<small className="order-left" data-soon={leftDays(order.deadline)<=3||undefined}>Rückgabe bis {day(order.deadline)} · {leftText(order.deadline)}</small>:null}
       </div>
       {/* Je Artikel: Name in eigener Zeile, darunter die Knöpfe (umbrechend, nie überlappend). */}
       {due&&!pending.length&&!returns.length?<div className="order-approval-row"><span title={'Lieferung '+(order.estimatedOn?'erwartet '+day(order.estimatedOn):'unterwegs')}>Lieferung {order.estimatedOn?'erwartet '+day(order.estimatedOn):'unterwegs'} – schon angekommen?</span>

@@ -1,3 +1,4 @@
+import {savedStories,toggleStory,type SavedStory} from './news-saved.ts'
 import {SettingsButton,SettingsDrawer} from './settings-button.tsx'
 import {Icon,type IconName} from './icon.tsx'
 import { useEffect, useState, useSyncExternalStore } from 'react'
@@ -52,7 +53,13 @@ const hint:Record<NewsCategory,string> = {wirtschaft:'Konjunktur, Unternehmen, M
 /** Ein Zeichen je Rubrik gibt der Seite Halt, ohne Bilder von fremden Servern zu laden. */
 const categoryIcons:Record<NewsCategory,IconName>={wirtschaft:'briefcase',technik:'chip',politik:'landmark',aktien:'trend',regional:'pin',sport:'trophy'}
 
-function Story({item,open,toggle}:{item:NewsItem,open:boolean,toggle:() => void}) {
+type Keep={list:SavedStory[],toggle:(item:SavedStory)=>void}
+function KeepButton({item,keep}:{item:SavedStory,keep:Keep}) {
+  const on=keep.list.some(entry=>entry.url===item.url)
+  return <button type="button" className="news-keep" aria-pressed={on} aria-label={(on?'Nicht mehr merken: ':'Merken: ')+item.headline} onClick={()=>keep.toggle(item)}>{on?'Gemerkt':'Merken'}</button>
+}
+
+function Story({item,open,toggle,keep}:{item:NewsItem,open:boolean,toggle:() => void,keep:Keep}) {
   return <li className="news-story" data-open={open||undefined}>
     <button type="button" className="news-headline" aria-expanded={open} onClick={toggle}>
       <span><strong>{item.headline}</strong>{open?null:<small>{item.summary}</small>}</span><span className="news-chevron" aria-hidden="true"/>
@@ -60,16 +67,16 @@ function Story({item,open,toggle}:{item:NewsItem,open:boolean,toggle:() => void}
     {open?<div className="news-detail">
       <p>{item.details}</p>
       <div className="news-meta"><span>{item.source}{item.published?' · '+day(item.published):''}</span>
-        <a href={item.url} target="_blank" rel="noreferrer noopener">Zur Quelle ↗</a></div>
+        <KeepButton item={item} keep={keep}/><a href={item.url} target="_blank" rel="noreferrer noopener">Zur Quelle ↗</a></div>
     </div>:null}
   </li>
 }
 
-function Category({id,items,subtitle,missing,loaded}:{id:NewsCategory,items:NewsItem[],subtitle:string,missing:boolean,loaded:boolean}) {
+function Category({id,items,subtitle,missing,loaded,keep}:{keep:Keep,id:NewsCategory,items:NewsItem[],subtitle:string,missing:boolean,loaded:boolean}) {
   const [open,setOpen]=useState(-1)
   return <section className="card news-card" aria-labelledby={'news-'+id} data-category={id}>
     <header><span className="news-icon"><Icon name={categoryIcons[id]}/></span><div><h2 id={'news-'+id}>{newsTitles[id]}</h2>{subtitle?<small>{subtitle}</small>:null}</div></header>
-    {items.length?<ul>{items.map((item,index)=><Story key={item.url} item={item} open={open===index} toggle={()=>setOpen(open===index?-1:index)}/>)}</ul>
+    {items.length?<ul>{items.map((item,index)=><Story key={item.url} keep={keep} item={item} open={open===index} toggle={()=>setOpen(open===index?-1:index)}/>)}</ul>
       :<p className="news-empty">{!loaded?'Noch keine Infos geladen.':missing?'Hier konnte gerade nichts geladen werden. Starte die Aktualisierung erneut.'
         :id==='regional'?'Trage deinen Wohnort im Profil ein, dann erscheinen hier Meldungen aus deiner Region.':'Keine Meldungen.'}</p>}
     {missing&&items.length?<p className="news-empty">Aktualisierung fehlgeschlagen, hier steht der letzte Stand.</p>:null}
@@ -109,6 +116,8 @@ export function NewsPage({api}:{api:Api}) {
   const {state,error,starting}=useNews()
   useEffect(()=>{void loadNews(api);return ()=>clearTimeout(timer)},[api])
   const [settings,setSettings]=useState(false)
+  const [saved,setSaved]=useState(savedStories)
+  const keep:Keep={list:saved,toggle:item=>setSaved(list=>toggleStory(list,item))}
   const running=starting||state?.running===true
   const briefing:NewsBriefing|null=state?.briefing??null
   const all=(id:NewsCategory)=>briefing?.categories?.[id]??[]
@@ -133,12 +142,15 @@ export function NewsPage({api}:{api:Api}) {
     {running?<div className="loading news-status" role="status"><span>Pilot sucht aktuelle Meldungen. Du kannst solange in andere Bereiche wechseln, das Briefing läuft weiter.</span><progress aria-label="Suche läuft"/></div>:null}
     {error&&!running?<p className="news-status news-error" role="alert">{error}</p>:null}
     {lead?<article className="card news-lead"><small><span className="news-icon"><Icon name={categoryIcons[lead.id]}/></span>{newsTitles[lead.id]} · Wichtigste Meldung</small><h2>{lead.item.headline}</h2><p>{lead.item.details}</p>
-      <div className="news-meta"><span>{lead.item.source}{lead.item.published?' · '+day(lead.item.published):''}</span><a href={lead.item.url} target="_blank" rel="noreferrer noopener">Zur Quelle ↗</a></div></article>:null}
+      <div className="news-meta"><span>{lead.item.source}{lead.item.published?' · '+day(lead.item.published):''}</span><KeepButton item={lead.item} keep={keep}/><a href={lead.item.url} target="_blank" rel="noreferrer noopener">Zur Quelle ↗</a></div></article>:null}
     {!briefing&&state&&!running?<section className="card empty-state"><h2>Noch kein Briefing</h2><p>Pilot sucht Meldungen zu deinen Themen und fasst sie zusammen.</p><button type="button" className="primary" onClick={()=>{void startNews(api)}}>News laden</button></section>:null}
     {briefing?<div className="news-grid">
-      {filled.map(id=><Category key={id} id={id} items={itemsOf(id)} loaded missing={briefing.missing?.includes(id)===true}
+      {filled.map(id=><Category key={id} keep={keep} id={id} items={itemsOf(id)} loaded missing={briefing.missing?.includes(id)===true}
         subtitle={id==='regional'?(briefing.location?briefing.location+' · Landkreis · Bundesland':''):hint[id]}/>)}
     </div>:null}
+    {saved.length?<section className="card news-card news-saved" aria-labelledby="news-saved"><header><span className="news-icon"><Icon name="inbox"/></span><div><h2 id="news-saved">Gemerkt</h2><small>Bleibt auch nach dem nächsten Briefing</small></div></header>
+      <ul>{saved.map(item=><li key={item.url} className="news-story"><strong>{item.headline}</strong><p>{item.summary}</p>
+        <div className="news-meta"><span>{item.source}{item.published?' · '+day(item.published):''}</span><KeepButton item={item} keep={keep}/><a href={item.url} target="_blank" rel="noreferrer noopener">Zur Quelle ↗</a></div></li>)}</ul></section>:null}
     {briefing&&quiet.length?<p className="news-quiet"><b>Heute ohne Meldung:</b> {quiet.map(id=>newsTitles[id]).join(', ')}{failed.length?'. Nicht geladen: '+failed.map(id=>newsTitles[id]).join(', ')+'. Starte die Aktualisierung erneut.':''}</p>
       :failed.length?<p className="news-quiet">Nicht geladen: {failed.map(id=>newsTitles[id]).join(', ')}. Starte die Aktualisierung erneut.</p>:null}
     <p className="news-footnote">Von Pilot zusammengefasst, Fehler sind möglich. Maßgeblich ist die Quelle. Übermittelt werden nur dein Wohnort, deine Themenwünsche und die Namen deiner Depotwerte.</p>

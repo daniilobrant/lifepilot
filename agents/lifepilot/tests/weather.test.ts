@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url'
+import { phoneScript } from '../../../hub/runtime/mobile.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -36,6 +38,6 @@ test('Weather is fetched at most every half hour and survives an outage', async 
   await weekForecast('Beispielstadt', start + 1_930_000, down); assert.equal(calls, 2); await weekForecast('Beispielstadt', start + 1_970_000, load); assert.equal(calls, 3)
 })
 test('Mac and iPhone draw the same symbols', () => {
-  const app = readFileSync(new URL('../../../mobile/app/app.js', import.meta.url), 'utf8')
+  const app = phoneScript(fileURLToPath(new URL('../../../mobile/app', import.meta.url))).toString('utf8')
   assert.deepEqual(JSON.parse(/^const skyIcons=(.+)$/mu.exec(app)![1]!), skyIcons); assert.deepEqual(JSON.parse(/^const skyNames=(.+)$/mu.exec(app)![1]!), skyNames)
 })

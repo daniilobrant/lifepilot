@@ -1,3 +1,4 @@
+import {reach} from './reach.ts'
 import {Icon} from './icon.tsx'
 import {ask,FilePick,FormWindow,removal} from './dialog.tsx'
 import { confirmImageTransfer } from './image-consent.ts'
@@ -22,7 +23,7 @@ const euro=new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'})
 
 export async function scanGroceryFile(file:File, receipt=false, item=false,codex=false):Promise<PhotoScan> {
   if(file.size>16*1024*1024) throw Error('Das Foto darf höchstens 16 MB groß sein.')
-  const response=await fetch('/api/grocery/scan'+(receipt?'?kind=receipt':item?'?kind=item':''),{
+  const response=await reach('/api/grocery/scan'+(receipt?'?kind=receipt':item?'?kind=item':''),{
     method:'POST',headers:{'Content-Type':'application/octet-stream','X-LifePilot-Confirm':codex?'codex-image':'image'},
     body:file,signal:AbortSignal.timeout(codex?105_000:62_000),
   })
@@ -587,7 +588,7 @@ export function GroceryPanel({api,refreshKey,onAsk,recipeVersion,cloudImages,ini
               </li>)}
             </ul>:null}
           </div>
-          <button type="submit" className="quiet" disabled={!quick.trim()||busy} aria-label="Schnell hinzufügen">+</button>
+          <button type="submit" className="primary" disabled={!quick.trim()||busy} aria-label="Schnell hinzufügen">+</button>
         </form>
         {quickArticle&&<form className="grocery-quick" key={quickArticle} onSubmit={event=>{
           event.preventDefault()
@@ -602,7 +603,7 @@ export function GroceryPanel({api,refreshKey,onAsk,recipeVersion,cloudImages,ini
         {!shownShopping.length&&<p>Deine Einkaufsliste ist leer.</p>}
         {/* Ein Weg durch den Laden: die Abteilungen in der Reihenfolge der Gänge, kleine nebeneinander, Erledigtes sammelt sich am Ende im Wagen. */}
         <div className="grocery-walk">{walk.map(({id,label,rows})=><section className="grocery-aisle" key={id} data-n={id==='cart'?5:Math.min(rows.length,5)} data-done={id==='cart'||undefined} aria-label={label}>
-          <h3>{label}{rows.length>1?<small>{rows.length}</small>:null}</h3>
+          <h2>{label}{rows.length>1?<small>{rows.length}</small>:null}</h2>
           <div className="grocery-tiles grocery-shopping-grid">{rows.map(item=><div key={item.id} className="grocery-tile" data-checked={item.checked}>
             <button type="button" className="grocery-check" disabled={busy} aria-pressed={item.checked}
               onClick={()=>fire({action:'check',item:item.id,checked:!item.checked})}>
@@ -616,7 +617,7 @@ export function GroceryPanel({api,refreshKey,onAsk,recipeVersion,cloudImages,ini
         </section>)}</div>
         {cart.length>0&&<button type="button" className="primary grocery-checkout" disabled={busy} onClick={()=>void act({action:'checkout',items:cart.map(x=>x.id)})
           .then(()=>setNotice('Einkauf in den Vorrat übernommen.')).catch(()=>{})}>Einkauf abschließen ({cart.length})</button>}
-        {view.recent.length>0&&<div className="grocery-group"><h3>Kürzlich gekauft</h3><div className="grocery-tiles">
+        {view.recent.length>0&&<div className="grocery-group"><h2>Kürzlich gekauft</h2><div className="grocery-tiles">
           {view.recent.filter(match).map(item=><button type="button" key={item.id}
             disabled={busy||view.shopping.some(x=>x.name===item.name)} onClick={()=>fire({action:'put',place:'shopping',draft:item})}>+ {item.name}</button>)}</div></div>}
       </section>:<section className="card settings grocery-stock-panel">
@@ -630,7 +631,7 @@ export function GroceryPanel({api,refreshKey,onAsk,recipeVersion,cloudImages,ini
         {groceryCategories.map(([id,label,icon])=>{
           const rows=visible.filter(item=>item.category===id)
           if(!rows.length)return null
-          return <div className="grocery-group" key={id}><h3>{label}</h3><ul className="grocery-stock">
+          return <div className="grocery-group" key={id}><h2>{label}</h2><ul className="grocery-stock">
             {rows.map(item=><li key={item.id}><div className="grocery-stock-details">
               <button type="button" className="quiet grocery-name" onClick={()=>{setEditor({item,place:'stock'});setChoosing(false)}}>
                 <GroceryIcon name={item.name} fallback={icon}/>{item.name}

@@ -1,3 +1,4 @@
+import {reach} from './reach.ts'
 import {ask,FormWindow,removal} from './dialog.tsx'
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { fragranceProfiles, fragranceOccasions, fragranceSeasons, fragranceTimes, scentIntensities, seasonText, saleConditions, priceClasses,
@@ -243,7 +244,7 @@ export function FragrancePanel({api,names=[],ai}:{api:Api,names?:string[],ai:boo
         if (!file) return
         void perform(async()=>{
           if (file.size>16*1024*1024) throw Error('Das Bild darf bis zu 16 MB groß sein.')
-          const response=await fetch('/api/outfits/fragrance-label',{method:'POST',
+          const response=await reach('/api/outfits/fragrance-label',{method:'POST',
             headers:{'Content-Type':'application/octet-stream','X-LifePilot-Confirm':'image'},body:file})
           const result=await response.json()
           if (!response.ok) throw Error(result.error)

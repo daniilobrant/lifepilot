@@ -1,3 +1,5 @@
+import {dateInBerlin,shiftDay} from '../runtime/values.ts'
+import {reach} from './reach.ts'
 import {ask,FilePick,FormWindow,removal} from './dialog.tsx'
 import {BulkApproval,approveEach} from './bulk-approval.tsx'
 import {DateInput} from './presentation.tsx'
@@ -119,7 +121,7 @@ function ApplicationTracker({ api, onBack, initialId, initialTab }: { initialTab
   async function upload(file: File) {
     await act(async () => {
       if (file.size > 5 * 1024 * 1024) throw Error('Wähle ein Bild bis 5 MB.')
-      const response = await fetch('/api/applications/image', {
+      const response = await reach('/api/applications/image', {
         method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-LifePilot-Confirm': 'image' },
         body: file, signal: AbortSignal.timeout(20000),
       })
@@ -194,17 +196,30 @@ function ApplicationTracker({ api, onBack, initialId, initialTab }: { initialTab
       {applicationGroups.map(({ title, statuses }) => {
         const column = visible.filter(item => statuses.some(status => status === item.status))
         return <section className="application-column" aria-label={title} key={title}>
-          <div className="editor-title"><h3>{title}</h3><span>{column.length}</span></div>
-          {column.length ? column.map(item => <button className="application-card" type="button" onClick={() => open(undefined,item)} key={item.id}>
+          <div className="editor-title"><h2>{title}</h2><span>{column.length}</span></div>
+          {column.length ? column.map(item => <div className="application-card" key={item.id}><button className="application-open" type="button" onClick={() => open(undefined,item)}>
             {applicationStatuses[item.status]===title?null:<span className="application-stage" data-stage={item.status}>{applicationStatuses[item.status]}</span>}
             <strong>{item.role}</strong><span>{item.company}{item.location ? ' · ' + item.location : ''}</span>
             <StageDots status={item.status}/>
-            {item.follow_up ? <small>Wiedervorlage · {new Intl.DateTimeFormat('de-DE',{timeZone:'UTC'}).format(new Date(item.follow_up))}</small> : null}
-          </button>) : <p className="empty">Keine Bewerbungen</p>}
+            </button>{item.follow_up && runs(item) ? <FollowUp item={item} busy={busy} later={() => void act(async () => {
+              const { company, role, location, salary, description, notes, link, applied_on, status } = item
+              await api('/applications/save', { draft: { company, role, location, salary, description, notes, link, applied_on, status, follow_up: shiftDay(dateInBerlin(), 7) }, existing: item.id, revision: item.revision, confirm: true })
+              await reload(); setNotice('Nachgefasst. LifePilot erinnert dich in einer Woche wieder.')
+            })}/> : null}
+          </div>) : <p className="empty">Keine Bewerbungen</p>}
         </section>
       })}
     </div>
   </section>
+}
+
+const runs = (item: Application) => ['applied', 'reply', 'interview'].includes(item.status)
+/** Wann du dich wieder melden wolltest: Fälliges fällt auf und lässt sich mit einem Klick um eine Woche weiterlegen. */
+function FollowUp({ item, busy, later }: { item: Application, busy: boolean, later: () => void }) {
+  const today = dateInBerlin(), days = Math.round((Date.parse(item.follow_up!) - Date.parse(today)) / 86_400_000), due = days <= 0
+  const when = days < -1 ? `Seit ${-days} Tagen fällig` : days === -1 ? 'Seit gestern fällig' : !days ? 'Heute melden' : days === 1 ? 'Morgen melden' : 'Melden am ' + item.follow_up!.split('-').reverse().join('.')
+  return <div className="application-follow" data-due={due || undefined}><small>{when}</small>
+    {due ? <button type="button" disabled={busy} title="Verschiebt die Wiedervorlage um eine Woche" aria-label={'Nachgefasst bei ' + item.company} onClick={later}>Nachgefasst</button> : null}</div>
 }
 
 const stageOrder = ['applied', 'reply', 'interview', 'offer'] as const

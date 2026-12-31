@@ -1,3 +1,4 @@
+import {reach} from './reach.ts'
 import { useEffect, useState } from 'react'
 
 type Suggestion = { label: string, text: string }
@@ -5,7 +6,7 @@ type Item = { id: string, mailId: string, subject: string, sender: string, excer
 const day = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', timeZone: 'Europe/Berlin' })
 
 async function request<T>(path: string, payload?: object, headers: Record<string, string> = {}, timeout = 10_000): Promise<T> {
-  const response = await fetch('/api/replies' + path, { method: payload ? 'POST' : 'GET', headers: payload ? { 'Content-Type': 'application/json', ...headers } : undefined,
+  const response = await reach('/api/replies' + path, { method: payload ? 'POST' : 'GET', headers: payload ? { 'Content-Type': 'application/json', ...headers } : undefined,
     body: payload ? JSON.stringify(payload) : undefined, signal: AbortSignal.timeout(timeout) })
   const value = await response.json()
   if (!response.ok) throw Error(value.error)

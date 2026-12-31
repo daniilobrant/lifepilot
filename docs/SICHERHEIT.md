@@ -13,6 +13,10 @@ Für eine lokale Sicherung verwende **./bin/lifepilot backup --confirm**. Der CL
 
 
 
+Mit `backup --confirm` angelegte Kopien heißen seit 1.18.0 `hand-…`; davon bleiben die zehn neuesten. Andere Dateien im Ordner löscht LifePilot nicht.
+
+**Suche mit ⌘K (seit 1.18.0).** Die Suche liest Titel aus allen Bereichen vom eigenen Dienst auf dem Mac (`/api/quick-index`, nur für die angemeldete Oberfläche). Beträge, Notizen, Buchungsnummern und Adressen sind nicht enthalten. Erst „fragen“ schickt den Suchtext wie eine gewöhnliche Nachricht an Pilot. Gemerkte News liegen nur im Browser auf dem Mac.
+
 ## Privaten Chat lokal freigeben
 
 Die private Freigabe gilt für den installierten Build. LifePilot prüft die Versionsnummer, das Manifest **SHA256SUMS** und das Browser-Bundle gegen die lokale Freigabedatei im Hauptprofil. Mit fehlender Freigabe oder abweichenden Prüfsummen bleibt der private Chat deaktiviert. Lokale Prüfsummen erkennen Abweichungen zur Freigabe. Die Vertrauensgrenze liegt beim lokalen Benutzerkonto, das für Dateien und Freigabe Schreibrechte hat.

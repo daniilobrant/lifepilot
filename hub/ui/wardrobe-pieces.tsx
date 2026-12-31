@@ -1,3 +1,4 @@
+import {reach} from './reach.ts'
 // Mehrere Teile auf einem Foto: alles auf einmal prüfen, benennen und ablegen.
 import { useRef, useState } from 'react'
 import { GarmentImage } from './wardrobe-add.tsx'
@@ -24,7 +25,7 @@ export function WardrobePieces({ api, files, canPaint, onSaved, onClose, onBack 
     for (const [index,file] of files.entries()) {
       setStep(index+1)
       try {
-        const response = await fetch('/api/outfits/pieces',{ method:'POST', body:file, signal:AbortSignal.timeout(140_000), headers:{ 'Content-Type':'application/octet-stream', 'X-LifePilot-Confirm':'codex-image' } })
+        const response = await reach('/api/outfits/pieces',{ method:'POST', body:file, signal:AbortSignal.timeout(140_000), headers:{ 'Content-Type':'application/octet-stream', 'X-LifePilot-Confirm':'codex-image' } })
         const value = await response.json() as { error?: string, pieces: { draft: Partial<WardrobeDraft>, photoToken: string }[] }
         if (!response.ok) throw Error(value.error)
         setPieces(list => [...list,...value.pieces.map(piece => ({ key:crypto.randomUUID(), own:piece.photoToken, show:'own' as const, on:true,

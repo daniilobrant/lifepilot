@@ -87,8 +87,10 @@ function shiftIn(text: string): { days: number, minutes: number } | undefined {
 }
 
 /** Wörter, die eine Änderung beschreiben, aber nie einen Eintrag benennen. */
-const filler = new Set(['mach', 'mache', 'machen', 'kannst', 'konntest', 'verschieb', 'verschiebe', 'verschieben', 'schieb', 'verleg', 'verlege', 'losch', 'losche', 'loschen', 'entfern', 'entferne', 'streich', 'streiche', 'setz', 'setze',
+const filler = new Set(['übermorgen', 'ubermorgen', 'mach', 'mache', 'machen', 'kannst', 'konntest', 'verschieb', 'verschiebe', 'verschieben', 'schieb', 'verleg', 'verlege', 'losch', 'losche', 'loschen', 'entfern', 'entferne', 'streich', 'streiche', 'setz', 'setze',
   'fertig', 'erledigt', 'hab', 'habe', 'schon', 'gerade', 'gestern', 'endlich', 'uhr', 'das', 'es', 'wieder', 'doch', 'lieber', 'erst', 'sag', 'ab', 'um', 'nach', 'hinten', 'vorne', 'hak', 'du', 'mal', 'erinnerung', 'erinnerungen', 'alle', 'jetzt', 'eintrag', 'beginnt', 'fangt', 'fängt', 'startet', 'findet', 'geht', 'los', 'statt', 'nun', 'verlanger', 'verlangere', 'verlängere', 'verlängern', 'verkurze', 'verkürze', 'verkürzen', 'künftig', 'kunftig', 'sofort', 'zukunft', 'fallt', 'fällt', 'aus', 'stunde', 'stunden', 'minuten', 'draussen', 'draußen', 'raus', 'weg', 'durch', 'tisch', 'kasten'])
+/** Tagesangaben: benennen für sich allein keinen Eintrag („Verschieb das auf Samstag“). */
+const dayWord = /^(?:\d+|(?:mon|diens|donners|frei|sams|sonn)tag|mittwoch|januar|februar|marz|märz|april|mai|juni|juli|august|september|oktober|november|dezember|nachst\w*|nächst\w*|kommend\w*|woche\w*|tag\w*|wochenende)$/u
 const nameWords = (text: string) => directoryWords(text).filter(word => !filler.has(word))
 type Hit<T> = { item: T, score: number }
 /** Beste Treffer; mehrere, wenn sie gleich gut passen. */
@@ -260,11 +262,12 @@ function changeTask({ store, text, today = dateInBerlin(), now = new Date() }: L
   if (hits.length > 1) { const days = Object.values(mentionedDates(text, today)), dated = hits.filter(task => days.some(value => slotsOf(store, task.id, now).some(slot => dayOf(slot.at) === value) || task.due_date === value)); if (dated.length === 1) hits = dated }
   const twins = new Set(hits.map(task => task.title)).size < hits.length, label = (task: TaskRow) => { const slot = slotsOf(store, task.id, now)[0], on = slot ? dayOf(slot.at) : task.due_date; return twins && on ? `${task.title} · ${longDay(on)}` : task.title }
   if (!hits.length) {
-    if (!pronoun || words.length || !day && !verb) return null
+    if (!pronoun || words.some(word => !dayWord.test(word)) || !day && !verb) return null
+    const by = /\bum (?:eine?n?|zwei|drei|vier|\d+) (?:tage?n?|wochen?|stunden?|minuten)\b/iu.exec(text)?.[0]
     const dated = open.filter(task => task.kind === 'task').sort((a, b) => (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999'))
     if (!dated.length) return null
-    return ask(verb === 'done' ? 'Was hast du erledigt?' : verb === 'delete' ? 'Was soll ich entfernen?' : `Welche Aufgabe soll ich auf ${near(day!, today)} legen?`, dated.slice(0, 4).map(task => task.title),
-      { compose: verb === 'done' ? '„{}“ ist erledigt' : verb === 'delete' ? 'Lösch „{}“' : `Verschieb „{}“ auf ${day!.split('-').reverse().join('.')}` })
+    return ask(verb === 'done' ? 'Was hast du erledigt?' : verb === 'delete' ? 'Was soll ich entfernen?' : day ? `Welche Aufgabe soll ich auf ${near(day, today)} legen?` : 'Welche Aufgabe soll ich verschieben?', dated.slice(0, 4).map(task => task.title),
+      { compose: verb === 'done' ? '„{}“ ist erledigt' : verb === 'delete' ? 'Lösch „{}“' : `Verschieb „{}“${by ? ' ' + by : day ? ' auf ' + day.split('-').reverse().join('.') : ''}` })
   }
   if (!verb) return null
   if (hits.length > 1) return ask('Welchen Eintrag meinst du?', hits.slice(0, 4).map(label), { compose: verb === 'done' ? '„{}“ ist erledigt' : verb === 'delete' ? 'Lösch „{}“' : `Verschieb „{}“${afterAuf(text)}` })

@@ -1,3 +1,4 @@
+import {reach} from './reach.ts'
 import { CloseButton } from './dialog.tsx'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { confirmImageTransfer, confirmPainting } from './image-consent.ts'
@@ -36,7 +37,7 @@ const plainNames = { top:'Oberteil', outer:'Jacke', bottom:'Hose', shoes:'Schuhe
 
 async function analyze(file: File, model: boolean): Promise<Analysis> {
   if (file.size > 16*1024*1024) throw Error('Das Foto darf höchstens 16 MB groß sein.')
-  const response = await fetch('/api/outfits/analyze-photo',{ method:'POST', body:file, signal:AbortSignal.timeout(model ? 110_000 : 60_000),
+  const response = await reach('/api/outfits/analyze-photo',{ method:'POST', body:file, signal:AbortSignal.timeout(model ? 110_000 : 60_000),
     headers:{ 'Content-Type':'application/octet-stream', 'X-LifePilot-Confirm':model ? 'codex-image' : 'image' } })
   const value = await response.json()
   if (!response.ok) throw Error(value.error)

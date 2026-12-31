@@ -1,3 +1,4 @@
+import {reach} from './reach.ts'
 import { useEffect, useRef, useState } from 'react'
 
 type Recognition = EventTarget & {
@@ -138,7 +139,7 @@ export function Dictation({ disabled, append, focus, stopSignal }: {
           try {
             const audio=new Blob(chunks,{type:'audio/mp4'})
             if (!audio.size) {setStatus('Es wurde keine Sprache erkannt.');return}
-            const response=await fetch('/api/chat/dictation',{method:'POST',
+            const response=await reach('/api/chat/dictation',{method:'POST',
               headers:{'Content-Type':'audio/mp4','X-LifePilot-Confirm':'dictation'},body:audio,signal:AbortSignal.any([controller.signal,AbortSignal.timeout(85000)])})
             const result=await response.json()
             if(generation.current!==id) return

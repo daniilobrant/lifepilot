@@ -214,7 +214,9 @@ export class GoogleConnector {
     const gmail = new URL(url).hostname === 'gmail.googleapis.com'
     if (gmail && Date.now() < this.gmailRetryAt) throw new GmailRateLimit()
     try {
-      const response = await this.request(url, { ...args, redirect: 'error', signal: AbortSignal.timeout(6000) })
+      const send = () => this.request(url, { ...args, redirect: 'error', signal: AbortSignal.timeout(6000) })
+      // Reißt eine lesende Anfrage ab, etwa nach dem Aufwachen des Macs, genau einmal wiederholen. Schreibende nie, sonst entstünden doppelte Termine.
+      const response = (args?.method ?? 'GET') === 'GET' ? await send().catch(async () => { await new Promise(done => setTimeout(done, 400)); return send() }) : await send()
       if (!response.ok) {
         const rateLimited = () => {
           const hint = response.headers.get('retry-after')
@@ -700,6 +702,12 @@ export class GoogleConnector {
     const mails = await Promise.all(ids.map(id => this.mailContent(id)))
     this.ensureEpoch(service, epoch)
     return { mails, account: createHash('sha256').update(address).digest('hex'), limited: Boolean(result.nextPageToken) }
+  }
+
+  /** Kennzeichen der bestehenden Gmail-Verbindung; ändert sich bei jeder neuen Anmeldung oder Trennung. */
+  mailGrant(): string {
+    const service = this.read('gmail-content', 'grant') ? 'gmail-content' : 'gmail'
+    return this.read(service, 'grant') ? service + ':' + this.epochs[service] : ''
   }
 
   async mailboxAddress() {

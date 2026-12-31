@@ -65,7 +65,7 @@ export function PhonePanel({ api }: { api: Api }) {
     <div className="card settings">
       <h2>iPhone</h2>
       {status.enabled ? <>
-        <p>{status.updated ? 'Letzter Stand: ' + when(status.updated) : 'Noch kein Stand erzeugt.'}{status.auto && status.updated ? ' Aktualisiert sich automatisch.' : ''}</p>
+        <p>{status.updated ? 'Letzter Stand: ' + when(status.updated) : 'Noch kein Stand erzeugt.'}{status.auto && status.updated ? '. Aktualisiert sich automatisch.' : ''}</p>
         <button type="button" className="primary phone-main" disabled={Boolean(busy) || !chosen.length} onClick={() => void update()}>{busy === 'update' ? 'Wird aktualisiert …' : 'Fürs iPhone aktualisieren'}</button>
         {status.incomplete.length ? <p className="phone-hint">Beim letzten Mal unvollständig: {status.incomplete.join(', ')}.</p> : null}
         {!status.serving ? <p role="alert">Der Zugriff läuft gerade nicht. Starte LifePilot neu.</p> : null}

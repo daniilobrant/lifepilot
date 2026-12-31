@@ -28,6 +28,7 @@ import { suggestChoices } from './answer-choices.ts'
 import { directoryWords, titleMatch } from './agent-directory.ts'
 import { changeClothingOrder, clothingOrders } from './clothing-orders.ts'
 import { applicationOverview, saveApplication } from './applications.ts'
+import { tidyManual } from './backups.ts'
 import { localReply, type LocalData, type LocalReply, type Previous } from './chat-local.ts'
 import { waitingForNews } from './chat-news.ts'
 import type { LocalView } from './chat-local-types.ts'
@@ -318,7 +319,10 @@ export class Store {
   private answerLocally(id:string){
     const row=this.run(id)
     if(this.chat!=='private'||row.source_note)return false
-    const reply=localReply({store:this,text:this.dialogue(row).at(-1)!.input,previous:this.previousTurn(row)})
+    // Ein Fehler in einer festen Regel darf die Nachricht nicht verschlucken: dann übernimmt der normale Weg.
+    let reply:LocalReply|null=null
+    try{reply=localReply({store:this,text:this.dialogue(row).at(-1)!.input,previous:this.previousTurn(row)})}
+    catch(cause){console.error(now(),'Feste Chatregel übersprungen.',cause instanceof Error?cause.name:'')}
     if(!reply)return false
     this.finishLocal(row,reply)
     return true
@@ -1044,8 +1048,9 @@ export class Store {
   backup() {
     const directory = join(data, 'backups')
     mkdirSync(directory, { recursive: true, mode: 0o700 })
-    const name = `${new Date().toISOString().replace(/[:.]/g, '-')}-${randomUUID()}.sqlite3`
+    const name = `hand-${new Date().toISOString().replace(/[:.]/g, '-')}-${randomUUID()}.sqlite3`
     this.db.prepare('VACUUM INTO ?').run(join(directory, name))
+    tidyManual(directory)
     return { name }
   }
 }

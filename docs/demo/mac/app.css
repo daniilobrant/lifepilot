@@ -172,7 +172,7 @@ dd { margin: var(--s-1) 0 0; }
 .application-metrics dd { margin: var(--s-0) 0 0; color: var(--mint); font-weight:600; font-size:var(--fs-xl); }
 .application-board { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px),1fr)); align-items: start; }
 .application-column, .application-upload { border: 1px solid var(--line); border-radius:var(--r-md); padding: var(--s-3); }
-.application-column h3, .application-source p { margin: 0; }
+.application-column h2, .application-source p { margin: 0; } .application-column h2 { font-size:var(--fs-md); }
 .application-column .empty { margin-bottom: 0; }
 .application-card { width: 100%; display: grid; text-align: left; gap: var(--s-2); padding: var(--s-3); margin-top: var(--s-3); overflow-wrap: anywhere; }
 .application-card > span { color: var(--muted); }
@@ -736,7 +736,7 @@ progress { display: block; width: 100%; height: 8px; accent-color: var(--mint); 
 .grocery-metrics strong { font-size:var(--fs-xl); }
 .grocery-columns { grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); align-items:start; }
 .grocery-group { margin:var(--s-4) 0; }
-.grocery-group h3 { font-size:var(--fs-md); margin:var(--s-3) 0; }
+.grocery-group :is(h2,h3) { font-size:var(--fs-md); margin:var(--s-3) 0; }
 .grocery-tiles { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(125px,100%),1fr)); gap:var(--s-2); }
 .grocery-tile { position:relative; border:1px solid currentColor; border-color:color-mix(in srgb,currentColor 18%,transparent); border-radius:var(--r-lg); background:color-mix(in srgb,#d76b61 10%,transparent); min-width:0; }
 .grocery-tile[data-checked="true"] { background:color-mix(in srgb,#56906e 19%,transparent); }
@@ -1494,7 +1494,7 @@ select[multiple],select[size]:not([size="1"]) { padding-inline:var(--s-3); backg
 .outfit-board > .outfit-actions { justify-content:flex-end; }
 
 .wardrobe-section + .wardrobe-section {margin-block-start:var(--s-5)}
-.wardrobe-section > h3 {margin:0 0 var(--s-3)}
+.wardrobe-section > h2 {margin:0 0 var(--s-3);font-size:var(--fs-md)}
 .wardrobe-empty {margin:0; color:var(--muted)}
 .wardrobe-inactive > .outfit-piece img, .wardrobe-inactive > .outfit-piece svg {filter:grayscale(1);opacity:.62}
 
@@ -2177,7 +2177,7 @@ input[type=file]::file-selector-button {
 .jobs-head h2{margin:0 0 var(--s-1)}.jobs-head p{margin:0}
 .jobs-entries{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:var(--s-4)}
 .jobs-entry{display:grid;gap:var(--s-2);align-content:start}
-.jobs-entry h3,.jobs-list h3{margin:0}
+.jobs-entry h2,.jobs-list :is(h2,h3){margin:0;font-size:var(--fs-md)}
 .jobs-entry textarea,.jobs-prepare textarea,.form-window textarea{width:100%;box-sizing:border-box;border-radius:var(--r-lg);resize:vertical}
 .jobs-list{display:grid;gap:var(--s-3)}
 .jobs-card{display:grid;gap:var(--s-2)}
@@ -2700,7 +2700,7 @@ input[type="checkbox"], input[type="radio"] { min-width: 20px; min-height: 20px;
 .outfit-space .ward-bar .outfit-primary { flex:none; margin-inline-start:auto; min-height:var(--h-md); white-space:nowrap; }
 .ward-filter { margin-bottom:var(--s-5); }
 .ward-filter button { white-space:nowrap; }
-.ward-filter button span, .wardrobe-section > h3 span, .outfit-tips summary span { font-weight:500; font-size:var(--fs-sm); color:var(--muted); margin-inline-start:var(--s-1); font-variant-numeric:tabular-nums; }
+.ward-filter button span, .wardrobe-section > h2 span, .outfit-tips summary span { font-weight:500; font-size:var(--fs-sm); color:var(--muted); margin-inline-start:var(--s-1); font-variant-numeric:tabular-nums; }
 .outfit-space .wardrobe-menu summary.icon-button { background:var(--card); }
 
 .outfit-result { scroll-margin-block-start:1rem; }
@@ -3230,7 +3230,7 @@ strong + small, strong + span.muted, .board-title + small { margin-top:var(--s-1
 .grocery-walk { display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:var(--s-4) var(--s-2); margin-top:var(--s-4); }
 .grocery-aisle { display:grid; grid-template-columns:subgrid; grid-template-rows:auto 1fr; gap:var(--s-2); align-items:end; min-width:0; }
 .grocery-aisle[data-n="2"] { grid-column:span 2; } .grocery-aisle[data-n="3"] { grid-column:span 3; } .grocery-aisle:is([data-n="4"],[data-n="5"]) { grid-column:1/-1; }
-.grocery-aisle h3 { grid-column:1/-1; margin:0; font-size:var(--fs-sm); font-weight:600; color:var(--muted); } .grocery-aisle h3 small { margin-left:var(--s-1); font-weight:400; }
+.grocery-aisle h2 { grid-column:1/-1; margin:0; font-size:var(--fs-sm); font-weight:600; color:var(--muted); } .grocery-aisle h2 small { margin-left:var(--s-1); font-weight:400; }
 .grocery-aisle .grocery-shopping-grid { grid-column:1/-1; grid-template-columns:subgrid; margin-top:0; }
 
 /* Jetzt dran: drei Antworten nebeneinander, der nächste Termin zuerst. */
@@ -3251,7 +3251,7 @@ strong + small, strong + span.muted, .board-title + small { margin-top:var(--s-1
 
 /* Bestellung als Zeitstrahl, wie am iPhone: gefüllter Punkt ist erledigt, offener steht noch bevor. */
 .order-way { list-style:none; display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); width:100%; margin:0; padding:0; }
-.order-way li { position:relative; display:grid; gap:var(--s-0); padding-top:var(--s-5); min-width:0; } .order-way strong { font-size:var(--fs-sm); font-weight:600; } .order-way small { margin:0; color:var(--muted); font-size:var(--fs-sm); }
+.order-way li { position:relative; display:grid; align-content:start; gap:var(--s-0); padding-top:var(--s-5); min-width:0; } .order-way strong { font-size:var(--fs-sm); font-weight:600; } .order-way small { margin:0; color:var(--muted); font-size:var(--fs-sm); }
 .order-way li::before { content:''; position:absolute; z-index:1; top:0; left:0; width:12px; height:12px; box-sizing:border-box; border-radius:50%; background:var(--mint); } .order-way li[data-open]::before { background:var(--card); border:2px solid var(--mint); }
 .order-way li:not(:last-child)::after { content:''; position:absolute; top:5px; left:12px; right:0; height:2px; background:var(--line); } .order-way li[data-late] small { color:var(--error); }
 @container main (max-width:560px) { .order-way { grid-auto-flow:row; gap:var(--s-3); } .order-way li { padding:0 0 0 var(--s-5); } .order-way li::before { top:3px; } .order-way li:not(:last-child)::after { top:15px; bottom:-15px; left:5px; right:auto; width:2px; height:auto; } }
@@ -3470,3 +3470,19 @@ input.tick-box::after, .reminder-done::after { content:""; position:absolute; in
   .undo-toast[data-open] { animation:lp-pop .18s ease-out; }
   li:has(> .tick-box:checked) .board-item-text { opacity:.55; transition:opacity .2s ease; }
 }
+
+/* 1.18: Fälliges bei Bewerbungen, gemerkte News, Restzeit bei Retouren. */
+.application-card { border:1px solid var(--line); border-radius:var(--r-md); background:var(--card); }
+.application-board .application-card .application-open.application-open { all:unset; padding:0; min-height:0; box-sizing:border-box; display:grid; gap:var(--s-2); width:100%; cursor:pointer; overflow-wrap:anywhere; }
+.application-open > span { color:var(--muted); } .application-open:hover > strong { color:var(--hover-accent); }
+.application-open:focus-visible { outline:2px solid var(--mint); outline-offset:3px; border-radius:var(--r-sm); }
+.application-follow { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--s-2); color:var(--muted); }
+.application-follow[data-due] small { color:var(--soft-red-ink); font-weight:600; } .application-follow button { min-height:32px; font-size:var(--fs-sm); }
+.order-left[data-soon] { color:var(--soft-red-ink); font-weight:600; }
+.news-meta > span:first-child { margin-right:auto; }
+.news-keep.news-keep { min-height:28px; padding:0 var(--s-2); font-size:var(--fs-xs); } .news-keep[aria-pressed=true] { background:var(--chip); color:var(--mint); }
+.news-saved { margin-top:var(--s-3); } .news-saved .news-story p { margin:var(--s-1) 0 var(--s-2); color:var(--muted); font-size:var(--fs-sm); }
+.news-meta a, .depot-headlines a, .outfit-space a[href^="https://open-meteo"] { display:inline-flex; align-items:center; min-height:28px; }
+/* Gewinn und Verlust: Linie in Diagrammfarbe, Text in lesbarer Textfarbe. */
+.depot-chart-head > span[data-up] { color:var(--positive); } .depot-chart-head > span[data-up=false] { color:var(--error); }
+.outfit-body > .outfit-result:first-child > .outfit-board:first-child { margin-top:0; }

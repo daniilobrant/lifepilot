@@ -7,7 +7,7 @@ import { trip, trips } from './trips.ts'
 import { travelPicture, tripMedia } from './trip-media.ts'
 import type { PictureCredit } from './trip-extra-types.ts'
 import { createServer, type IncomingMessage, type Server } from 'node:http'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { readdirSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { execFile } from 'node:child_process'
 import { join } from 'node:path'
@@ -68,6 +68,11 @@ const files: Record<string, [string, string]> = { '/': ['index.html', 'text/html
   '/sw.js': ['sw.js', 'text/javascript; charset=utf-8'], '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json'], '/icon.svg': ['icon.svg', 'image/svg+xml'], '/icon.png': ['icon.png', 'image/png'],
   // Skript fürs Widget in Scriptable: ohne Schlüssel, als Text zum Kopieren (wird nie als Skript der App geladen).
   '/lifepilot-widget.js': ['lifepilot-widget.js', 'text/plain; charset=utf-8'] }
+/** Das iPhone-Skript liegt in kleinen Teilen unter mobile/app/teile und geht in dieser Reihenfolge als eine Datei hinaus. */
+export function phoneScript(app: string) {
+  const parts = join(app, 'teile')
+  return Buffer.concat(readdirSync(parts).filter(name => /^\d\d-[a-z-]+\.js$/u.test(name)).sort().map(name => readFileSync(join(parts, name))))
+}
 const policy = "default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; base-uri 'none'; connect-src 'self'; frame-ancestors 'none'; form-action 'none'"
 
 export function phoneHost(value: unknown) {
@@ -648,7 +653,7 @@ export class Mobile {
         const entry = Object.hasOwn(files, path) ? files[path] : undefined
         if (!entry) return send(404, 'text/plain', 'Nicht gefunden.')
         // App-Dateien: unverändert nur bestätigen, sonst gepackt senden. Das spart über das VPN rund zwei Drittel.
-        const raw = readFileSync(join(this.app, entry[0])), etag = tag(raw), zip = /\bgzip\b/u.test(String(req.headers['accept-encoding'] ?? '')) && !entry[1].startsWith('image/png')
+        const raw = path === '/app.js' ? phoneScript(this.app) : readFileSync(join(this.app, entry[0])), etag = tag(raw), zip = /\bgzip\b/u.test(String(req.headers['accept-encoding'] ?? '')) && !entry[1].startsWith('image/png')
         const head = { etag, vary: 'accept-encoding', 'cache-control': 'no-cache', 'content-security-policy': policy, 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' }
         if (req.headers['if-none-match'] === etag) { res.writeHead(304, head); return res.end() }
         res.writeHead(200, { ...head, 'content-type': entry[1], ...(zip && { 'content-encoding': 'gzip' }) }); res.end(zip ? gzipSync(raw) : raw)

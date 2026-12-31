@@ -485,7 +485,9 @@ export async function searchProductPages(raw: unknown, resolveDestinations=false
   return remote(async () => {
     let html:string
     try {
-      const result=await downloadWithCurl(address,1024*1024,/^text\/html\b/iu,AbortSignal.timeout(8500))
+      const load=()=>downloadWithCurl(address,1024*1024,/^text\/html\b/iu,AbortSignal.timeout(8500))
+      // Nur ein Verbindungsabbruch wird einmal wiederholt. Lehnt die Suche ab oder bremst sie, bleibt es dabei.
+      const result=await load().catch(cause=>{if(cause instanceof Error&&cause.message==='Content unavailable')throw cause;return load()})
       if (result instanceof URL) throw new Error('Unexpected search redirect')
       html=result.toString('utf8')
     } catch {

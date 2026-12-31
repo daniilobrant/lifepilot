@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url'
+import { phoneScript } from '../../../hub/runtime/mobile.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
@@ -17,7 +19,7 @@ const worker = new Set(['news', 'newsTech', 'today', 'free', 'mails', 'weather',
 const open = (work: (store: Store) => void | Promise<void>) => async () => { const store = new Store(':memory:', 'private'); try { await work(store) } finally { store.db.close() } }
 
 test('Every question to tap has a fixed answer without a model', open(store => {
-  const phone = [...readFileSync(new URL('../../../mobile/app/app.js', import.meta.url), 'utf8').matchAll(/<div class="chips">\$\{\[([^\]]+)\]/gu)].flatMap(m => [...m[1]!.matchAll(/'([^']+)'/gu)].map(item => item[1]!))
+  const phone = [...phoneScript(fileURLToPath(new URL('../../../mobile/app', import.meta.url))).toString('utf8').matchAll(/<div class="chips">\$\{\[([^\]]+)\]/gu)].flatMap(m => [...m[1]!.matchAll(/'([^']+)'/gu)].map(item => item[1]!))
   assert.ok(phone.length >= 4)
   const asked = new Set([...starterSuggestions, ...Object.values(pageQuestions).flat() as string[], ...Object.keys(presets), ...Object.keys(presets).flatMap(text => followUpSuggestions(text)), ...phone])
   for (const text of asked) {

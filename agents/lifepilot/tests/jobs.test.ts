@@ -326,7 +326,7 @@ test('Kontaktdaten werden bereinigt und gespeichert', () => {
 
 test('Server: Stellensuche nimmt „refresh“ an, die Strukturierung nicht', async () => {
   const { readFile } = await import('node:fs/promises')
-  const source = await readFile(new URL('../../../hub/runtime/server.ts', import.meta.url), 'utf8')
+  const source = await readFile(new URL('../../../hub/runtime/routes-career.ts', import.meta.url), 'utf8')
   const block = (path: string) => source.slice(source.indexOf(`'${path}'`), source.indexOf(`'${path}'`) + 260)
   assert.match(block('/api/jobs/search'), /\['refresh', 'confirm'\]/u)
   assert.doesNotMatch(block('/api/jobs/structure'), /refresh/u)

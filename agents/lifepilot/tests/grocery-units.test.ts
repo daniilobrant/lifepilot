@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url'
+import { phoneScript } from '../../../hub/runtime/mobile.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { completeQuantity, defaultUnit, groceryUnits, metricQuantity, parseQuantity } from '../../../hub/runtime/grocery-units.ts'
@@ -84,6 +86,6 @@ test('Artikel mit irreführendem Wortteil landen in der richtigen Abteilung, am 
     ['Teelichter','home'],['Hähnchen-Nuggets','frozen'],['Multivitaminsaft','drinks'],['Dinkelbrot','bakery']]) assert.equal(groceryCategory(name),category,name)
   const { groceryCategories } = await import('../../../hub/runtime/grocery-types.ts')
   const { readFileSync } = await import('node:fs')
-  const phone=readFileSync(new URL('../../../mobile/app/app.js',import.meta.url),'utf8').match(/const groups=(\[\[.*\]\])/u)![1]
+  const phone=phoneScript(fileURLToPath(new URL('../../../mobile/app', import.meta.url))).toString('utf8').match(/const groups=(\[\[.*\]\])/u)![1]
   assert.deepEqual([...phone.matchAll(/\['(\w+)','/gu)].map(match=>match[1]),groceryCategories.map(([id])=>id))
 })

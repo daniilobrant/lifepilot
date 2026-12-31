@@ -1,3 +1,4 @@
+import {reach} from './reach.ts'
 import {useEffect,useState} from 'react'
 import type {EventPlace,PlaceOrigin} from '../runtime/event-places.ts'
 import {wayHeadline,waySteps,type WayView} from '../runtime/way-types.ts'
@@ -6,7 +7,7 @@ import type {PlaceHit,TravelMode} from '../runtime/planning-types.ts'
 const origins:Record<PlaceOrigin,string>={home:'Zuhause',work:'Arbeit',university:'Hochschule',leisure:'Sport',other:'Anderer Ort'}
 const modes:Record<TravelMode,string>={transit:'Bus und Bahn',car:'Auto',bike:'Fahrrad',foot:'Zu Fuß'}
 async function call<T>(path:string,payload?:object):Promise<T>{
-  const response=await fetch('/api'+path,{method:payload?'POST':'GET',headers:payload?{'Content-Type':'application/json'}:undefined,
+  const response=await reach('/api'+path,{method:payload?'POST':'GET',headers:payload?{'Content-Type':'application/json'}:undefined,
     body:payload?JSON.stringify(payload):undefined,signal:AbortSignal.timeout(12000)})
   const value=await response.json()
   if(!response.ok)throw new Error(value.error)

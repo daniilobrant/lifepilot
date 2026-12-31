@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url'
+import { phoneScript } from '../../../hub/runtime/mobile.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
@@ -27,7 +29,7 @@ test('Datumsfelder nutzen DateInput und TimeInput',()=>{
 test('Emojis gibt es nur als Produktbild im Einkauf',()=>{
   const emoji=/[\u{1F300}-\u{1FAFF}]/gu
   for(const [name,code] of screens)if(!name.includes('grocery'))assert.deepEqual(hits(code,emoji),[],name)
-  const phone=read('mobile/app/app.js').split('\n').filter(line=>!line.startsWith('const groups='))
+  const phone=phoneScript(fileURLToPath(new URL('../../../mobile/app', import.meta.url))).toString('utf8').split('\n').filter(line=>!line.startsWith('const groups='))
   assert.deepEqual(hits(phone.join('\n'),emoji),[])
 })
 test('Abstände kommen aus den festen Stufen',()=>{
@@ -43,7 +45,7 @@ test('Zusammengehörige Knöpfe bleiben in einer Reihe',()=>{
   assert.match(desk,/\.actions \{ flex-wrap:nowrap; \}/)
   assert.match(phone,/\.row2\{flex-wrap:nowrap\}/)
   // Am iPhone folgt nach der grünen Hauptaktion kein zweiter Knopf in einer eigenen Zeile.
-  const code=read('mobile/app/app.js')
+  const code=phoneScript(fileURLToPath(new URL('../../../mobile/app', import.meta.url))).toString('utf8')
   assert.deepEqual(hits(code,/class="primary">[^<]*<\/button><button type="button" class="(?:danger|secondary)"/g),[])
   assert.deepEqual(hits(code,/class="primary">[^<]*<\/button><div class="row2">/g),[])
 })

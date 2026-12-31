@@ -1,3 +1,4 @@
+import {reach} from './reach.ts'
 import {useCallback,useEffect,useMemo,useState,type FormEvent} from 'react'
 import {Icon,type IconName} from './icon.tsx'
 import {ask,FilePick,FormWindow} from './dialog.tsx'
@@ -255,7 +256,7 @@ export function TripBookings({plan,extras,api,trip,mutate,busy,onExtras,reloadTr
     try {
       for (const file of files.slice(0,5)) {
         if (file.size>10*1024*1024) throw new Error('Die Datei darf höchstens 10 MB groß sein.')
-        const response=await fetch('/api/trips/document?'+new URLSearchParams({trip,booking,name:file.name}),{method:'POST',headers:{'Content-Type':'application/octet-stream','X-LifePilot-Confirm':'trip-document'},body:file,signal:AbortSignal.timeout(60000)})
+        const response=await reach('/api/trips/document?'+new URLSearchParams({trip,booking,name:file.name}),{method:'POST',headers:{'Content-Type':'application/octet-stream','X-LifePilot-Confirm':'trip-document'},body:file,signal:AbortSignal.timeout(60000)})
         const result=await response.json()
         if (!response.ok) throw new Error(result.error)
         onExtras({documents:result.documents})

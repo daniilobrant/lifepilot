@@ -1,3 +1,4 @@
+import {reach} from './reach.ts'
 import {useEffect,useId,useRef,useState} from 'react'
 import type {TripAddress,TripPlace} from '../connectors/trip-places.ts'
 import {dateInBerlin,shiftDay} from '../runtime/values.ts'
@@ -18,7 +19,7 @@ export function TripPlaceField({name,label,initial}:{name:'destination'|'departu
     const timer=setTimeout(async()=>{
       setStatus('Orte werden gesucht …')
       try {
-        const response=await fetch('/api/trips/places?'+new URLSearchParams({q:query,kind:name}),{signal:controller.signal})
+        const response=await reach('/api/trips/places?'+new URLSearchParams({q:query,kind:name}),{signal:controller.signal})
         const result=await response.json()
         if (controller.signal.aborted) return
         if (!response.ok) throw Error(result.error)
@@ -95,7 +96,7 @@ export function TripAddressField({name,label,initial='',destination='',placehold
       setStatus('Adressen werden gesucht …')
       try {
         const params=new URLSearchParams({q:query,kind:'address',...(destination?{destination}:{})})
-        const response=await fetch('/api/trips/places?'+params,{signal:controller.signal})
+        const response=await reach('/api/trips/places?'+params,{signal:controller.signal})
         const result=await response.json()
         if (controller.signal.aborted) return
         if (!response.ok) throw Error(result.error)

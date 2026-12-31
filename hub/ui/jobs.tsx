@@ -1,3 +1,4 @@
+import {reach} from './reach.ts'
 import {ask,FilePick} from './dialog.tsx'
 import { useEffect, useRef, useState } from 'react'
 import { Chips } from './personal-profile.tsx'
@@ -68,7 +69,7 @@ export function Jobs({ api, onOpenTracker, settingsOpen, onSettingsClose }: { ap
 
     <div className="jobs-entries">
       <article className="card jobs-entry">
-        <h3>Passende Stellen anzeigen</h3>
+        <h2>Passende Stellen anzeigen</h2>
         <p className="muted">Nutzt deinen gespeicherten Lebenslauf, dein Profil-Hintergrundwissen und die Suchkriterien. Beim Klick liest ein Modell mit Websuche passende Stellen.</p>
         <div className="actions">
           <button className="primary" type="button" disabled={busy || running || !ready || !hasProfile}
@@ -81,7 +82,7 @@ export function Jobs({ api, onOpenTracker, settingsOpen, onSettingsClose }: { ap
         {!hasProfile ? <p className="muted">Speichere zuerst deine Einstellungen (Werdegang, Suchkriterien, Ort).</p> : null}
       </article>
       <article className="card jobs-entry">
-        <h3>Stellen-Link oder Ausschreibung einfügen</h3>
+        <h2>Stellen-Link oder Ausschreibung einfügen</h2>
         <label>Link oder Text<textarea value={input} maxLength={12000} rows={4} placeholder="https://… oder Ausschreibungstext einfügen" onChange={event => setInput(event.target.value)} /></label>
         <button className="primary" type="button" disabled={busy || running || !ready || input.trim().length < 8}
           onClick={() => act(async () => { setState(await post('/jobs/analyse', { input })); setInput('') })}>Stelle analysieren</button>
@@ -90,7 +91,7 @@ export function Jobs({ api, onOpenTracker, settingsOpen, onSettingsClose }: { ap
     </div>
 
     {state.listings.length ? <div className="jobs-list" aria-label="Stellen">
-      <h3>Stellen</h3>
+      <h2>Stellen</h2>
       {state.listings.map(item => <ListingCard key={item.id} item={item} active={item.id === selected} draft={state.drafts.find(entry => entry.listingId === item.id)}
         onPrepare={() => setSelected(item.id)} busy={busy || running}
         onRemove={() => act(async () => { if (selected === item.id) setSelected(undefined); setState(await post('/jobs/listing/remove', { id: item.id })) })} />)}
@@ -106,7 +107,7 @@ export function Jobs({ api, onOpenTracker, settingsOpen, onSettingsClose }: { ap
 function ListingCard({ item, active, draft, onPrepare, onRemove, busy }: { item: JobListing, active: boolean, draft?: JobDraft, onPrepare: () => void, onRemove: () => void, busy: boolean }) {
   return <article className={'card jobs-card' + (active ? ' active' : '')}>
     <div className="jobs-card-top">
-      <div><h4>{item.title}</h4><p>{item.company}{item.location ? ' · ' + item.location : ''}{item.distanceKm != null ? ` · ca. ${item.distanceKm} km` : ''}</p></div>
+      <div><h3>{item.title}</h3><p>{item.company}{item.location ? ' · ' + item.location : ''}{item.distanceKm != null ? ` · ca. ${item.distanceKm} km` : ''}</p></div>
       {item.score != null ? <span className="jobs-score" title="Einschätzung des Modells">{item.score} %</span> : null}
     </div>
     <p className="jobs-tags">{[item.contract, item.model, item.source === 'link' ? 'aus Link/Text' : 'Vorschlag'].filter(Boolean).map(tag => <span key={tag}>{tag}</span>)}
@@ -246,7 +247,7 @@ function ProfileDialog({ state, api, onClose, onChange, setNotice }: { state: Jo
   })
   const upload = (file: File) => run(async () => {
     if (file.size > 5 * 1024 * 1024) throw Error('Wähle eine Datei bis 5 MB.')
-    const response = await fetch('/api/jobs/cv?name=' + encodeURIComponent(file.name), {
+    const response = await reach('/api/jobs/cv?name=' + encodeURIComponent(file.name), {
       method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-LifePilot-Confirm': 'cv' }, body: file, signal: AbortSignal.timeout(60000),
     })
     const result = await response.json()

@@ -1,3 +1,4 @@
+import {reach} from './reach.ts'
 import {useState,type ReactNode} from 'react'
 import type {LocalOpen,LocalView} from '../runtime/chat-local-types.ts'
 import {chatWhen} from '../runtime/chat-when.ts'
@@ -20,7 +21,7 @@ export function LocalCard({local,settled,actions,disabled}:{local:LocalView,sett
   const [state,setState]=useState<{busy?:boolean,error?:string,copied?:number}>({})
   async function run(work:()=>Promise<void>){setState({busy:true});try{await work();setState({})}catch(cause){setState({error:cause instanceof Error?cause.message:'Das hat gerade nicht geklappt.'})}}
   const suggest=()=>run(async()=>{
-    const response=await fetch('/api/replies/suggest',{method:'POST',headers:{'Content-Type':'application/json','X-LifePilot-Confirm':'reply-model'},body:JSON.stringify({id:local.mail!.id}),signal:AbortSignal.timeout(100_000)})
+    const response=await reach('/api/replies/suggest',{method:'POST',headers:{'Content-Type':'application/json','X-LifePilot-Confirm':'reply-model'},body:JSON.stringify({id:local.mail!.id}),signal:AbortSignal.timeout(100_000)})
     const value=await response.json()
     if(!response.ok)throw Error(value.error??'Die Antwortvorschläge konnten nicht erstellt werden.')
     setSuggestions(value.suggestions)

@@ -2,6 +2,19 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.18.0 · 31. Dezember 2026
+
+- **⌘K findet alles:** Die Suche kennt jetzt auch Reisen, Bestellungen, Bewerbungen, Erinnerungen, Einkauf, Vorrat, Rezepte, Finanzen, Kleidung und Düfte und springt direkt dorthin.
+- **Chat:** „Verschieb das mal“ ohne Tag brach mit einem Fehler ab. Jetzt fragt LifePilot nach der Aufgabe, auch bei Wochentagen und „um eine Woche“.
+- **Depot:** Einzahlungen zählen im Verlauf nicht mehr als Gewinn, eine gestrichelte Linie zeigt den investierten Betrag.
+- **Verständliche Fehler:** Ist der Dienst kurz weg, erscheint eine deutsche Meldung statt „Failed to fetch“. Lesen wird einmal wiederholt, Schreiben nie.
+- **Gmail:** Die bestätigte Adresse wird zehn Minuten gemerkt. Das spart Anfragen und vermeidet das Limit.
+- **Sicherungen:** Von Hand angelegte Sicherungen begrenzt LifePilot auf die zehn neuesten. Ältere Dateien ohne den neuen Namen bleiben unberührt.
+- **Bewerbungen:** Fällige Wiedervorlagen sind rot, „Nachgefasst“ legt sie eine Woche weiter.
+- **News:** Meldungen lassen sich merken und bleiben nach dem nächsten Briefing stehen.
+- **Bestellungen:** Neben der Rückgabefrist steht, wie viele Tage bleiben.
+- **Unter der Haube:** Server, Mac-Oberfläche und iPhone-App liegen in kleineren Dateien nach Bereichen.
+
 ## v1.17.0 · 31. Dezember 2026
 
 - **Rückgängig am Mac:** Nach dem Abhaken von Aufgaben, Projektschritten und Erinnerungen erscheint unten „Rückgängig“, auch mit ⌘Z. Tägliche und wöchentliche Erinnerungen springen dabei auf ihren alten Tag zurück.

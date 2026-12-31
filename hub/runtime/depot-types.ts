@@ -21,3 +21,9 @@ export type DepotState = {
 export type Candidate = {name:string, isin:string, symbol:string, category:DepotCategory, sector:DepotSector, price:number|null}
 export const depotColors:Record<DepotCategory,string> = {ETF:'#53836a',Aktie:'#608fb0',Krypto:'#c19a4a',Anleihe:'#a476aa',Rohstoffe:'#ad794e',Cash:'#87959d',Sonstiges:'#bf6370'}
 export const investedCents=(item:Pick<Holding,'quantity'|'buyPrice'>)=>item.quantity!==null&&item.buyPrice!==null?Math.round(item.quantity*item.buyPrice*100):null
+/** Kursgewinn zwischen zwei Ständen. Einzahlungen sind kein Gewinn; sie zählen nur zur Grundlage der Prozentzahl. */
+export function growth(first:Pick<DepotHistoryPoint,'totalCents'|'investedCents'>,last:Pick<DepotHistoryPoint,'totalCents'|'investedCents'>,withCost=true){
+  const added=withCost?last.investedCents-first.investedCents:0
+  const cents=last.totalCents-first.totalCents-added,base=first.totalCents+Math.max(0,added)
+  return {cents,percent:base>0?cents/base*100:null}
+}

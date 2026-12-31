@@ -1,4 +1,4 @@
-# LifePilot 1.17.0
+# LifePilot 1.18.0
 
 <p align="center"><strong>Ansicht wählen:</strong>&nbsp; <a href="../README.md">🌙 Dunkler Modus</a> &nbsp;·&nbsp; ☀️ <strong>Heller Modus</strong> (diese Seite)</p>
 
@@ -283,7 +283,7 @@ Profil (alle Angaben freiwillig und lokal), Planung, Erscheinungsbild, Verbindun
 
 **Tägliche Sicherung:** LifePilot sichert den Datenbestand jeden Tag selbst und prüft die Kopie. Es bleiben sieben Tage und vier Wochenstände, nur auf dem eigenen Mac. Wiederhergestellt wird im Terminal. Stand und Anleitung stehen unter Einstellungen → Allgemein → Datensicherung.
 
-**Suche mit ⌘K:** springt zu jedem Bereich, zu Aufgaben und Projekten.
+**Suche mit ⌘K:** findet Bereiche und Einträge, von Aufgaben über Reisen und Bestellungen bis zu Rezepten und Kleidung.
 
 <a href="../docs/screenshots/13b-ki-modelle.png"><img src="../docs/screenshots/13b-ki-modelle.png" alt="KI-Modelle je Bereich wählen"></a>
 

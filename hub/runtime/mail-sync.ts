@@ -2,7 +2,7 @@ import { scanReplyMails } from './reply-mail.ts'
 import {scanBookingMails} from './trip-mail.ts'
 import {scanProjectMails} from './project-mail.ts'
 import {createHash} from 'node:crypto'
-import type {GoogleConnector} from '../connectors/google.ts'
+import {GmailRateLimit,type GoogleConnector} from '../connectors/google.ts'
 import {scanClothingOrders} from './clothing-orders.ts'
 import {scanInbox,scanTicketEvents,scanHfuCancellations} from './inbox.ts'
 import {scanMailFinances} from './mail-finance.ts'
@@ -12,9 +12,20 @@ import type {Store} from './store.ts'
 type Cursor={account:string,after_epoch:number,before_epoch:number|null,page_token:string|null}
 const second=()=>Math.floor(Date.now()/1000)
 
-export async function confirmedMailAccount(google:Pick<GoogleConnector,'mailboxAddress'>) {
-  const address=await google.mailboxAddress()
-  return address?.trim().toLowerCase() || undefined
+/** Die Kontoadresse ändert sich nur beim Verbinden. Zehn Minuten merken spart Gmail-Abrufe; bremst Gmail, gilt die letzte bestätigte Adresse bis zu einem Tag. */
+const known=new WeakMap<object,{address:string,at:number,grant:string}>()
+const grantOf=(google:Partial<Pick<GoogleConnector,'mailGrant'>>)=>google.mailGrant?.()
+export async function confirmedMailAccount(google:Pick<GoogleConnector,'mailboxAddress'>&Partial<Pick<GoogleConnector,'mailGrant'>>) {
+  const grant=grantOf(google),last=known.get(google),same=grant&&last?.grant===grant?last:undefined
+  if(same&&Date.now()-same.at<600_000)return same.address
+  try{
+    const address=(await google.mailboxAddress())?.trim().toLowerCase()||undefined
+    if(address&&grant&&grantOf(google)===grant)known.set(google,{address,at:Date.now(),grant});else known.delete(google)
+    return address
+  }catch(cause){
+    if(same&&cause instanceof GmailRateLimit&&Date.now()-same.at<86_400_000)return same.address
+    throw cause
+  }
 }
 export const mailAccountKey=(address:string)=>createHash('sha256').update(address).digest('hex')
 

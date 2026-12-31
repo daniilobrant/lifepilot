@@ -1,3 +1,4 @@
+import {reach} from './reach.ts'
 import {ask,FilePick,FormWindow} from './dialog.tsx'
 import {SettingsButton,SettingsDrawer} from './settings-button.tsx'
 import {outfitCalendarContext} from '../runtime/outfit-calendar.ts'
@@ -40,7 +41,7 @@ function message(error: unknown) { return error instanceof Error ? error.message
 
 async function upload(item: string, file: File) {
   if (file.size > 4 * 1024 * 1024) throw Error('Das Foto darf höchstens 4 MB groß sein.')
-  const response = await fetch(photoPath(item), {
+  const response = await reach(photoPath(item), {
     method:'POST', headers:{ 'Content-Type':'application/octet-stream', 'X-LifePilot-Confirm':'image' },
     body:file, signal:AbortSignal.timeout(10000),
   })
@@ -139,7 +140,7 @@ const importFormats = 'image/png,image/jpeg,image/webp,image/heic,image/heif,.he
 
 async function sendOutfitImage<T>(path: string, file: File, codex=false): Promise<T> {
   if (file.size > 16 * 1024 * 1024) throw Error('Das Foto darf höchstens 16 MB groß sein.')
-  const response = await fetch(path, {
+  const response = await reach(path, {
     method:'POST', headers:{ 'Content-Type':'application/octet-stream','X-LifePilot-Confirm':codex?'codex-image':'image' },
     body:file, signal:AbortSignal.timeout(codex?105000:50000),
   })
@@ -560,12 +561,12 @@ export function OutfitAssistant({ api, initialPlan, initialChoice, initialError,
         {outfitSlotOrder.filter(slot=>!area||area===slot).map(slot=>{
           const items=shown.filter(item=>outfitSlot(item)===slot)
           return items.length ? <section key={slot} className="wardrobe-section">
-            <h3>{outfitSlots[slot]} <span>{items.length}</span></h3>{wardrobeGrid(items)}
+            <h2>{outfitSlots[slot]} <span>{items.length}</span></h2>{wardrobeGrid(items)}
           </section> : null
         })}
         {!shown.length ? <p className="wardrobe-empty">{active.length?'Dazu gibt es kein Teil in deinem Kleiderschrank.':'Noch leer. Fotografiere deine Sachen, LifePilot schneidet sie frei und sortiert sie ein.'}</p> : null}
         {sortedItems.length && !area && !find.trim() ? <section className="wardrobe-section">
-          <h3>Aussortierte Sachen <span>{sortedItems.length}</span></h3>{wardrobeGrid(sortedItems)}
+          <h2>Aussortierte Sachen <span>{sortedItems.length}</span></h2>{wardrobeGrid(sortedItems)}
         </section> : null}
       </> : null}
       {overview && searching ? <WardrobeAdd key="search" api={api} cloudImages={cloudImages} canPaint={Boolean(overview.canPaint)} imageVersion={imageVersion} profile={overview.profile} items={searching}

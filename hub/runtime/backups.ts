@@ -18,6 +18,12 @@ export function surplus(names: string[]): string[] {
     return false
   })
 }
+/** Von Hand oder vor einem Update angelegte Kopien: die zehn neuesten bleiben. Ältere Dateien ohne „hand-“ im Namen rührt LifePilot nicht an. */
+const manual = /^hand-\d{4}-\d{2}-\d{2}T[\dZ-]+-[0-9a-f-]{36}\.sqlite3$/u
+export const surplusManual = (names: string[], keep = 10) => names.filter(name => manual.test(name)).sort().reverse().slice(keep)
+export function tidyManual(directory: string) {
+  for (const name of surplusManual(readdirSync(directory))) if (statSync(join(directory, name)).isFile()) rmSync(join(directory, name))
+}
 export function backupState(directory: string): BackupState {
   const last = existsSync(directory) ? readdirSync(directory).flatMap(name => daily.exec(name)?.[1] ?? []).sort().at(-1) ?? '' : ''
   return { last, ok: Boolean(last) }

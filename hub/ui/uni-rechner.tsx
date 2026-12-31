@@ -1,3 +1,4 @@
+import {reach} from './reach.ts'
 import {ask,FilePick,removal} from './dialog.tsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { gradeTrend, parseGrade, emptyUniCalc, formatGrade, goalStatus, neededAverage, neededGrade, range, readUniCalc, replaceSemester, restoreSemester, roundingNames, semesters, stepsFor, summarize, termLabel,
@@ -6,7 +7,7 @@ import { gradeTrend, parseGrade, emptyUniCalc, formatGrade, goalStatus, neededAv
 type UniState = { data: UniCalc, revision: number, updated: string | null, model: boolean, study: string }
 
 async function call<T>(path: string, payload?: object, timeout = 15000): Promise<T> {
-  const response = await fetch('/api/uni' + path, { method: payload ? 'POST' : 'GET', headers: payload ? { 'Content-Type': 'application/json' } : undefined,
+  const response = await reach('/api/uni' + path, { method: payload ? 'POST' : 'GET', headers: payload ? { 'Content-Type': 'application/json' } : undefined,
     body: payload ? JSON.stringify(payload) : undefined, signal: AbortSignal.timeout(timeout) })
   const value = await response.json()
   if (!response.ok) throw Error(value.error)
@@ -166,7 +167,7 @@ export function UniCalculator({ onLoaded }: { onLoaded?: (study: string) => void
     try {
       if (file && file.size > 5 * 1024 * 1024) throw Error('Wähle eine Datei bis 5 MB.')
       const query = new URLSearchParams({ name: file?.name ?? '', plan: file ? '0' : '1', program: draft.program, university: draft.university, degree: draft.degree, regulation: draft.regulation, major: draft.major, start: draft.startTerm })
-      const response = await fetch('/api/uni/analyze?' + query.toString(), {
+      const response = await reach('/api/uni/analyze?' + query.toString(), {
         method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-LifePilot-Confirm': 'uni-model' }, body: file ?? undefined, signal: AbortSignal.timeout(260000) })
       const value = await response.json()
       if (!response.ok) throw Error(value.error)

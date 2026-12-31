@@ -5,7 +5,7 @@ import {groups,quickHits,type QuickEntry} from './quick-hits.ts'
 
 export type {QuickEntry}
 
-/** ⌘K: springt zu allen Bereichen, Reitern, Aufgaben und Projekten. Sucht nur in bereits geladenen Daten. */
+/** ⌘K: springt zu Bereichen, Reitern und Einträgen aller Bereiche. Gesucht wird nur auf dem Mac. */
 export function QuickSearch({entries,onClose,onAsk}:{entries:QuickEntry[],onClose:()=>void,onAsk?:(text:string)=>void}){
   const [query,setQuery]=useState('')
   const [active,setActive]=useState(0)
@@ -32,7 +32,7 @@ export function QuickSearch({entries,onClose,onAsk}:{entries:QuickEntry[],onClos
       if(event.key==='Enter'){event.preventDefault();go(active)}
     }}>
       <input type="search" data-autofocus role="combobox" aria-expanded="true" aria-controls={id+'list'} aria-activedescendant={count?id+active:undefined}
-        aria-label="Bereich, Aufgabe oder Projekt suchen" placeholder="Bereich, Aufgabe oder Projekt" value={query} onChange={event=>setQuery(event.target.value)}/>
+        aria-label="Alles in LifePilot suchen" placeholder="Reise, Bestellung, Artikel, Aufgabe …" value={query} onChange={event=>setQuery(event.target.value)}/>
       <div className="quick-list" id={id+'list'} ref={list} role="listbox" aria-label="Treffer">
         {groups.map(group=>hits.some(entry=>entry.group===group)?<section key={group} role="group" aria-label={group}><h3>{group}</h3>
           {hits.map((entry,index)=>entry.group===group?row(index,entry.icon,entry.title,entry.detail):null)}</section>:null)}
