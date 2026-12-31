@@ -1,4 +1,4 @@
-# LifePilot 1.16.1
+# LifePilot 1.17.0
 
 <p align="center"><strong>Ansicht wählen:</strong>&nbsp; <a href="../README.md">🌙 Dunkler Modus</a> &nbsp;·&nbsp; ☀️ <strong>Heller Modus</strong> (diese Seite)</p>
 
@@ -31,7 +31,7 @@ Die Reihenfolge folgt der linken Leiste der App.
 
 <a href="../docs/screenshots/01-start.png"><img src="../docs/screenshots/01-start.png" alt="Startseite mit nächstem Termin, Wetterkarte, Wochenübersicht, Fristen, Aufgaben und Freigaben"></a>
 
-- **Begrüßung und Tagesbriefing:** Wochenübersicht mit den heutigen Terminen, Fristen und Abgaben der nächsten sieben Tage sowie Aufgaben ohne Datum, alle direkt abhakbar.
+- **Begrüßung und Tagesbriefing:** Wochenübersicht mit den heutigen Terminen, Fristen und Abgaben der nächsten sieben Tage sowie Aufgaben ohne Datum, alle direkt abhakbar und mit „Rückgängig“ oder ⌘Z zurückzunehmen. Der nächste Termin steht oben mit Restzeit.
 - **Wann muss ich los?** Direkt unter dem Datum: „Los um 14:30 zur Uni“ mit Weg und Verbindung. Abends steht dort die Aufstehzeit für morgen.
 - **Wartet auf dein OK:** Pilot-Vorschläge, Mails mit Antwortbedarf (drei Antwortentwürfe auf Knopfdruck), Finanzvorschläge, Bestellungen und Bewerbungen aus Mails. Leere Bereiche sind in einer Zeile „Alles erledigt“ zusammengefasst.
 - **Wichtige Nachrichten:** bis zu fünf Mails von echten Personen, je Absender die neueste.

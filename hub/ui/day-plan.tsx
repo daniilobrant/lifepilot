@@ -45,6 +45,10 @@ type Now = { day: string, events: { start: string, end: string, title: string, n
   holiday: string | null,
   tomorrow: { count: number, first: { start: string, title: string } | null } }
 
+const minutesOf = (clock: string) => { const [hour = 0, minute = 0] = clock.split(':').map(Number); return hour * 60 + minute }
+/** Restzeit in Worten: „in 2 Std. 5 Min.“, „in 40 Min.“, „jetzt“. */
+export const countdown = (minutes: number) => minutes <= 0 ? 'jetzt' : 'in ' + (minutes >= 60 ? Math.floor(minutes / 60) + ' Std.' + (minutes % 60 ? ' ' + minutes % 60 + ' Min.' : '') : minutes + ' Min.')
+
 /** Was gerade ansteht: der nächste Termin, und wann du los musst. Das Wetter steht daneben. */
 export function NowCard({ api, refreshKey, onCalendar, children }: { api: Api, refreshKey: string, onCalendar: () => void, children?: ReactNode }) {
   const [now, setNow] = useState<Now>()
@@ -56,13 +60,22 @@ export function NowCard({ api, refreshKey, onCalendar, children }: { api: Api, r
     const timer = setInterval(() => { if (!document.hidden) load() }, 300_000)
     return () => { active = false; clearInterval(timer) }
   }, [api, refreshKey])
+  // Die Restzeit läuft ohne neue Abfrage weiter.
+  const [, tick] = useState(0)
+  useEffect(() => { const timer = setInterval(() => { if (!document.hidden) tick(value => value + 1) }, 30_000); return () => clearInterval(timer) }, [])
   if (!now) return <section className="card now-card" aria-label="Was ansteht" aria-busy="true"><div className="now-main"><small>Als Nächstes</small><strong>Wird geladen …</strong></div></section>
   const event = now.events[0], later = event ? undefined : now.tomorrow.first
-  return <section className="card now-card" aria-label="Was ansteht">
+  const minute = minutesOf(new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' }))
+  const running = event && minutesOf(event.start) <= minute, length = event?.end ? minutesOf(event.end) - minutesOf(event.start) : 0
+  const left = event?.end ? minutesOf(event.end) - minute : 0
+  const rest = !event ? '' : !running ? countdown(minutesOf(event.start) - minute) : length > 0 && left > 0 ? 'noch ' + countdown(left).slice(3) : ''
+  return <section className="card now-card" data-event={event ? 'true' : undefined} aria-label="Was ansteht">
     <div className="now-main">
-      <small>{event?.now ? 'Läuft gerade' : 'Als Nächstes'}</small>
+      <small>{running ? 'Läuft gerade' : 'Als Nächstes'}</small>
       <button type="button" className="link now-title" onClick={onCalendar}>{event ? event.title : later ? later.title : now.allDay[0] ?? 'Nichts mehr geplant'}</button>
-      <span>{event ? event.now ? event.end ? 'bis ' + event.end + ' Uhr' : 'seit ' + event.start + ' Uhr' : 'heute um ' + event.start + ' Uhr' : later ? 'morgen um ' + later.start + ' Uhr' : now.allDay.length ? 'heute ganztägig' : 'Heute und morgen ist frei.'}</span>
+      <span>{event ? running ? event.end ? 'bis ' + event.end + ' Uhr' : 'seit ' + event.start + ' Uhr' : 'heute um ' + event.start + ' Uhr' : later ? 'morgen um ' + later.start + ' Uhr' : now.allDay.length ? 'heute ganztägig' : 'Heute und morgen ist frei.'}</span>
+      {rest ? <strong className="now-rest">{rest}</strong> : null}
+      {running && length > 0 && left > 0 ? <progress className="now-progress" max={length} value={length - left} aria-label="Fortschritt des Termins"/> : null}
       {children}
     </div>
   </section>

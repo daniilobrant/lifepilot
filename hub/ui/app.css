@@ -3407,3 +3407,66 @@ button.link, button.reminder-count, button.board-source, .weather-card button.li
   button:active:not(:disabled), .button-like:active { scale:.97; transition-duration:.06s; }
   .calendar-entry:active:not(:disabled), .order-card > summary:active { scale:.99; }
 }
+
+/* 1.17 · Karten: weicher Schatten statt Rahmen. Dunkel und bei erhöhtem Kontrast bleibt die Linie, weil Schatten dort nicht trägt. */
+:root { --card-line:transparent; --card-shadow:0 0 0 1px #14181b0a, 0 1px 2px #14181b0d, 0 8px 24px #14181b0d; }
+:root[data-theme="dark"] { --card-line:var(--line); --card-shadow:none; }
+@media (prefers-contrast: more) { :root { --card-line:var(--line); --card-shadow:none; } }
+.card, .start-column > :is(.section,.calendar-overview) { border-color:var(--card-line); box-shadow:var(--card-shadow); }
+.card :is(.card), .start-column .card, .form-window .card { border-color:var(--line); box-shadow:none; }
+
+/* „Als Nächstes“: die eine farbige Karte der Startseite, mit Restzeit. */
+.now-card[data-event] { background:var(--accent-soft); color:var(--accent-ink); border-color:transparent; box-shadow:none; align-content:center; }
+.now-card[data-event] :is(small, .now-main > span, .now-title) { color:var(--accent-ink); }
+.now-card[data-event] .now-title { font-size:var(--fs-xl); letter-spacing:-.01em; } .now-card[data-event] button.now-title:hover { color:var(--accent-ink); text-decoration:underline; }
+.now-rest { margin-top:var(--s-1); font-size:var(--fs-lg); font-weight:600; font-variant-numeric:tabular-nums; }
+.now-progress { appearance:none; -webkit-appearance:none; width:100%; height:6px; margin-top:var(--s-1); border:0; border-radius:var(--r-full); overflow:hidden; background:var(--card); }
+.now-progress::-webkit-progress-bar { background:var(--card); } .now-progress::-webkit-progress-value { background:var(--mint); border-radius:var(--r-full); } .now-progress::-moz-progress-bar { background:var(--mint); }
+
+/* Tagesband: schmale Blöcke zeigen nur Farbe, der Titel steht in der Liste darunter. */
+.day-band .day-band-block { container-type:inline-size; } .day-band .day-band-block span { text-overflow:ellipsis; }
+@container (max-width:72px) { .day-band-block span { display:none !important; } }
+.day-band-hours span { white-space:nowrap; }
+
+/* Kästchen: eigener Haken mit kurzer Bewegung, Trefferfläche größer als das Zeichen. */
+input.tick-box.tick-box { appearance:none; -webkit-appearance:none; position:relative; flex:none; width:22px; height:22px; min-width:22px; min-height:22px; margin:0; padding:0; border:1.5px solid var(--muted); border-radius:6px; background:transparent; cursor:pointer; }
+input.tick-box:hover:not(:disabled) { border-color:var(--mint); background:var(--accent-soft); }
+input.tick-box:checked, input.tick-box:checked:hover { border-color:var(--mint); background:var(--mint); }
+input.tick-box::before { content:""; position:absolute; left:6px; top:2px; width:5px; height:10px; border:solid var(--on-accent); border-width:0 2px 2px 0; transform:rotate(45deg); opacity:0; }
+input.tick-box:checked::before { opacity:1; }
+input.tick-box::after, .reminder-done::after { content:""; position:absolute; inset:-8px; } .reminder-done { position:relative; }
+.reminder-done:hover:not(:disabled) { background:var(--reminder-bg); }
+
+/* Aufgaben: Überfälliges zuerst, Titel und Datum an einer Kante, Zeilen gut zu treffen. */
+.board-late-card { margin:0 0 var(--s-4); padding:var(--s-4); } .board-late-card h2 { margin:0 0 var(--s-1); font-size:var(--fs-lg); color:var(--error); } .board-late-card h2 small { margin-left:var(--s-1); font-weight:500; }
+.board-late-card ul { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); column-gap:var(--s-5); }
+.board-item > .tick-box { margin-top:var(--s-1) !important; }
+.board-item button.board-title.board-title.board-title.board-title { min-height:28px; padding:var(--s-1) 0; }
+.board-item .board-item-meta { min-height:28px; margin:0; } .board-item-meta .link.link { min-height:28px; padding:0; } .board-area { font-size:var(--fs-sm); color:var(--muted); }
+
+/* Finanzen: beide Karten füllen ihre Höhe. */
+.finance-distribution { display:flex; flex-direction:column; } .finance-distribution > .finance-split-chart { margin-block:auto; }
+
+/* Zähler in der Seitenleiste. */
+.sidebar button[data-count] { position:relative; }
+.sidebar button[data-count]::after { content:attr(data-count); flex:none; margin-left:auto; min-width:22px; padding:0 var(--s-1); border-radius:var(--r-full); background:var(--chip); color:var(--muted); font-size:var(--fs-xs); font-weight:600; line-height:22px; text-align:center; font-variant-numeric:tabular-nums; }
+.sidebar button[data-count][data-tone="late"]::after { background:var(--soft-red); color:var(--soft-red-ink); }
+@media (max-width:1180px) { .sidebar button[data-count]::after { position:absolute; top:2px; right:2px; min-width:16px; padding:0 var(--s-0); line-height:16px; } }
+
+/* „Rückgängig“ schwebt unten in der Mitte und verschiebt nichts. */
+.undo-toast { position:fixed; z-index:60; left:50%; bottom:var(--s-5); translate:-50% 0; }
+.undo-toast[data-open] { display:flex; align-items:center; gap:var(--s-3); max-width:min(420px,calc(100vw - 32px)); padding:var(--s-2) var(--s-2) var(--s-2) var(--s-4); border-radius:var(--r-md); background:var(--ink); color:var(--bg); box-shadow:var(--shadow-pop); font-size:var(--fs-md); }
+.undo-toast span { padding:var(--s-1) var(--s-2) var(--s-1) 0; } .undo-toast button { min-height:36px; border-color:transparent; background:transparent; color:inherit; font-weight:600; text-decoration:underline; text-underline-offset:3px; }
+.undo-toast button:hover:not(:disabled) { background:#80808040; color:inherit; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .main-content > * { animation:lp-rise .24s cubic-bezier(.2,.8,.2,1) backwards; }
+  @keyframes lp-rise { from { opacity:0; transform:translateY(8px); } }
+  input.tick-box { transition:background-color .12s ease, border-color .12s ease; }
+  input.tick-box:checked { animation:lp-tick .22s cubic-bezier(.2,.8,.2,1); }
+  input.tick-box:checked::before { animation:lp-check .16s ease-out; }
+  @keyframes lp-tick { 40% { scale:1.18; } }
+  @keyframes lp-check { from { opacity:0; transform:rotate(45deg) scale(.4); } }
+  .undo-toast[data-open] { animation:lp-pop .18s ease-out; }
+  li:has(> .tick-box:checked) .board-item-text { opacity:.55; transition:opacity .2s ease; }
+}

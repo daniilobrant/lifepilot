@@ -1,3 +1,4 @@
+import {TickBox} from './undo.tsx'
 import {ask,CloseButton,discard,removal} from './dialog.tsx'
 import {BulkApproval,type BatchResult} from './bulk-approval.tsx'
 import {useEffect,useRef,useState,type FormEvent} from 'react'
@@ -43,8 +44,7 @@ function ProjectCard({item,open,save,archive,busy}:{item:Project,open:(step?:str
   }
   const steps=byDate(item.steps),next=steps.find(step=>!step.completed),finished=steps.filter(step=>step.completed)
   const row=(step:Project['steps'][number])=><li key={step.id} data-completed={step.completed} className="project-step-row">
-      <input type="checkbox" checked={step.completed} aria-label={step.title} disabled={busy}
-        onChange={event=>void save({projectIntent:'update_step',completed:event.target.checked},item,step.id)}/>
+      <TickBox checked={step.completed} label={step.title} disabled={busy} onChange={completed=>save({projectIntent:'update_step',completed},item,step.id)}/>
       <button type="button" className="quiet project-step-title" onClick={()=>open(step.id)}>{step.title}</button>
       {step.date&&step.scheduleMode!=='none'?<DueDate day={step.date} today={dateInBerlin()} done={step.completed}/>:null}
     </li>
@@ -294,10 +294,9 @@ export function ProjectsPanel({overview,save,saveEditor,mail,approveMails,work,b
 
 
 export function ProjectDeadlineRow({item,open,toggle,busy}:{item:ProjectDeadline,open:(id:string)=>void,
-  toggle:(value:boolean)=>Promise<void>,busy:boolean}){
+  toggle:(value:boolean)=>Promise<boolean>,busy:boolean}){
   return <li className={'project-deadline-row'+(item.completed?' done':'')}>
-    <input type="checkbox" checked={!!item.completed} disabled={busy} aria-label={item.title+(item.completed?' wieder öffnen':' abhaken')}
-      onChange={event=>void toggle(event.target.checked)}/>
+    <TickBox checked={!!item.completed} disabled={busy} label={item.title+(item.completed?' wieder öffnen':' abhaken')} onChange={toggle}/>
     <button type="button" className="quiet" onClick={()=>open(item.projectId)}>{item.title}
       {item.title!==item.projectTitle?<small>{item.projectTitle}</small>:null}</button>
     {/* Immer ein festes Datum; eine ungefähre Angabe („Anfang Dezember“) steht nur im Tooltip, damit der Titel Platz behält. */}

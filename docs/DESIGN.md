@@ -99,11 +99,19 @@ Farbe steht nie allein, daneben steht immer ein Wort oder Symbol.
 - Tag, Woche und Monat sind auf Mac und iPhone derselbe Umschalter. Die Woche hat am Mac immer ein Stundenraster, Ganztägiges steht darüber.
 - Ein Hauptknopf je Ansicht. Aktualisieren, Prüfen und Importieren sind nie grün gefüllt.
 
+## Karten, Zähler und Rückgängig
+
+- Karten heben sich hell durch `--card-shadow` ab, dunkel und bei erhöhtem Kontrast durch `--card-line`. Karten in Karten und in Fenstern behalten die Linie und haben keinen Schatten.
+- Farbig gefüllt ist auf der Startseite nur „Als Nächstes“. Alles andere bleibt weiß.
+- Zähler zeigen nur, was heute wartet: fällige Aufgaben, neue wichtige Mails. Rot nur, wenn alles davon überfällig ist.
+- Abhaken nutzt `TickBox` und bietet danach „Rückgängig“ an (`undo.tsx`, 8 Sekunden, auch ⌘Z). Neue Bereiche zum Abhaken ergänzen `undoFor`.
+
 ## Bewegung
 
 - Jeder Knopf reagiert beim Berühren, nicht erst beim Loslassen (leichtes Nachgeben).
 - Am iPhone folgen Blätter und das Zurückwischen dem Finger. Loslassen entscheidet nach Weg und Schwung, sonst federt es zurück.
 - Neue Seiten kommen von rechts, die vorige von links. Reiter wechseln ohne Bewegung.
+- Abhaken: Der Haken steht sofort und federt kurz (0,22 s), erst danach geht die Zeile. Am Mac kommt eine neue Seite mit 0,24 s und 8 px von unten.
 - Federnd und kurz (bis 0,42 s), jederzeit unterbrechbar. Mit „Bewegung reduzieren“ entfällt die Bewegung.
 - Text hat mindestens 4,5 : 1 Kontrast. Nebensächliches bekommt `--muted`, keine Durchsichtigkeit.
 

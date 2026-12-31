@@ -500,3 +500,10 @@ button.row:active{background:var(--panel)}
 .sheet-ghost{position:absolute;inset:0;z-index:10;background:#0008;display:flex;align-items:flex-end;pointer-events:none}
 .seg button{min-width:44px}
 @media(prefers-reduced-motion:reduce){button,summary,[role=button],.mcell{transition:none}button:active:not(:disabled),[role=button]:active,summary:active,.mcell:active{scale:1;opacity:.7}}
+/* App 56: weicher Schatten statt Rahmen, Restzeit beim nächsten Termin, Zähler an „Aufgaben“. */
+:root{--card-line:transparent;--card-shadow:0 0 0 1px #14181b0a,0 1px 2px #14181b0d,0 6px 18px #14181b0d}:root[data-theme=dark]{--card-line:var(--line);--card-shadow:none}@media(prefers-color-scheme:dark){:root:not([data-theme]){--card-line:var(--line);--card-shadow:none}}@media(prefers-contrast:more){:root{--card-line:var(--line);--card-shadow:none}}
+.card,.cardlink{border-color:var(--card-line);box-shadow:var(--card-shadow)}.card .card,.card .cardlink,#sheet .card{border-color:var(--line);box-shadow:none}
+.hero b{font-size:var(--fs-xl);line-height:1.25;letter-spacing:-.01em}.hero strong{display:block;margin-top:var(--s-2);font-size:var(--fs-lg);font-weight:600;font-variant-numeric:tabular-nums}
+nav i{position:relative}nav .count{position:absolute;top:calc(var(--s-1)*-1);right:0;min-width:18px;padding:0 var(--s-1);border-radius:var(--r-full);background:var(--bad-ink);color:var(--card);font-size:var(--fs-xs);font-style:normal;font-weight:600;line-height:18px;text-align:center;font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+button.rcheck.on::before{background:var(--c)}

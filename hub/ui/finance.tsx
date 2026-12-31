@@ -128,23 +128,33 @@ function HistoryChart({history}:{history:FinanceOverview['history']}) {
   const left=52, right=4, top=16, bottom=222, width=320
   const step=(width-left-right)/history.length
   const x=(index:number)=>left+step*(index+.5)
+  const bar=Math.min(40,step/3)
   const y=(value:number)=>bottom-value/max*(bottom-top)
   const series=[['income','Einnahmen','var(--positive)'],['spending','Ausgaben','var(--work-marker)']] as const
   return <>
     <div className="finance-trend-legend">{series.map(([key,label,color])=><span key={key}>
       <i style={{background:color}} aria-hidden/>{label}</span>)}</div>
-    <svg className="finance-history-chart" viewBox={'0 0 '+width+' 256'} role="img" aria-label="Einnahmen und Ausgaben der letzten sechs Monate">
+    <svg className="finance-history-chart" viewBox={'0 0 '+width+' 256'} role="img" aria-label={'Einnahmen und Ausgaben von '+monthName(history[0]!.month)+' bis '+monthName(history.at(-1)!.month)}>
       {[0,.5,1].map(fraction=><g key={fraction} className="finance-gridline">
         <line x1={left} x2={width-right} y1={y(max*fraction)} y2={y(max*fraction)}/>
         <text x={left-8} y={y(max*fraction)+4} textAnchor="end">{format.format(max*fraction/100)} €</text>
       </g>)}
       {history.map((item,i)=>item.hasEntries?<g key={item.month}>{series.map(([key,label,color],side)=>{
         const height=Math.max(item[key]?2:0,bottom-y(item[key]))
-        return <rect key={key} x={x(i)+(side?1:-15)} y={bottom-height} width="14" height={height} rx="4" fill={color}><title>{monthName(item.month)} · {label} {money(item[key])}</title></rect>
+        return <rect key={key} x={x(i)+(side?1:-bar-1)} y={bottom-height} width={bar} height={height} rx="4" fill={color}><title>{monthName(item.month)} · {label} {money(item[key])}</title></rect>
       })}</g>:null)}
       {history.map((item,i)=><text key={item.month} className="finance-month-label" x={x(i)} y="246" textAnchor="middle">{monthName(item.month,true)}</text>)}
     </svg>
   </>
+}
+
+/** Leere Monate vor dem ersten Eintrag fehlen, damit die Balken den Platz nutzen. */
+function FinanceHistory({history}:{history:FinanceOverview['history']}) {
+  const first=history.findIndex(item=>item.hasEntries),shown=first<0?[]:history.slice(first)
+  return <section className="card settings finance-history"><h2>{shown.length>1?'Einnahmen und Ausgaben · '+shown.length+' Monate':'Einnahmen und Ausgaben'}</h2>
+    {!shown.length?<p className="empty">Trage Einnahmen oder Ausgaben ein, dann siehst du hier den Verlauf.</p>:<>
+      <HistoryChart history={shown}/>{shown.length===1?<p className="empty">Ab dem zweiten Monat siehst du hier den Verlauf.</p>:null}</>}
+  </section>
 }
 
 export function FinanceTabs({tab,onTab}:{tab:'Finanzen'|'Depot',onTab:(tab:'Finanzen'|'Depot')=>void}) {
@@ -231,7 +241,7 @@ export function FinancePanel({api,refreshKey,reviewTools,focus}:{api:Api,refresh
           <small>Fix {money(view.totals.fixed)} · Abos {money(view.totals.subscriptions)}{view.totals.savings>0&&' · Sparplan '+money(view.totals.savings)}</small></section>
       </div>
       {/* Verlauf und Verteilung direkt unter den Kennzahlen: erst verstehen, dann die Listen bearbeiten. */}
-      <div className="finance-columns finance-summary-columns"><section className="card settings finance-history"><h2>Sechsmonatsvergleich</h2><HistoryChart history={view.history}/></section>
+      <div className="finance-columns finance-summary-columns"><FinanceHistory history={view.history}/>
         <BudgetChart view={view}/></div>
       {editor?<FormWindow title={financeKinds[editor.draft.kind]+(editor.entry?' bearbeiten':' eintragen')} onClose={()=>setEditor(undefined)}>
         <FinanceForm key={editor.entry?.id??(editor.draft.kind+Boolean(editor.draft.date))} draft={editor.draft} cancel={()=>setEditor(undefined)} save={async draft=>{

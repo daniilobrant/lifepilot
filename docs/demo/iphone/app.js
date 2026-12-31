@@ -504,6 +504,12 @@ const deckView=trip=>{const l=deck[deckAt];if(working||!l||deckTrip!==trip)retur
     +`<div class="twin">${kept?'<button class="secondary" disabled>Gespeichert</button>':'<button class="primary" data-act="look-save">Look speichern</button>'}<button class="secondary" data-act="look-more">Neue Looks</button></div>`}
 /** Outfit des Tages: der Mac wählt es morgens nach Wetter und erstem Termin, ohne KI. */
 const dayLook=()=>{const l=data?.outfits?.day;return l&&(!l.look.day||l.look.day===today())&&piecesOf(l.look.pieces).length>1?l:null}
+/** Restzeit bis zum Beginn, während des Termins bis zum Ende. */
+const restOf=e=>{if(!e||e.day!==today()||!e.start)return''
+  const at=v=>{const[h,m]=v.split(':').map(Number);return h*60+m},words=n=>n>=60?Math.floor(n/60)+' Std.'+(n%60?` ${n%60} Min.`:''):n+' Min.'
+  const d=new Date(),now=d.getHours()*60+d.getMinutes(),wait=at(e.start)-now
+  return wait>0?'in '+words(wait):e.end&&at(e.end)>now?'noch '+words(at(e.end)-now):wait===0?'jetzt':''}
+setInterval(()=>{for(const el of document.querySelectorAll('[data-rest]')){const e=calView().find(x=>evKey(x)===el.dataset.rest);el.textContent=restOf(e)}},30000)
 const dayCard=()=>{const l=dayLook();return l?`<button class="card daylook" data-act="day-look">${flatlay(l.look.pieces)}<span class="t"><small>Outfit des Tages</small><b>${esc(l.look.title&&l.look.title!=='Outfit des Tages'?l.look.title:'Dein Look für heute')}</b><small>${esc([l.look.occasion,l.look.weather?.replaceAll(' ','\u00a0')].filter(Boolean).join(' · ')||'Passend für heute')}</small></span><span class="next">${icon('chevron',16)}</span></button>`:''}
 const quickOccasions=['Alltag','Uni','Büro','Date','Feier','Sport']
 function studioTab(v,all){
@@ -685,7 +691,7 @@ search:()=>['Suche','',`<div class="searchbar field">${icon('search',18)}<input 
 start:()=>{const now=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}),day=today(),events=calView()
   const free=events.filter(e=>e.holiday&&e.day>=day&&days(e.day)<=3),next=events.find(e=>!e.holiday&&(e.day>day||(e.day===day&&(!e.start||(e.end||e.start)>=now))))
   const mine=events.filter(e=>!e.holiday&&e.day===day&&e!==next&&(!e.start||(e.end||e.start)>=now))
-  let html=next?`<button class="hero" data-sheet="ev:${esc(evKey(next))}"><span>Nächster Termin</span><b>${esc(next.title)}</b><span>${esc(next.day===day?'Heute':fmt(next.day))}${next.start?' · '+esc(next.start):''}</span></button>`:''
+  let html=next?`<button class="hero" data-sheet="ev:${esc(evKey(next))}"><span>${restOf(next).startsWith('noch')?'Läuft gerade':'Nächster Termin'}</span><b>${esc(next.title)}</b><span>${esc(next.day===day?'Heute':fmt(next.day))}${next.start?' · '+esc(next.start):''}</span>${restOf(next)?`<strong data-rest="${esc(evKey(next))}">${esc(restOf(next))}</strong>`:''}</button>`:''
   const all=data.tasks?tasksView():[],late=all.filter(t=>t.due&&t.due<day),now_=all.filter(t=>t.due===day),soon=all.filter(t=>t.due>day&&days(t.due)<=14).slice(0,4)
   html=waiting()+searchBar+shotCard()+html+(free.length?`<p class="holiday-band">${esc(free.map(e=>`${e.title} · ${e.day===day?'heute':fmt(e.day)}`).join(' · '))}</p>`:'')+weatherCard()+going()
   // Reihenfolge nach Dringlichkeit: Fälliges, Rest des Tages, Erinnerungen; Outfit und Rückblick danach.
@@ -739,10 +745,10 @@ cal:()=>{if(!data.calendar)return['Kalender','',empty('Der Kalender ist am Mac n
   }
   return['Kalender',fmt(day,{month:'long',year:'numeric'}),seg(['Tag','Woche','Monat'])+propose+body]},
 tasks:()=>{if(!data.tasks)return['Aufgaben','',empty('Aufgaben sind am Mac nicht für das iPhone ausgewählt.')]
-  const ids=Object.keys(areaNames),pick=ids[at('tasks')],list=tasksView().filter(t=>t.area===pick),day=today()
-  const taskRow=t=>{const on=taskDone(t.id);return`<div class="row${on?' done':''}">${bar(areaColor[t.area])}${check(on,`data-flag="task|${esc(t.id)}"`,t.title)}<button class="open" data-sheet="task:${esc(t.id)}">${inner(t.title,[t.due?(days(t.due)<2?until(t.due)[0].toUpperCase()+until(t.due).slice(1):fmt(t.due)):'',t.source].filter(Boolean).join(' · '),'').replace('<small>',t.due&&days(t.due)<0?'<small class="late">':'<small>')}</button></div>`}
-  const parts=[['Überfällig',t=>t.due&&t.due<day],['Heute',t=>t.due===day],['Nächste 7 Tage',t=>t.due>day&&days(t.due)<=7],['Später',t=>t.due&&days(t.due)>7],['Ohne Frist',t=>!t.due]]
-  return['Aufgaben',`${openTasks().length} offen`,seg(ids.map(id=>areaNames[id]+count(openTasks().filter(t=>t.area===id).length)),'tasks')+waiting()+(list.length?parts.map(([name,fits])=>{const hit=list.filter(fits);return hit.length?section(name,card(hit.map(taskRow))):''}).join(''):emptyNext('Alles erledigt',`In ${areaNames[pick]} ist nichts offen.`,can('tasks')?`<button class="secondary" data-sheet="tasknew:${pick}">${icon('plus',17)} Neue Aufgabe</button>`:''))]},
+  const ids=Object.keys(areaNames),pick=ids[at('tasks')],day=today(),open_=tasksView(),late=open_.filter(t=>t.due&&t.due<day).sort((a,b)=>a.due<b.due?-1:1),list=open_.filter(t=>t.area===pick&&!(t.due&&t.due<day))
+  const taskRow=t=>{const on=taskDone(t.id);return`<div class="row${on?' done':''}">${bar(areaColor[t.area])}${check(on,`data-flag="task|${esc(t.id)}"`,t.title)}<button class="open" data-sheet="task:${esc(t.id)}">${inner(t.title,[t.due?(days(t.due)<2?until(t.due)[0].toUpperCase()+until(t.due).slice(1):fmt(t.due)):'',t.due&&t.due<day?areaNames[t.area]:'',t.source].filter(Boolean).join(' · '),'').replace('<small>',t.due&&days(t.due)<0?'<small class="late">':'<small>')}</button></div>`}
+  const parts=[['Heute',t=>t.due===day],['Nächste 7 Tage',t=>t.due>day&&days(t.due)<=7],['Später',t=>t.due&&days(t.due)>7],['Ohne Frist',t=>!t.due]]
+  return['Aufgaben',`${openTasks().length} offen`,(late.length?section('Überfällig',card(late.map(taskRow))):'')+seg(ids.map(id=>areaNames[id]+count(openTasks().filter(t=>t.area===id).length)),'tasks')+waiting()+(list.length?parts.map(([name,fits])=>{const hit=list.filter(fits);return hit.length?section(name,card(hit.map(taskRow))):''}).join(''):emptyNext(late.some(t=>t.area===pick)?'Sonst nichts offen':'Alles erledigt',late.some(t=>t.area===pick)?'Das Überfällige steht oben.':`In ${areaNames[pick]} ist nichts offen.`,can('tasks')?`<button class="secondary" data-sheet="tasknew:${pick}">${icon('plus',17)} Neue Aufgabe</button>`:''))]},
 reminders:()=>{if(!data.reminders)return['Erinnerungen','',empty('Erinnerungen sind am Mac nicht für das iPhone ausgewählt.')]
   const all=remindersView(),ids=['all',...Object.keys(remKinds)],pick=ids[at('reminders')],list=pick==='all'?all:all.filter(r=>r.kind===pick),day=today()
   const parts=[['Überfällig',r=>r.due<day],['Heute',r=>r.due===day],['Morgen',r=>r.due===shift(day,1)],['Nächste 7 Tage',r=>r.due>shift(day,1)&&days(r.due)<=7],['Später',r=>days(r.due)>7]]
@@ -1115,7 +1121,7 @@ const fieldKey=el=>[el.form?.dataset.form,el.form?.dataset.id,el.name,/checkbox|
 const fieldsOf=root=>[...root.querySelectorAll('form:not([data-sent]):not([data-form=studio]) :is(input,select,textarea)[name]')]
 const keepForms=root=>fieldsOf(root).filter(altered).map(el=>[fieldKey(el),/checkbox|radio/.test(el.type)?el.checked:el.value])
 const backForms=(root,kept)=>{if(!kept.length)return;const all=new Map(fieldsOf(root).map(el=>[fieldKey(el),el]));for(const[k,v]of kept){const el=all.get(k);if(el)typeof v==='boolean'?el.checked=v:el.value=v}}
-const APP_VERSION='1.16.1 · App 55'
+const APP_VERSION='1.17.0 · App 56'
 // Profil, Planung und Mitteilungen: Stand vom Mac plus wartende Änderungen (gehen raus, sobald der Mac erreichbar ist).
 function profileView(){const fields={...(data.profile?.fields||{})};for(const o of ops)if(o.type==='profile.set')for(const[k,c]of Object.entries(o.fields||{}))fields[k]=c.value;return fields}
 function planningView(){const p=structuredClone(data.profile?.planning||{routine:{},blocks:[]});for(const o of ops)if(o.type==='planning.set'){if(o.routine)Object.assign(p.routine,o.routine);if(o.blocks)p.blocks=o.blocks};return p}
@@ -1226,7 +1232,8 @@ function render(top){
   $('nav').hidden=!data
   const root=state.stack[0]?.page??state.page,marked=isTab(root)?root:'more'
   // Tableiste mit Symbol und Beschriftung (HIG tab-bars.md › Best practices: Tab-Beschriftungen helfen bei der Navigation).
-  $('nav').innerHTML=tabs.map(t=>`<button data-tab="${t[0]}"${marked===t[0]?' aria-current="page"':''}><i>${icon(t[1],22)}</i><span>${t[2]}</span></button>`).join('')
+  const due=data?.tasks?tasksView().filter(x=>x.due&&x.due<=today()&&!taskDone(x.id)).length:0
+  $('nav').innerHTML=tabs.map(t=>`<button data-tab="${t[0]}"${marked===t[0]?' aria-current="page"':''}><i>${icon(t[1],22)}${t[0]==='tasks'&&due?`<em class="count" aria-hidden="true">${due}</em>`:''}</i><span>${t[2]}</span>${t[0]==='tasks'&&due?`<span class="sr">, ${due} fällig</span>`:''}</button>`).join('')
   // Kürzeres Thema auf derselben Reiseseite: sichtbaren Bereich freihalten, damit nichts nach oben rutscht.
   if(!top&&shown===here&&state.page==='trip'){const view=$('view'),hold=document.createElement('div');hold.ariaHidden='true';view.append(hold)
     hold.style.height=Math.max(0,Math.ceil(scroll+view.clientHeight-(hold.getBoundingClientRect().top-view.getBoundingClientRect().top+view.scrollTop)))+'px'}
@@ -1258,6 +1265,8 @@ document.addEventListener('click',async e=>{
   if(e.target.id==='sheet')return closeSheet()
   // Auch Kalenderzellen und Terminleisten im Monat sind antippbar.
   const b=e.target.closest('button,[role=button],.mcell');if(!b||b.disabled)return;const d=b.dataset
+  // Abhaken: der Haken steht sofort und federt kurz, erst dann geht die Zeile.
+  if(!calm.matches&&b.matches('button.check:not(.on),button.rcheck')){b.disabled=true;b.classList.add('on');b.innerHTML=icon('check',15);move(b,[{scale:1},{scale:1.2},{scale:1}],220);await new Promise(ok=>setTimeout(ok,180));b.disabled=false}
   if(b.closest('form')&&b.type!=='button')return
   if(b.closest('.ask-box'))return
   if(d.act==='update')return update(false)

@@ -21,6 +21,7 @@ import type {CalendarConfirmation} from '../runtime/calendar-conflicts.ts'
 import {briefingClock,calendarWeek,visibleOnStart} from './home-briefing.ts'
 import {WayNote} from './event-place.tsx'
 import type {WayView} from '../runtime/way-types.ts'
+import {offerUndo,TickBox,undoFor,UndoToast} from './undo.tsx'
 import {DepartureNote,WeekCard, NowCard } from './day-plan.tsx'
 import { WeatherCard } from './weather.tsx'
 import {calendarLanes} from './calendar-lanes.ts'
@@ -113,7 +114,14 @@ function Loading({ label }: { label: string }) {
   return <div className="loading" role="status"><span>{label}</span><progress aria-label={label} /></div>
 }
 
-async function api<T>(path: string, payload?: object, timeout = 7000): Promise<T> {
+/** Gemeinsamer Weg zum Server. Nach dem Abhaken bietet er „Rückgängig“ an (undo.tsx). */
+async function api<T>(path: string, payload?: object, timeout?: number): Promise<T> {
+  const undo = await undoFor(request, path, payload)
+  const value = await request<T>(path, payload, timeout)
+  if (undo) offerUndo(undo)
+  return value
+}
+async function request<T>(path: string, payload?: object, timeout = 7000): Promise<T> {
   const response = await fetch('/api' + path, {
     method: payload ? 'POST' : 'GET',
     headers: payload ? { 'Content-Type': 'application/json' } : undefined,
@@ -633,6 +641,7 @@ function CalendarOverview({ today, openTask, openTrip, onReminder, onAppointment
   /** Erinnerungen: schmale Zeile oben am Tag, mit Glocke – kein Termin, blockiert keine Zeit. */
   const remindersOf=(date:string)=>current?.reminders?.filter(item=>item.day===date)??[]
   const [ticked,setTicked]=useState<Set<string>>(new Set())
+  useEffect(()=>{const clear=()=>setTicked(new Set());addEventListener('lifepilot-undone',clear);return ()=>removeEventListener('lifepilot-undone',clear)},[])
   async function tickReminder(id:string){setTicked(value=>new Set([...value,id]));try{await api('/reminders',{action:'done',id,done:true,confirm:true})}catch{setTicked(value=>{const next=new Set(value);next.delete(id);return next})}}
   const ReminderBand=({date,compact=false}:{date:string,compact?:boolean})=>{const rows=remindersOf(date).filter(item=>!ticked.has(item.id+'|'+item.day)&&!ticked.has(item.id));if(!rows.length)return null
     if(compact)return <button type="button" className="quiet reminder-count" title={rows.map(item=>item.title).join(', ')} aria-label={rows.length+(rows.length===1?' Erinnerung':' Erinnerungen')+' am '+dayLabel(date)} onClick={()=>clickDay(date)}><Icon name="bell"/>{rows.length}</button>
@@ -703,7 +712,8 @@ function CalendarOverview({ today, openTask, openTrip, onReminder, onAppointment
       {current ? <div className="week-agenda" aria-label={'Termine am ' + fullDayFormat.format(new Date(selectedDay))}>
         <HolidayBand date={selectedDay}/>
         <DayBand entries={agenda} now={selectedDay===today?briefing?.now??new Date():undefined} open={openEntry}/>
-        <ReminderBand date={selectedDay}/>
+        {/* Heutige Erinnerungen stehen auf Start schon in der eigenen Karte darunter. */}
+        {selectedDay===today?null:<ReminderBand date={selectedDay}/>}
         {agenda.length ? <ul>{agenda.map(item => {
           const content = <><span className="agenda-time">{item.at ? clockFormat.format(new Date(item.at)) : '–'}</span>
             <span className="agenda-marker" data-category={item.category} aria-hidden /><span>{item.title}
@@ -1525,9 +1535,8 @@ function App() {
   function homeTaskFields(task:TaskRow){
     const checked=task.status==='done',project=task.project_id?projectNames.get(task.project_id):undefined
     return <>
-      <input type="checkbox" checked={checked} aria-label={checked?task.title+' wieder öffnen':task.title+' abhaken'} disabled={busy||!!offline}
-        onChange={event=>void mutate('/tasks/'+task.id+'/edit',{revision:task.revision,confirm:true,
-          patch:{status:event.target.checked?'done':'open'}})}/>
+      <TickBox checked={checked} label={checked?task.title+' wieder öffnen':task.title+' abhaken'} disabled={busy||!!offline}
+        onChange={async done=>!!await mutate('/tasks/'+task.id+'/edit',{revision:task.revision,confirm:true,patch:{status:done?'done':'open'}})}/>
       <div className="home-task-title">
         <button type="button" className="quiet" onClick={()=>openTask(task.id)}>{task.title}</button>
         {project?<small>Projekt · {project}</small>:null}
@@ -1869,6 +1878,19 @@ function App() {
     setPage(name)
   }
   const [quickOpen,setQuickOpen]=useState(false)
+  const [undoRun,setUndoRun]=useState(0)
+  // Fällige Aufgaben für den Zähler: dieselbe Liste wie im Bereich „Aufgaben“.
+  const [boardDue,setBoardDue]=useState<string[]>([])
+  useEffect(()=>{
+    if(busy||!snapshot)return
+    let active=true
+    void api<BoardItem[]>('/tasks-board').then(items=>{if(active)setBoardDue(items.flatMap(item=>!item.completed&&item.due_date&&item.due_date<=today?[item.due_date]:[]))},()=>{})
+    return ()=>{active=false}
+  },[!snapshot,busy,page,undoRun,today,calendarUpdateKey,projectRefresh])
+  function undone(){
+    window.dispatchEvent(new Event('lifepilot-undone'))
+    setUndoRun(value=>value+1);setReminderKey(value=>value+1);setProjectRefresh(value=>value+1);void refresh()
+  }
   const [jump,setJump]=useState<{tab:string,run:number}>()
   const [pilotOpen,setPilotOpen]=useState(()=>localStorage.getItem('lifepilot-pilot')!=='closed')
   function togglePilot(open:boolean){localStorage.setItem('lifepilot-pilot',open?'open':'closed');setPilotOpen(open)}
@@ -1906,12 +1928,21 @@ function App() {
   ]
   function openPlanning(){setSettingsSection('Planung');navigate('Einstellungen')}
 
+  // Zähler in der Seitenleiste: nur was heute wartet, nie bloße Mengen.
+  const overdue=boardDue.filter(day=>day<today).length,due=boardDue.length
+  const mails=inboxFeed?.messages.filter(item=>item.important&&!seenMails.has(item.id)).length??0
+  const badges:Partial<Record<Page,{count:string,text:string,tone?:string}>>={
+    ...(due&&{Aufgaben:{count:String(due),text:due+(overdue===due?' überfällig':' heute fällig oder überfällig'),tone:overdue?'late':undefined}}),
+    ...(mails&&{Posteingang:{count:mails>99?'99+':String(mails),text:mails+(mails===1?' wichtige neue Mail':' wichtige neue Mails')}}),
+  }
+
   return <div className="shell" data-pilot={pilotOpen?undefined:'closed'}>
     {quickOpen?<QuickSearch entries={quickEntries()} onClose={()=>setQuickOpen(false)} onAsk={canChat?text=>{togglePilot(true);askPilot(text)}:undefined}/>:null}
     {calendarApproval?<CalendarConflictDialog confirmation={calendarApproval.confirmation} busy={busy}
       error={error?.path===calendarApproval.path?error.message:undefined}
       onCancel={()=>setCalendarApproval(undefined)}
       onConfirm={()=>void mutate(calendarApproval.path,{...calendarApproval.payload,overlapToken:calendarApproval.confirmation.token})} />:null}
+    <UndoToast onUndone={undone}/>
     <a className="skip-link" href="#main-content">Zum Inhalt springen</a>
     <nav aria-label="Hauptnavigation" className="sidebar">
       <button className="brand" type="button" aria-label="LifePilot Start" onClick={() => navigate('Start')}>
@@ -1920,7 +1951,8 @@ function App() {
       <button type="button" className="quick-open" aria-label="Suchen" title="Suchen (⌘K)" onClick={()=>setQuickOpen(true)}><Icon name="search"/><span className="nav-label">Suchen</span><kbd>⌘K</kbd></button>
       <div className="nav-groups">{navigation.map(group => <section key={group.title} className="nav-group">
         <h2>{group.title}</h2>
-        {group.links.map(([name, icon]) => <button key={name} aria-label={name} title={name}
+        {group.links.map(([name, icon]) => <button key={name} aria-label={name+(badges[name]?', '+badges[name]!.text:'')} title={name+(badges[name]?' · '+badges[name]!.text:'')}
+          data-count={badges[name]?.count} data-tone={badges[name]?.tone}
           aria-current={page === name ? 'page' : undefined}
           onClick={() => navigate(name)}><Icon name={icon} /><span className="nav-label">{name}</span></button>)}
       </section>)}</div>
@@ -1961,7 +1993,7 @@ function App() {
                     {page==='Aufgaben'?<TasksBoard api={api} mutate={mutate} today={today} busy={busy||!!offline}
             openTask={openTask} openProject={showProject} openSource={showBoardSource} changeProject={changeProjectBoard}
             planSlot={item=>goProjectWork({title:item.title,date:item.due_date??undefined})}
-            updateKey={JSON.stringify([calendarUpdateKey,projectRefresh,projectRunRefresh,inboxFeed?.loadedAt])}/>:null}
+            updateKey={JSON.stringify([calendarUpdateKey,undoRun,projectRefresh,projectRunRefresh,inboxFeed?.loadedAt])}/>:null}
           {page==='Projekte'?<>
             {projectsError?<p role="alert">{projectsError}</p>:projects?<ProjectsPanel overview={projects} save={saveProject} saveEditor={saveProjectEditor} mail={decideProject} approveMails={approveProjectMails} error={error?.path.startsWith('/projects')?error.message:undefined}
               work={goProjectWork} busy={busy||!!offline} selected={projectSelection} tasks={tasks} openTask={openTask} addTask={setTaskProject}/>:<Loading label="Projekte werden geladen …"/>}
@@ -2001,8 +2033,9 @@ function App() {
                   <ProjectDeadlineRow key={'project:'+project.id} item={project} open={showProject} busy={busy||!!offline||projects?.projects.find(entry=>entry.id===project.projectId)?.status==='archived'}
                     toggle={async value=>{
                       const owner=projects?.projects.find(entry=>entry.id===project.projectId)
-                      if(owner?.status==='active')await (project.id===owner.id?saveProject({projectIntent:'update',deadlineCompleted:value},owner):
-                        saveProject({projectIntent:'update_step',completed:value},owner,project.id))
+                      if(owner?.status!=='active')return false
+                      return project.id===owner.id?saveProject({projectIntent:'update',deadlineCompleted:value},owner):
+                        saveProject({projectIntent:'update_step',completed:value},owner,project.id)
                     }}/>:task?<li key={'task:'+task.id} className={task.status==='done'?'done':''}>
                       {homeTaskFields(task)}
                     </li>:null)}</ul>:<p className="empty">Keine Fristen in den nächsten sieben Tagen.</p>}

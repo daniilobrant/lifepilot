@@ -2,6 +2,17 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.17.0 · 31. Dezember 2026
+
+- **Rückgängig am Mac:** Nach dem Abhaken von Aufgaben, Projektschritten und Erinnerungen erscheint unten „Rückgängig“, auch mit ⌘Z. Tägliche und wöchentliche Erinnerungen springen dabei auf ihren alten Tag zurück.
+- **Überfälliges zuerst:** Im Bereich Aufgaben steht Überfälliges aus Uni, Privat und Arbeit zusammen ganz oben, am Mac und am iPhone.
+- **„Als Nächstes“ mit Restzeit:** Der nächste Termin steht auf einer farbigen Karte, mit Zeit bis zum Beginn und Verlauf während des Termins.
+- **Zähler:** Die Seitenleiste zeigt fällige Aufgaben und neue wichtige Mails, die Leiste am iPhone fällige Aufgaben.
+- **Ruhigere Oberfläche:** Karten heben sich mit weichem Schatten statt Rahmen ab, der Haken federt kurz, Seiten gleiten sanft herein. Mit „Bewegung reduzieren“ entfällt das.
+- **Startseite:** Heutige Erinnerungen stehen nur noch einmal da, die Tagesleiste zeigt keine abgeschnittenen Titel mehr.
+- **Finanzen:** Leere Monate vor dem ersten Eintrag fehlen im Verlauf, die Karten nutzen ihren Platz.
+- **Besser zu treffen:** Kästchen und Textknöpfe in Aufgabenlisten haben größere Trefferflächen, Titel und Datum stehen an einer Kante.
+
 ## v1.16.1 · 31. Dezember 2026
 
 - **LifePilot zum Durchklicken:** Mac- und iPhone-Oberfläche laufen als Vorführung im Browser, mit erfundenen Daten, ohne Server und ohne KI. Der Einstieg steht in der README über den Funktionen.

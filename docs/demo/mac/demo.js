@@ -26,9 +26,36 @@
     return task
   }
   const entry = (task, at, endsAt, date) => cal.entries.push({ id: task.id, taskId: task.id, title: task.title, priority: 'normal', category: task.category, day: date, kind: at ? 'slot' : 'deadline', at, endsAt })
+  const ticked = new Map()
+  // Projektschritte und Fristen abhaken: Projekt, Startseite und Aufgabenliste bleiben gleich.
+  function project(b) {
+    const own = get['/projects'].projects.find(p => p.id === b.project), step = own?.steps.find(s => s.id === b.step), done = step ? b.plan.completed : b.plan.deadlineCompleted
+    if (!own || typeof done !== 'boolean') return null
+    if (step) step.completed = done
+    own.revision++
+    for (const d of get['/projects'].deadlines) if (d.id === (b.step ?? own.id)) d.completed = done
+    for (const row of get['/tasks-board']) if (row.projectId === own.id) { row.revision = own.revision; if ((row.stepId ?? null) === (b.step ?? null)) row.completed = done }
+    return { id: own.id }
+  }
+  function board(b) {
+    const row = get['/tasks-board'].find(x => x.source_ref === b.source); if (!row) return null
+    if (b.patch.dismissed) { get['/tasks-board'] = get['/tasks-board'].filter(x => x !== row); return { ok: true } }
+    Object.assign(row, b.patch, { revision: b.revision + 1 }); if (row.sourceRevision !== undefined) row.sourceRevision = b.revision + 1
+    return { ok: true }
+  }
   function reminders(b) {
     const list = get['/reminders'].items, item = list.find(r => r.id === b.id)
-    if (b.action === 'done' && item) { item.status = b.done ? 'done' : 'open'; if (b.done) cal.reminders = cal.reminders.filter(r => r.id !== b.id) }
+    if (b.action === 'done') {
+      if (b.done === false) { const old = ticked.get(b.id); if (old) { list.push(old.item); cal.reminders.push(...old.days) } }
+      else if (item) {
+        ticked.set(b.id, { item, days: cal.reminders.filter(r => r.id === b.id && (item.repeat === 'none' || r.day <= item.due_date)) })
+        cal.reminders = cal.reminders.filter(r => !ticked.get(b.id).days.includes(r)); item.revision++
+        if (item.repeat === 'none') get['/reminders'].items = list.filter(r => r !== item)
+        else item.due_date = item.repeat === 'monthly' ? day(item.due_date, 30) : day(item.due_date, item.repeat === 'weekly' ? 7 : 1)
+      }
+      get['/reminders'].items.sort((a, b) => a.due_date.localeCompare(b.due_date))
+    }
+    if (b.action === 'edit' && item && b.due_date < item.due_date && ticked.has(b.id)) { cal.reminders.push(...ticked.get(b.id).days); ticked.delete(b.id) }
     if (b.action === 'remove') { get['/reminders'].items = list.filter(r => r !== item); cal.reminders = cal.reminders.filter(r => r.id !== b.id) }
     if (b.action === 'edit' && item) { const { action, id, confirm, ...rest } = b; Object.assign(item, rest); for (const r of cal.reminders) if (r.id === id) Object.assign(r, { title: item.title, time: item.time }) }
     if (b.action === 'add') { const { action, confirm, ...rest } = b, made = { id: T.uid(), kind: 'errand', time: null, deadline: false, alert1: null, alert2: null, repeat: 'none', status: 'open', note: '', source: null, sent: '[]', revision: 1, created_at: now(), updated_at: now(), ...rest }; list.push(made); cal.reminders.push({ day: made.due_date, id: made.id, title: made.title, kind: made.kind, icon: '🔔', time: made.time, deadline: !!made.deadline, repeat: made.repeat }) }
@@ -61,6 +88,8 @@
       case '/news/refresh': return get['/news']
       case '/google/check': return get['/google/status']
       case '/reminders': return reminders(b)
+      case '/projects': return project(b)
+      case '/tasks-board': return board(b)
       case '/grocery/change': return grocery(b)
       case '/runs': return ask(b)
       case '/tasks': { const t = newTask(b.title, b.date, b.kind === 'appointment' ? 'appointment' : 'task', b.category, b.detail); if (b.date) entry(t, null, null, b.date); if (t.kind === 'task') get['/tasks-board'].push({ source_ref: 'task:' + t.id, source_type: 'manual', title: t.title, taskId: t.id, revision: 1, area: areas[t.category] || 'privat', kind: 'deadline', priority: 'medium', due_date: t.due_date, completed: false, completed_at: null, notes: '', sourceRevision: 0 }); return t }
@@ -81,7 +110,8 @@
         const start = url.searchParams.get('start'), end = day(start, Number(url.searchParams.get('days')) - 1), within = d => d >= start && d <= end
         return T.json({ start, end, entries: cal.entries.filter(e => within(e.day)), holidays: cal.holidays.filter(h => within(h.date)), reminders: cal.reminders.filter(r => within(r.day)), external: [], calendarIncomplete: false })
       }
-      const hit = get[full] ?? get[path]
+      const single = /^\/tasks\/([^/]+)$/.exec(path), task = single && state.tasks.find(t => t.id === single[1])
+      const hit = task ? { history: [], ...get[path], task } : get[full] ?? get[path]
       if (hit !== undefined) return T.json(hit)
       T.missing.push(full); return T.json({ error: T.note }, 404)
     }
