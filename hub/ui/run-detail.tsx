@@ -273,7 +273,7 @@ export function RunDetail({ run, cardActions, mutate, busy, onReply, actionError
       <div className="actions"><button disabled={busy} className="primary" onClick={() => decide('approve')}>{run.local?.yes?run.local.yes:run.projectChange?'Ja, übernehmen':run.seriesChange?.operation==='delete'?'Serie löschen':run.seriesChange?'Serie eintragen':run.groceryChange?.write==='shop' ? run.groceryChange.steps.length ? 'Fehlende Zutaten ('+run.groceryChange.rows.length+') auf Einkaufsliste setzen' : 'Auf Einkaufsliste setzen' :
         run.groceryChange?.write==='remove_stock' ? 'Vorrat leeren' : run.groceryChange?.write==='remove' ? 'Artikel entfernen' : (run.financeChanges?.length??0)>1 ? run.financeChanges!.length+' Einträge übernehmen' : actionable ? 'Übernehmen' : 'Gelesen'}</button>
         {googleWrite && run.result?.skill === 'appointment' && run.result.tasks.length === 1 ?
-          <button disabled={busy} onClick={() => decide('approve', true)}>In LifePilot und Google speichern</button> : null}
+          <button disabled={busy} title="In LifePilot und Google Kalender speichern" aria-label="Mit Google: in LifePilot und Google Kalender speichern" onClick={() => decide('approve', true)}>Mit Google</button> : null}
         <button disabled={busy} onClick={() => decide('deny')}>Nein</button></div>
     </div> : null}
     {run.googleSync === 'saved' ? <details className="approval"><summary>Google-Termin bearbeiten</summary>

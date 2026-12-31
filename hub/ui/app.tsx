@@ -33,6 +33,7 @@ import { money } from '../runtime/finance-types.ts'
 import type { TripChangeResult,TripChatPlan } from '../runtime/trip-types.ts'
 import { TravelPlanner } from './travel.tsx'
 import { resolveOutfitAnchor,type OutfitChatPlan,type OutfitChoice,type WardrobeItem } from '../runtime/outfit-types.ts'
+import { keepSafariLayout } from './safari-layout.ts'
 import { useEffect,useEffectEvent,useRef,useState,type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ReminderDialog,RemindersList } from './reminders.tsx'
@@ -824,7 +825,7 @@ function App() {
           onClick={() => navigate('Einstellungen')}><Icon name="settings" /><span className="nav-label">Einstellungen</span></button>
       </div>
     </nav>
-    <main id="main-content" tabIndex={-1}>
+    <main id="main-content" tabIndex={-1} ref={keepSafariLayout}>
       <header className="topbar">
         {pilotOpen?<a className="layout-jump" href="#agent-chat"><Icon name="chat" />Zu Pilot</a>:null}
       </header>

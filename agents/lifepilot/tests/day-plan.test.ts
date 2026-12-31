@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { briefingMessage, dayPlan, destination, upcoming, weekReview } from '../../../hub/runtime/day-plan.ts'
+import { briefingMessage, dayPlan, destination, upcoming, weekReview, withTransit } from '../../../hub/runtime/day-plan.ts'
 import { defaultRoutine, type PlanningValues } from '../../../hub/runtime/planning-types.ts'
 import { Store } from '../../../hub/runtime/store.ts'
 
@@ -137,4 +137,26 @@ test('Feste Einstiegshaltestelle: Verbindung startet immer dort, Fußweg davor, 
   const saved = savePlanningSettings(store, values, planningSettings(store).revision)
   assert.equal(saved.places.university.stop?.id, 'de-TEST:1:2')
   assert.throws(() => savePlanningSettings(store, { ...values, places: { ...values.places, university: { ...values.places.university, stop: { label: 'x', id: 'bad id;', lat: 1, lon: 1, walk: 5 } } } }, saved.revision))
+})
+
+test('Feiertag: Arbeit aus dem Wochenrhythmus weckt niemanden, eingetragene Termine schon', () => {
+  const values = planning(); values.blocks[0]!.days = [3, 5]
+  for (const day of ['2026-12-25', '2027-01-01']) {
+    const plan = dayPlan(values, values.routine, [], day)
+    assert.deepEqual([plan.wake, plan.leave, plan.first, plan.departures.length], [null, null, null, 0])
+  }
+  assert.ok(dayPlan(values, values.routine, [], '2027-01-08').wake)
+  assert.equal(dayPlan(values, values.routine, [], '2027-01-06', 'BW').wake, null, 'Dreikönigstag nur im passenden Bundesland')
+  assert.ok(dayPlan(values, values.routine, [], '2027-01-06', 'HH').wake)
+  assert.ok(dayPlan(values, values.routine, [{ title: 'Brunch', start: at('2027-01-01', '10:00') }], '2027-01-01').wake)
+})
+
+test('Unsinnig frühe Verbindung (Nachtbus) wird verworfen, die Schätzung gilt', async () => {
+  const values = planning(), day = '2027-01-08', now = new Date(at(day, '00:30'))
+  const plan = dayPlan(values, values.routine, [{ title: 'Statistik Vorlesung', start: at(day, '08:00') }], day)
+  const ride = (leave: string) => async () => ({ leave: at(day, leave), arrive: at(day, '07:50'), transfers: 1, legs: [] }) as never
+  const night = await withTransit(plan, values, values.routine, ride('03:53'), now)
+  assert.equal(night.leave, plan.leave); assert.equal(night.wake, plan.wake)
+  const usual = await withTransit(plan, values, values.routine, ride('07:05'), now)
+  assert.equal(berlin(usual.leave!), '07:05')
 })

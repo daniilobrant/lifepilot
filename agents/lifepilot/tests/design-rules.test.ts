@@ -42,7 +42,10 @@ test('Abstände kommen aus den festen Stufen',()=>{
 })
 test('Zusammengehörige Knöpfe bleiben in einer Reihe',()=>{
   const [desk,phone]=styles.map(([,css])=>css)
-  assert.match(desk,/\.actions \{ flex-wrap:nowrap; \}/)
+  // Nebeneinander, solange der Platz reicht; sonst in die nächste Zeile statt übereinander (Fehler vom 31.12.2026).
+  assert.match(desk,/\.actions \{ flex-wrap:wrap; \}/)
+  assert.match(desk,/\.actions > button \{[^}]*min-width:min-content;[^}]*max-width:100%;/)
+  assert.deepEqual(hits(desk,/^\.chat[^{\n]*\.actions[^{\n]*button[^{\n]*\{[^}\n]*min-width:\d/gm),[])
   assert.match(phone,/\.row2\{flex-wrap:nowrap\}/)
   // Am iPhone folgt nach der grünen Hauptaktion kein zweiter Knopf in einer eigenen Zeile.
   const code=phoneScript(fileURLToPath(new URL('../../../mobile/app', import.meta.url))).toString('utf8')

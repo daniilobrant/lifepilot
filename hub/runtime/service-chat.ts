@@ -1,3 +1,4 @@
+import { homeRegion } from './holiday-rule.ts'
 import type { Result } from '../../agents/lifepilot/tools/validate.ts'
 import { researchPantryRecipes } from '../connectors/recipe-web.ts'
 import { localRecipePreference,recipeRequest } from './recipe-preferences.ts'
@@ -123,7 +124,7 @@ export async function work() {
       }
     }
     const answers: LookupTools = { store, now: new Date(), ways: { planning: planningSettings(store), context: [], known: knownPlaces(store), search: acceptance ? null : searchPlanningPlaces, transit: acceptance ? null : fetchTransit },
-      entries: planEntries, plan: (entries, day) => { const settings = planningSettings(store), base = dayPlan(settings, settings.routine, entries, day); return acceptance ? Promise.resolve(base) : withTransit(base, settings, settings.routine, fetchTransit, new Date(), entries) },
+      entries: planEntries, plan: (entries, day) => { const settings = planningSettings(store), base = dayPlan(settings, settings.routine, entries, day, homeRegion(store)); return acceptance ? Promise.resolve(base) : withTransit(base, settings, settings.routine, fetchTransit, new Date(), entries) },
       mails: async () => (await readInboxFeed(google, acceptance, store, false)).messages.map(mail => ({ from: mail.from, subject: mail.subject, at: mail.at })) }
     const filled = presetOf(latest) ? null : store.composed(next.id), later = filled ? reminderDialog([filled]) : null
     if (later && 'draft' in later) {

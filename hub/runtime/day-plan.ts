@@ -2,6 +2,8 @@
 // gespeicherten Orten berechnet; nichts davon geht an ein Modell oder einen Dienst.
 import { berlinInstant } from '../../agents/lifepilot/tools/validate.ts'
 import { suggestCategory } from './categories.ts'
+import { holidayName, homeRegion, restsOnHolidays } from './holiday-rule.ts'
+import type { TripState } from './trip-types.ts'
 import { blockCategories, type BlockCategory, type PlanningValues, type Routine } from './planning-types.ts'
 import type { Store } from './store.ts'
 import { taskBoard } from './tasks-board.ts'
@@ -22,6 +24,8 @@ export type WeekReview = {
 }
 
 const buffer = 5
+/** Fährt die nächste passende Verbindung viel früher als geschätzt (Nachtbus, Feiertagsfahrplan), ist sie keine Hilfe: dann gilt die Schätzung. */
+const sensible = (route: Transit | null, estimate: string) => route && Date.parse(estimate) - Date.parse(route.leave) <= 90 * 60_000 ? route : null
 const going: Record<BlockCategory, string> = { university: 'zur Uni', work: 'zur Arbeit', leisure: 'zum Sport' }
 const plain = (value: string) => value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().trim()
 const berlinDay = (iso: string) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(new Date(iso))
@@ -50,17 +54,19 @@ export function destination(planning: PlanningValues, entry: PlanEntry): BlockCa
 }
 
 /** Feste Zeiten aus dem Wochenrhythmus, bei denen der Weg mitzählt. */
-function routineEntries(planning: PlanningValues, day: string): PlanEntry[] {
+function routineEntries(planning: PlanningValues, day: string, region: TripState | null): PlanEntry[] {
   const weekday = (new Date(day + 'T12:00:00Z').getUTCDay() + 6) % 7 + 1
-  return planning.blocks.filter(block => block.travel && block.days.includes(weekday)).flatMap(block => {
+  // An Feiertagen fallen Arbeit und Uni aus: kein Weg, keine Aufstehzeit.
+  const holiday = holidayName(day, region)
+  return planning.blocks.filter(block => block.travel && block.days.includes(weekday) && !(holiday && restsOnHolidays(block.category))).flatMap(block => {
     try { return [{ title: block.title, start: berlinInstant(day + 'T' + block.start), end: berlinInstant(day + 'T' + block.end), category: block.category }] }
     catch { return [] }
   })
 }
 
-export function dayPlan(planning: PlanningValues, routine: Routine, entries: PlanEntry[], day: string): DayPlan {
+export function dayPlan(planning: PlanningValues, routine: Routine, entries: PlanEntry[], day: string, region: TripState | null = null): DayPlan {
   const seen = new Set<string>()
-  const timed = [...entries.filter(entry => berlinDay(entry.start) === day), ...routineEntries(planning, day)]
+  const timed = [...entries.filter(entry => berlinDay(entry.start) === day), ...routineEntries(planning, day, region)]
     .filter(entry => { const key = plain(entry.title) + entry.start; if (seen.has(key)) return false; seen.add(key); return true })
     .sort((a, b) => a.start.localeCompare(b.start))
   const departures: Departure[] = []
@@ -105,7 +111,7 @@ export async function withTransit(plan: DayPlan, planning: PlanningValues, routi
   for (const item of plan.departures) {
     const own = item.category ? undefined : chosen.get(item.title + item.start)
     if (own && wanted.has(item)) {
-      const route = await fetcher(own.from, own.to, minus(item.start, buffer)).catch(() => null)
+      const route = sensible(await fetcher(own.from, own.to, minus(item.start, buffer)).catch(() => null), item.leave)
       departures.push(route ? { ...item, leave: route.leave, minutes: Math.max(1, Math.round((Date.parse(route.arrive) - Date.parse(route.leave)) / 60_000)), route } : item)
       continue
     }
@@ -114,8 +120,8 @@ export async function withTransit(plan: DayPlan, planning: PlanningValues, routi
     const stop = place.stop
     const found = await fetcher(stop ? { id: stop.id } : { lat: home.lat, lon: home.lon }, { lat: place.lat, lon: place.lon }, minus(item.start, buffer)).catch(() => null)
     // Mit fester Haltestelle: erst der Fußweg dorthin, dann die Verbindung ab dort.
-    const route = found && stop ? { ...found, leave: minus(found.leave, stop.walk),
-      legs: [{ mode: 'walk' as const, line: '', from: '', to: stop.label, start: minus(found.leave, stop.walk), end: found.leave }, ...found.legs] } : found
+    const route = sensible(found && stop ? { ...found, leave: minus(found.leave, stop.walk),
+      legs: [{ mode: 'walk' as const, line: '', from: '', to: stop.label, start: minus(found.leave, stop.walk), end: found.leave }, ...found.legs] } : found, item.leave)
     departures.push(route ? { ...item, leave: route.leave, minutes: Math.max(1, Math.round((Date.parse(route.arrive) - Date.parse(route.leave)) / 60_000)), route } : item)
   }
   return settle(plan.day, plan.first, departures, routine)
@@ -144,7 +150,7 @@ export function weekReview(store: Store, planning: PlanningValues, routine: Rout
       busiest: busiest && busiest[1] > 1 ? { day: busiest[0], count: busiest[1] } : null,
       highlights: coming.slice(0, 6).map(entry => ({ title: entry.title, day: berlinDay(entry.start), time: berlinClock(entry.start) })),
       deadlines: deadlines.slice(0, 6).map(item => ({ title: item.title, day: String(item.due_date) })),
-      wake: dayPlan(planning, routine, entries, nextMonday).wake,
+      wake: dayPlan(planning, routine, entries, nextMonday, homeRegion(store)).wake,
     },
   }
 }

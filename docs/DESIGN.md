@@ -35,6 +35,10 @@ Es gibt nur diese Stufen: `--s-1` 4, `--s-2` 8, `--s-3` 12, `--s-4` 16, `--s-5` 
 | Dichte Bildraster ab drei Spalten (Einkauf, Schrank am iPhone) | 8 |
 | Neuer Abschnitt auf einer Seite | 24 |
 
+### Nichts überlappt, auch nicht in Safari
+
+Zeilen mit umbrechendem Text sind Flex, kein Raster in einem Raster. Knöpfe in `.actions` bekommen keine feste `min-width`: Passen sie nicht in eine Zeile, rutscht einer nach unten. Beschriftungen kurz halten, vor allem im schmalen Chat. Neue Oberflächen mit langen Texten und nach dem Verkleinern des Fensters in Safari ansehen, nicht nur in Chrome.
+
 ### Knöpfe stehen immer nebeneinander
 
 1. Zusammengehörige Knöpfe stehen in einer Reihe, auf Mac und iPhone, auch auf schmalen Bildschirmen. Nie untereinander, nie überlappend, nie zweizeilig.

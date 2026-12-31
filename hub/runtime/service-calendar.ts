@@ -16,7 +16,7 @@ import { MacCalendar,holidayCalendar,macCalendarBridge } from '../connectors/mac
 import { type DirectoryEvent,type GoogleStatus } from './agent-directory.ts'
 import { berlinInstant } from '../../agents/lifepilot/tools/validate.ts'
 import { dateInBerlin,mondayOf,shiftDay } from './values.ts'
-import { holidayCheck } from './holiday-rule.ts'
+import { holidayCheck, homeRegion } from './holiday-rule.ts'
 import { importCalendar,importedKeys,type ExternalItem } from './calendar-import.ts'
 import { googleLifePilotCalendar,pendingTripBlocks,syncTripBlock } from './google-appointment.ts'
 import { google,mobile,stopping,store,tripCalendarJobs } from './live.ts'
@@ -188,7 +188,7 @@ export async function dayOverview(now = new Date()) {
   const all = [...entries, ...ahead.entries]
   const tomorrow = shiftDay(today, 1)
   // Bus und Bahn: echte Verbindung von Transitous (gerundete Koordinaten), nicht im Testprofil.
-  const plan = (day: string) => { const base = dayPlan(settings, settings.routine, all, day); return acceptance ? base : withTransit(base, settings, settings.routine, fetchTransit, now, all) }
+  const plan = (day: string) => { const base = dayPlan(settings, settings.routine, all, day, homeRegion(store)); return acceptance ? base : withTransit(base, settings, settings.routine, fetchTransit, now, all) }
   return {
     today: await plan(today), tomorrow: await plan(tomorrow),
     week: weekReview(store, settings, settings.routine, all, today, now), sunday: new Date(today + 'T12:00:00Z').getUTCDay() === 0,

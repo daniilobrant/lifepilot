@@ -2,6 +2,11 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.18.2 · 31. Dezember 2026
+
+- **Kein Wecker an Feiertagen:** Feste Arbeits- und Unizeiten aus dem Wochenrhythmus ergeben an Feiertagen keine Aufsteh- und Losgehzeit mehr, auch in Mitteilungen und am iPhone. Verbindungen, die viel zu früh losfahren, werden nicht mehr vorgeschlagen.
+- **Nichts überlappt:** Knöpfe im Chat und lange Titel auf der Startseite und in Bewerbungen liegen in Safari nicht mehr übereinander.
+
 ## v1.18.1 · 31. Dezember 2026
 
 - **An Feiertagen frei:** Wiederkehrende Termine für Arbeit und Uni fallen an gesetzlichen Feiertagen deines Bundeslands aus. Das gilt beim Übernehmen aus Google und dem Mac-Kalender, für eigene Serien, im Wochenrhythmus und am iPhone. Schon übernommene, unbearbeitete Termine an Feiertagen verschwinden. Freizeit und einzeln eingetragene Termine bleiben.
