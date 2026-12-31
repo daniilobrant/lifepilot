@@ -18,7 +18,7 @@
   --uni-bg: #fbf0b8; --uni-ink: #594600; --uni-marker: #c79a00;
   --free-bg: #d3f0dc; --free-ink: #1d5636; --free-marker: #30935a;
   --blue-bg: #e0ecfb; --blue-ink: #1c4f8c; --teal-bg: #d8f0ee; --teal-ink: #0f5a55; --purple-ink: #4f33a3;
-  --holiday-marker: #6d7a85; --reminder-marker: #6a4bc4; --reminder-bg: #efeafd;
+  --holiday-marker: #55616b; --reminder-marker: #6a4bc4; --reminder-bg: #efeafd;
   /* Rot nur für überfällig, Fehler und Löschen; Gelbbraun für Hinweise. */
   --error: #b3261e; --error-soft: #fbe5e3; --negative: #b3261e; --soft-red: #fbe5e3; --soft-red-ink: #8c1d17;
   --warm: #7a4d00; --warm-soft: #fbeed3; --soft-amber: #fbeed3; --soft-amber-ink: #6b4400; --approval-line: #d9c08c;
@@ -147,7 +147,8 @@ dd { margin: var(--s-1) 0 0; }
 .calendar-weekday { text-align: center; padding: var(--s-1) 0; color: var(--muted); }
 .calendar-day { min-width: 0; min-height: 48px; padding: var(--s-1); border: 1px solid var(--line); border-radius:var(--r-sm); }
 .calendar-day time { display: block; font-size:var(--fs-sm); padding: var(--s-0); }
-.calendar-day[data-outside="true"] time { opacity: .55; }
+.calendar-day[data-outside="true"] time { color: var(--muted); font-weight: 400; }
+.calendar-day[data-outside="true"]:not([data-holiday="true"]) { background: var(--bg); }
 .calendar-day[data-today="true"] { border-color: var(--mint); }
 .calendar-entry, .calendar-legend span { --category-ink: var(--neutral-ink); --category-bg: var(--chip); }
 .calendar-overview [data-category="work"] { --category-ink: var(--work-ink); --category-bg: var(--work-bg); --marker: var(--work-marker); }
@@ -1495,7 +1496,7 @@ select[multiple],select[size]:not([size="1"]) { padding-inline:var(--s-3); backg
 .wardrobe-section + .wardrobe-section {margin-block-start:var(--s-5)}
 .wardrobe-section > h3 {margin:0 0 var(--s-3)}
 .wardrobe-empty {margin:0; color:var(--muted)}
-.wardrobe-inactive > .outfit-piece {filter:grayscale(1);opacity:.62}
+.wardrobe-inactive > .outfit-piece img, .wardrobe-inactive > .outfit-piece svg {filter:grayscale(1);opacity:.62}
 
 .outfit-saved .look-upload {background:none;border:0;box-shadow:none;padding:var(--s-3) 0 0}
 .look-card ul {padding-inline-start:var(--s-4);margin:var(--s-2) 0;color:var(--muted)}
@@ -1816,7 +1817,7 @@ input[type=file]::file-selector-button {
 
 /* Projekte: Schrittzeile mit Frist und Stift ganz rechts */
 .project-checklist li.project-step-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--s-2); flex-wrap: nowrap; }
-.project-step-row .project-step-title { justify-self: start; text-align: left; padding: 0; min-height: 0; font: inherit; color: inherit; overflow-wrap: anywhere; }
+.project-step-row .project-step-title { justify-self: start; text-align: left; padding: 0; min-height: 24px; font: inherit; color: inherit; overflow-wrap: anywhere; }
 .project-step-row[data-completed="true"] .project-step-title { text-decoration: line-through; color: var(--muted); }
 .project-step-row .project-date { justify-self: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .project-edit { display: inline-grid; place-items: center; width: 28px; height: 28px; min-height:var(--h-sm); padding: 0; border-radius:var(--r-sm); color: var(--muted); background: transparent; border: 1px solid transparent; }
@@ -2042,7 +2043,7 @@ input[type=file]::file-selector-button {
 .travel-maps-list li { border: 1.5px solid var(--line); border-radius:var(--r-lg); padding: var(--s-3) var(--s-3); background: transparent; transition: border-color .15s, background-color .15s, opacity .15s; }
 .travel-maps-list li:first-child { border-top: 1.5px solid var(--line); }
 .travel-maps-list li.is-selected { border-color: var(--mint); background: color-mix(in srgb, var(--mint) 9%, transparent); }
-.travel-maps-list li:not(.is-selected) { opacity: .62; }
+.travel-maps-list li:not(.is-selected) { opacity: .85; }
 .travel-maps-list li:not(.is-selected):hover { opacity: .9; }
 .travel-maps-check input[type=checkbox] { accent-color: var(--mint); width: 1.1rem; height: 1.1rem; margin-top: var(--s-0); }
 .travel-maps-check strong { color: var(--ink); }
@@ -2629,7 +2630,7 @@ button.board-chip.board-soon { background: var(--soft-amber); color: var(--soft-
 /* Erinnerungen im Kalender: Haken plus Titel; Startseite „Erinnerungen“. */
 .reminder-line { padding: var(--s-1) var(--s-2) var(--s-1) var(--s-2); gap: var(--s-2); }
 .reminder-line .reminder-done { width: 18px; height: 18px; flex: none; margin: 0; }
-.reminder-line .reminder-open { display: flex; align-items: center; gap: var(--s-2); flex: 1; min-width: 0; padding: var(--s-0) 0; min-height: 0; height: auto; background: none; border: 0; color: inherit; font: inherit; text-align: left; }
+.reminder-line .reminder-open { display: flex; align-items: center; gap: var(--s-2); flex: 1; min-width: 0; padding: var(--s-0) 0; min-height: 24px; height: auto; background: none; border: 0; color: inherit; font: inherit; text-align: left; }
 .reminder-band.compact .reminder-line .reminder-open { gap: var(--s-1); }
 .reminder-week { list-style: none; margin: 0 0 var(--s-2); padding: 0; display: grid; gap: var(--s-0); }
 .reminder-week li { display: flex; align-items: flex-start; gap: var(--s-2); padding: var(--s-2) var(--s-0); border-bottom: 1px solid var(--line); }
@@ -2673,7 +2674,7 @@ button.board-chip.board-soon { background: var(--soft-amber); color: var(--soft-
 input[type="checkbox"], input[type="radio"] { min-width: 20px; min-height: 20px; }
 .board-item-title > input, .reminder-done, .reminder-line .reminder-done { width: 22px; height: 22px; }
 .reminder-band.compact .reminder-line { min-height: 22px; }
-.reminder-band.compact .reminder-line .reminder-open { min-height: 20px; }
+.reminder-band.compact .reminder-line .reminder-open { min-height: 24px; }
 .profile-chip-fixed button { min-width: 24px; min-height:var(--h-sm); display: inline-grid; place-items: center; border-radius:50%; }
 .profile-chip-fixed button:hover { background: var(--chip); }
 .appearance-choice { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -2699,7 +2700,7 @@ input[type="checkbox"], input[type="radio"] { min-width: 20px; min-height: 20px;
 .outfit-space .ward-bar .outfit-primary { flex:none; margin-inline-start:auto; min-height:var(--h-md); white-space:nowrap; }
 .ward-filter { margin-bottom:var(--s-5); }
 .ward-filter button { white-space:nowrap; }
-.ward-filter button span, .wardrobe-section > h3 span, .outfit-tips summary span { font-weight:500; font-size:var(--fs-sm); opacity:.7; margin-inline-start:var(--s-1); font-variant-numeric:tabular-nums; }
+.ward-filter button span, .wardrobe-section > h3 span, .outfit-tips summary span { font-weight:500; font-size:var(--fs-sm); color:var(--muted); margin-inline-start:var(--s-1); font-variant-numeric:tabular-nums; }
 .outfit-space .wardrobe-menu summary.icon-button { background:var(--card); }
 
 .outfit-result { scroll-margin-block-start:1rem; }
@@ -3237,10 +3238,10 @@ strong + small, strong + span.muted, .board-title + small { margin-top:var(--s-1
 @container main (max-width:640px) { .start-top { grid-template-columns:minmax(0,1fr); } }
 .now-card { display:grid; align-content:start; gap:var(--s-4); padding:var(--s-4); margin:0; min-width:0; } .now-main { display:grid; gap:var(--s-1); min-width:0; }
 .now-card small { color:var(--muted); } .now-main > span { color:var(--muted); font-size:var(--fs-sm); } .board-late { color:var(--error); }
-.now-card .now-title { padding:0; margin:0; min-height:0; border:0; background:none; color:var(--ink); font-size:var(--fs-lg); font-weight:600; line-height:1.3; text-align:left; text-decoration:none; white-space:normal; overflow-wrap:anywhere; }
+.now-card .now-title { padding:0; margin:0; min-height:24px; border:0; background:none; color:var(--ink); font-size:var(--fs-lg); font-weight:600; line-height:1.3; text-align:left; text-decoration:none; white-space:normal; overflow-wrap:anywhere; }
 .now-card button.now-title:hover { color:var(--mint); } .now-card .departure-note { margin-top:var(--s-2); }
 /* Monat: Uhrzeit klein, der Titel darf zwei Zeilen haben; Erinnerungen sind nur ein Punkt neben dem Datum. */
-.calendar-month .calendar-entry { display:block; white-space:normal; overflow:hidden; } .calendar-month .calendar-entry small { display:block; font-size:var(--fs-xs); opacity:.8; }
+.calendar-month .calendar-entry { display:block; white-space:normal; overflow:hidden; } .calendar-month .calendar-entry small { display:block; font-size:var(--fs-xs); }
 .calendar-month .calendar-entry span { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; line-height:1.25; overflow-wrap:break-word; hyphens:auto; }
 .calendar-reminder-dot { width:6px; height:6px; border-radius:50%; background:var(--reminder-marker); flex:none; }
 .calendar-month .calendar-more { width:100%; min-height:24px; padding:0 var(--s-1); color:var(--muted); font-size:var(--fs-xs); text-align:left; }
@@ -3387,3 +3388,13 @@ strong + small, strong + span.muted, .board-title + small { margin-top:var(--s-1
 .form-window-body > .scent-form > .actions:last-child { gap:var(--s-2); margin-top:0; } .form-window-body > .scent-form > .actions > button { padding:0 var(--s-4); }
 /* Fehlermeldungen im Outfit-Assistenten bleiben beim Scrollen sichtbar. */
 .outfit-space :is(.outfit-feedback, .fragrance-panel > p, .resale-panel > p)[role="alert"] { position:sticky; top:var(--s-3); z-index:5; padding:var(--s-3) var(--s-4); background:var(--card); border:1px solid var(--error); border-radius:var(--r-md); box-shadow:var(--shadow-pop); }
+/* Kleine Textknöpfe bekommen mindestens 24 px Trefferhöhe. */
+button.link, button.reminder-count, button.board-source, .weather-card button.link { min-height:24px; }
+.news-meta a, .news-links a { display:inline-block; padding-block:var(--s-1); margin-block:calc(var(--s-1) * -1); }
+.calendar-day .calendar-date-button { min-width:24px; }
+/* Druck sofort spürbar machen: beim Drücken leicht nachgeben, federnd zurück. */
+@media (prefers-reduced-motion: no-preference) {
+  button, .button-like, summary { transition:scale .2s cubic-bezier(.2,.8,.2,1), background-color .15s ease, border-color .15s ease, color .15s ease; }
+  button:active:not(:disabled), .button-like:active { scale:.97; transition-duration:.06s; }
+  .calendar-entry:active:not(:disabled), .order-card > summary:active { scale:.99; }
+}

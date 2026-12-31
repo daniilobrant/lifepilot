@@ -99,6 +99,14 @@ Farbe steht nie allein, daneben steht immer ein Wort oder Symbol.
 - Tag, Woche und Monat sind auf Mac und iPhone derselbe Umschalter. Die Woche hat am Mac immer ein Stundenraster, Ganztägiges steht darüber.
 - Ein Hauptknopf je Ansicht. Aktualisieren, Prüfen und Importieren sind nie grün gefüllt.
 
+## Bewegung
+
+- Jeder Knopf reagiert beim Berühren, nicht erst beim Loslassen (leichtes Nachgeben).
+- Am iPhone folgen Blätter und das Zurückwischen dem Finger. Loslassen entscheidet nach Weg und Schwung, sonst federt es zurück.
+- Neue Seiten kommen von rechts, die vorige von links. Reiter wechseln ohne Bewegung.
+- Federnd und kurz (bis 0,42 s), jederzeit unterbrechbar. Mit „Bewegung reduzieren“ entfällt die Bewegung.
+- Text hat mindestens 4,5 : 1 Kontrast. Nebensächliches bekommt `--muted`, keine Durchsichtigkeit.
+
 ## Vor dem Ausliefern
 
 Neue Ansichten im Beispielprofil ansehen: 1440 und 1024 Pixel breit, iPhone, hell und dunkel. Nichts läuft über, nichts überlappt.

@@ -71,12 +71,16 @@ let fading,undoing=null
 const say=(text,short,action)=>{clearTimeout(fading);const box=$('status');if(!action)undoing=null;box.innerHTML=text?`<span>${esc(text)}</span>${action?`<button data-act="${action.act}">${esc(action.label)}</button>`:''}`:'';box.hidden=!text;if(text)fading=setTimeout(()=>say(''),action?.stay||(short?4000:9000))}
 /** Rückfrage in der App statt im Browserdialog. */
 const head=title=>`<div class="head"><b>${esc(title)}</b><button type="button" data-act="close">Abbrechen</button></div>`
+// Bewegung: federnd, kurz, jederzeit unterbrechbar; mit „Bewegung reduzieren“ entfällt sie ganz.
+const calm=matchMedia('(prefers-reduced-motion: reduce)')
+const spring=CSS.supports('transition-timing-function','linear(0,1)')?'linear(0,.066,.202,.36,.51,.639,.742,.821,.878,.918,.946,.977,.991,1)':'cubic-bezier(.2,.8,.2,1)'
+const move=(el,frames,ms=340)=>calm.matches||!el?.animate?null:el.animate(frames,{duration:ms,easing:spring})
 const ask=(text,ok,detail='',look='danger')=>new Promise(done=>{const box=document.createElement('div'),before=document.activeElement;box.className='ask-box'
   box.innerHTML=`<div role="alertdialog" aria-modal="true" aria-label="${esc(text)}"><b>${esc(text)}</b>${detail?`<p>${esc(detail)}</p>`:''}<div class="row2"><button type="button" class="secondary" data-no>Abbrechen</button><button type="button" class="${look}" data-yes>${esc(ok)}</button></div></div>`
   const end=value=>{box.remove();before?.focus?.();done(value)}
   box.addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('[data-yes]'))end(true);else if(e.target===box||e.target.closest('[data-no]'))end(false)})
   box.addEventListener('keydown',e=>{if(e.key==='Escape')end(false)})
-  document.querySelector('.phone').append(box);box.querySelector('[data-no]').focus()})
+  document.querySelector('.phone').append(box);move(box.firstChild,[{opacity:0,transform:'scale(.94)'},{opacity:1,transform:'none'}],260);box.querySelector('[data-no]').focus()})
 /** Betrag in Cent, wie getippt: „12,50“, „12.50“, „1.250“ oder „1.250,00 €“. */
 const centsOf=value=>{const v=String(value??'').replace(/[\s€']/g,''),n=v.includes(',')?(/^[\d.]*,\d{1,2}$/.test(v)?Number(v.replace(/\./g,'').replace(',','.')):NaN):/^\d{1,3}(\.\d{3})+$/.test(v)?Number(v.replace(/\./g,'')):/^\d+(\.\d{1,2})?$/.test(v)?Number(v):NaN;return Math.round(n*100)}
 const stamp=()=>data?new Date(data.created).toLocaleString('de-DE',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):''
@@ -150,7 +154,7 @@ async function pictures(){
     return
   }
   try{
-    const res=await fetch('/pictures.bin',{cache:'no-store',headers:picTag&&Object.keys(pics).length?{'if-none-match':picTag}:{}})
+    const res=await fetch('/pictures.bin',{cache:'no-store',signal:AbortSignal.timeout(60_000),headers:picTag&&Object.keys(pics).length?{'if-none-match':picTag}:{}})
     if(res.status===304||!res.ok)return
     const bytes=new Uint8Array(await res.arrayBuffer());pics=(await unseal(bytes)).pictures||{};picTag=res.headers.get('etag')||''
     await put('pictures',bytes);await put('picTag',picTag)
@@ -1088,12 +1092,22 @@ function sheet(){
   }
   if(!html)state.sheet=null
   const box=$('sheet'),open=!html?false:shownSheet!==state.sheet,left=!html&&!box.hidden
-  if(open&&box.hidden)opener=document.activeElement
+  const rising=open&&box.hidden,gone=left&&!calm.matches?box.firstChild:null
+  if(rising)opener=document.activeElement
+  if(gone)sheetAway(gone)
   box.hidden=!html;box.innerHTML=html?`<div class="panel" role="dialog" aria-modal="true" tabindex="-1">${html}</div>`:''
   shownSheet=state.sheet||''
   for(const el of [document.querySelector('header'),$('view'),$('nav')])el.inert=Boolean(html)
-  if(html){backForms(box,again_);const panel=box.firstChild;panel.setAttribute('aria-label',panel.querySelector('.head b')?.textContent||'Eingabe');if(open)panel.focus({preventScroll:true})}
+  if(html){backForms(box,again_);const panel=box.firstChild;panel.setAttribute('aria-label',panel.querySelector('.head b')?.textContent||'Eingabe');if(open)panel.focus({preventScroll:true});if(rising){move(panel,[{transform:'translateY(100%)'},{transform:'none'}],420);move(box,[{backgroundColor:'transparent'},{}],260)}}
   else if(left){prefill='';if(opener?.isConnected)opener.focus({preventScroll:true});opener=null}
+}
+/** Geschlossenes Blatt gleitet von seiner jetzigen Stelle nach unten weg; bedienbar ist es dabei nicht mehr. */
+function sheetAway(panel){
+  const ghost=document.createElement('div'),from=panel.style.transform||'none';ghost.className='sheet-ghost';ghost.inert=true;ghost.ariaHidden='true'
+  for(const form of panel.querySelectorAll('form'))delete form.dataset.form
+  for(const el of panel.querySelectorAll('[id]'))el.removeAttribute('id')
+  ghost.append(panel);document.querySelector('.phone').append(ghost);move(ghost,[{},{backgroundColor:'transparent'}],240)
+  const run=move(panel,[{transform:from},{transform:'translateY(100%)'}],240);if(run){run.onfinish=run.oncancel=()=>ghost.remove()}else ghost.remove()
 }
 /** Ungespeicherte Eingaben eines Formulars merken und nach dem Neuzeichnen zurücklegen. */
 const altered=el=>el.type==='checkbox'||el.type==='radio'?el.checked!==el.defaultChecked:el.tagName==='SELECT'?[...el.options].some(o=>o.selected!==o.defaultSelected)&&!(el.selectedIndex===0&&![...el.options].some(o=>o.defaultSelected)):el.type!=='file'&&el.value!==el.defaultValue
@@ -1101,7 +1115,7 @@ const fieldKey=el=>[el.form?.dataset.form,el.form?.dataset.id,el.name,/checkbox|
 const fieldsOf=root=>[...root.querySelectorAll('form:not([data-sent]):not([data-form=studio]) :is(input,select,textarea)[name]')]
 const keepForms=root=>fieldsOf(root).filter(altered).map(el=>[fieldKey(el),/checkbox|radio/.test(el.type)?el.checked:el.value])
 const backForms=(root,kept)=>{if(!kept.length)return;const all=new Map(fieldsOf(root).map(el=>[fieldKey(el),el]));for(const[k,v]of kept){const el=all.get(k);if(el)typeof v==='boolean'?el.checked=v:el.value=v}}
-const APP_VERSION='1.13 · App 48'
+const APP_VERSION='1.16.0 · App 54'
 // Profil, Planung und Mitteilungen: Stand vom Mac plus wartende Änderungen (gehen raus, sobald der Mac erreichbar ist).
 function profileView(){const fields={...(data.profile?.fields||{})};for(const o of ops)if(o.type==='profile.set')for(const[k,c]of Object.entries(o.fields||{}))fields[k]=c.value;return fields}
 function planningView(){const p=structuredClone(data.profile?.planning||{routine:{},blocks:[]});for(const o of ops)if(o.type==='planning.set'){if(o.routine)Object.assign(p.routine,o.routine);if(o.blocks)p.blocks=o.blocks};return p}
@@ -1197,7 +1211,10 @@ function addTarget(){
 }
 function render(top){
   const own=state.page==='settings'
-  const [title,sub,html]=own?settings():!data?welcome():isLocked(pageArea[state.page])?locked(pageArea[state.page]):pages[state.page]()
+  // Ein Anzeigefehler betrifft nur diese Seite; Tableiste und Daten bleiben nutzbar.
+  let title='LifePilot',sub='',html=''
+  try{[title,sub,html]=own?settings():!data?welcome():isLocked(pageArea[state.page])?locked(pageArea[state.page]):pages[state.page]()}
+  catch{html='<div class="hero"><b>Diese Seite lässt sich gerade nicht anzeigen</b><span>Deine Daten sind weiter gespeichert.</span></div><button class="secondary" data-act="update">Erneut versuchen</button>'}
   const scroll=$('view').scrollTop,here=`${state.page}:${state.id}`,kept=shown===here?keepForms($('view')):[]
   $('title').textContent=title;$('sub').textContent=sub;$('view').innerHTML=html;backForms($('view'),kept)
   $('view').dataset.page=state.page
@@ -1225,13 +1242,15 @@ function go(target){
   if(page==='search'){state.id='';say('');render(true);return $('q')?.focus()}
   if(page==='tasks'&&id)state.seg.tasks=Object.keys(areaNames).indexOf(id)
   else state.id=id
-  say('');render(true)
+  say('');render(true);slide(28)
 }
+/** Neue Seite kommt von rechts, die vorige von links. */
+const slide=x=>move($('view'),[{opacity:0,transform:`translateX(${x}px)`},{opacity:1,transform:'none'}],320)
 function back(quiet){
   if(chat.open)return closeChat()
   if(state.sheet){state.sheet=null;return sheet()}
   const last=state.stack.pop()
-  if(last){state.page=last.page;state.id=last.id;if(!quiet)say('');return render(last.scroll||true)}
+  if(last){state.page=last.page;state.id=last.id;if(!quiet)say('');render(last.scroll||true);return void slide(-28)}
   if(!isTab(state.page)){state.page=state.page==='settings'?'start':'more';state.id='';say('');render(true)}
 }
 
@@ -1541,7 +1560,7 @@ async function readReceipt(blob,shot=''){
   if(offline&&!shot)return keepShot('receipt',blob)
   say('Kassenbon wird am Mac gelesen …')
   try{
-    const res=await fetch('/receipt',{method:'POST',headers:{'content-type':'image/jpeg','x-lifepilot-write':data.write},body:blob})
+    const res=await fetch('/receipt',{method:'POST',signal:AbortSignal.timeout(60_000),headers:{'content-type':'image/jpeg','x-lifepilot-write':data.write},body:blob})
     if(!res.ok){say(res.status===422?'Auf dem Foto war kein Bon lesbar. Fotografiere ihn gerade und näher.':res.status===403?'Finanzen sind am Mac nicht für das iPhone freigegeben.':'Der Mac konnte den Bon gerade nicht lesen. '+(await res.text()).slice(0,120));return}
     receipt=await res.json();shotOpen=shot;say('');state.sheet='receipt:';sheet()
   }catch{offline=true;if(shot){render();return say('Der Mac ist noch nicht erreichbar. Das Foto bleibt aufgehoben.')}await keepShot('receipt',blob)}
@@ -1593,7 +1612,7 @@ async function enablePush(){
   if(sub&&!same){await sub.unsubscribe();sub=null}
   if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:server})
   const j=sub.toJSON()
-  const res=await fetch('/push',{method:'POST',headers:{'content-type':'application/json','x-lifepilot-write':data.write},body:JSON.stringify({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth})})
+  const res=await fetch('/push',{method:'POST',signal:AbortSignal.timeout(15_000),headers:{'content-type':'application/json','x-lifepilot-write':data.write},body:JSON.stringify({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth})})
   if(!res.ok)return say('Der Mac hat das Abo nicht angenommen. '+(await res.text()).slice(0,120))
   localStorage.setItem('push','on');say('Mitteilungen sind eingeschaltet.',true);void update(true)
 }
@@ -1603,16 +1622,29 @@ document.addEventListener('toggle',e=>{const k=e.target.dataset?.k;if(k)e.target
 const sheetDirty=()=>(state.sheet==='pieces:'&&pieces_.length>0)||(state.sheet==='painting:')||[...document.querySelectorAll('#sheet form input,#sheet form textarea,#sheet form select')].some(el=>el.type==='checkbox'||el.type==='radio'?el.checked!==el.defaultChecked:el.tagName==='SELECT'?[...el.options].some(o=>o.selected!==o.defaultSelected):el.value!==el.defaultValue)
 const closeSheet=async()=>{const from=state.sheet;if(sheetDirty()&&!await ask(from==='pieces:'?'Erkannte Teile verwerfen?':from==='painting:'?'Produktbild abbrechen?':'Eingaben verwerfen?',from==='painting:'?'Schließen':'Verwerfen'))return;if(state.sheet!==from)return;if(from==='pieces:')pieces_=[];state.sheet=null;render()}
 let swipe
+const canBack=()=>state.stack.length>0||!isTab(state.page)
 document.addEventListener('touchstart',e=>{
   const t=e.touches[0],inView=e.target.closest('#view'),inSheet=e.target.closest('.panel .head')
-  swipe={x:t.clientX,y:t.clientY,edge:t.clientX<28,view:!!inView&&!e.target.closest('input,textarea,select,.seg,.strip,.chart'),sheet:!!inSheet}
+  swipe=e.touches.length>1?null:{x:t.clientX,y:t.clientY,lastX:t.clientX,lastY:t.clientY,at:e.timeStamp,vx:0,vy:0,edge:t.clientX<28,view:!!inView&&!e.target.closest('input,textarea,select,.seg,.strip,.chart'),sheet:!!inSheet,panel:e.target.closest('.panel')}
 },{passive:true})
+// Blatt und Seite folgen dem Finger; über den Anschlag hinaus geht es nur zäh weiter.
+document.addEventListener('touchmove',e=>{
+  const s=swipe;if(!s)return
+  const t=e.touches[0],dt=Math.max(1,e.timeStamp-s.at);s.vx=(t.clientX-s.lastX)/dt;s.vy=(t.clientY-s.lastY)/dt;s.lastX=t.clientX;s.lastY=t.clientY;s.at=e.timeStamp
+  if(calm.matches)return
+  const dx=t.clientX-s.x,dy=t.clientY-s.y
+  if(s.sheet&&s.panel)s.panel.style.transform=`translateY(${dy>0?dy:dy/8}px)`
+  else if(s.edge&&!state.sheet&&!chat.open&&canBack()&&(s.pull||dx>10&&Math.abs(dy)<dx)){s.pull=true;$('view').style.transform=`translateX(${Math.max(0,dx)}px)`}
+},{passive:true})
+const settle=el=>{const from=el.style.transform;if(!from)return;el.style.transform='';move(el,[{transform:from},{transform:'none'}],340)}
+document.addEventListener('touchcancel',()=>{if(swipe?.panel)settle(swipe.panel);settle($('view'));swipe=null},{passive:true})
 document.addEventListener('touchend',e=>{
   if(!swipe)return
-  const t=e.changedTouches[0],dx=t.clientX-swipe.x,dy=t.clientY-swipe.y,s=swipe;swipe=null
-  if(s.sheet){if(dy>70&&Math.abs(dx)<60)closeSheet();return}
+  const t=e.changedTouches[0],dx=t.clientX-swipe.x,dy=t.clientY-swipe.y,s=swipe,rest=e.timeStamp-s.at>90;swipe=null
+  // Ein kurzer Schwung zählt wie der Weg, den er noch zurücklegen würde.
+  if(s.sheet){const reach=dy+(rest?0:s.vy*160);if(dy>12&&reach>Math.min(160,(s.panel?.offsetHeight||400)*.35)&&Math.abs(dx)<Math.max(60,dy)){void closeSheet().then(()=>{if(s.panel?.isConnected&&s.panel.parentElement?.id==='sheet')settle(s.panel)})}else if(s.panel)settle(s.panel);return}
   if(state.sheet)return
-  if(s.edge){if(dx>70&&Math.abs(dy)<60)back();return}
+  if(s.edge){const go_=dx>24&&dx+(rest?0:s.vx*160)>110&&Math.abs(dy)<Math.max(60,dx);if(go_){$('view').style.transform='';back()}else settle($('view'));return}
   if(!s.view||Math.abs(dx)<70||Math.abs(dy)>45)return
   const step=dx<0?1:-1
   // Im Kalender blättert Wischen Tage oder Wochen, sonst die Reiter oben.
@@ -1641,7 +1673,7 @@ async function refreshChat(){
   clearTimeout(chat.timer)
   if(chat.open)chat.timer=setTimeout(refreshChat,chat.view?.busy||chat.view?.state==='queued'?1500:6000)
 }
-function openChat(){chat.open=true;$('chat').hidden=false;document.body.classList.add('chatting');drawChat();void refreshChat()}
+function openChat(){const shut=$('chat').hidden;chat.open=true;$('chat').hidden=false;if(shut)move($('chat'),[{transform:'translateY(100%)'},{transform:'none'}],420);document.body.classList.add('chatting');drawChat();void refreshChat()}
 function closeChat(){chat.open=false;clearTimeout(chat.timer);stopListening();$('chat').hidden=true;document.body.classList.remove('chatting')}
 const bubble=m=>`<div class="msg ${m.who}">${m.lines.map(l=>`<p>${esc(l)}</p>`).join('')}</div>`
 // Karte von LifePilot selbst, Teilaufträge einer Nachricht und Sprung in den passenden Bereich.
@@ -1928,7 +1960,7 @@ async function boot(){
 addEventListener('hashchange',()=>location.reload())
 // Beim Zurückkommen sendet die App wartende Änderungen und holt still den neuesten Stand.
 // Neue App-Version am Mac: beim Zurückkehren selbst neu laden (Home-Bildschirm-Apps laufen sonst mit der alten Fassung weiter).
-async function checkVersion(){try{const t=await (await fetch('/sw.js',{cache:'no-store'})).text(),v=/lifepilot-mobile-v(\d+)/.exec(t)?.[1];if(v&&v!==APP_VERSION.replace(/^.*App\s*/,'')&&!chat.recording&&!chat.busy&&!ops.length)location.reload()}catch{}}
+async function checkVersion(){try{const t=await (await fetch('/sw.js',{cache:'no-store',signal:AbortSignal.timeout(8_000)})).text(),v=/lifepilot-mobile-v(\d+)/.exec(t)?.[1];if(v&&v!==APP_VERSION.replace(/^.*App\s*/,'')&&!chat.recording&&!chat.busy&&!ops.length)location.reload()}catch{}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(codeKey){lockAgain();render()}}else{void update(true);if(chat.open)void refreshChat();void checkVersion()}})
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='code'||e.target.id==='pin'))e.target.nextElementSibling?.click()})
 boot().catch(()=>{reveal();say('Die App konnte nicht starten.')})

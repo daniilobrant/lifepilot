@@ -9,6 +9,8 @@ LifePilot bindet an 127.0.0.1. Die CLI öffnet den Browser mit einem einmaligen 
 
 Für eine lokale Sicherung verwende **./bin/lifepilot backup --confirm**. Der CLI-Hilfetext erklärt Status und Wiederherstellung. Prüfe Wiederherstellungen mit einer Testkopie.
 
+**Tägliche Sicherung (seit 1.16.0).** LifePilot legt jeden Tag eine Kopie in `user-data/local/backups` an, öffnet sie und vergleicht den Umfang aller Tabellen. Die Kopien liegen unverschlüsselt auf demselben Mac wie die Daten und verlassen ihn nicht; gegen einen Defekt des Macs hilft nur eine zusätzliche Kopie, etwa mit Time Machine. Aufgeräumt werden nur eigene Tageskopien (`auto-…`). Wiederherstellen: `./bin/lifepilot stop`, `./bin/lifepilot restore auto-JJJJ-MM-TT.sqlite3 --confirm`, `./bin/lifepilot start`. Der bisherige Stand wird dabei selbst gesichert.
+
 
 
 ## Privaten Chat lokal freigeben

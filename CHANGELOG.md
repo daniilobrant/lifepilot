@@ -2,6 +2,15 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.16.0 · 31. Dezember 2026
+
+- **Tägliche Sicherung:** LifePilot sichert den Datenbestand jeden Tag selbst, öffnet die Kopie und prüft sie. Es bleiben sieben Tage und je eine Kopie der vier Wochen davor. Stand unter Einstellungen → Allgemein.
+- **iPhone-App fühlt sich direkter an:** Knöpfe reagieren beim Berühren, Blätter und Seiten folgen dem Finger und gleiten federnd. Mit „Bewegung reduzieren“ entfällt das.
+- **iPhone-App bleibt, wo du warst:** Sie lud sich bei jeder Rückkehr neu, weil zwei Versionsnummern nicht zusammenpassten.
+- **Schwaches Netz:** Antwortet der Mac nicht, startet die App nach wenigen Sekunden aus ihrer Kopie. App-Dateien werden gepackt und nur bei Änderungen übertragen.
+- **Besser lesbar:** Blasse Zähler, Feiertage und Nachbartage im Kalender haben jetzt genug Kontrast, kleine Textknöpfe eine größere Trefferfläche.
+- **Fehler bleiben klein:** Lässt sich eine Seite am iPhone nicht anzeigen, bleibt der Rest der App bedienbar.
+
 ## v1.15.3 · 28. Dezember 2026
 
 - **Kleidung löschen klappt immer:** Auch Teile aus gespeicherten Looks lassen sich löschen. Sie verschwinden dann auch aus dem Look, die Rückfrage sagt das vorher.

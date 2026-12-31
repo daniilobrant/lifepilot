@@ -11,4 +11,7 @@ test('Agentenprofil, Hub und package.json haben dieselbe Version', () => {
   assert.equal(manifest.version, version, 'agents/lifepilot/manifest.json „version“ mit hub/runtime/settings.ts angleichen')
   assert.equal(manifest.hub, version, 'agents/lifepilot/manifest.json „hub“ mit hub/runtime/settings.ts angleichen')
   assert.equal(pkg.version, version)
+  // Weichen App- und Zwischenspeicher-Nummer ab, lädt sich die iPhone-App bei jeder Rückkehr neu.
+  const app = readFileSync(new URL('../../../mobile/app/app.js', import.meta.url), 'utf8'), worker = readFileSync(new URL('../../../mobile/app/sw.js', import.meta.url), 'utf8')
+  assert.equal(/APP_VERSION='([^']+)'/u.exec(app)?.[1], `${version} · App ${/lifepilot-mobile-v(\d+)/u.exec(worker)?.[1]}`)
 })

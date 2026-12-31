@@ -71,7 +71,7 @@ type Followup = { turn: number, input: string, previousResult: Result | null, sh
 type Run = { waiting?:'news', local?:LocalView, ways?:WayView[], projectChange?:ProjectChange, seriesChange?:SeriesChange, previous_run?:string|null, parent_run?:string|null, updated_at:string, financeChanges?:FinanceChange[], groceryChange?:GroceryAnswer, financeChange?:FinanceChange, googleSync?: 'pending' | 'saved' | 'removed' | null, id: string, input: string, state: State, origin: 'ui' | 'cli', result: Result | null,
   error: string | null, turn: number, followups: Followup[], version: string, approvals: Approval[], memory: Entry[], context: TaskContext[],
   reference_day: string | null, sourceName: string | null }
-type Snapshot = { modelProvider?: ModelProvider, modelChoice?: ModelChoice, codexInstalled?: boolean, claudeInstalled?: boolean, cloudModel?: boolean, directTestChat?:boolean, nightbot?:boolean, googleAppointmentWrite?: boolean, modelName?: string, version: string, acceptance: boolean, chatMode: 'disabled' | 'synthetic' | 'private', runs: Run[], tasks?: TaskRow[], schedule?: ScheduleRow[], connectors?: ConnectorEntry[],
+type Snapshot = { backup?: { last: string, ok: boolean, failed: boolean }, modelProvider?: ModelProvider, modelChoice?: ModelChoice, codexInstalled?: boolean, claudeInstalled?: boolean, cloudModel?: boolean, directTestChat?:boolean, nightbot?:boolean, googleAppointmentWrite?: boolean, modelName?: string, version: string, acceptance: boolean, chatMode: 'disabled' | 'synthetic' | 'private', runs: Run[], tasks?: TaskRow[], schedule?: ScheduleRow[], connectors?: ConnectorEntry[],
   agents: { name: string, description: string, version: string }[],
   calendarTarget?: { name: string, account: string } | null
   fixtures: { ui: string, cli: string, memory: string } | null }
@@ -2122,6 +2122,10 @@ function App() {
             {snapshot.chatMode==='private' ? null : <div className="card settings"><h2>KI-Modelle</h2><p>{snapshot.chatMode==='disabled' ? 'Wartet auf Freigabe' : 'Bereit für Testdaten'}</p></div>}
             {snapshot.chatMode==='private'&&snapshot.modelChoice ? <ModelSettings provider={snapshot.modelProvider??'claude'} choice={snapshot.modelChoice} busy={busy} installed={{claude:!!snapshot.claudeInstalled,codex:!!snapshot.codexInstalled}}
               change={(path,input)=>void mutate(path,input)}/> : null}
+            {snapshot.backup ? <div className="card settings"><h2>Datensicherung</h2>
+              {snapshot.backup.failed ? <p role="alert">Die heutige Sicherung hat nicht geklappt. LifePilot versucht es in zehn Minuten erneut. Prüfe, ob auf dem Mac genug Speicher frei ist.</p> : null}
+              <p>{snapshot.backup.last ? 'Zuletzt am '+new Intl.DateTimeFormat('de-DE',{dateStyle:'long',timeZone:'UTC'}).format(new Date(snapshot.backup.last+'T12:00Z'))+' gesichert und geprüft.' : 'Die erste Sicherung entsteht kurz nach dem Start.'}</p>
+              <small>LifePilot sichert jeden Tag automatisch auf diesem Mac: sieben Tage und je eine Kopie der vier Wochen davor.</small></div> : null}
             <details className="card settings"><summary>Verbesserung anfragen</summary>
               <form onSubmit={async event => {
                 event.preventDefault()

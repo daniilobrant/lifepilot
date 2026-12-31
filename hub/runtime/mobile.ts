@@ -1,3 +1,4 @@
+import { gzipSync } from 'node:zlib'
 // iPhone-Zugriff: verschlüsselter Stand in einem eigenen Ordner und ein zweiter, sehr kleiner Server.
 // Dieser Server kennt keine LifePilot-Schnittstellen. Er liefert die leere App und die verschlüsselten Dateien und nimmt ausschließlich
 // die in mobile-sync.ts aufgezählten Änderungen an. Auf Wunsch beantwortet er dazu eine einzige Klartextfrage für Siri-Kurzbefehle
@@ -646,7 +647,11 @@ export class Mobile {
         }
         const entry = Object.hasOwn(files, path) ? files[path] : undefined
         if (!entry) return send(404, 'text/plain', 'Nicht gefunden.')
-        send(200, entry[1], readFileSync(join(this.app, entry[0])))
+        // App-Dateien: unverändert nur bestätigen, sonst gepackt senden. Das spart über das VPN rund zwei Drittel.
+        const raw = readFileSync(join(this.app, entry[0])), etag = tag(raw), zip = /\bgzip\b/u.test(String(req.headers['accept-encoding'] ?? '')) && !entry[1].startsWith('image/png')
+        const head = { etag, vary: 'accept-encoding', 'cache-control': 'no-cache', 'content-security-policy': policy, 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' }
+        if (req.headers['if-none-match'] === etag) { res.writeHead(304, head); return res.end() }
+        res.writeHead(200, { ...head, 'content-type': entry[1], ...(zip && { 'content-encoding': 'gzip' }) }); res.end(zip ? gzipSync(raw) : raw)
       } catch (error) { error instanceof Problem ? send(error.status, 'text/plain; charset=utf-8', error.message) : send(500, 'text/plain', 'Fehler.') }
     })
     server.once('error', () => { console.error('Der iPhone-Port ist belegt.'); this.server = undefined })

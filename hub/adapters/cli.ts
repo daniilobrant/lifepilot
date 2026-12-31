@@ -114,7 +114,7 @@ async function start() {
 }
 
 async function restore(name: string | undefined) {
-  if (!name || !/^[\dTZ-]+-[0-9a-f-]{36}\.sqlite3$/.test(name)) throw new Error('Ungültiger Sicherungsname.')
+  if (!name || !/^(?:[\dTZ-]+-[0-9a-f-]{36}|auto-\d{4}-\d{2}-\d{2})\.sqlite3$/.test(name)) throw new Error('Ungültiger Sicherungsname.')
   const lock = createServer()
   await new Promise<void>((resolve, reject) => {
     lock.once('error', () => reject(new Error('Stoppe die Instanz vor der Wiederherstellung.')))

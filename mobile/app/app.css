@@ -59,7 +59,7 @@ button.check::after{content:"";position:absolute;inset:-12px}
 .seg{display:flex;background:var(--panel);border-radius:var(--r-lg);padding:var(--s-1);gap:var(--s-1);overflow-x:auto;scrollbar-width:none}.seg::-webkit-scrollbar{display:none}
 .seg button{flex:1 0 auto;padding:var(--s-2) var(--s-2);min-height:40px;border-radius:var(--r-md);font-size:var(--fs-sm);color:var(--muted);white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 3px #0002}
-.seg em{font-style:normal;font-size:var(--fs-xs);margin-left:var(--s-1);opacity:.65}
+.seg em{font-style:normal;font-size:var(--fs-xs);margin-left:var(--s-1)}
 .week{display:grid;grid-template-columns:repeat(7,1fr);gap:var(--s-1);text-align:center}
 .week button{padding:var(--s-2) 0;border-radius:var(--r-md);font-size:var(--fs-xs);color:var(--muted)}.week button b{display:block;font-size:var(--fs-md);color:var(--ink)}
 .week button[aria-pressed=true],.week button[aria-pressed=true] b{background:var(--mint);color:var(--on-accent)}.week button[aria-pressed=true] b{background:none}
@@ -207,7 +207,7 @@ details.more{border-top:1px solid var(--line);padding-top:var(--s-2)}details.mor
 ol.steps{margin:0;padding:var(--s-2) 0 var(--s-2) var(--s-5);display:grid;gap:var(--s-2);font-size:var(--fs-md);line-height:1.45}
 
 /* Feiertage: nur Markierung in eigener Farbe */
-:root{--holiday-marker:#5f6c77}:root[data-theme=dark]{--holiday-marker:#a9b4be}@media(prefers-color-scheme:dark){:root:not([data-theme]){--holiday-marker:#a9b4be}}
+:root{--holiday-marker:#505c66}:root[data-theme=dark]{--holiday-marker:#a9b4be}@media(prefers-color-scheme:dark){:root:not([data-theme]){--holiday-marker:#a9b4be}}
 .bar[data-c=holiday]{background:var(--holiday-marker)}.row.holiday b{color:var(--holiday-marker)}
 
 /* iOS-Safari gibt Datums- und Zeitfeldern eine feste Mindestbreite: hier dürfen sie schrumpfen, damit nichts überlappt oder hinausragt. */
@@ -224,7 +224,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 .month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--s-1);text-align:center}
 .month .mhead{display:contents}.month .mhead span{font-size:var(--fs-xs);color:var(--muted);padding:var(--s-1) 0}
 .month button{min-height:52px;padding:var(--s-2) 0 var(--s-1);border-radius:var(--r-md);background:var(--card);border:1px solid var(--line);color:var(--ink);display:grid;align-content:start}
-.month button b{font-size:var(--fs-md);font-weight:600}.month button.out{opacity:.4}.month button[data-today]{border-color:var(--mint)}
+.month button b{font-size:var(--fs-md);font-weight:600}.month button.out{background:none}.month button.out b{color:var(--muted);font-weight:400}.month button[data-today]{border-color:var(--mint)}
 .month button[aria-pressed=true]{background:var(--mint);border-color:var(--mint)}.month button[aria-pressed=true] b{color:var(--on-accent)}.month button[aria-pressed=true] .dots i{box-shadow:0 0 0 1.5px var(--on-accent)}
 .holiday-band{margin:0 0 var(--s-2);padding:var(--s-2) var(--s-3);border-radius:var(--r-md);font-size:var(--fs-sm);font-weight:600;color:var(--holiday-marker);background:color-mix(in srgb,var(--holiday-marker) 12%,transparent)}
 .free{margin:0 var(--s-1);font-size:var(--fs-sm);color:var(--muted)}
@@ -233,7 +233,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 /* Monat groß: Zellen mit Tagesnummer, Feiertag und Terminleisten */
 .month.big{gap:var(--s-1)}
 .mcell{min-height:84px;padding:var(--s-1) var(--s-1);border-radius:var(--r-md);background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;gap:var(--s-0);min-width:0;overflow:hidden;cursor:pointer;text-align:left}
-.mcell>b{font-size:var(--fs-sm);font-weight:600;padding-left:var(--s-0)}.mcell.out{opacity:.4}.mcell[data-today]{border-color:var(--mint)}
+.mcell>b{font-size:var(--fs-sm);font-weight:600;padding-left:var(--s-0)}.mcell.out{background:none}.mcell.out>b{color:var(--muted);font-weight:400}.mcell[data-today]{border-color:var(--mint)}
 .mcell.sel{background:var(--accent-soft);border-color:var(--mint)}.mcell.sel>b{color:var(--accent-ink)}
 .mcell[data-holiday]{background:color-mix(in srgb,var(--holiday-marker) 14%,var(--card))}.mcell[data-holiday]>b,.mcell .hname{color:var(--holiday-marker)}
 .mcell .hname{font-size:var(--fs-xs);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:var(--s-0)}
@@ -333,7 +333,7 @@ details.more summary,#sheet details.more summary{min-height:44px;display:flex;al
 .flat.big{width:100%;aspect-ratio:1/1.08;border-radius:var(--r-lg);padding:var(--s-4);gap:var(--s-2)}
 .strip{display:flex;gap:var(--s-2);overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;min-width:0}.strip::-webkit-scrollbar{display:none}.strip>*{flex:none}
 .quick button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:var(--r-full);padding:var(--s-2) var(--s-4);font-size:var(--fs-sm);min-height:44px;white-space:nowrap}
-.quick button em{font-style:normal;font-size:var(--fs-xs);opacity:.65;margin-left:var(--s-1)}.quick button[aria-pressed=true]{background:var(--mint);border-color:var(--mint);color:var(--on-accent);font-weight:600}
+.quick button em{font-style:normal;font-size:var(--fs-xs);margin-left:var(--s-1)}.quick button[aria-pressed=true]{background:var(--mint);border-color:var(--mint);color:var(--on-accent);font-weight:600}
 .studio{padding:var(--s-4);gap:var(--s-3)}.studio>*{min-width:0}.studio label:not(.tickline){display:grid;gap:var(--s-2);font-size:var(--fs-sm);font-weight:600;color:var(--muted)}.studio input,.studio select{font-weight:400}
 .studio details{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.studio details .row{padding-inline:0}.studio .body{display:grid;gap:var(--s-2);padding-bottom:var(--s-4);min-width:0}.studio .body>*{min-width:0}.studio .label{margin:var(--s-1) 0 0}
 .studio .tickline{color:var(--ink);font-size:var(--fs-md)}.tickline input[type=checkbox]{flex:none;accent-color:var(--mint);padding:0}
@@ -490,3 +490,13 @@ b+small,strong+small{margin-top:var(--s-1)}
 .w-week{display:grid;gap:var(--s-4);min-width:0}.w-week .w-strip{padding:var(--s-3) 0;border-block:1px solid var(--line)}
 .w-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}.w-days button{display:grid;justify-items:center;gap:var(--s-1);min-height:44px;padding:var(--s-2) 0;border-radius:var(--r-sm);font-variant-numeric:tabular-nums}.w-days button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent-ink)}
 .facts.inset{padding:0}.facts.inset p{color:var(--ink)}
+
+/* Druck sofort spürbar machen (Reaktion beim Berühren, nicht erst beim Loslassen); Blatt gleitet beim Schließen weg. */
+button,summary,[role=button],.mcell{transition:scale .2s cubic-bezier(.2,.8,.2,1)}
+button:active:not(:disabled),[role=button]:active,summary:active,.mcell:active{scale:.96;transition-duration:.06s}
+.row:active:not(:disabled),button.card:active,.row:has(>button:active){scale:.985}
+button.row:active{background:var(--panel)}
+.panel{box-shadow:0 60px 0 var(--bg)}
+.sheet-ghost{position:absolute;inset:0;z-index:10;background:#0008;display:flex;align-items:flex-end;pointer-events:none}
+.seg button{min-width:44px}
+@media(prefers-reduced-motion:reduce){button,summary,[role=button],.mcell{transition:none}button:active:not(:disabled),[role=button]:active,summary:active,.mcell:active{scale:1;opacity:.7}}

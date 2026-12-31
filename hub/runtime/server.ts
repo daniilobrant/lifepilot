@@ -63,6 +63,7 @@ import { forModel, lookup, type LookupTools } from './chat-lookup.ts'
 import { presetOf } from './chat-presets.ts'
 import type { LocalReply } from './chat-local.ts'
 import { cityOf, weatherFromChat } from './weather-chat.ts'
+import { backupState, dailyBackup } from './backups.ts'
 import { fetchOutfitWeather, outfitLocation, weekForecast } from '../connectors/outfit-weather.ts'
 import { outfitGarment, productWardrobeFields, textProductColor } from './outfit-fields.ts'
 import { matchProductPhoto } from './outfit-catalog.ts'
@@ -2893,7 +2894,7 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     if (path === '/api/state') {
       store.expire()
       const target = acceptance ? undefined : macCalendar.preferred(store)
-      return reply(res, 200, { version, acceptance, nightbot, chatMode,directTestChat:audit, modelName: cloudModel ? providerNames[modelFor('chat').provider] : 'LifePilot (lokal)', modelProvider: modelProvider(), modelChoice: modelChoice(), codexInstalled: codexInstalled(), claudeInstalled: await claudeAvailable(), cloudModel,
+      return reply(res, 200, { version, acceptance, nightbot, backup: { ...backupState(join(data, 'backups')), failed: backupFailed }, chatMode,directTestChat:audit, modelName: cloudModel ? providerNames[modelFor('chat').provider] : 'LifePilot (lokal)', modelProvider: modelProvider(), modelChoice: modelChoice(), codexInstalled: codexInstalled(), claudeInstalled: await claudeAvailable(), cloudModel,
         googleAppointmentWrite: !acceptance && google.status().some(item => item.service === 'calendar-test' && item.connected), calendarTarget: target ? { name: target.name, account: target.account } : null,
         agents: [manifest], connectors, runs: store.list(), tasks: store.workspace.list(), schedule: store.workspace.schedule(), fixtures: acceptance ? fixtures : null })
     }
@@ -3103,6 +3104,13 @@ const server = createServer({ requestTimeout: 10_000, headersTimeout: 5000, keep
 const adapter = createSocketServer(socket => { server.emit('connection', socket) })
 adapter.once('error', () => { console.error('Lokaler Adapter nicht erreichbar.'); stop(); process.exitCode = 1 })
 let interval: NodeJS.Timeout | undefined
+let backupFailed = false
+/** Einmal am Tag sichern; nicht, während Pilot gerade arbeitet. */
+function saveDay() {
+  if (stopping || active) return
+  try { dailyBackup(store.db, join(data, 'backups'), dateInBerlin()); backupFailed = false }
+  catch { backupFailed = true; console.error(new Date().toISOString(), 'Die tägliche Sicherung ist fehlgeschlagen.') }
+}
 function stop() {
   if (stopping) return
   stopping = true
@@ -3151,6 +3159,10 @@ server.listen(port, '127.0.0.1', () => {
       }
       void work().catch(() => console.error('Auftragsverarbeitung unterbrochen.'))
     }, 350)
+    if (!acceptance && !audit) {
+      setTimeout(saveDay, 45_000).unref()
+      setInterval(saveDay, 10 * 60_000).unref()
+    }
     try { mobile.start() } catch { console.error('Der iPhone-Zugriff konnte nicht starten.') }
     setInterval(() => void sendBriefings(), 30_000).unref()
     setInterval(() => void sendNotifications(), 60_000).unref()
