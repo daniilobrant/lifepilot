@@ -2,11 +2,13 @@
  * Termine aus Google und dem Mac-Kalender als eigene LifePilot-Termine übernehmen (Import, nur in eine Richtung).
  * Danach sind sie in LifePilot bearbeitbar wie jeder eigene Termin; Änderungen gehen nie zurück an Google oder den Mac.
  * Doppelte (gleicher Termin aus mehreren Quellen oder schon in LifePilot, auch mit anderem Titel) werden nur einmal geführt.
+ * Wiederkehrende Arbeits- und Unitermine an Feiertagen werden nie übernommen (holiday-rule.ts).
  * Ändert sich ein unbearbeiteter Termin an der Quelle, zieht LifePilot nach; selbst bearbeitete oder entfernte bleiben, wie du sie hast.
  */
 import { randomUUID } from 'node:crypto'
 import type { Store } from './store.ts'
-import { suggestCategory, type Category } from './categories.ts'
+import { guessCategory } from './categories.ts'
+import { holidayCheck } from './holiday-rule.ts'
 import { dateInBerlin, shiftDay } from './values.ts'
 import { trips } from './trips.ts'
 import { looksLikeReminder, syncImportedReminder } from './reminders.ts'
@@ -26,13 +28,7 @@ export function sameAppointment(a: { title: string, start: string, end?: string 
 }
 const sameDay = (a: { title: string, day: string }, b: { title: string, day: string }) => a.day === b.day && [...words(a.title)].some(word => words(b.title).has(word))
 
-export function guessCategory(title: string, location = ''): Category {
-  const found = suggestCategory(title, location)
-  if (found) return found
-  if (/\b(?:werkstudent|arbeit|meeting|büro|schicht)/iu.test(title)) return 'work'
-  if (/\b(?:vorlesung|übung|tutorium|thesis|bachelor|master|hochschule|klausur)/iu.test(title)) return 'university'
-  return 'leisure'
-}
+export { guessCategory }
 
 /** Tage eines ganztägigen Termins (Ende ist bei Google exklusiv), höchstens 21. */
 function allDays(item: ExternalItem) {
@@ -46,6 +42,7 @@ function allDays(item: ExternalItem) {
  * Gleicht die Termine im Zeitraum ab. `items` sind alle Termine aus Google und dem Mac in diesem Zeitraum.
  * Gibt zurück, welche Quell-Schlüssel jetzt in LifePilot vertreten sind (für die Anzeige: diese nicht zusätzlich als fremde Termine zeigen).
  */
+const paused = 'feiertag|'
 const berlinClock = (iso: string) => new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
 export function importCalendar(store: Store, items: ExternalItem[], from: string, through: string, now = new Date(), complete = true) {
   const result = { created: 0, updated: 0, archived: 0 }
@@ -68,6 +65,23 @@ export function importCalendar(store: Store, items: ExternalItem[], from: string
       .run(row.key, row.task_id, row.fingerprint, row.revision, row.at, row.ends_at, row.state ?? 'active', row.location, dateInBerlin(now))
     // „Vitamine nehmen“, „Prüfungsanmeldung“ …: eine Erinnerung statt vieler Termine. Eine Serie (gleiche Kennung) wird eine
     // wiederkehrende Erinnerung; früher übernommene, unbearbeitete Termine dazu werden entfernt.
+    // An Feiertagen fällt die Wiederholung aus: merken, damit sie nirgends als fremder Termin auftaucht; Übernommenes und Unbearbeitetes geht weg.
+    const off = holidayCheck(store, items), pausedKeys = new Set<string>()
+    items = items.filter(item => {
+      if (looksLikeReminder(item.title) || !off(item)) return true
+      const key = item.source[0] + ':' + item.id + (item.allDay ? '#' + item.start.slice(0, 10) : ''), row = rows.get(key)
+      pausedKeys.add(key)
+      if (row?.state === 'removed') return false
+      if (row?.state === 'active' && row.task_id) {
+        let task; try { task = store.workspace.get(row.task_id) } catch { task = undefined }
+        if (task && (task.status !== 'open' || task.revision !== row.revision)) return false
+        if (task) { store.workspace.update(task.id, task.revision, { status: 'archived' }, 'kalender-import'); result.archived++ }
+      }
+      save({ key, task_id: '', fingerprint: paused + [item.title, item.start, item.end].join('|'), revision: 0, at: null, ends_at: null, location: null, state: 'own' })
+      return false
+    })
+    // Gilt die Ausnahme nicht mehr (anderes Bundesland, anderer Bereich), wird der Termin wieder normal übernommen.
+    for (const [key, row] of rows) if (row.fingerprint.startsWith(paused) && !pausedKeys.has(key)) rows.delete(key)
     const series = new Map<string, ExternalItem[]>()
     for (const item of items) if (looksLikeReminder(item.title)) {
       const base = item.source[0] + ':' + item.id.split('@')[0]
@@ -160,7 +174,7 @@ export function importCalendar(store: Store, items: ExternalItem[], from: string
       for (const key of keys) save({ key, task_id: made.id, fingerprint, revision: fresh.revision, at, ends_at: endsAt, location: item.location ?? null })
       result.created++
     }
-    for (const key of seenReminder) seen.add(key)
+    for (const key of [...seenReminder, ...pausedKeys]) seen.add(key)
     // Verschwunden an der Quelle (im abgeglichenen Zeitraum, noch nicht vorbei): unbearbeitete Übernahmen entfernen.
     const day = dateInBerlin(now)
     for (const row of complete ? rows.values() : []) {

@@ -12,6 +12,7 @@ import { reminderAlerts } from './reminders.ts'
 import { saveEventPlace } from './event-places.ts'
 import { planningSettings } from './planning-settings.ts'
 import { adoptSeries, prepareSeries } from './calendar-series.ts'
+import { holidayName, homeRegion, restsOnHolidays } from './holiday-rule.ts'
 
 export const appointmentRepeats = { none: 'Nie', daily: 'Täglich', weekdays: 'An Werktagen', weekly: 'Wöchentlich' } as const
 type Repeat = keyof typeof appointmentRepeats
@@ -52,6 +53,12 @@ export function createAppointment(store: Store, input: AppointmentInput, actor =
       if (repeat !== 'none') for (let day = shiftDay(date, 1); day <= (until as string) && days.length < 120; day = shiftDay(day, 1)) {
         const weekday = new Date(day + 'T12:00:00Z').getUTCDay()
         if (repeat === 'daily' || repeat === 'weekdays' && weekday >= 1 && weekday <= 5 || repeat === 'weekly' && weekday === new Date(date + 'T12:00:00Z').getUTCDay()) days.push(day)
+      }
+      // Ganztägige Serien für Arbeit und Uni: Feiertage bleiben frei.
+      if (repeat !== 'none' && restsOnHolidays(category)) {
+        const region = homeRegion(store), open = days.filter(day => !holidayName(day, region))
+        if (!open.length) throw new Problem(400, 'In diesem Zeitraum liegen nur Feiertage.')
+        days.splice(0, days.length, ...open)
       }
       for (const day of days) {
         const task = store.workspace.add(null, { title, detail: note, kind: 'appointment', date: day, category }, actor)

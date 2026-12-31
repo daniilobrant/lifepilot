@@ -20,3 +20,12 @@ export function suggestCategory(title: string, detail: string): Category | null 
   if (/\b(?:freizeit|volleyball|gym|fitness|freunde|kino|urlaub|geburtstagsfeier)\b/iu.test(text)) hits.push('leisure')
   return hits.length === 1 ? hits[0]! : null
 }
+
+/** Bereich eines übernommenen Termins, notfalls Freizeit. */
+export function guessCategory(title: string, location = ''): Category {
+  const found = suggestCategory(title, location)
+  if (found) return found
+  if (/\b(?:werkstudent|arbeit|meeting|büro|schicht)/iu.test(title)) return 'work'
+  if (/\b(?:vorlesung|übung|tutorium|thesis|bachelor|master|hochschule|klausur)/iu.test(title)) return 'university'
+  return 'leisure'
+}

@@ -1,3 +1,5 @@
+import { holidayName, restsOnHolidays } from './holiday-rule.ts'
+import type { TripState } from './trip-types.ts'
 import type { Store } from './store.ts'
 import { Problem } from './settings.ts'
 import { berlinInstant } from '../../agents/lifepilot/tools/validate.ts'
@@ -100,13 +102,13 @@ export function savePlanningSettings(store: Store, value: unknown, revision: unk
 }
 
 /** Belegte Zeiten aus dem Wochenrhythmus für die angefragten Tage, auf Wunsch mit Hin- und Rückweg. */
-export function routineBusy(settings: PlanningValues, date: string, days: number): BusySpan[] {
+export function routineBusy(settings: PlanningValues, date: string, days: number, region: TripState | null = null): BusySpan[] {
   const busy: BusySpan[] = []
   for (let offset = 0; offset < days; offset++) {
     const day = shiftDay(date, offset)
-    const weekday = (new Date(day + 'T12:00:00Z').getUTCDay() + 6) % 7 + 1
+    const weekday = (new Date(day + 'T12:00:00Z').getUTCDay() + 6) % 7 + 1, holiday = holidayName(day, region)
     for (const item of settings.blocks) {
-      if (!item.days.includes(weekday)) continue
+      if (!item.days.includes(weekday) || holiday && restsOnHolidays(item.category)) continue
       const travel = item.travel ? settings.places[item.category].travel * 60_000 : 0
       try {
         busy.push({ at: new Date(Date.parse(berlinInstant(day + 'T' + item.start)) - travel).toISOString(),

@@ -1,3 +1,4 @@
+import { homeRegion } from './holiday-rule.ts'
 import { berlinInstant } from '../../agents/lifepilot/tools/validate.ts'
 import { Problem } from './settings.ts'
 import { isDate, shiftDay } from './values.ts'
@@ -45,7 +46,7 @@ export function availability(workspace: Workspace, query: FreeQuery, now = Date.
     const toDay = berlinInstant(shiftDay(day, 1) + 'T00:00')
     if (workspace.hasUntimedAppointment(day, fromDay, toDay)) datesWithUntimedAppointments.push(day)
     const firstInstant = new Date(first).toISOString()
-    const busy = [...workspace.busySpans(firstInstant, end), ...extraBusy, ...(routine ? routineBusy(routine, day, 1) : [])]
+    const busy = [...workspace.busySpans(firstInstant, end), ...extraBusy, ...(routine ? routineBusy(routine, day, 1, homeRegion(workspace)) : [])]
       .filter(item => item.at < end && item.endsAt > firstInstant)
       .sort((a, b) => a.at.localeCompare(b.at))
 

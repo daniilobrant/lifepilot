@@ -2,6 +2,10 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.18.1 · 31. Dezember 2026
+
+- **An Feiertagen frei:** Wiederkehrende Termine für Arbeit und Uni fallen an gesetzlichen Feiertagen deines Bundeslands aus. Das gilt beim Übernehmen aus Google und dem Mac-Kalender, für eigene Serien, im Wochenrhythmus und am iPhone. Schon übernommene, unbearbeitete Termine an Feiertagen verschwinden. Freizeit und einzeln eingetragene Termine bleiben.
+
 ## v1.18.0 · 31. Dezember 2026
 
 - **⌘K findet alles:** Die Suche kennt jetzt auch Reisen, Bestellungen, Bewerbungen, Erinnerungen, Einkauf, Vorrat, Rezepte, Finanzen, Kleidung und Düfte und springt direkt dorthin.

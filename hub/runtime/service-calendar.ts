@@ -16,6 +16,7 @@ import { MacCalendar,holidayCalendar,macCalendarBridge } from '../connectors/mac
 import { type DirectoryEvent,type GoogleStatus } from './agent-directory.ts'
 import { berlinInstant } from '../../agents/lifepilot/tools/validate.ts'
 import { dateInBerlin,mondayOf,shiftDay } from './values.ts'
+import { holidayCheck } from './holiday-rule.ts'
 import { importCalendar,importedKeys,type ExternalItem } from './calendar-import.ts'
 import { googleLifePilotCalendar,pendingTripBlocks,syncTripBlock } from './google-appointment.ts'
 import { google,mobile,stopping,store,tripCalendarJobs } from './live.ts'
@@ -26,7 +27,14 @@ export const macCalendar = new MacCalendar(macCalendarBridge(join(root, 'dist/Li
  * Ohne Freigabe oder ohne Kalenderhilfe bleibt die Liste leer. */
 export const macEventCache = new Map<string, { at: number, events: Awaited<ReturnType<MacCalendar['events']>> }>()
 export let macCalendarDenied = 0, macEventsComplete = true
-export async function macEvents(from: string, through: string) {
+google.paused = events => holidayCheck(store, events)
+export async function macEvents(from: string, through: string, all = false) {
+  const events = await readMacEvents(from, through)
+  if (all || !events.length) return events
+  const off = holidayCheck(store, events)
+  return events.filter(event => !off(event))
+}
+async function readMacEvents(from: string, through: string) {
   macEventsComplete = false
   // Nur das Hauptprofil liest den Mac-Kalender: Demo-, Test- und Prüfprofile sehen nie echte Termine.
   if (acceptance || nightbot || audit || Date.now() - macCalendarDenied < 2 * 60_000) return []
@@ -70,12 +78,12 @@ export async function runCalendarImport(force = false) {
     let complete = true
     for (let offset = 0; offset < 121; offset += 7) {
       const start = berlinInstant(shiftDay(first, offset) + 'T00:00'), end = berlinInstant(shiftDay(first, Math.min(121, offset + 7)) + 'T00:00')
-      for (const item of await Promise.allSettled(calendarSources().map(calendar => google.calendarRange(start, end, calendar)))) {
+      for (const item of await Promise.allSettled(calendarSources().map(calendar => google.calendarRange(start, end, calendar, true)))) {
         if (item.status === 'rejected' || item.value.limited) { complete = false; if (item.status === 'rejected') continue }
         for (const event of item.value.events) if (!sent.has(event.id)) items.push({ source: 'google', id: event.id, title: event.title, start: event.start, end: event.end, allDay: event.allDay, ...(event.location && { location: event.location }) })
       }
     }
-    for (const event of await macEvents(from, through)) items.push({ source: 'mac', id: event.id, title: event.title, allDay: event.allDay,
+    for (const event of await macEvents(from, through, true)) items.push({ source: 'mac', id: event.id, title: event.title, allDay: event.allDay,
       start: event.allDay ? dateInBerlin(new Date(event.start)) : event.start, end: event.allDay ? shiftDay(dateInBerlin(new Date(event.end)), 1) : event.end, ...(event.location && { location: event.location }) })
     // Nur wenn Google vollständig gelesen wurde, dürfen verschwundene Termine entfernt werden; sonst bleibt alles stehen.
     await importMacReminders()

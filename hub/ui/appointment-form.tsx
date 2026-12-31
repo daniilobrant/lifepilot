@@ -57,6 +57,7 @@ export function AppointmentForm({api,day,close,saved}:{api:Api,day:string,close:
           <label>Hinweis 1{alertSelect('alert1')}</label>
           <label>Hinweis 2{alertSelect('alert2')}</label>
         </div>
+        {repeat!=='none'?<small>Arbeit und Uni fallen an Feiertagen automatisch aus.</small>:null}
       </details>
       {place?<details className="reminder-more" open><summary>Weg</summary>
         <div className="reminder-grid">

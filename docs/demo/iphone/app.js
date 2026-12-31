@@ -1030,7 +1030,7 @@ function sheet(){
       ${allDay?'':`<div class="pair"><label>Beginn<input name="start" type="time" required value="${esc(v.start||'10:00')}"></label><label>Ende<input name="end" type="time" required value="${esc(v.end||'11:00')}"></label></div>`}
       <details class="more"${repeat!=='none'||v.alert1||v.alert2?' open':''}><summary>Wiederholen &amp; Hinweise</summary>
         <label>Wiederholen<select name="repeat">${opt([['none','Nie'],['daily','Täglich'],['weekdays','An Werktagen'],['weekly','Wöchentlich']],repeat)}</select></label>
-        ${repeat!=='none'?`<label>Endet am<input name="until" type="date" required value="${esc(v.until||shift(v.date||id||today(),90))}"></label>`:''}
+        ${repeat!=='none'?`<label>Endet am<input name="until" type="date" required value="${esc(v.until||shift(v.date||id||today(),90))}"></label><p class="note">Arbeit und Uni fallen an Feiertagen automatisch aus.</p>`:''}
         <div class="pair"><label>Hinweis 1<select name="alert1">${opt(alertOpts,v.alert1)}</select></label><label>Hinweis 2<select name="alert2">${opt(alertOpts,v.alert2)}</select></label></div></details>
       ${apptDraft.place?`<details class="more" open><summary>Weg</summary><div class="pair"><label>Von<select name="origin">${opt(Object.entries(origins),origin)}</select></label><label>Mit<select name="mode">${opt(Object.entries(travelModes),v.mode||'transit')}</select></label></div>
         ${origin==='other'?(apptDraft.other?`<p class="note">Start: ${esc(apptDraft.other.label)} <button type="button" class="linkish inline" data-appt-clear="other">Ändern</button></p>`:searchRow('other','Startort suchen')):''}</details>`:''}
@@ -1121,7 +1121,7 @@ const fieldKey=el=>[el.form?.dataset.form,el.form?.dataset.id,el.name,/checkbox|
 const fieldsOf=root=>[...root.querySelectorAll('form:not([data-sent]):not([data-form=studio]) :is(input,select,textarea)[name]')]
 const keepForms=root=>fieldsOf(root).filter(altered).map(el=>[fieldKey(el),/checkbox|radio/.test(el.type)?el.checked:el.value])
 const backForms=(root,kept)=>{if(!kept.length)return;const all=new Map(fieldsOf(root).map(el=>[fieldKey(el),el]));for(const[k,v]of kept){const el=all.get(k);if(el)typeof v==='boolean'?el.checked=v:el.value=v}}
-const APP_VERSION='1.18.0 · App 57'
+const APP_VERSION='1.18.1 · App 58'
 // Profil, Planung und Mitteilungen: Stand vom Mac plus wartende Änderungen (gehen raus, sobald der Mac erreichbar ist).
 function profileView(){const fields={...(data.profile?.fields||{})};for(const o of ops)if(o.type==='profile.set')for(const[k,c]of Object.entries(o.fields||{}))fields[k]=c.value;return fields}
 function planningView(){const p=structuredClone(data.profile?.planning||{routine:{},blocks:[]});for(const o of ops)if(o.type==='planning.set'){if(o.routine)Object.assign(p.routine,o.routine);if(o.blocks)p.blocks=o.blocks};return p}

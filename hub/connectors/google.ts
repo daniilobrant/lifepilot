@@ -76,6 +76,8 @@ export class GoogleConnector {
   private readonly attempts = new Map<string, OAuthAttempt>()
   private readonly epochs: Record<GoogleService, number> = { calendar: 0, 'calendar-write':0, gmail: 0, 'gmail-content': 0, 'calendar-test': 0, 'gmail-sort': 0 }
   private gmailRetryAt = 0
+  /** Blendet Termine aus, die wegen eines Feiertags ausfallen (gesetzt vom Kalenderdienst). */
+  paused?: (events: GoogleEvent[]) => (event: GoogleEvent) => boolean
   private readonly inboxMailCache = new Map<string,{until:number,mail:MailContent}>()
   private readonly refreshing = new Map<GoogleService, Promise<string>>()
 
@@ -368,7 +370,7 @@ export class GoogleConnector {
   }
 
   /** `calendar`: ohne Angabe der Hauptkalender, „read:<ID>“ ein weiterer eigener oder abonnierter Kalender (nur lesend), sonst der LifePilot-Kalender. */
-  async calendarRange(start: string, end: string, calendar?: string) {
+  async calendarRange(start: string, end: string, calendar?: string, all = false) {
     const other = calendar?.startsWith('read:') ? calendar.slice(5) : undefined
     if (other !== undefined) calendar = other
     const service = calendar && other === undefined ? 'calendar-test' : 'calendar'
@@ -393,7 +395,8 @@ export class GoogleConnector {
       const location = display(event.location, 200)
       events.push({ id, title: display(event.summary, 180) || 'Termin ohne Titel', start, end, allDay, ...(location && { location }) })
     }
-    return { events, limited: Boolean(data.nextPageToken) }
+    const off = all ? undefined : this.paused?.(events)
+    return { events: off ? events.filter(event => !off(event)) : events, limited: Boolean(data.nextPageToken) }
   }
 
   private mailHeader(id: string, data: Record<string, unknown>): GoogleMail {

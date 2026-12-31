@@ -3,6 +3,7 @@ import type {SeriesBlock,SeriesChange,SeriesDefinition,SeriesPlan} from './calen
 import {berlinInstant} from '../../agents/lifepilot/tools/validate.ts'
 import {Problem} from './settings.ts'
 import {dateInBerlin,isDate,shiftDay} from './values.ts'
+import {holidayName,restsOnHolidays} from './holiday-rule.ts'
 import {personalProfile} from './personal-profile.ts'
 import {publicHoliday,travelDays} from './trip-windows.ts'
 import {tripStates,type TripState} from './trip-types.ts'
@@ -63,13 +64,20 @@ export function prepareSeries(store:Store,plan:SeriesPlan,day=dateInBerlin(),clo
   if(!isDate(start)||stop&&(!isDate(stop)||stop<day||stop<start||Date.parse(stop)-Date.parse(start)>730*86400_000)||
     !stop&&start>shiftDay(day,730))throw new Problem(400,'Wähle einen gültigen Zeitraum mit Startdatum und optionalem Ende innerhalb von zwei Jahren.')
   if(seriesKind==='appointment'&&endTime!<=startTime)throw new Problem(400,'Das Ende eines Termins muss nach dem Beginn am selben Tag liegen.')
-  const region=plan.excludeHolidays?plan.region??holidayRegion(personalProfile(store).fields.location):null
+  // Arbeit und Uni fallen an Feiertagen immer aus, auch ohne ausdrücklichen Wunsch.
+  const rests=seriesKind==='appointment'&&restsOnHolidays(category)
+  const region=plan.excludeHolidays||rests?plan.region??holidayRegion(personalProfile(store).fields.location):null
   if(plan.excludeHolidays&&!region)throw new Problem(400,'Welches Bundesland gilt für die Feiertage dieser Serie?')
   const first=start<day?day:start
   const definition:SeriesDefinition={title,kind:seriesKind,weekdays:[...new Set(plan.weekdays)].sort((a,b)=>a-b),startDate:start,
     endDate:stop,startTime,endTime:seriesKind==='appointment'?endTime:null,category,region}
   try{
     const generated=expand(definition,first,stop??shiftDay(first,reminderHorizon),clock.toISOString())
+    if(rests&&!region)generated.blocks=generated.blocks.filter(block=>{
+      const name=holidayName(block.date,null)
+      if(name)generated.skipped.push({date:block.date,name})
+      return !name
+    })
     if(!generated.blocks.length)throw new Problem(400,'In diesem Zeitraum gibt es keinen zukünftigen passenden Wochentag.')
     const conflict=store.db.prepare(`SELECT t.title FROM schedule s JOIN tasks t ON t.id=s.task_id
       WHERE s.kind='slot' AND s.state!='dismissed' AND t.status='open' AND s.at<? AND s.ends_at>? ORDER BY s.at LIMIT 1`)
