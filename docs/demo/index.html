@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LifePilot zum Durchklicken</title>
+<meta name="description" content="Klickbare Vorführung von LifePilot am Mac und am iPhone mit erfundenen Beispieldaten.">
+<link rel="icon" href="iphone/icon.svg">
+<style>
+:root { --bg:#f3f4f6; --card:#fff; --ink:#17181a; --muted:#5b6068; --line:#dcdee2; --green:#1f6b45; --tint:#d9f0e2; color-scheme:light }
+:root[data-design=dark] { --bg:#161719; --card:#1f2022; --ink:#f2f3f4; --muted:#a8acb3; --line:#36383c; --green:#5bbf83; --tint:#234431; color-scheme:dark }
+* { box-sizing:border-box }
+html, body { height:100%; margin:0 }
+body { display:flex; flex-direction:column; background:var(--bg); color:var(--ink); font:15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif }
+header { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; padding:12px 20px; padding-top:max(12px, env(safe-area-inset-top)); border-bottom:1px solid var(--line); background:var(--card) }
+h1 { margin:0; font-size:17px; letter-spacing:-.01em } header p { margin:0; color:var(--muted); font-size:13px; flex:1 1 220px }
+.seg { display:flex; gap:2px; padding:3px; border-radius:10px; background:var(--bg); border:1px solid var(--line) }
+button, header a { min-height:34px; padding:0 14px; border:0; border-radius:8px; background:none; color:var(--ink); font:inherit; font-weight:500; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center }
+button[aria-pressed=true] { background:var(--card); box-shadow:0 1px 3px #0003; font-weight:600 } header a { color:var(--green); padding:0 }
+:focus-visible { outline:2px solid var(--green); outline-offset:2px }
+main { flex:1; min-height:0; display:grid; place-items:center; padding:20px }
+iframe { display:block; border:0; width:100%; height:100%; background:var(--bg) }
+body[data-ansicht=mac] .frame { width:100%; max-width:1480px; height:100%; border:1px solid var(--line); border-radius:12px; overflow:hidden; box-shadow:0 12px 40px #0002 }
+body[data-ansicht=iphone] .frame { width:414px; max-width:100%; height:min(100%, 868px); padding:12px; border-radius:54px; background:#0b0c0d; box-shadow:0 12px 40px #0004, inset 0 0 0 1px #4a4d52 }
+body[data-ansicht=iphone] iframe { border-radius:42px }
+@media (max-width:760px) {
+  header { padding:8px 12px; gap:8px } header p { display:none } h1 { flex:1 1 100% } button { min-height:44px }
+  main { padding:0; place-items:stretch } body[data-ansicht] .frame { width:100%; max-width:none; height:100%; padding:0; border:0; border-radius:0; box-shadow:none } body[data-ansicht] iframe { border-radius:0 }
+}
+</style>
+</head>
+<body data-ansicht="mac">
+<header>
+  <h1>LifePilot zum Durchklicken</h1>
+  <p>Alle Namen, Termine und Beträge sind erfunden. Änderungen gelten nur, bis du die Seite neu lädst.</p>
+  <div class="seg" role="group" aria-label="Gerät"><button type="button" data-ansicht="mac">Mac</button><button type="button" data-ansicht="iphone">iPhone</button></div>
+  <div class="seg" role="group" aria-label="Design"><button type="button" data-design="light">Hell</button><button type="button" data-design="dark">Dunkel</button></div>
+  <a href="https://github.com/daniilobrant/lifepilot">Zur Beschreibung</a>
+</header>
+<main><div class="frame"><iframe title="LifePilot Vorführung"></iframe></div></main>
+<script>
+const asked = new URLSearchParams(location.search), frame = document.querySelector('iframe')
+const view = { ansicht: asked.get('ansicht') || (innerWidth < 760 ? 'iphone' : 'mac'), design: asked.get('design') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') }
+if (view.ansicht !== 'iphone') view.ansicht = 'mac'
+if (view.design !== 'light') view.design = 'dark'
+function show() {
+  document.body.dataset.ansicht = view.ansicht; document.documentElement.dataset.design = view.design
+  for (const b of document.querySelectorAll('button')) b.setAttribute('aria-pressed', String(Object.entries(b.dataset).every(([k, v]) => view[k] === v)))
+  frame.contentWindow.location.replace(view.ansicht + '/index.html?design=' + view.design)
+  history.replaceState(null, '', '?' + new URLSearchParams(view))
+}
+document.querySelector('header').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { Object.assign(view, b.dataset); show() } })
+show()
+</script>
+</body>
+</html>

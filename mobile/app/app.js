@@ -992,7 +992,7 @@ function sheet(){
       const alertSel=(name,v)=>sel(name,[['','Keiner'],...remAlerts.map(([m,n])=>[String(m),n])],v===null||v===undefined?'':String(v))
       const editable=can('reminders')
       html=`<form data-form="rem" data-id="${esc(r?.id||'')}">${head(r?'Erinnerung':'Neue Erinnerung')}
-        <label>Titel<input name="title" maxlength="120" required value="${esc(r?.title||prefill)}" placeholder="Zum Beispiel Tablette nehmen"${editable?'':' disabled'}></label>
+        <label>Titel<input name="title" maxlength="120" required value="${esc(r?.title||prefill)}" placeholder="Zum Beispiel Vitamine nehmen"${editable?'':' disabled'}></label>
         <div class="pair"><label>Tag<input name="due" type="date" required value="${esc(r?.due||today())}"></label><label>Uhrzeit<input name="time" type="time" value="${esc(r?.time||'')}"></label></div>
         <p class="note">Ohne Uhrzeit kommt die Mitteilung um 9 Uhr.</p>
         <details class="more"${r&&(r.alert1||r.alert2||r.repeat!=='none')?' open':''}><summary>Hinweise &amp; Wiederholung</summary>
@@ -1115,7 +1115,7 @@ const fieldKey=el=>[el.form?.dataset.form,el.form?.dataset.id,el.name,/checkbox|
 const fieldsOf=root=>[...root.querySelectorAll('form:not([data-sent]):not([data-form=studio]) :is(input,select,textarea)[name]')]
 const keepForms=root=>fieldsOf(root).filter(altered).map(el=>[fieldKey(el),/checkbox|radio/.test(el.type)?el.checked:el.value])
 const backForms=(root,kept)=>{if(!kept.length)return;const all=new Map(fieldsOf(root).map(el=>[fieldKey(el),el]));for(const[k,v]of kept){const el=all.get(k);if(el)typeof v==='boolean'?el.checked=v:el.value=v}}
-const APP_VERSION='1.16.0 · App 54'
+const APP_VERSION='1.16.1 · App 55'
 // Profil, Planung und Mitteilungen: Stand vom Mac plus wartende Änderungen (gehen raus, sobald der Mac erreichbar ist).
 function profileView(){const fields={...(data.profile?.fields||{})};for(const o of ops)if(o.type==='profile.set')for(const[k,c]of Object.entries(o.fields||{}))fields[k]=c.value;return fields}
 function planningView(){const p=structuredClone(data.profile?.planning||{routine:{},blocks:[]});for(const o of ops)if(o.type==='planning.set'){if(o.routine)Object.assign(p.routine,o.routine);if(o.blocks)p.blocks=o.blocks};return p}

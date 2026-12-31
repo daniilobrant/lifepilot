@@ -8,12 +8,12 @@ import { Store } from '../../../hub/runtime/store.ts'
 
 const mail = {
   id: 'liste', from: 'student@stud.hfwu.de', at: '2030-12-02T12:19:00Z', truncated: false, dates: [],
-  subject: 'WG: [HfWU neo] [100-100: Data Science und KI (4 SWS) ] Feedback morgen',
+  subject: 'WG: [HfWU neo] [100-100: Game Design und VR (4 SWS) ] Feedback morgen',
   text: `________________________________
 Von: "Prof. Dr. Beispiel"
 Gesendet: Montag, 2. Dezember 2030 13:19:01
 An: Mustermann, Max
-Betreff: [HfWU neo] [100-100: Data Science und KI (4 SWS) ] Feedback morgen
+Betreff: [HfWU neo] [100-100: Game Design und VR (4 SWS) ] Feedback morgen
 
 Hi zusammen,
 
@@ -32,7 +32,7 @@ test('Terminliste: nur die eigene Zeile, Vorlauf und Ende bis zum nächsten Plat
   assert.equal(event?.date, '2030-12-03')
   assert.equal(event?.time, '11:10')
   assert.equal(event?.end, '11:45')
-  assert.equal(event?.title, 'Feedback · Data Science und KI')
+  assert.equal(event?.title, 'Feedback · Game Design und VR')
   assert.doesNotMatch(JSON.stringify(event), /Anna|Marija/u)
   assert.equal(readSlotMail({ ...mail, text: mail.text.replace('Max - 11:30\n', '') }), undefined)
   assert.equal(readSlotMail({ ...mail, mailingList: true } as never), undefined)
@@ -41,15 +41,15 @@ test('Terminliste: nur die eigene Zeile, Vorlauf und Ende bis zum nächsten Plat
 test('Terminvorschlag kennt die reguläre Vorlesung und meldet die Überschneidung vor dem Eintragen', async () => {
   const store = new Store(':memory:')
   try {
-    const lecture = store.workspace.add(null, { title: 'KI & Data Science Vorlesung', kind: 'appointment', category: 'university', detail: '', date: '2030-12-03' }, 'ui')
+    const lecture = store.workspace.add(null, { title: 'VR & Game Design Vorlesung', kind: 'appointment', category: 'university', detail: '', date: '2030-12-03' }, 'ui')
     store.workspace.addSchedule(lecture.id, 'slot', '2030-12-03T08:45:00.000Z', '2030-12-03T12:00:00.000Z', 'ui')
     assert.equal(scanTicketEvents(store, [mail], 'konto', '2030-12-02'), 1)
     const [proposal] = await inboxWithLectureTargets(store, undefined)
-    assert.equal(proposal.lecture?.title, 'KI & Data Science Vorlesung')
+    assert.equal(proposal.lecture?.title, 'VR & Game Design Vorlesung')
     const windows = inboxWindows(store, proposal.id)
     assert.equal(windows.length, 1)
     const asked = store.calendarConfirmations.check('k', windows, undefined)
-    assert.equal(asked?.conflicts[0]?.title, 'KI & Data Science Vorlesung')
+    assert.equal(asked?.conflicts[0]?.title, 'VR & Game Design Vorlesung')
     assert.throws(() => decideInbox(store, proposal.id, 'accept', 'ui'), /überschneidet/u)
     assert.equal(store.calendarConfirmations.check('k', windows, asked?.token), undefined)
     assert.equal(decideInbox(store, proposal.id, 'accept', 'ui', undefined, true).state, 'accepted')
@@ -63,6 +63,6 @@ test('Wichtige Nachrichten: Menschen mit Anzeigenamen bleiben dabei', async () =
   ] }) } as never, false)
   assert.deepEqual(feed.messages.filter(item => item.important && item.person).map(item => item.id).sort(), ['liste', 'p'])
   const listed = feed.messages.find(item => item.id === 'liste')
-  assert.equal(listed?.course, 'Data Science und KI')
+  assert.equal(listed?.course, 'Game Design und VR')
   assert.equal(listed?.subject, 'Feedback morgen')
 })

@@ -9,7 +9,7 @@ const privateProvider = /@(gmail|googlemail|icloud|me|outlook|hotmail|live|web|g
 const findings = []
 for (const file of files) {
   if (blockedPath.test(file)) findings.push(`${file}: private Datei ist in Git`)
-  if (/\.(png|jpe?g|pdf|ico|woff2?|zip)$/u.test(file) || file === 'package-lock.json') continue
+  if (/\.(png|jpe?g|webp|pdf|ico|woff2?|zip)$/u.test(file) || file === 'package-lock.json') continue
   let text; try { text = readFileSync(file, 'utf8') } catch { continue }
   let next = text
   for (const m of text.matchAll(/\/Users\/(?!Shared\b|you\b|name\b|user\b|<)[A-Za-z0-9_.-]+/gu)) {

@@ -55,16 +55,16 @@ test('Amazon prices with one decimal, tech sleeves and items missing from an exi
 test('The same order from two senders of one shop is merged and keeps a single wardrobe piece',()=>{
   const store=new Store(':memory:')
   try{
-    const event=(sender:string,merchant:string)=>({reference:'7915991',sender,merchant,kind:'order' as const,tracking:'',partial:false,day:'2026-11-11',deadline:null,
+    const event=(sender:string,merchant:string)=>({reference:'1234567',sender,merchant,kind:'order' as const,tracking:'',partial:false,day:'2026-11-11',deadline:null,
       items:[{sku:'',quantity:1,image:'',draft:{name:'Beispiel Wide Jeans',category:'bottom' as const,isClothing:true,color:'',material:'',fit:'',season:'',tags:'',source:''}}]})
     const base={subject:'Deine Bestellbestätigung',text:'',at:'2026-11-11T10:00:00Z',dates:[],truncated:false}
     scanClothingOrders(store,[{...base,id:'a',from:'Shop <noreply@weekday.com>',clothing:event('weekday.com','Weekday')}],'account')
-    store.db.prepare('INSERT INTO clothing_orders (id,account,sender,reference,merchant,ordered_on) VALUES (?,?,?,?,?,?)').run('dup','account','mail2.weekday.com','7915991','mail2.weekday.com','2026-11-11')
+    store.db.prepare('INSERT INTO clothing_orders (id,account,sender,reference,merchant,ordered_on) VALUES (?,?,?,?,?,?)').run('dup','account','mail2.weekday.com','1234567','mail2.weekday.com','2026-11-11')
     const wardrobe=store.db.prepare("INSERT INTO wardrobe_items (id,name,category,color,material,fit,season,tags,source) VALUES ('w2','Beispiel Wide Jeans','bottom','','','','','','') RETURNING id").get()
     store.db.prepare("INSERT INTO clothing_order_items (id,order_id,item_key,wardrobe_id,details,image_url) VALUES ('i2','dup','x#1',?,?,'')")
       .run(wardrobe!.id,JSON.stringify({name:'Beispiel Wide Jeans',category:'bottom'}))
     scanClothingOrders(store,[],'account')
-    assert.equal(clothingOrders(store).filter(row=>row.reference==='7915991').length,1)
+    assert.equal(clothingOrders(store).filter(row=>row.reference==='1234567').length,1)
     assert.equal(Number(store.db.prepare("SELECT count(*) AS n FROM wardrobe_items WHERE name='Beispiel Wide Jeans'").get()?.n),1)
   }finally{store.db.close()}
 })
@@ -86,10 +86,10 @@ test('An order confirmation without number and items (adidas) is still tracked a
 
 test('An order mail with cart blocks (number, items, size, colour, price, image, delivery) is tracked completely',()=>{
   const block=(size:string)=>'<img alt="Cart Image" src="https://assets.adidas.com/images/w_500/abc_9366/Beispiel_Heim.jpg"><table><tr><td>Beispiel Heimtrikot</td></tr><tr><td>€25,50</td></tr><tr><td>Größe: '+size+' / Menge: 1</td></tr><tr><td>Farbe: White</td></tr></table>'
-  const html='<html><body><table><tr><td>Bestellt am</td><td>Donnerstag, 26 November</td><td>Bestellnummer</td></tr><tr><td>ADE9CH79180</td></tr></table>'+
+  const html='<html><body><table><tr><td>Bestellt am</td><td>Donnerstag, 26 November</td><td>Bestellnummer</td></tr><tr><td>ABC1DE23456</td></tr></table>'+
     '<p>Voraussichtliche Lieferung:</p><p>Do, 3 Dez</p>'+block('L')+block('M')+block('L')+block('M')+'</body></html>'
   const parsed=parseClothingMail({subject:'Danke für deine Bestellung, Person',from:'adidas <adidas@de-info.adidas.com>',text:'Du erhältst alle Daten zur Sendungsverfolgung',at:'2026-11-26T00:09:18Z'},html)!
-  assert.equal(parsed.reference,'ADE9CH79180')
+  assert.equal(parsed.reference,'ABC1DE23456')
   assert.equal(parsed.items.length,2)
   assert.deepEqual(parsed.items.map(item=>[item.draft.size,item.draft.color,item.draft.cents,item.draft.isClothing]),[['L','White',2550,true],['M','White',2550,true]])
   assert.match(parsed.items[0].image,/^https:\/\/assets\.adidas\.com\//u)

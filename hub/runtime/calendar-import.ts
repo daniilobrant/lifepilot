@@ -59,14 +59,14 @@ export function importCalendar(store: Store, items: ExternalItem[], from: string
     const ownDays = (store.db.prepare(`SELECT id, title, due_date FROM tasks t WHERE kind='appointment' AND status<>'archived' AND due_date>=? AND due_date<=?
       AND NOT EXISTS (SELECT 1 FROM schedule s WHERE s.task_id=t.id AND s.kind='slot')`).all(dateInBerlin(new Date(from)), dateInBerlin(new Date(through))) as { id: string, title: string, due_date: string }[])
       .filter(row => !imported.has(row.id)).map(row => ({ title: row.title, day: row.due_date }))
-    // Reisen aus dem Urlaubsplaner zählen als eigene ganztägige Einträge („Teneriffa Urlaub“).
+    // Reisen aus dem Urlaubsplaner zählen als eigene ganztägige Einträge („Lissabon Urlaub“).
     try { for (const journey of trips(store, dateInBerlin(now))) for (let day = journey.start; day <= journey.end; day = shiftDay(day, 1)) ownDays.push({ title: journey.destination + ' Urlaub', day }) } catch { /* ohne Reisen */ }
     const seen = new Set<string>(), seenReminder = new Set<string>()
     const save = (row: Omit<ImportRow, 'state'> & { state?: string }) => store.db.prepare(`INSERT INTO calendar_imports (key,task_id,fingerprint,revision,at,ends_at,state,location,seen_at)
       VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(key) DO UPDATE SET task_id=excluded.task_id,fingerprint=excluded.fingerprint,revision=excluded.revision,at=excluded.at,
       ends_at=excluded.ends_at,state=excluded.state,location=excluded.location,seen_at=excluded.seen_at`)
       .run(row.key, row.task_id, row.fingerprint, row.revision, row.at, row.ends_at, row.state ?? 'active', row.location, dateInBerlin(now))
-    // „Tablette nehmen“, „Prüfungsanmeldung“ …: eine Erinnerung statt vieler Termine. Eine Serie (gleiche Kennung) wird eine
+    // „Vitamine nehmen“, „Prüfungsanmeldung“ …: eine Erinnerung statt vieler Termine. Eine Serie (gleiche Kennung) wird eine
     // wiederkehrende Erinnerung; früher übernommene, unbearbeitete Termine dazu werden entfernt.
     const series = new Map<string, ExternalItem[]>()
     for (const item of items) if (looksLikeReminder(item.title)) {

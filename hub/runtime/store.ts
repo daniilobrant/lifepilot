@@ -455,7 +455,7 @@ export class Store {
     const places=/(?<!\p{L})(?:adresse|anschrift|ort|standort|treffpunkt)(?!\p{L})|https:\/\/(?:maps\.|www\.google\.|goo\.gl)|(?<!\p{L})(?:ist|sind|findet)\s+(?:\p{L}+\s+)?(?:im|in|am|an|bei|beim)(?!\p{L})/iu.test(input)&&!/\?\s*$/u.test(input)
     if(/\b(?:serie[n]?|serientermine?|wiederkehrend\w*)\b/iu.test(input)||
       !places&&!/(?:^|\s)(?:ändere|änder|verschiebe|verschieb|korrigiere|benenne|lösche|lösch|entferne|archiviere|erledige|aktualisiere|markiere|setze|setz|plane|erinnere|priorisiere|verlängere|hake|verlege|streiche|sag ab|absagen)\b/iu.test(input))return []
-    // Aufgaben und Termine, die die Nachricht nennt, auch bei Tipp- oder Diktatfehlern („Kai und Data Science“).
+    // Aufgaben und Termine, die die Nachricht nennt, auch bei Tipp- oder Diktatfehlern („Fauer und Game Design“).
     const words=directoryWords(input)
     const ids=this.workspace.list().filter(task=>task.status==='open'&&task.title.trim().length>=3&&(!places||task.kind==='appointment'||/(?:^|\s)(?:änder|verschieb|benenn|lösch|erledig|setz)/iu.test(input)))
       .map(task=>({id:task.id,score:titleMatch(words,task.title)})).filter(({score})=>score>=0.5)

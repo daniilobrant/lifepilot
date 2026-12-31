@@ -12,12 +12,12 @@ import type {Result} from '../tools/validate.ts'
 
 const day='2026-11-23'
 const metrics={wallMs:0,model:null,usage:null,cost:null}
-const oldPlan:SeriesPlan={seriesIntent:'create',title:'KI & Data Science Vorlesung',seriesKind:'appointment',weekdays:[4],
+const oldPlan:SeriesPlan={seriesIntent:'create',title:'KI & Data Science Seminar',seriesKind:'appointment',weekdays:[4],
   startDate:'2027-01-11',endDate:'2027-01-31',startTime:'09:45',endTime:'13:00',category:'university',excludeHolidays:false,region:null}
 const old:Result={skill:'calendar_series',skillData:oldPlan,tasks:[],actions:[],questions:[]}
 // Ende immer gut sechs Wochen nach heute, damit der Test nicht mit dem Kalender veraltet.
 const seriesEnd=new Date(Date.now()+45*86_400_000).toISOString().slice(0,10)
-const dictation='füge eine Serie für meine ki und Data scienece Vorlesungg die jeden Donnerstag stattfindet von 9.45-13 Uhr die Serie soll bis 20.12 laufen'
+const dictation='füge eine Serie für meine ki und Data scienece Seminar die jeden Donnerstag stattfindet von 9.45-13 Uhr die Serie soll bis 20.12 laufen'
 const liveDictation=dictation.replace('bis 20.12','bis '+Number(seriesEnd.slice(8))+'.'+Number(seriesEnd.slice(5,7))+'.')
 const payload=(input:string,previousResult=old):ModelPayload=>({day,timeZone:'Europe/Berlin',
   messages:[{input,referenceDay:day,previousResult}],memory:[],context:[]})
@@ -31,7 +31,7 @@ test('dictated lecture corrects the stale January series and proposes the four r
   const parsed=seriesFromChat(payload(dictation))
   const plan=series(parsed)
   assert.deepEqual(parsed?.questions,[])
-  assert.equal(plan.title,'KI & Data Science Vorlesung')
+  assert.equal(plan.title,'KI & Data Science Seminar')
   assert.equal(plan.startDate,day)
   assert.equal(plan.endDate,'2026-12-20')
   assert.equal(plan.startTime,'09:45')
@@ -100,11 +100,11 @@ test('shared model context separates the last instruction from previous drafts w
 })
 
 test('an explicit itinerary correction replaces contradictory old free text',()=>{
-  const trip={intent:'draft',destination:'Teneriffa',departure:'Baden-Baden',start:'2026-12-10',end:'2026-12-17',
+  const trip={intent:'draft',destination:'Mallorca',departure:'Karlsruhe',start:'2026-12-10',end:'2026-12-17',
     brief:'Abflug am 10. Dezember. Zwei Tage im Süden.',detail:null} as TripChatPlan
   const change={...trip,start:'2026-12-12',brief:'Abflug ist jetzt am 12. Dezember.'} as TripChatPlan
   const next=mergeTripIntake(trip,change,'Abflug am 12. statt am 10. Dezember.')
   assert.equal(next.start,'2026-12-12')
   assert.ok(!next.brief?.includes('10. Dezember'))
-  assert.equal(next.departure,'Baden-Baden')
+  assert.equal(next.departure,'Karlsruhe')
 })

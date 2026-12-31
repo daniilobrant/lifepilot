@@ -17,7 +17,7 @@ const op = (type: string, values: Record<string, unknown>) => ({ op: 'op-' + Mat
 test('Erinnerungen vom iPhone: anlegen, ändern, abhaken (auch Serien), löschen', () => {
   const store = new Store(':memory:', 'private'), mem = memory()
   try {
-    applyPhoneOps(store, [op('reminder.add', { id: 'new-aaaaaaaa', title: 'Tablette nehmen', due: '2099-03-01', time: '21:30', repeat: 'daily', alert1: 15 })], mem)
+    applyPhoneOps(store, [op('reminder.add', { id: 'new-aaaaaaaa', title: 'Vitamine nehmen', due: '2099-03-01', time: '21:30', repeat: 'daily', alert1: 15 })], mem)
     let item = listReminders(store)[0]!
     assert.deepEqual([item.kind, item.time, item.repeat, item.alert1], ['health', '21:30', 'daily', 15])
     applyPhoneOps(store, [op('reminder.edit', { id: 'new-aaaaaaaa', rev: 0, title: 'Vitamin D', alert2: 1440 })], mem)
@@ -35,8 +35,8 @@ test('Erinnerungen vom iPhone: anlegen, ändern, abhaken (auch Serien), löschen
 test('Profil vom iPhone feldweise; gleiches Feld am Mac anders geändert = Konflikt statt Überschreiben', () => {
   const store = new Store(':memory:', 'private'), mem = memory()
   try {
-    savePersonalProfile(store, { name: 'Max', location: 'Esslingen' }, 0)
-    applyPhoneOps(store, [op('profile.set', { fields: { location: { value: 'Stuttgart', was: 'Esslingen' }, interests: { value: 'Volleyball, Kochen', was: '' } } })], mem)
+    savePersonalProfile(store, { name: 'Max', location: 'Freiburg' }, 0)
+    applyPhoneOps(store, [op('profile.set', { fields: { location: { value: 'Stuttgart', was: 'Freiburg' }, interests: { value: 'Volleyball, Kochen', was: '' } } })], mem)
     assert.equal(personalProfile(store).fields.location, 'Stuttgart'); assert.equal(personalProfile(store).fields.interests, 'Volleyball, Kochen'); assert.equal(personalProfile(store).fields.name, 'Max')
     // Offline am iPhone geändert, inzwischen am Mac anders: wartet auf Entscheidung.
     savePersonalProfile(store, { ...personalProfile(store).fields, name: 'Maximilian' }, personalProfile(store).revision)
@@ -99,32 +99,32 @@ test('Ort & Weg je Termin: speichern, Startpunkt, Wegzeit, Maps-Route, iPhone', 
   } finally { store.db.close() }
 })
 
-test('Kalendereintrag „Tablette nehmen“ wird Erinnerung statt Termin', () => {
+test('Kalendereintrag „Vitamine nehmen“ wird Erinnerung statt Termin', () => {
   const store = new Store(':memory:', 'private')
   try {
     const now = new Date('2099-03-01T08:00:00Z')
-    importCalendar(store, [{ source: 'mac', id: 'mac:t@1', title: 'Tablette nehmen', start: '2099-03-02T20:30:00.000Z', end: '2099-03-02T20:45:00.000Z', allDay: false }],
+    importCalendar(store, [{ source: 'mac', id: 'mac:t@1', title: 'Vitamine nehmen', start: '2099-03-02T20:30:00.000Z', end: '2099-03-02T20:45:00.000Z', allDay: false }],
       '2099-03-01T00:00:00.000Z', '2099-04-01T00:00:00.000Z', now)
-    assert.ok(!store.workspace.list().some(task => task.title === 'Tablette nehmen'))
-    const item = listReminders(store).find(entry => entry.title === 'Tablette nehmen')!
+    assert.ok(!store.workspace.list().some(task => task.title === 'Vitamine nehmen'))
+    const item = listReminders(store).find(entry => entry.title === 'Vitamine nehmen')!
     assert.equal(item.kind, 'health'); assert.equal(item.due_date, '2099-03-02'); assert.equal(item.time, '21:30')
-    importCalendar(store, [{ source: 'mac', id: 'mac:t@1', title: 'Tablette nehmen', start: '2099-03-02T20:30:00.000Z', end: '2099-03-02T20:45:00.000Z', allDay: false }],
+    importCalendar(store, [{ source: 'mac', id: 'mac:t@1', title: 'Vitamine nehmen', start: '2099-03-02T20:30:00.000Z', end: '2099-03-02T20:45:00.000Z', allDay: false }],
       '2099-03-01T00:00:00.000Z', '2099-04-01T00:00:00.000Z', now)
-    assert.equal(listReminders(store).filter(entry => entry.title === 'Tablette nehmen').length, 1)
+    assert.equal(listReminders(store).filter(entry => entry.title === 'Vitamine nehmen').length, 1)
   } finally { store.db.close() }
 })
 
-test('Kalenderserie „Tablette nehmen“ wird eine wöchentliche Erinnerung; Erinnerung aus der Mac-App ersetzt sie', async () => {
+test('Kalenderserie „Vitamine nehmen“ wird eine wöchentliche Erinnerung; Erinnerung aus der Mac-App ersetzt sie', async () => {
   const { syncMacReminders } = await import('../../../hub/runtime/reminders.ts')
   const store = new Store(':memory:', 'private')
   try {
     const now = new Date('2099-03-01T08:00:00Z')
-    const week = (n: number) => ({ source: 'mac' as const, id: 'mac:123@' + n, title: 'Tablette nehmen', start: `2099-03-${String(1 + n * 7).padStart(2, '0')}T20:30:00.000Z`, end: `2099-03-${String(1 + n * 7).padStart(2, '0')}T20:45:00.000Z`, allDay: false })
+    const week = (n: number) => ({ source: 'mac' as const, id: 'mac:123@' + n, title: 'Vitamine nehmen', start: `2099-03-${String(1 + n * 7).padStart(2, '0')}T20:30:00.000Z`, end: `2099-03-${String(1 + n * 7).padStart(2, '0')}T20:45:00.000Z`, allDay: false })
     // Früher als Termine übernommen:
     importCalendar(store, [], '2099-03-01T00:00:00.000Z', '2099-04-01T00:00:00.000Z', now)
     importCalendar(store, [week(0), week(1), week(2)], '2099-03-01T00:00:00.000Z', '2099-04-01T00:00:00.000Z', now)
-    assert.ok(!store.workspace.list().some(task => task.title === 'Tablette nehmen' && task.status === 'open'))
-    let mine = listReminders(store).filter(item => item.title === 'Tablette nehmen')
+    assert.ok(!store.workspace.list().some(task => task.title === 'Vitamine nehmen' && task.status === 'open'))
+    let mine = listReminders(store).filter(item => item.title === 'Vitamine nehmen')
     assert.equal(mine.length, 1); assert.equal(mine[0]!.repeat, 'weekly'); assert.equal(mine[0]!.time, '21:30')
     // In der App „Erinnerungen“ am Mac: Tabletten um 21 Uhr, täglich.
     syncMacReminders(store, [{ id: 'macrem:9', title: 'Tabletten', due: '2099-03-01T20:00:00.000Z', timed: true, repeat: 'daily' }], '2099-03-01')
@@ -143,9 +143,9 @@ test('Gelöschte Kalenderserie mit Erinnerungs-Titel: übernommene Termine versc
   const store = new Store(':memory:', 'private')
   try {
     const now = new Date('2099-03-01T08:00:00Z')
-    const plain = { source: 'mac' as const, id: 'mac:7@1', title: 'Tablette nehmen', start: '2099-03-08T20:30:00.000Z', end: '2099-03-08T20:45:00.000Z', allDay: false }
+    const plain = { source: 'mac' as const, id: 'mac:7@1', title: 'Vitamine nehmen', start: '2099-03-08T20:30:00.000Z', end: '2099-03-08T20:45:00.000Z', allDay: false }
     // Frühere Fassung hatte sie als Termin übernommen:
-    const task = store.workspace.add(null, { title: 'Tablette nehmen', detail: '', date: '2099-03-08', kind: 'appointment', category: null }, 'kalender-import')
+    const task = store.workspace.add(null, { title: 'Vitamine nehmen', detail: '', date: '2099-03-08', kind: 'appointment', category: null }, 'kalender-import')
     store.db.prepare("INSERT INTO calendar_imports (key,task_id,fingerprint,revision,at,ends_at,state,location,seen_at) VALUES (?,?,?,?,?,?,'active',NULL,'2099-03-01')").run('m:' + plain.id, task.id, 'x', task.revision, plain.start, plain.end)
     importCalendar(store, [], '2099-03-01T00:00:00.000Z', '2099-04-01T00:00:00.000Z', now, false)
     assert.equal(store.workspace.get(task.id).status, 'archived')

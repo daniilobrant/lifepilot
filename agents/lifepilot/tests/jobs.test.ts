@@ -136,7 +136,7 @@ test('Vorhandener Tracker-Eintrag derselben Stelle wird verknüpft statt duplizi
 })
 
 const contact = { name: 'Max Mustermann', address: 'Musterstraße 1, 12345 Musterstadt', phone: '+49 170 0000000', email: 'max@example.com', linkedin: 'linkedin.com/in/max-mustermann' }
-const sampleCv = 'A U S B I L D U N G\nOkt 2024 - vsl. Sep 2027  B.Sc. Wirtschaftsinformatik\nMusterhochschule - Musterstadt\n\nB E R U F S E R F A H R U N G\nApr 2026 - heute  Werkstudent Reporting\nBeispiel GmbH - Stuttgart\n• Dashboards mit Power BI.\n• Berichte mit SQL.\n\nK E N N T N I S S E\nSAP, Power BI, Excel\n\nS P R A C H E N\nDeutsch – Muttersprache · Englisch – C1'
+const sampleCv = 'A U S B I L D U N G\nOkt 2024 - vsl. Sep 2027  B.Sc. Wirtschaftsinformatik\nMusterhochschule - Musterstadt\n\nB E R U F S E R F A H R U N G\nMai 2025 - heute  Werkstudent Reporting\nBeispiel GmbH - Stuttgart\n• Dashboards mit Power BI.\n• Berichte mit SQL.\n\nK E N N T N I S S E\nSAP, Power BI, Excel\n\nS P R A C H E N\nDeutsch – Muttersprache · Englisch – C1'
 const docxText = (file: Buffer) => { // liest word/document.xml aus dem ZIP
   const name = Buffer.from('word/document.xml'), at = file.indexOf(name), size = file.readUInt32LE(at - 12), data = file.subarray(at + name.length, at + name.length + size)
   return inflateRawSync(data).toString('utf8')
@@ -144,7 +144,7 @@ const docxText = (file: Buffer) => { // liest word/document.xml aus dem ZIP
 test('Lebenslauf-Text wird in Abschnitte, Zeitraum, Titel und Stichpunkte gelesen', () => {
   const sections = parseCv(sampleCv, 'de')
   assert.deepEqual(sections.map(item => item.key), ['edu', 'exp', 'skills', 'lang'])
-  assert.equal(sections[1].items[0].period, 'Apr 2026 - heute')
+  assert.equal(sections[1].items[0].period, 'Mai 2025 - heute')
   assert.equal(sections[1].items[0].head, 'Werkstudent Reporting')
   assert.equal(sections[1].items[0].sub, 'Beispiel GmbH - Stuttgart')
   assert.deepEqual(sections[1].items[0].bullets, ['Dashboards mit Power BI.', 'Berichte mit SQL.'])
@@ -161,7 +161,7 @@ test('PDF-Export für Lebenslauf und Anschreiben erzeugt gültige Dokumente', ()
 })
 test('DOCX-Export enthält Kopf, Abschnitte und den Briefkopf in der gewählten Sprache', () => {
   const cv = docxText(cvDocx(sampleCv.replace('A U S B I L D U N G', 'E D U C A T I O N'), contact, 'en'))
-  assert.match(cv, /Max Mustermann/u); assert.match(cv, /EDUCATION/u); assert.match(cv, /Apr 2026 - heute/u)
+  assert.match(cv, /Max Mustermann/u); assert.match(cv, /EDUCATION/u); assert.match(cv, /Mai 2025 - heute/u)
   const letter = docxText(letterDocx({ text: 'Dear Sir or Madam,\n\nHello.', title: 'Intern', company: 'Example Ltd', location: 'Leeds', contact, lang: 'en', today: '2026-11-29' }))
   assert.match(letter, /Application for Intern/u); assert.match(letter, /November 29, 2026/u); assert.match(letter, /CONTACT/u)
 })
@@ -285,14 +285,14 @@ test('Sprachen mit englischem Namen im Quelltext bleiben erhalten, Erfundenes ni
 })
 
 test('Zugeschnittener Lebenslauf: nur wörtliche Zeilen, einheitlicher Aufbau', () => {
-  const data = readCvData({ studium: [{ kind: 'Bachelor', degree: 'B.Sc. BWL', school: 'HfWU', period: 'Sep 2023 - Mär 2027', note: '' }],
-    erfahrung: [{ kind: 'Werkstudent', title: 'Werkstudent CI', company: 'Coca-Cola', period: 'Apr 2026 - heute', note: 'Prozessoptimierung mit KPI-Dashboards.\nMigration auf SAP S/4HANA.\nVerbesserung mit KI.' },
-      { kind: 'Ehrenamt', title: 'SOS Mobil', company: 'Jugendhaus', period: 'Nov 2025 - heute', note: 'Betreuung von Jugendlichen.' }],
+  const data = readCvData({ studium: [{ kind: 'Bachelor', degree: 'B.Sc. BWL', school: 'Musterhochschule', period: 'Okt 2022 - Sep 2026', note: '' }],
+    erfahrung: [{ kind: 'Werkstudent', title: 'Werkstudent IT', company: 'Beispiel GmbH', period: 'Mai 2025 - heute', note: 'Prozessoptimierung mit Berichten.\nPflege der Lagerliste.\nVerbesserung mit KI.' },
+      { kind: 'Ehrenamt', title: 'Nachhilfe', company: 'Musterverein', period: 'Jan 2025 - heute', note: 'Unterricht in Mathematik.' }],
     projekte: [], skills: ['SAP', 'Power BI', 'Canva'], sprachen: [{ name: 'Deutsch', level: 'Muttersprache' }] })
-  const cv = renderTailoredCv(data, { stations: [{ section: 'erfahrung', index: 0, lines: ['Migration auf SAP S/4HANA.', 'Erfundene Zeile über Python'] }, { section: 'erfahrung', index: 1, lines: [] }], skills: ['SAP', 'Excel'] })
+  const cv = renderTailoredCv(data, { stations: [{ section: 'erfahrung', index: 0, lines: ['Pflege der Lagerliste.', 'Erfundene Zeile über Python'] }, { section: 'erfahrung', index: 1, lines: [] }], skills: ['SAP', 'Excel'] })
   assert.match(cv, /A U S B I L D U N G/u)
-  assert.match(cv, /Apr 2026 - heute {2}Werkstudent CI/u)
-  assert.match(cv, /• Migration auf SAP S\/4HANA\./u)
+  assert.match(cv, /Mai 2025 - heute {2}Werkstudent IT/u)
+  assert.match(cv, /• Pflege der Lagerliste\./u)
   assert.doesNotMatch(cv, /Python|Prozessoptimierung/u)
   assert.match(cv, /E H R E N A M T/u)
   assert.match(cv, /SAP/u); assert.doesNotMatch(cv, /Canva|Excel/u)
@@ -302,11 +302,11 @@ test('Zugeschnittener Lebenslauf: nur wörtliche Zeilen, einheitlicher Aufbau', 
 /* ---------------------------------------------------------------- Vorlage, Sprache, Aktualisieren (1.5.4) */
 import { refreshListings, readContact } from '../../../hub/runtime/jobs.ts'
 test('Englischer Lebenslauf übersetzt Überschriften, Zeiträume und Sprachen, nutzt nur gewählte Zeilen', () => {
-  const data = parseCvText('Berufserfahrung\nWerkstudent Reporting, Beispiel GmbH (Apr 2026 - heute)\n- Dashboards mit Power BI.\n\nSprachen\nDeutsch Muttersprache, Englisch C1')
+  const data = parseCvText('Berufserfahrung\nWerkstudent Reporting, Beispiel GmbH (Mai 2025 - heute)\n- Dashboards mit Power BI.\n\nSprachen\nDeutsch Muttersprache, Englisch C1')
   const pick = { stations: [{ section: 'erfahrung' as const, index: 0, lines: ['Dashboards mit Power BI.'], titleEn: 'Working Student Reporting', subEn: '', linesEn: ['Dashboards with Power BI.'] }], skills: [] }
   const text = renderTailoredCv(data, pick, 'en')
   assert.match(text, /P R O F E S S I O N A L/u)
-  assert.match(text, /Apr 2026 - present/u)
+  assert.match(text, /May 2025 - present/u)
   assert.match(text, /Dashboards with Power BI\./u)
   assert.doesNotMatch(text, /Dashboards mit/u)
   assert.match(renderTailoredCv(data, pick, 'de'), /B E R U F S E R F A H R U N G/u)

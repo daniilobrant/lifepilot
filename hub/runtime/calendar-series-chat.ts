@@ -65,8 +65,8 @@ const novel=/\b(?:ganz neue|neue serie|neue vorlesung|weiterer termin)\b/iu
 function findTitle(input:string){
   const found=titlePattern.exec(input)?.[1]??namedLecture.exec(input)?.[1]
   if(!found)return null
-  return /\bki\s*(?:&|und)\s*data\s+sci(?:en[ct]|en[c]?e|ene[c]?|en[cs]e)\w*\s+vorlesung\w*/iu.test(found)?
-    'KI & Data Science Vorlesung':found.trim()
+  // Diktat- und Tippfehler in Kursnamen: „data scienec“ → „Data Science“.
+  return found.trim().replace(/\bdata\s+sci?en\w*/iu,'Data Science').replace(/\bki\s+und\s+(?=Data Science)/iu,'KI & ').replace(/\bki(?= & )/iu,'KI').replace(/(\s)vorlesung(?=\w*$)/u,'$1Vorlesung')
 }
 const titleKey=(title:string)=>title.toLowerCase().replace(/&/gu,' und ').replace(/[^\p{L}\p{N}]+/gu,' ').trim()
 

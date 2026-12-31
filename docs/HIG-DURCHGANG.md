@@ -42,6 +42,13 @@ Vorher: **Kritische Befunde** (zu kleine Tippflächen, Text unter 11 pt am iPhon
 
 Die Oberfläche hat einen eigenen Charakter (warme Flächen, Serif-Überschriften, ruhiges Grün) statt einer Vorlage; Farben stehen je für eine Sache (Bereich, Feiertag, Erinnerung). Signatur: die farbigen Bereichsleisten im Kalender und die violette Erinnerungszeile. Ein Element zum Weglassen fand sich im Monatsraster (Uhrzeiten in der Vorschau).
 
+## Nachprüfung am 31. Dezember 2026 (Version 1.16.0)
+
+- **Kontrast:** Zähler, Feiertage und Tage der Nachbarmonate lagen am iPhone knapp unter 4,5:1 und sind angehoben. Danach keine Unterschreitung mehr, hell und dunkel.
+- **Tippflächen:** Kleine Textknöpfe haben eine größere Fläche. Ausgenommen ist ein Verweis im Fließtext.
+- **Bewegung:** Knöpfe reagieren beim Berühren, Blätter und Seiten folgen dem Finger und lassen sich mitten in der Bewegung greifen. Mit „Bewegung reduzieren“ entfällt das. Regeln dazu stehen in [DESIGN.md](DESIGN.md).
+- **Grenze:** Die Gesten sind im Browser mit simulierter Berührung geprüft, nicht auf einem echten iPhone.
+
 ## Wie wiederholen
 
 Prüfskript und Demo-Profil liegen lokal (nicht im Repository): `demo-profile.sh` baut das Demo-Profil, `seed.mjs` füllt es mit erfundenen Daten, `audit-mac.mjs` und `audit-phone.mjs` messen. Neue Oberflächen werden vor der Auslieferung so geprüft.

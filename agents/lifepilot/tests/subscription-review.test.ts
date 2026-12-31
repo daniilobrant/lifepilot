@@ -10,13 +10,13 @@ const raw=(items:object[])=>({summary:'Zusammenfassung',subscriptions:items})
 const item=(title:string,extra:object={})=>({title,verdict:'switch',headline:'Wechseln lohnt sich',reasoning:'Begründung',alternatives:[alternative()],...extra})
 
 test('Abo-Prüfung rechnet Preise und Jahresersparnis serverseitig', () => {
-  const review=readReview(raw([item('Streaming')]),[entry('Streaming',1000)],'Esslingen','2026-11-26')
+  const review=readReview(raw([item('Streaming')]),[entry('Streaming',1000)],'Freiburg','2026-11-26')
   assert.equal(review.items[0].alternatives[0].monthlyCents,750)
   assert.equal(review.items[0].alternatives[0].savingsYearCents,3000)
   assert.equal(review.checked,'2026-11-26')
 })
 test('Abo-Prüfung berechnet die Kündigungsfrist selbst', () => {
-  const review=readReview(raw([item('Studio',{verdict:'keep',alternatives:[]})]),[entry('Studio',3000,{renewal:'2027-01-31',noticeDays:30,local:true})],'Esslingen')
+  const review=readReview(raw([item('Studio',{verdict:'keep',alternatives:[]})]),[entry('Studio',3000,{renewal:'2027-01-31',noticeDays:30,local:true})],'Freiburg')
   assert.equal(review.items[0].cutoff,'2027-01-01')
 })
 test('Abo-Prüfung lehnt Links ohne https und fremde Titel ab', () => {
@@ -33,9 +33,9 @@ test('Abo-Prüfung kürzt überlange Texte statt zu verwerfen', () => {
   assert.ok(review.items[0].reasoning.length<=700)
 })
 test('Abo-Prüfung sendet nur Abo-Angaben und den Ort nur bei lokalen Anbietern', () => {
-  const data=subscriptionData([entry('Streaming',1000,{note:'privat'}),entry('Studio',3000,{local:true})],'Esslingen','2026-11-26')
+  const data=subscriptionData([entry('Streaming',1000,{note:'privat'}),entry('Studio',3000,{local:true})],'Freiburg','2026-11-26')
   assert.equal('city' in data[0],false)
-  assert.equal(data[1].city,'Esslingen')
+  assert.equal(data[1].city,'Freiburg')
   assert.equal(JSON.stringify(data).includes('privat'),false)
 })
 test('Abo-Prüfung entfernt Markdown-Links aus Texten', () => {

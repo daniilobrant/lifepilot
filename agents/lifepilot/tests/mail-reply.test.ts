@@ -40,7 +40,7 @@ test('Teams-Einladung: Zeit aus dem Kalenderteil, Link klickbar, Zitate ignorier
   assert.match(event.title, /Introduction call · Teams/u); assert.match(event.link ?? '', /^https:\/\/teams\.microsoft\.com\//u)
   assert.equal(readMeetingMail({ subject: 'x', from: 'a@firma.example', text: '', invite: { ...invite, cancelled: true } }), undefined)
   // Ohne Einladung: Uhrzeit nur aus zitiertem Kopf → kein falscher Termin.
-  assert.equal(readMeetingMail({ subject: 'RE: International Internship', from: 'anna@firma.example', at: '2026-12-01T21:21:41Z',
+  assert.equal(readMeetingMail({ subject: 'RE: Internship abroad', from: 'anna@firma.example', at: '2026-12-01T21:21:41Z',
     text: 'Hello Max,\nI just sent the invitation for Thursday.\n\nOn Tue, Dec 1, 2026 at 4:05 PM Max wrote:\nCall on Teams today at 4 pm?' }), undefined)
   assert.equal(meetingLink('Zoom: https://us02web.zoom.us/j/123456?pwd=x.'), 'https://us02web.zoom.us/j/123456?pwd=x')
 })

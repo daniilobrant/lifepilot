@@ -1,6 +1,6 @@
 # Sicherheitsbericht
 
-Stand: 26. November 2026, Version 1.0.59. Grundlage ist die Vorgabe `LifePilot_SECURITY_AUDIT.md`. Der Bericht fasst Prüfumfang, Ergebnisse, Änderungen und offene Punkte zusammen. Secret-Werte werden nicht wiedergegeben.
+Stand: 31. Dezember 2026, Version 1.16.1. Die Abschnitte 1 bis 7 beschreiben die erste Prüfung vom 26. November 2026 (Version 1.0.59), Abschnitt 9 den aktuellen Stand. Grundlage ist die Vorgabe `LifePilot_SECURITY_AUDIT.md`. Der Bericht fasst Prüfumfang, Ergebnisse, Änderungen und offene Punkte zusammen. Secret-Werte werden nicht wiedergegeben.
 
 ## 1. Ausgangszustand
 
@@ -98,3 +98,20 @@ Nach dem Depot-Release wurden alle Prüfungen erneut ausgeführt.
 | Prüfbefehl | prüft jetzt neben der Autoren- auch die Committer-Adresse |
 
 Weiterhin offen: Die 22 GitHub-eigenen Referenzen `refs/pull/*` zeigen auf die früheren Commit-Kennungen (siehe Abschnitt 5, Punkt 1). Sie lassen sich nur über den GitHub-Support entfernen.
+
+## 9. Wiederholung am 31. Dezember 2026 (Version 1.16)
+
+| Prüfung | Ergebnis |
+|---|---|
+| Funktionstests | 550 bestanden, 0 fehlgeschlagen |
+| npm audit | 0 Schwachstellen |
+| Semgrep | 0 Funde (p/default, p/secrets) |
+| Gitleaks | 0 Funde im Verlauf |
+| Zugriff ohne Anmeldung | 366 Aufrufe an alle Schnittstellen, alle abgelehnt |
+| Versteckte Anweisungen | Ein Kalendereintrag mit eingeschleusten Befehlen im Demo-Profil wurde vom Modell als Text behandelt, nichts wurde ausgeführt |
+| Wiederherstellung | Tägliche Sicherung im Demo-Profil vollständig zurückgespielt |
+| Autoren im Verlauf | nur Noreply-Adressen |
+
+**Abgleich mit echten Daten.** Die Mustersuche erkennt Schlüssel, Adressen und Nummern, aber keine gewöhnlichen Wörter. Deshalb wurden zusätzlich alle Texte des persönlichen Profils lokal mit den veröffentlichten Dateien verglichen. Zugangsdaten, Anschriften, E-Mail-Adressen und Beträge kamen nicht vor. Einige Testbeispiele lehnten sich aber an echte Einträge an (Kursnamen, Artikelnamen, Vorgangsnummern, ein Personenname). Sie sind seit Version 1.16.1 durch erfundene ersetzt.
+
+**Offen.** Frühere Stände im Git-Verlauf enthalten diese Beispiele noch. Bandit und pip-audit entfallen, weil es keinen Python-Code gibt.

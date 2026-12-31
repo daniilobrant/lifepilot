@@ -10,11 +10,10 @@ export function thesisProject(messages:string[],day:string){
   if(!day||!thesisWord.test(current)||!createProject.test(current)||
     !/\bprojekt\b|(?:bachelorarbeit|abchelorarbeit)\s+(?:anlegen|aufsetzen|an\b)/iu.test(current))return
   const context=messages.join('\n')
-  const supply=/supply[ -]?chain|lieferkett/iu.test(context)
-  const ai=/\bKI\b|künstlich/iu.test(context)
+  const theme=/\bthema:?\s+([^.!?\n]{4,100})/iu.exec(context)?.[1]?.trim()
   const interview=/interview/iu.test(context)
   const dates=/anfang\s+dezember/iu.test(context)&&/ende\s+februar/iu.test(context)
-  if(!supply&&!interview&&!dates)return
+  if(!theme&&!interview&&!dates)return
   if(!dates&&/\b(?:anmeldung|abgabe|abgabefrist|deadline)\b.{0,30}(?:\d|januar|februar|märz|april|mai|juni|juli|august|september|oktober|november|dezember)/iu.test(context))return
   const december=Number(day.slice(0,4))+Number(day.slice(5,7)==='12'&&day.slice(8,10)>'10')
   const februaryEnd=new Date(Date.UTC(december+1,2,0)).toISOString().slice(0,10)
@@ -26,7 +25,7 @@ export function thesisProject(messages:string[],day:string){
   const relative=(days:number)=>shiftDay(februaryEnd,days)
   const steps=[
     step('Thema und Anforderungen sammeln','Thema & Anmeldung',day,registration),
-    step(supply?'Einen Supply-Chain-Prozess auswählen und abgrenzen':'Thema und Untersuchungsrahmen eingrenzen','Thema & Anmeldung',day,registration),
+    step('Thema und Untersuchungsrahmen eingrenzen','Thema & Anmeldung',day,registration),
     step('Forschungsfrage formulieren und mit der Betreuung abstimmen','Thema & Anmeldung',day,registration),
     step('Bachelorarbeit anmelden','Thema & Anmeldung',december+'-12-01',registration,'Anfang Dezember · ungefähr'),
     step('Literatur recherchieren und theoretischen Rahmen aufbauen','Grundlagen & Methodik',registration,relative(-62)),
@@ -42,7 +41,7 @@ export function thesisProject(messages:string[],day:string){
     step('Feedback einarbeiten und Quellen sowie Formalia prüfen','Schreiben & Abgabe',relative(-14),relative(-3)),
     step('Finale Fassung und Upload der Bachelorarbeit vorbereiten','Schreiben & Abgabe',relative(-5),relative(-1)),
   ]
-  const topic=supply&&ai?'KI-Integration im Supply Chain Management. Der konkrete Prozess wird noch eingegrenzt.':'Bachelorarbeit mit abgestimmter Forschungsfrage und strukturiertem Arbeitsplan.'
+  const topic=theme?'Thema: '+theme+'. Der genaue Rahmen wird noch eingegrenzt.':'Bachelorarbeit mit abgestimmter Forschungsfrage und strukturiertem Arbeitsplan.'
   return projectPlan('create',{title:'Bachelorarbeit',area:'uni',description:topic+(interview?' Geplant sind qualitative, leitfadengestützte Experteninterviews.':''),priority:'high',
     scheduleMode:dates?'checkpoint':'none',date:dates?februaryEnd:null,approxLabel:dates?'Abgabe Ende Februar · genaue Frist klären':null,steps})
 }

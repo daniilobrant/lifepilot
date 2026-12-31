@@ -2,6 +2,16 @@
 
 Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände dient die Versionsnummer als zeitliche Einordnung. Der öffentliche Git-Verlauf beginnt mit dem bereinigten Import.
 
+## v1.16.1 · 31. Dezember 2026
+
+- **LifePilot zum Durchklicken:** Mac- und iPhone-Oberfläche laufen als Vorführung im Browser, mit erfundenen Daten, ohne Server und ohne KI. Der Einstieg steht in der README über den Funktionen.
+- **Termin und Erinnerung anlegen:** Das Kästchen „Ganztägig“ steht vor seinem Text, Beginn und Ende stehen nebeneinander, die Abstände sind einheitlich.
+- **Posteingang:** Das Datum steht in jeder Zeile rechts an derselben Stelle.
+- **Beispiele neutralisiert:** Testdaten und Dokumentation verwenden nur noch erfundene Kurse, Artikel, Orte und Nummern.
+- **Bachelorarbeit im Chat anlegen:** Das Projekt übernimmt das Thema aus deiner Nachricht, statt einer festen Vorlage zu folgen.
+- **Erinnerungen:** Kalendereinträge wie „Vitamine nehmen“ werden ebenfalls zur Erinnerung.
+- **Dokumentation:** README, Skills, Entwicklungsverlauf, Sicherheitsbericht und Bildschirmfotos auf dem aktuellen Stand.
+
 ## v1.16.0 · 31. Dezember 2026
 
 - **Tägliche Sicherung:** LifePilot sichert den Datenbestand jeden Tag selbst, öffnet die Kopie und prüft sie. Es bleiben sieben Tage und je eine Kopie der vier Wochen davor. Stand unter Einstellungen → Allgemein.
@@ -218,13 +228,13 @@ Die Entwicklungsetappen stammen aus lokalen Versionsnotizen. Für frühe Stände
 
 - **Erinnerungen im Kalender statt eigenem Bereich:** eigene Kategorie 🔔 in Kalender und Legende, direkt am Tag abhaken oder antippen zum Bearbeiten (mit „Erledigt“), „🔔 + Erinnerung“ oben im Kalender, darunter „Alle Erinnerungen“ nach Listen. Am iPhone ebenso, mit „Erinnerung“ neben „Termin“.
 - **Startseite:** Die Kachel „Aufgaben“ (ohne Frist) zeigt jetzt die Erinnerungen der nächsten sieben Tage, direkt abhakbar.
-- **Erinnerungen vom Mac:** offene Erinnerungen aus der App „Erinnerungen“ werden übernommen (nur lesend); dort erledigte verschwinden auch hier. Terminserien wie „Tablette nehmen“ aus dem Kalender werden eine wiederkehrende Erinnerung statt vieler Termine; gibt es dazu eine Erinnerung in der Mac-App, gilt nur diese.
+- **Erinnerungen vom Mac:** offene Erinnerungen aus der App „Erinnerungen“ werden übernommen (nur lesend); dort erledigte verschwinden auch hier. Terminserien wie „Vitamine nehmen“ aus dem Kalender werden eine wiederkehrende Erinnerung statt vieler Termine; gibt es dazu eine Erinnerung in der Mac-App, gilt nur diese.
 - **Behoben:** Teilaufgaben zeigten übergroße Häkchen ohne Text; in „Wartet auf dein OK“ überlappten bei Bestellungen Rückgabedatum, Artikelname und Knöpfe.
 
 ## v1.7.3 · 7. Dezember 2026
 
 - **Erinnerungen (neuer Bereich):** wie Apple Erinnerungen, getrennt von Aufgaben. Vier Listen (💊 Gesundheit, 🎓 Uni & Prüfungen, 📄 Verträge & Geld, 📦 Bestellungen & Alltag), am Titel erkannt. Formular vorne nur mit Titel, Tag und Uhrzeit; aufklappbar Hinweis 1 und 2, Wiederholen, Liste, Frist und Notiz. Gruppen Überfällig, Heute, Morgen, Nächste 7 Tage und Später, am Mac und am iPhone.
-- **Alles verbunden:** Rückgabefristen aus dem Bestellungstracker werden zur Erinnerung „Retoure abgeben“ (statt eines Kalendertermins), Kündigungsfristen aus Finanzen & Abos zu „Abo kündigen?“; beide erledigen sich von selbst. Kalendereinträge wie „Tablette nehmen“ aus Google oder dem Mac-Kalender werden Erinnerungen statt Termine.
+- **Alles verbunden:** Rückgabefristen aus dem Bestellungstracker werden zur Erinnerung „Retoure abgeben“ (statt eines Kalendertermins), Kündigungsfristen aus Finanzen & Abos zu „Abo kündigen?“; beide erledigen sich von selbst. Kalendereinträge wie „Vitamine nehmen“ aus Google oder dem Mac-Kalender werden Erinnerungen statt Termine.
 - **Kalender:** Erinnerungen als schmale violette Zeile mit 🔔 oben am Tag (kein Zeitblock), eigene Farbe in der Legende; Startseite „Heute nicht vergessen“; Widget v5 mit „Nicht vergessen“.
 - **Pilot-Chat:** „Erinner mich morgen um 9 an …“ legt die Erinnerung direkt an, einmalig oder als Serie („jeden Montag um 7 Uhr …“). Fehlt Tag oder Uhrzeit, fragt Pilot gezielt nach, mit passenden Antwortknöpfen; bei Tabletten und Ähnlichem fragt er „Einmalig oder als Serie?“.
 - **Mitteilungen je Art:** Erinnerungen (je Liste), Nachfassen, Morgen- und Vorabendbriefing, Zeit zum Losgehen, Termine 15 Minuten vorher, fällige Aufgaben, Bestellungen (Versand, Zustellung), Posteingang und Pilot-Chat, jeweils am iPhone und am Mac ein- und ausschaltbar, dazu eine Ruhezeit. Antippen öffnet den passenden Bereich.
@@ -604,7 +614,7 @@ Depot-Release (Version 1.4). Er fasst die Zwischenstände 1.4.0, 1.5.0 und 1.5.1
 
 ## v1.0.60 · 26. November 2026
 
-- Posteingang: Weitergeleitete Mails vom Studierendenkonto der HfWU werden wie Hochschulmails erkannt. Anmeldefristen und Terminänderungen erscheinen unter „Wichtig für dich“, Einladungen zu Veranstaltungen und Zustellfehler nicht.
+- Posteingang: Weitergeleitete Mails vom Studierendenkonto werden wie Hochschulmails erkannt. Anmeldefristen und Terminänderungen erscheinen unter „Wichtig für dich“, Einladungen zu Veranstaltungen und Zustellfehler nicht.
 - Die tiefere Mailprüfung per Modell bewertet weitergeleitete Hochschulmails, die die Regeln nicht als wichtig einstufen. Als wichtig eingestufte Mails erscheinen im Posteingang.
 
 ## v1.0.59 · 26. November 2026
@@ -615,7 +625,7 @@ Depot-Release (Version 1.4). Er fasst die Zwischenstände 1.4.0, 1.5.0 und 1.5.1
 
 ## v1.0.58 · 26. November 2026
 
-- Posteingang: Weitergeleitete Kurs-Mails (Stud.IP/HfWU) mit englischem Ablauf („today’s presentation, 12:00“) werden als Terminvorschlag erkannt, mit Kursname, Uhrzeit und Zoom-Hinweis.
+- Posteingang: Weitergeleitete Kurs-Mails (Stud.IP) mit englischem Ablauf („today’s presentation, 12:00“) werden als Terminvorschlag erkannt, mit Kursname, Uhrzeit und Zoom-Hinweis.
 
 ## v1.0.57 · 26. November 2026
 

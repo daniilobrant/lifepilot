@@ -5,14 +5,14 @@ import { Store } from '../../../hub/runtime/store.ts'
 import { addReminder, completeReminder, dueReminderPushes, editReminder, listReminders, markReminderPushed, reminderDialog, reminderFromText, reminderKind, remindersBetween, syncLinkedReminders } from '../../../hub/runtime/reminders.ts'
 
 test('Arten am Titel erkennen', () => {
-  assert.equal(reminderKind('Tablette nehmen'), 'health'); assert.equal(reminderKind('Prüfungsanmeldung Statistik'), 'uni')
+  assert.equal(reminderKind('Vitamine nehmen'), 'health'); assert.equal(reminderKind('Prüfungsanmeldung Statistik'), 'uni')
   assert.equal(reminderKind('Netflix kündigen'), 'contract'); assert.equal(reminderKind('Retoure Zalando abgeben'), 'errand')
 })
 
 test('Wiederkehrend springt weiter, einmalig wird abgehakt, Zeitraum schreibt Wiederholungen fort', () => {
   const store = new Store(':memory:', 'private')
   try {
-    const pill = addReminder(store, { title: 'Tablette nehmen', due_date: '2099-03-01', time: '21:30', repeat: 'daily' }, '2099-03-01')
+    const pill = addReminder(store, { title: 'Vitamine nehmen', due_date: '2099-03-01', time: '21:30', repeat: 'daily' }, '2099-03-01')
     assert.equal(completeReminder(store, pill.id, true, '2099-03-01').due_date, '2099-03-02')
     const monthly = addReminder(store, { title: 'Miete prüfen', due_date: '2099-01-31', repeat: 'monthly' }, '2099-01-31')
     assert.equal(completeReminder(store, monthly.id, true, '2099-01-31').due_date, '2099-02-28')
@@ -28,7 +28,7 @@ test('Mitteilungen: zur Uhrzeit, Fristen 3 und 1 Tag vorher, einmal Nachfassen, 
   const store = new Store(':memory:', 'private')
   try {
     const at = (day: string, clock: string) => new Date(`${day}T${clock}:00+01:00`)
-    const pill = addReminder(store, { title: 'Tablette nehmen', due_date: '2099-03-01', time: '21:30' }, '2099-03-01')
+    const pill = addReminder(store, { title: 'Vitamine nehmen', due_date: '2099-03-01', time: '21:30' }, '2099-03-01')
     const exam = addReminder(store, { title: 'Prüfungsanmeldung', due_date: '2099-03-10', deadline: true }, '2099-03-01')
     assert.deepEqual(dueReminderPushes(store, at('2099-03-01', '21:00')), [])
     const due = dueReminderPushes(store, at('2099-03-01', '21:31'))
@@ -50,7 +50,7 @@ test('Mitteilungen: zur Uhrzeit, Fristen 3 und 1 Tag vorher, einmal Nachfassen, 
 test('„Erinner mich …“ wird lokal zur Erinnerung', () => {
   assert.deepEqual(reminderFromText('Erinner mich morgen um 9 Uhr an die Prüfungsanmeldung', '2099-03-01'),
     { title: 'Prüfungsanmeldung', due_date: '2099-03-02', time: '09:00', repeat: 'none', deadline: true })
-  assert.equal(reminderFromText('Erinnere mich jeden Tag um 21:30 Tablette zu nehmen', '2099-03-01')?.repeat, 'daily')
+  assert.equal(reminderFromText('Erinnere mich jeden Tag um 20:00 Tablette zu nehmen', '2099-03-01')?.repeat, 'daily')
   assert.equal(reminderFromText('Erinnere mich am 15.4. Netflix zu kündigen', '2099-03-01')?.due_date, '2099-04-15')
   assert.equal(reminderFromText('Was steht heute an?'), null)
 })

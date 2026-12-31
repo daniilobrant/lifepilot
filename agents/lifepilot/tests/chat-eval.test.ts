@@ -18,7 +18,7 @@ test('The evaluation set covers every skill, combinations and dictation errors',
 
 test('Results are scored per unit, date, link and answer',()=>{
   const result={...base,parts:[
-    {...base,tasks:[{title:'Präsentation in B2B Marketing and Sales halten',doneWhen:'',evidence:'x',kind:'task' as const,date:'2026-11-26',link:'aaaaaaaa-0000-4000-8000-000000000002'}]},
+    {...base,tasks:[{title:'Präsentation in B2C Handel and Service halten',doneWhen:'',evidence:'x',kind:'task' as const,date:'2026-11-26',link:'aaaaaaaa-0000-4000-8000-000000000002'}]},
     {...base,skill:'grocery' as const,skillData:{groceryIntent:'shop_add',title:null,items:[],steps:[],totalCents:null,onHand:[]} as never}]}
   assert.deepEqual(units(result).sort(),['aufgabe','grocery'])
   assert.deepEqual(check(result,{units:['aufgabe','grocery'],dates:['2026-11-26'],link:'aaaaaaaa-0000-4000-8000-000000000002',groceryIntent:'shop_add'}),[])

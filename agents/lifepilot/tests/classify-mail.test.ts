@@ -50,7 +50,7 @@ test('Weitergeleitetes Dozenten-Feedback zur Präsentation gilt als wichtig', ()
 
 test('persönliche englische Mail zum Auslandspraktikum und Teams-Einladung gelten als wichtig', () => {
   const base = { from: 'Muster, Anna <anna.muster@example.com>', at: '2026-12-01T21:07:20Z', mailingList: false }
-  const first = { ...base, id: 'a1', subject: 'International Internship', text: 'Hello Max, I will be the main contact for your international internship. Do you have any available times for a next call?' }
+  const first = { ...base, id: 'a1', subject: 'Internship abroad', text: 'Hello Max, I will be the main contact for your internship abroad. Do you have any available times for a next call?' }
   const call = { ...base, id: 'a2', subject: 'Introduction call Max', text: 'Microsoft Teams meeting Join: https://teams.microsoft.com/meet/123456789 Meeting ID: 123 456' }
   assert.equal(classifyMail(first).important, true)
   assert.equal(classifyMail(call).important, true)

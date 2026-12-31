@@ -338,12 +338,12 @@ test('Outfit slots separate T-shirts and longsleeves from knitwear, enforce max 
   const {outfitSlot}=await import('../../../hub/runtime/outfit-types.ts')
   const store=new Store(':memory:')
   try {
-    const henleyBlue=saveWardrobe(store,{name:'Topman Slim Fit Langarm-Ripp-Henley-T-Shirt in Marineblau',category:'top',garmentType:'T-Shirt'}).id
-    const henleyBrown=saveWardrobe(store,{name:'Topman Slim Fit Langarm-Ripp-Henley-T-Shirt in Braun',category:'top',garmentType:'T-Shirt'}).id
-    const pullover=saveWardrobe(store,{name:'100 % Merinowolle Pullover (Polokragen)',category:'top',garmentType:'Pullover & Strick',material:'100 % Merinowolle'}).id
-    const jeans=saveWardrobe(store,{name:'Solar Mid Waist Loose Wide Unisex Jeans',category:'bottom',garmentType:'Jeans'}).id
-    const lightJacket=saveWardrobe(store,{name:'Bershka karierte Jacke mit Reißverschluss in Schwarz',category:'outer',garmentType:'Jacke'}).id
-    const pufferJacket=saveWardrobe(store,{name:'ASOS DESIGN Steppjacke mit Rippkragen in Schwarz',category:'outer',garmentType:'Jacke'}).id
+    const henleyBlue=saveWardrobe(store,{name:'Muster Slim Fit Langarm-Ripp-Henley-T-Shirt in Marineblau',category:'top',garmentType:'T-Shirt'}).id
+    const henleyBrown=saveWardrobe(store,{name:'Muster Slim Fit Langarm-Ripp-Henley-T-Shirt in Braun',category:'top',garmentType:'T-Shirt'}).id
+    const pullover=saveWardrobe(store,{name:'100 % Merinowolle Pullover (Stehkragen)',category:'top',garmentType:'Pullover & Strick',material:'100 % Merinowolle'}).id
+    const jeans=saveWardrobe(store,{name:'Muster Loose Wide Jeans',category:'bottom',garmentType:'Jeans'}).id
+    const lightJacket=saveWardrobe(store,{name:'Muster karierte Jacke mit Knöpfen in Schwarz',category:'outer',garmentType:'Jacke'}).id
+    const pufferJacket=saveWardrobe(store,{name:'Muster Steppjacke mit Kapuze in Schwarz',category:'outer',garmentType:'Jacke'}).id
     const items=outfitOverview(store).wardrobe
     assert.equal(outfitSlot(items.find(i=>i.id===henleyBlue)!),'base')
     assert.equal(outfitSlot(items.find(i=>i.id===pullover)!),'knit')
@@ -375,8 +375,8 @@ test('Cold looks always layer a shirt under knitwear and skip clashing colours w
     const knit=saveWardrobe(store,{name:'Baumwolle Pullover (soft, Rundhals)',category:'top',garmentType:'Pullover & Strick',color:'Blau'}).id
     const henley=saveWardrobe(store,{name:'Slim Fit Langarm-Henley-T-Shirt',category:'top',garmentType:'T-Shirt',color:'Marineblau'}).id
     saveWardrobe(store,{name:'Wide Jeans',category:'bottom',garmentType:'Jeans',color:'Grau'})
-    const red=saveWardrobe(store,{name:'Jacke (kurz, gefüttert)',category:'outer',garmentType:'Jacke',color:'Weinrot'}).id
-    const black=saveWardrobe(store,{name:'Steppjacke mit Rippkragen',category:'outer',garmentType:'Jacke',color:'Schwarz'}).id
+    const red=saveWardrobe(store,{name:'Blouson (gefüttert)',category:'outer',garmentType:'Jacke',color:'Weinrot'}).id
+    const black=saveWardrobe(store,{name:'Steppjacke mit Kapuze',category:'outer',garmentType:'Jacke',color:'Schwarz'}).id
     saveWardrobe(store,{name:'Sneakers Retro',category:'shoes',garmentType:'Sneaker',color:'Grau',tags:'Streetwear'})
     const studio=new OutfitStudio()
     for (const variant of [0,1,2,3,4,5]) {
@@ -388,11 +388,11 @@ test('Cold looks always layer a shirt under knitwear and skip clashing colours w
       assert.deepEqual(slots.slice(0,2),['base','knit'])
     }
     assert.equal(colorRelation('Marineblau','Weinrot'),'neutral')
-    assert.ok(isPatterned('Schwarz','Bershka karierte Jacke'))
+    assert.ok(isPatterned('Schwarz','Muster karierte Jacke'))
     assert.ok(paletteScore({color:'Weinrot'},[{color:'Blau'}],'Schlicht')<paletteScore({color:'Schwarz'},[{color:'Blau'}],'Schlicht'))
     assert.equal(itemOccasion({name:'Steppjacke',category:'outer',garmentType:'Jacke',material:'',tags:''}),'Kalte Tage · Alltag')
     assert.equal(itemOccasion({name:'Loafer ADRIAN',category:'shoes',garmentType:'Loafer',material:'',tags:''}),'Büro · Dinner')
-    for(const name of ['Deutschland 26 Heimtrikot','Fußball Shorts','Laufschuhe Pegasus','Trainingsjacke'])
+    for(const name of ['Beispiel 26 Heimtrikot','Fußball Shorts','Laufschuhe Pegasus','Trainingsjacke'])
       assert.equal(itemOccasion({name,category:'top',garmentType:'T-Shirt',material:'',tags:''}),'Sport · Freizeit',name)
     assert.equal(itemOccasion({name:'Basic T-Shirt',category:'top',garmentType:'T-Shirt',material:'',tags:''}),'Alltag · Uni')
     const titled=studio.generate(store,{...query,mode:'occasion',occasion:'Abendessen mit Freunden',variant:0}).look

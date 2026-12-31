@@ -6,21 +6,21 @@ import {agentDirectory,similarWord,titleMatch} from '../../../hub/runtime/agent-
 test('Dictation and typing errors still find the meant entry',()=>{
   assert.ok(similarWord('b2b','b2bar'))
   assert.ok(similarWord('praesentation','prasentation'))
-  assert.ok(titleMatch('morgen in meiner Kai und Data Science Vorlesung','KI & Data Science Vorlesung')>=0.5)
-  assert.ok(titleMatch('in der B2Bar. Marketing und Sales Vorlesung','B2B Marketing and Sales Vorlesung')>=0.5)
+  assert.ok(titleMatch('morgen in meiner Fauer und Game Design Vorlesung','VR & Game Design Vorlesung')>=0.5)
+  assert.ok(titleMatch('in der B2Car. Handel und Service Vorlesung','B2C Handel and Service Vorlesung')>=0.5)
   assert.ok(titleMatch('Literatur für die Bachelorarbeit','Bachelorarbeit · Testdurchgang')>=0.5)
-  assert.equal(titleMatch('Wäsche waschen','KI & Data Science Vorlesung'),0)
+  assert.equal(titleMatch('Wäsche waschen','VR & Game Design Vorlesung'),0)
 })
 
 test('The directory lists every area compactly and adds details only for matching entries',()=>{
   const store=new Store(':memory:','private')
   try{
     const ws=store.workspace
-    const lecture=ws.add(null,{title:'KI & Data Science Vorlesung',detail:'',date:'2099-11-26',kind:'appointment'},'test')
+    const lecture=ws.add(null,{title:'VR & Game Design Vorlesung',detail:'',date:'2099-11-26',kind:'appointment'},'test')
     ws.addSchedule(lecture.id,'slot','2099-11-26T08:45:00.000Z','2099-11-26T12:00:00.000Z','test')
     ws.add(null,{title:'Steuererklärung abgeben',detail:'',date:'2099-12-01',kind:'task'},'test')
-    const directory=agentDirectory(store,'Ich muss in Kai und Data Science das Projekt vorstellen','2099-11-25')
-    assert.ok(directory.termine.some(line=>line.includes('KI & Data Science Vorlesung')&&line.includes('09:45')))
+    const directory=agentDirectory(store,'Ich muss in Fauer und Game Design das Projekt vorstellen','2099-11-25')
+    assert.ok(directory.termine.some(line=>line.includes('VR & Game Design Vorlesung')&&line.includes('09:45')))
     assert.ok(directory.aufgaben.some(line=>line.includes('Steuererklärung')))
     assert.deepEqual(directory.treffer.map(item=>item.id),[lecture.id])
     assert.ok(Buffer.byteLength(JSON.stringify(directory))<20000)

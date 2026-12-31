@@ -4,7 +4,7 @@ Ein persönlicher Alltagsassistent, gebaut in kleinen Schritten gemeinsam mit KI
 
 Dieselbe Zeitleiste gibt es als [HTML-Ansicht](entwicklungsverlauf.html) mit aufklappbaren Aufträgen (Datei herunterladen und im Browser öffnen).
 
-**über 100** Versionen · **14** Skills · **54** Migrationen · **419** Tests · **2** Modellanbieter
+**über 100** Versionen · **14** Skills · **64** Migrationen · **550** Tests · **2** Modellanbieter
 
 ## Der Ablauf bei jeder Version
 
@@ -324,6 +324,79 @@ Schwerpunkte: Dunkler Modus, Farbtoken, Überschneidungen, Terminlisten, wichtig
 - **Vorgehen:** Eigene Tabelle für Erinnerungen mit Hinweis 1 und 2; Retouren- und Kündigungsfristen werden aus ihren Bereichen abgeleitet. Die Mitteilungen laufen über eine Schleife am Mac, jede Art abschaltbar, mit Ruhezeit. Der Chat erkennt „Erinner mich …“ lokal ohne Modell. Profil und Planung gehen über dieselbe Warteschlange wie andere iPhone-Änderungen, feldweise mit Konfliktschutz. Orte sucht der Mac wie in der Planung.
 - **Nachgebessert:** Die nächtliche Aufräumung von macOS löschte ältere Dateien im temporären Arbeitsordner; der Stand wurde aus Git wiederhergestellt und der Arbeitsordner aus dem temporären Bereich verlegt. Nach den Screenshots: Abstände in Karten, Kalenderzeilen im Monat, Ortssuche und Häkchen am iPhone.
 - **Ergebnis:** Version 1.7.3 mit 437 Tests.
+
+### 7. bis 18. Dezember 2026
+
+#### Kalender-Plus und Design-Durchgang (Version 1.7.8)
+
+*Claude Code* · Neuer Termin wie im Apple Kalender, Erinnerungen im Kalender, Prüfung nach Apples Richtlinien.
+
+- **Mein Auftrag:** Ein „+“ im Kalender für Termine und Erinnerungen, aufgebaut wie bei Apple. Danach die ganze App nach Apples Human Interface Guidelines prüfen und verbessern.
+- **Vorgehen:** Ein fremder Design-Skill wurde vor der Nutzung auf Hintertüren geprüft. Gemessen wurden Schriftgrößen, Kontrast und Tippflächen auf allen Seiten, am Mac und am iPhone. Erinnerungen bekamen eine eigene Kategorie im Kalender statt eines eigenen Bereichs.
+- **Nachgebessert:** Der Pilot-Chat fiel einmal aus, weil zwei Versionsangaben nicht zusammenpassten. Seitdem prüft ein Test alle Versionsangaben.
+- **Ergebnis:** Version 1.7.8.
+
+### 26. Dezember 2026
+
+#### Kleiderschrank neu gedacht (Version 1.8.0)
+
+*Claude Code* · Mehrere Teile aus einem Foto, saubere Produktbilder, Outfit des Tages, alles auch am iPhone.
+
+- **Mein Auftrag:** Kleidung schneller erfassen: ein Foto genügt, auch mit mehreren Teilen, und das Bild soll sauber aussehen. Der ganze Outfit-Assistent soll auch am iPhone laufen.
+- **Vorgehen:** Die KI beschreibt das Teil, gesucht wird mit dieser Beschreibung in öffentlichen Shops. Eigene Fotos gehen erst nach Zustimmung an ein Modell. Produktadresse, Körpermaße und Tragefotos bleiben auf dem Mac.
+- **Nachgebessert:** Suchtreffer zeigten anfangs Personen oder falsche Farben. Die Auswahl wurde mehrfach an Beispielen gemessen und nachgestellt.
+- **Ergebnis:** Version 1.8.0.
+
+### 27. Dezember 2026
+
+#### Ein Design für Mac und iPhone (Version 1.9.3)
+
+*Claude Code* · Gleiche Farben, Abstände, Knöpfe und Formulare überall, Suche mit ⌘K.
+
+- **Mein Auftrag:** Alles soll aus einem Guss sein: gleiche Abstände, Knöpfe nebeneinander, wenig sichtbar und Details auf Klick.
+- **Vorgehen:** Feste Stufen für Schrift, Abstand und Rundung in einer Datei, dazu Regeln in docs/DESIGN.md. Ein Test meldet jede Abweichung. Jede Seite wurde per Bildschirmfoto geprüft und bewertet, bis das Ergebnis stimmte.
+- **Nachgebessert:** Einzelne Formulare am iPhone wichen noch ab; sie wurden Seite für Seite angeglichen.
+- **Ergebnis:** Version 1.9.3.
+
+#### Einkauf nach Abteilungen, Reisen mit Bildern, iPhone ohne Mac (Version 1.12.1)
+
+*Claude Code* · Der Alltag unterwegs: im Laden, auf Reisen und ohne Verbindung.
+
+- **Mein Auftrag:** Die Einkaufsliste in der Reihenfolge des Ladens, der Urlaubsplaner mit Fotos und weniger Text, und nach einem Abgleich soll am iPhone fast alles ohne den Mac gehen. Im Chat soll ein genannter Ort gleich mit Weg und Verbindung übernommen werden.
+- **Vorgehen:** Outfits stellt das iPhone aus vorbereiteten Looks zusammen, Fotos und Änderungen warten verschlüsselt. Bilder kommen von Wikipedia und Wikimedia Commons mit Urheber und Lizenz. Buchungsnummern und Unterlagen bleiben auf dem Mac.
+- **Nachgebessert:** Beim Beenden des Einkaufs blieben einzelne Artikel stehen, und der Reiseblock im Google-Kalender konnte doppelt erscheinen. Beides ist behoben.
+- **Ergebnis:** Version 1.12.1.
+
+### 28. Dezember 2026
+
+#### Pilot führt mehr aus und das Modell ist wählbar (Version 1.14.2)
+
+*Claude Code* · Mehrere Aufträge in einer Nachricht, Änderungen zurücknehmen, Fragen zum Antippen ohne KI.
+
+- **Mein Auftrag:** Pilot soll alles verknüpfen, nichts übersehen und schnell antworten. Außerdem will ich je Bereich wählen, welches Modell arbeitet.
+- **Vorgehen:** Vorgefertigte Fragen und viele Alltagssätze beantwortet der Mac selbst. Alles andere liest das gewählte Modell. Noten, Erinnerungen und Ausgaben bleiben bei den direkten Antworten auf dem Mac. Vier Bereiche haben ein eigenes, umstellbares Modell.
+- **Nachgebessert:** „Was steht heute an?“ führte einmal zu einer Kleiderfrage. Feste Regeln greifen jetzt nur noch, wenn sie eindeutig sind.
+- **Ergebnis:** Version 1.14.2.
+
+#### Wetter auf Start und Düfte mit KI (Version 1.15.3)
+
+*Claude Code* · Wetterkarte mit Zeitstrahl, Duftkarten füllen sich selbst aus.
+
+- **Mein Auftrag:** Das Wetter wie in einer Wetter-App, aber klein und neben dem nächsten Termin. Düfte sollen ihre Angaben selbst finden.
+- **Vorgehen:** Das Wetter kommt von Open-Meteo, für den Wohnort oder während einer Reise für das Ziel. Zur Duftrecherche geht nur der Name des Dufts nach außen.
+- **Nachgebessert:** Ein Kleidungsstück ließ sich nicht löschen, weil es in einem Look steckte, und die Meldung dazu stand außerhalb des Bildschirms. Jetzt verschwindet es auch aus den Looks, und Fehler bleiben sichtbar.
+- **Ergebnis:** Version 1.15.3.
+
+### 31. Dezember 2026
+
+#### Prüfung mit 41 Punkten (Version 1.16.0)
+
+*Claude Code* · Tägliche Sicherung, direktere iPhone-App, Start bei schwachem Netz.
+
+- **Mein Auftrag:** Eine Checkliste für gute Apps und eine Anleitung zu Bewegung auf Mac und iPhone anwenden, testen und gleich verbessern.
+- **Vorgehen:** Geprüft wurden Datensicherung, Zugriff ohne Anmeldung, versteckte Anweisungen in Kalendereinträgen, Fehlerfälle, Kontrast und Gesten. Eine Wiederherstellung wurde im Demo-Profil wirklich durchgespielt. Neue Installationen lassen sich zurücknehmen.
+- **Nachgebessert:** Die iPhone-App lud sich bei jeder Rückkehr neu, weil zwei Versionsnummern nicht passten. Die Gesten sind im Browser geprüft, nicht auf einem echten iPhone.
+- **Ergebnis:** Version 1.16.0 mit 550 Tests.
 
 ## Wie ich die Assistenten gebrieft habe
 

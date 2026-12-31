@@ -19,7 +19,7 @@ const named=(course:string,title:string)=>{
   const candidate=cleanCourse(title)
   if(course.length<3||!candidate)return false
   if(course===candidate||(' '+course+' ').includes(' '+candidate+' ')||(' '+candidate+' ').includes(' '+course+' '))return true
-  // „Data Science und KI“ und „KI & Data Science“ sind derselbe Kurs: gleiche Wörter, andere Reihenfolge.
+  // „Game Design und VR“ und „VR & Game Design“ sind derselbe Kurs: gleiche Wörter, andere Reihenfolge.
   const words=(value:string)=>value.split(' ').filter(word=>!/^(?:und|and|sws|\d+)$/u.test(word)).sort().join(' ')
   const left=words(course)
   return left.includes(' ')&&left===words(candidate)

@@ -24,7 +24,7 @@ test('Clear contexts identify work, university and leisure while mixed contexts 
   assert.equal(suggestCategory('Kundentermin','Budget sprechen'), 'work')
   assert.equal(suggestCategory('Seminar','Folien vorbereiten'), 'university')
   assert.equal(suggestCategory('Volleyball','Training'), 'leisure')
-  assert.equal(suggestCategory('B2B-Projekt','Sprechpart überarbeiten'), null)
+  assert.equal(suggestCategory('B2C-Projekt','Sprechpart überarbeiten'), null)
   assert.equal(suggestCategory('Job und Uni','Besprechen'), null)
   assert.equal(explicitCategory('Kategorie: Freizeit'), 'leisure')
 })

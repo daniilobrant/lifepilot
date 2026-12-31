@@ -59,7 +59,7 @@ export function readMeetingMail(mail:{subject:string,text:string,from:string,at?
   const person=/<([^>]+)>/u.exec(mail.from)?.[1]??mail.from
   const name=mail.from.replace(/<[^>]*>/gu,'').replace(/["']/gu,'').trim()||person
   const kind=/präsentation|presentation|präsi/iu.test(text)?'Präsentation':/call|telefonat/iu.test(text)?'Call':/gespräch/iu.test(text)?'Gespräch':/besprechung/iu.test(text)?'Besprechung':'Meeting'
-  // Weitergeleitete Stud.IP-Mails nennen den Kurs in eckigen Klammern: „[101-113: B2B-Sales Management (4 SWS)]“.
+  // Weitergeleitete Stud.IP-Mails nennen den Kurs in eckigen Klammern: „[101-113: B2C-Handel Management (4 SWS)]“.
   const course=/\[\d{2,4}-\d{2,4}\s*:\s*([^\]]+?)(?:\s*\(\d[^)]*\))*(?:\s*\([^)]*\))*\s*\]/u.exec(text)?.[1]?.trim()
   const withPlatform=platform||(/zoom/iu.test(text)?'Zoom':'')
   const title=(course?course+' · '+kind:kind+' mit '+(name.includes('@')?name.split('@')[0]:name))+(withPlatform?' · '+withPlatform:'')

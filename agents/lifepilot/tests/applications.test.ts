@@ -40,9 +40,9 @@ test('Mail suggestions retain their source, distinguish stages, summarize conten
     assert.equal(applicationOverview(store).items.length,1)
     assert.equal(applicationOverview(store).sources.length,0)
     assert.equal(applicationFromMail({...base,subject:'Stellenanzeigen der Woche',text:'Jobs und Bewerbungstipps.'}),undefined)
-    const rej=applicationFromMail({...base,from:'"Mercedes-Benz Group AG" <no-reply@mercedes-benz.com>',subject:'Rückmeldung zu Ihrer Bewerbung (7241817)',text:'Sehr geehrter Bewerber,\nleider können wir Ihre Bewerbung am Standort Stuttgart nicht berücksichtigen.'})
+    const rej=applicationFromMail({...base,from:'"Beispiel Motoren AG" <no-reply@motoren.example>',subject:'Rückmeldung zu Ihrer Bewerbung (1234567)',text:'Sehr geehrter Bewerber,\nleider können wir Ihre Bewerbung am Standort Stuttgart nicht berücksichtigen.'})
     assert.equal(rej?.status,'rejected')
-    assert.equal(rej?.role,'Bewerbung (7241817)')
+    assert.equal(rej?.role,'Bewerbung (1234567)')
     assert.equal(rej?.location,'Stuttgart')
     assert.match(rej?.notes ?? '',/^Nächster Schritt erforderlich: Nein/)
     const intv=applicationFromMail({...base,subject:'Einladung zum Vorstellungsgespräch'})
@@ -76,21 +76,21 @@ test('Recruiting prose and scholarship signatures populate review fields without
   const base={ id:'source', subject:'Rückmeldung zu Ihrer Bewerbung', from:'Recruiting <no-reply@example.com>', at:null }
   const position=applicationFromMail({...base,text:[
     'Vielen Dank für Ihre Bewerbung.',
-    'Bei der Besetzung der Position Werkstudent (m/w/d) im Bereich Logistik gesucht! - MBG0000011',
+    'Bei der Besetzung der Position Werkstudent (m/w/d) im Bereich Veranstaltungen gesucht! - MBG0000011',
     'Arbeitsort: Stuttgart',
     'https://example.com https://jobs.example.com/stellen/MBG0000011',
     'Rechtlicher Hinweis:','Interner Hinweis ohne Bezug',
   ].join('\n')})
-  assert.equal(position?.role,'Werkstudent (m/w/d) im Bereich Logistik')
+  assert.equal(position?.role,'Werkstudent (m/w/d) im Bereich Veranstaltungen')
   assert.equal(position?.location,'Stuttgart')
   assert.equal(position?.link,'https://jobs.example.com/stellen/MBG0000011')
   assert.doesNotMatch(position?.description??'',/Interner Hinweis/)
   const scholarship=applicationFromMail({...base,text:[
-    'Vielen Dank für Ihre Bewerbung (Bewerbungsnummer 709) für das Deutschlandstipendium.',
-    'Ihr HfWU-Deutschlandstipendium-Team',
+    'Vielen Dank für Ihre Bewerbung (Bewerbungsnummer 123) für das Deutschlandstipendium.',
+    'Ihr Musterhochschule-Deutschlandstipendium-Team',
   ].join('\n')})
-  assert.equal(scholarship?.company,'HfWU-Deutschlandstipendium')
-  assert.equal(scholarship?.role,'Deutschlandstipendium (Nr. 709)')
+  assert.equal(scholarship?.company,'Musterhochschule-Deutschlandstipendium')
+  assert.equal(scholarship?.role,'Deutschlandstipendium (Nr. 123)')
   assert.equal(scholarship?.applied_on,null)
   assert.equal(applicationFromMail({...base,subject:'Bewerbung ist eingegangen',text:''})?.role,'')
 })

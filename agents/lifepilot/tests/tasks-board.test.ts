@@ -43,7 +43,7 @@ test('board bridges application dates; subscription notice periods are reminders
   const store=new Store(':memory:','private')
   try{
     saveFinance(store,{kind:'subscription',title:'Fitness',cents:1000,renewal:'2026-12-10',noticeDays:10},'2026-11')
-    saveApplication(store,{company:'Beispielfirma',role:'Werkstudent',location:'Esslingen',status:'applied',follow_up:'2026-11-30'})
+    saveApplication(store,{company:'Beispielfirma',role:'Werkstudent',location:'Freiburg',status:'applied',follow_up:'2026-11-30'})
     const rows=taskBoard(store,today)
     assert.equal(rows.length,1)
     assert.ok(!rows.some(item=>item.source_type==='finance'))
@@ -58,7 +58,7 @@ test('board bridges application dates; subscription notice periods are reminders
 test('Pilot proposes a board deadline and saves its scope and priority only after approval',()=>{
   const store=new Store(':memory:','private')
   try{
-    const input='Erstelle unter Uni eine Frist für die B2B-Fallstudie am 3. Dezember mit hoher Priorität'
+    const input='Erstelle unter Uni eine Frist für die B2C-Fallstudie am 3. Dezember mit hoher Priorität'
     const run=store.create(input,'lifepilot',randomUUID(),'ui')
     const next=store.next()!
     const draft=taskBoardFromChat(next.payload)

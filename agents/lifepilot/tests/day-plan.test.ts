@@ -33,7 +33,7 @@ test('Online-Termine und Freizeit ohne Sport brauchen keinen Weg', () => {
   assert.equal(destination(values, { title: 'Vorstellungsgespräch', start: at18, category: 'work', location: 'Microsoft Teams-Besprechung' }), null)
   assert.equal(destination(values, { title: 'Abstimmung', start: at18, category: 'university', location: 'https://zoom.us/j/123' }), null)
   assert.equal(destination(values, { title: 'Geburtstagsfeier', start: at18, category: 'leisure' }), null)
-  assert.equal(destination(values, { title: 'H2 Training', start: at18, category: 'leisure' }), 'leisure')
+  assert.equal(destination(values, { title: 'Yoga Training', start: at18, category: 'leisure' }), 'leisure')
   assert.equal(destination(values, { title: 'Schicht im Büro', start: at18, category: 'work' }), 'work')
 })
 

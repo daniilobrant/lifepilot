@@ -1,12 +1,27 @@
-# LifePilot 1.16.0
+# LifePilot 1.16.1
 
 <p align="center"><strong>Ansicht wählen:</strong>&nbsp; <a href="../README.md">🌙 Dunkler Modus</a> &nbsp;·&nbsp; ☀️ <strong>Heller Modus</strong> (diese Seite)</p>
 
 LifePilot ist eine lokale macOS-App für persönliche Organisation, dazu eine iPhone-App für unterwegs. Startseite, Kalender, Aufgaben und Projekte greifen auf denselben SQLite-Datenbestand zu. Pilot hilft bei Rückfragen und bereitet Änderungsvorschläge vor, die du einzeln bestätigst.
 
-[Installation](#installation) · [Funktionen am Mac](#funktionen-am-mac) · [iPhone-App](#iphone-app) · [Skills](../docs/SKILLS.md) · [Entwicklungsverlauf](../docs/ENTWICKLUNG.md) · [Sicherheit](../docs/SICHERHEIT.md) · [Design-Durchgang](HIG-DURCHGANG.md) · [Sicherheitsbericht](../SECURITY_REPORT.md)
+[Zum Durchklicken](#zum-durchklicken) · [Installation](#installation) · [Funktionen am Mac](#funktionen-am-mac) · [iPhone-App](#iphone-app) · [Skills](../docs/SKILLS.md) · [Entwicklungsverlauf](../docs/ENTWICKLUNG.md) · [Sicherheit](../docs/SICHERHEIT.md) · [Design-Durchgang](HIG-DURCHGANG.md) · [Sicherheitsbericht](../SECURITY_REPORT.md)
 
 Alle Aufnahmen zeigen die fiktive Testperson Max Mustermann in einem getrennten Demo-Profil, im hellen Design. Namen, Mails, Beträge, Orte und Depotwerte sind erfunden. Die Produktbilder für Kleidung und Düfte wurden für diese Demo erstellt. Klicke auf ein Bild, um es in voller Größe zu sehen.
+
+## Zum Durchklicken
+
+Probiere LifePilot direkt im Browser aus, ohne Installation. Beide Vorführungen nutzen die echte Oberfläche mit der Testperson Max Mustermann.
+
+<table>
+<tr>
+<td width="72%" valign="top" align="center"><a href="https://daniilobrant.github.io/lifepilot/demo/?ansicht=mac&amp;design=light"><img src="screenshots/00-vorfuehrung-mac.png" alt="Klickbare Vorführung der Mac-App"></a><br><strong><a href="https://daniilobrant.github.io/lifepilot/demo/?ansicht=mac&amp;design=light">▶ Mac-Version öffnen</a></strong></td>
+<td width="28%" valign="top" align="center"><a href="https://daniilobrant.github.io/lifepilot/demo/?ansicht=iphone&amp;design=light"><img src="screenshots/00-vorfuehrung-iphone.png" alt="Klickbare Vorführung der iPhone-App"></a><br><strong><a href="https://daniilobrant.github.io/lifepilot/demo/?ansicht=iphone&amp;design=light">▶ iPhone-Version öffnen</a></strong></td>
+</tr>
+</table>
+
+- **Das geht:** alle Bereiche öffnen, Aufgaben und Erinnerungen abhaken, Termine und Artikel anlegen, im Kalender blättern, Pilot die Fragen zum Antippen stellen.
+- **Das geht nur in der installierten App:** freie Nachrichten an Pilot, Google-Anbindung, Fotos und Aktualisierungen aus dem Internet.
+- **Datenschutz:** Die Seite hat keinen Server und keine KI. Was du änderst, bleibt in deinem Browser und ist nach dem Neuladen weg.
 
 ## Funktionen am Mac
 
@@ -14,7 +29,7 @@ Die Reihenfolge folgt der linken Leiste der App.
 
 ### 1. Start
 
-<a href="../docs/screenshots/01-start.png"><img src="../docs/screenshots/01-start.png" alt="Startseite mit Begrüßung, Losgehzeit, Wochenübersicht, Fristen, Aufgaben und Freigaben"></a>
+<a href="../docs/screenshots/01-start.png"><img src="../docs/screenshots/01-start.png" alt="Startseite mit nächstem Termin, Wetterkarte, Wochenübersicht, Fristen, Aufgaben und Freigaben"></a>
 
 - **Begrüßung und Tagesbriefing:** Wochenübersicht mit den heutigen Terminen, Fristen und Abgaben der nächsten sieben Tage sowie Aufgaben ohne Datum, alle direkt abhakbar.
 - **Wann muss ich los?** Direkt unter dem Datum: „Los um 14:30 zur Uni“ mit Weg und Verbindung. Abends steht dort die Aufstehzeit für morgen.
@@ -26,7 +41,7 @@ Die Reihenfolge folgt der linken Leiste der App.
 
 ### 2. Pilot-Chat
 
-Pilot steht rechts neben jeder Seite. Aus einer einzigen Nachricht entstehen Termine, Aufgaben, Buchungen oder Listeneinträge; jeder Vorschlag wird einzeln bestätigt. Ein neuer Chat beginnt mit Startfragen zu jedem Bereich.
+Pilot steht rechts neben jeder Seite. Aus einer einzigen Nachricht entstehen Termine, Aufgaben, Buchungen oder Listeneinträge; jeder Vorschlag wird einzeln bestätigt. Ein neuer Chat beginnt mit Startfragen zu jedem Bereich. Angetippte Fragen beantwortet der Mac sofort aus deinen Daten, ohne KI. Getippte Fragen, die eine feste Regel nicht sicher erkennt, liest das gewählte Modell.
 
 <table>
 <tr>
@@ -58,8 +73,10 @@ Pilot kennt ein kompaktes Verzeichnis deiner Daten und ordnet jede Nachricht dem
 | „Wie ist mein Schnitt?“, „Was brauche ich für 2,0?“ | Sofortige Antwort, die auf dem Mac bleibt | Unirechner |
 | „Wann muss ich morgen los?“, „Plan mir morgen den Tag“ | Abfahrt mit Verbindung oder ein fertiger Tagesplan | Kalender, Planung, Wege |
 | „Trag Kochen ein, lösch das Kino und wie wird das Wetter?“ | Eine Karte mit allen Teilen und „Alle übernehmen“ | alle Bereiche |
+| „News aktualisieren“, „Aktuelle News?“ | Meldungen von heute; ist der Stand älter, holt Pilot zuerst neue | News |
+| „Freitag 20 Uhr Kino im Filmhaus Freiburg“ | Termin mit gesuchtem Ort, Verkehrsmittel und aktueller Verbindung | Kalender, Wege |
 | „Was steht heute an?“ | Antwort aus deinem Verzeichnis: eigene und Google-Termine, Fristen, Projektschritte | alle Bereiche |
-| „Icod statt Orotava am 15.“ | Reiseänderung mit altem und neuem Text, erst nach „Ja“ gespeichert | Urlaubsplaner, Kalender |
+| „Sintra statt Belém am 15.“ | Reiseänderung mit altem und neuem Text, erst nach „Ja“ gespeichert | Urlaubsplaner, Kalender |
 
 **Rückfragen mit Kurzantworten.** Fehlt eine Angabe, stellt Pilot genau eine gezielte Frage und zeigt dazu anklickbare Antworten, etwa „Bis 16 Uhr“, „Bis 17 Uhr“ oder „Ja“ und „Nein“. „Etwas anderes …“ ist immer dabei und führt in das Eingabefeld. Ein Klick sendet die Antwort wie eine getippte Nachricht. Beginnt die Antwort ein neues Anliegen, bearbeitet Pilot es neu und übernimmt nichts aus der offenen Frage. Die Kurzantworten sind reiner Text, werden lokal geprüft und lösen nichts aus, was du nicht auch tippen könntest.
 
@@ -73,7 +90,7 @@ Pilot kennt ein kompaktes Verzeichnis deiner Daten und ordnet jede Nachricht dem
 
 **Neuer Termin über das „+“** (wie im Apple Kalender): Titel, Ort (Name, Adresse oder Google-Maps-Link), ganztägig oder Beginn und Ende, Wiederholen (täglich, an Werktagen, wöchentlich, bis zu einem Datum), Hinweis 1 und 2 als Mitteilung, Startpunkt und Verkehrsmittel für den Weg, Kategorie und Notiz. Weiteres steht in aufklappbaren Bereichen. Dasselbe „+“ legt auch Erinnerungen an.
 
-- Woche und Monat, Serientermine mit Feiertagsausnahmen, Feiertage des Wohnorts, freie Zeit finden.
+- Tag und Woche mit Uhrzeiten im Raster, dazu die Monatsansicht. Serientermine mit Feiertagsausnahmen, Feiertage des Wohnorts, freie Zeit finden.
 - **Wann muss ich los?** für heute und morgen. Online-Termine (Teams, Zoom, Anruf) brauchen keinen Weg; bei Bus und Bahn kommt die echte Verbindung samt Fußweg, Linie und Umstieg. Ist die erste Losgehzeit vorbei, zählt der nächste Termin am selben Ort.
 - **Terminvorschläge aus Mails:** Überschneidungen werden genannt und erst nach zweiter Bestätigung eingetragen; Teams-, Zoom- und Outlook-Einladungen kommen mit Beitritts-Link.
 
@@ -88,17 +105,17 @@ Pilot kennt ein kompaktes Verzeichnis deiner Daten und ordnet jede Nachricht dem
 
 <a href="../docs/screenshots/03-aufgaben.png"><img src="../docs/screenshots/03-aufgaben.png" alt="Aufgaben in Uni, Privat und Arbeit, jede mit Frist"></a>
 
-Aufgaben aus Projekten, Bewerbungen, Reisen und eigenen Einträgen in drei Spalten Uni, Privat und Arbeit. Jede Aufgabe hat eine Frist (neue Aufgaben schlagen eine Woche vor), sortiert nach Frist, mit Priorität und Quelle; ältere Aufgaben ohne Frist zeigen „Frist setzen“. Rückgabe- und Kündigungsfristen stehen jetzt unter Erinnerungen.
+Aufgaben aus Projekten, Bewerbungen, Reisen und eigenen Einträgen in drei Spalten Uni, Privat und Arbeit. Jede Aufgabe hat eine Frist (neue Aufgaben schlagen eine Woche vor), sortiert nach Frist, mit Priorität und Quelle; ältere Aufgaben ohne Frist zeigen „Frist setzen“. Rückgabe- und Kündigungsfristen stehen unter Erinnerungen.
 
 ### 5. Erinnerungen (im Kalender)
 
 <a href="../docs/screenshots/32-erinnerungen.png"><img src="../docs/screenshots/32-erinnerungen.png" alt="Erinnerungen nach Überfällig, Heute, Morgen, Nächste 7 Tage und Später"></a>
 
-Für Dinge, die man nicht vergessen darf, aber nicht als Termin haben will: Tablette nehmen, Prüfungsanmeldung, Abo kündigen, Retoure abgeben. Kein eigener Bereich, sondern eine eigene Kategorie im Kalender (🔔, violett): direkt am Tag abhaken, antippen zum Bearbeiten, das „+“ oben im Kalender (Auswahl Termin oder Erinnerung) und darunter „Alle Erinnerungen“ nach Listen. Auf der Startseite stehen die Erinnerungen der nächsten sieben Tagen.
+Für Dinge, die man nicht vergessen darf, aber nicht als Termin haben will: Vitamine nehmen, Prüfungsanmeldung, Abo kündigen, Retoure abgeben. Kein eigener Bereich, sondern eine eigene Kategorie im Kalender (🔔, violett): direkt am Tag abhaken, antippen zum Bearbeiten, das „+“ oben im Kalender (Auswahl Termin oder Erinnerung) und darunter „Alle Erinnerungen“ nach Listen. Auf der Startseite stehen die Erinnerungen der nächsten sieben Tage.
 
 - **Vier Listen**, am Titel automatisch erkannt: 💊 Gesundheit, 🎓 Uni & Prüfungen, 📄 Verträge & Geld, 📦 Bestellungen & Alltag.
 - **Einfaches Formular:** vorne nur Titel, Tag und Uhrzeit. Aufklappbar: Hinweis 1 und Hinweis 2 (5 Minuten bis 1 Woche vorher), Wiederholen (täglich, wöchentlich, monatlich), Liste, Frist und Notiz.
-- **Alles verbunden:** Rückgabefristen aus dem Bestellungstracker („Retoure abgeben · Shop“) und Kündigungsfristen aus Finanzen & Abos erscheinen automatisch und erledigen sich, wenn die Retoure abgegeben oder das Abo beendet ist. Erinnerungen aus der App „Erinnerungen“ am Mac werden übernommen (nur lesend, einmalige macOS-Erlaubnis); dort erledigt, verschwinden sie auch hier. Terminserien wie „Tablette nehmen“ aus dem Google- oder Mac-Kalender werden eine wiederkehrende Erinnerung statt vieler Termine.
+- **Alles verbunden:** Rückgabefristen aus dem Bestellungstracker („Retoure abgeben · Shop“) und Kündigungsfristen aus Finanzen & Abos erscheinen automatisch und erledigen sich, wenn die Retoure abgegeben oder das Abo beendet ist. Erinnerungen aus der App „Erinnerungen“ am Mac werden übernommen (nur lesend, einmalige macOS-Erlaubnis); dort erledigt, verschwinden sie auch hier. Terminserien wie „Vitamine nehmen“ aus dem Google- oder Mac-Kalender werden eine wiederkehrende Erinnerung statt vieler Termine.
 - **Im Kalender** als schmale violette Zeile mit 🔔 oben am Tag, ohne Zeitblock und ohne freie Zeit zu blockieren; auf der Startseite unter „Heute nicht vergessen“ und im Widget.
 - **Pilot-Chat:** „Erinner mich morgen um 9 an die Prüfungsanmeldung“ legt sie direkt an, auch als Serie („jeden Montag um 7 Uhr Müll rausbringen“). Fehlt Tag oder Uhrzeit, fragt Pilot gezielt nach, mit Knöpfen wie „Morgen“ oder „Um 09:00 Uhr“.
 - **Mitteilungen ans iPhone:** zur Uhrzeit (ohne Uhrzeit um 9 Uhr), zu Hinweis 1 und 2 (Fristen anfangs 3 Tage und 1 Tag vorher), einmal Nachfassen nach 2 Stunden und gesammelt im Morgenbriefing.
@@ -199,7 +216,7 @@ Monatsübersicht mit festem Einkommen als Grundlage, Fixkosten, Abos, Sparplan u
 
 <a href="../docs/screenshots/10-einkauf.png"><img src="../docs/screenshots/10-einkauf.png" alt="Einkaufsliste nach Warengruppen"></a>
 
-Einkaufsliste nach Warengruppen mit Schnellsuche über 400 Artikel, Vorrat mit Lagerort und Bestand, eigene Rezepte mit Portionsrechner, Belegscan und Rezeptideen. Fehlende Zutaten wandern mit einem Klick auf die Liste. Schreibst du Pilot „Setz 5 Bananen auf die Liste“, vergleicht LifePilot mit dem Vorrat: Sind 2 da, kommen 3 auf die Liste; ist genug da, steht es unter „Im Vorrat“, und ein Knopf „Alle auf die Liste, auch vorhandene“ setzt es trotzdem drauf.
+Einkaufsliste nach Abteilungen in der Reihenfolge, in der man durch den Laden läuft, mit Schnellsuche über 400 Artikel, Vorrat mit Lagerort und Bestand, eigene Rezepte mit Portionsrechner, Belegscan und Rezeptideen. Fehlende Zutaten wandern mit einem Klick auf die Liste. Schreibst du Pilot „Setz 5 Bananen auf die Liste“, vergleicht LifePilot mit dem Vorrat: Sind 2 da, kommen 3 auf die Liste; ist genug da, steht es unter „Im Vorrat“, und ein Knopf „Alle auf die Liste, auch vorhandene“ setzt es trotzdem drauf.
 
 <table>
 <tr>
@@ -264,6 +281,10 @@ Unter Einstellungen → Skills: alle Pilot-Skills und Abläufe mit Modell, sorti
 
 Profil (alle Angaben freiwillig und lokal), Planung, Erscheinungsbild, Verbindungen zu Google und KI-Anbieter sowie der iPhone-Zugriff.
 
+**Tägliche Sicherung:** LifePilot sichert den Datenbestand jeden Tag selbst und prüft die Kopie. Es bleiben sieben Tage und vier Wochenstände, nur auf dem eigenen Mac. Wiederhergestellt wird im Terminal. Stand und Anleitung stehen unter Einstellungen → Allgemein → Datensicherung.
+
+**Suche mit ⌘K:** springt zu jedem Bereich, zu Aufgaben und Projekten.
+
 <a href="../docs/screenshots/13b-ki-modelle.png"><img src="../docs/screenshots/13b-ki-modelle.png" alt="KI-Modelle je Bereich wählen"></a>
 
 KI-Modelle: Claude oder ChatGPT antippen, LifePilot belegt vier Bereiche vor, jeder lässt sich einzeln ändern.
@@ -281,7 +302,7 @@ LifePilot fürs iPhone: eine verschlüsselte Kopie deiner Daten, die der Mac auf
 
 ### Was die App kann
 
-- **Start:** „Unterwegs“ mit Losgehzeit und Bus- und Bahnverbindung, nächster Termin, heute fällige Fristen, überfällige und kommende Aufgaben; sonntags Wochenrückblick und Ausblick.
+- **Start:** Wetter Stunde für Stunde (Wohnort oder Reiseziel), „Unterwegs“ mit Losgehzeit und Bus- und Bahnverbindung, nächster Termin, heute fällige Fristen, überfällige und kommende Aufgaben; sonntags Wochenrückblick und Ausblick.
 - **Kalender:** Tag, Woche und Monat; an Terminen steht „los 14:30“. Das „+“ unten rechts fragt „Termin oder Erinnerung“; ein neuer Termin hat dieselben Felder wie am Mac und gilt sofort (ohne Verbindung beim nächsten Abgleich). Eigene Termine abschließen, umbenennen oder entfernen; Google-Termine über „Mit Pilot ändern“. Unter „Ort & Weg“ Ort suchen (Name, Adresse oder Google-Maps-Link), Startpunkt und Verkehrsmittel wählen.
 - **Aufgaben:** Uni, Privat und Arbeit zum Umschalten; anlegen mit Frist, Frist ändern, abhaken.
 - **Erinnerungen:** im Kalender als violette Zeile mit 🔔 und Haken, über das „+“ im Kalender, auf der Startseite die nächsten sieben Tage; dieselben vier Listen, Hinweis 1 und 2 und Wiederholung wie am Mac. Antippen einer Mitteilung öffnet sie direkt.
@@ -296,7 +317,8 @@ LifePilot fürs iPhone: eine verschlüsselte Kopie deiner Daten, die der Mac auf
 - **Unirechner:** Schnitt, Ziel, Notenverlauf und Kurse; Noten eintragen. Anfangs aus, Freigabe am Mac unter Einstellungen → iPhone.
 - **Offline:** Einkaufen, Outfits aus vorbereiteten Looks, Kalender, Aufgaben, Finanzen und alle übrigen Bereiche funktionieren mit dem letzten Stand. Fotos von Kassenbons und Kleidung werden verschlüsselt aufgehoben. Den Mac brauchen nur Pilot-Chat, Diktat sowie Orts- und Produktsuche. Änderungen warten und gehen automatisch an den Mac, sobald er erreichbar ist. Der Abgleich läuft unsichtbar im Hintergrund; eine neue App-Version lädt sich beim Öffnen selbst.
 - **Code-Sperre:** einzelne Bereiche nur mit Code lesbar, am Mac wählbar.
-- **Bedienung:** vom linken Rand zurück, seitlich wischen für Reiter; jeder Tab behält seinen Verlauf. Einstellungen nach Persönlich (Profil und Planung wie am Mac), Mitteilungen (je Art ein- und ausschaltbar, Ruhezeit), App, Verbindung sowie Schutz & Info sortiert. Änderungen gehen sofort an den Mac oder, ohne Verbindung, beim nächsten Abgleich.
+- **Schwaches Netz:** Antwortet der Mac nicht, startet die App nach wenigen Sekunden aus ihrer Kopie.
+- **Bedienung:** Blätter und Seiten folgen dem Finger, vom linken Rand zurück, seitlich wischen für Reiter; mit „Bewegung reduzieren“ bleibt es ruhig; jeder Tab behält seinen Verlauf. Einstellungen nach Persönlich (Profil und Planung wie am Mac), Mitteilungen (je Art ein- und ausschaltbar, Ruhezeit), App, Verbindung sowie Schutz & Info sortiert. Änderungen gehen sofort an den Mac oder, ohne Verbindung, beim nächsten Abgleich.
 
 <table>
 <tr><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p17-erinnerungen.png"><img src="../docs/screenshots/p17-erinnerungen.png" alt="iPhone Erinnerungen" width="260"></a><br><sub><strong>Erinnerungen</strong><br>vier Listen, Abhaken, Serien</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p18-erinnerung-neu.png"><img src="../docs/screenshots/p18-erinnerung-neu.png" alt="iPhone neue Erinnerung" width="260"></a><br><sub><strong>Neue Erinnerung</strong><br>Hinweis 1 und 2, Wiederholen</sub></td><td width="33%" valign="top" align="center"><a href="../docs/screenshots/p19-ort-und-weg.png"><img src="../docs/screenshots/p19-ort-und-weg.png" alt="iPhone Termin mit Ort und Weg" width="260"></a><br><sub><strong>Ort &amp; Weg</strong><br>suchen oder Maps-Link</sub></td></tr>
@@ -381,7 +403,7 @@ Am Mac unter **Einstellungen → iPhone → Code-Sperre** wählst du, welche Ber
 - Der iPhone-Server hört nur auf dem eigenen Mac (127.0.0.1), kennt keine LifePilot-Schnittstellen und liefert nur App und verschlüsselte Datei (AES-256-GCM mit zufälligem Geräteschlüssel).
 - Zurück an den Mac geht nur eine feste Liste von Änderungen, jeweils nur für freigegebene Bereiche und mit Konfliktschutz. Der Pilot-Chat läuft über den Mac; Sprachnachrichten und Anhänge werden dort lokal gelesen und nicht gespeichert.
 - Das Widget hat eine eigene, nur lesende Adresse mit eigenem Schlüssel, der im Schlüsselbund des iPhones liegt, nicht im Skript.
-- Nie auf dem Handy: Passwörter, Tokens, Profil, Lebenslauf, ganze Mails, Gehalt und Notizen bei Bewerbungen, Buchungsnummern, Adressen der Termine.
+- Nie auf dem Handy: Passwörter, Tokens, Lebenslauf, ganze Mails, Gehalt und Notizen bei Bewerbungen, Buchungsnummern und Reiseunterlagen. Profil und Planung kommen nur mit, wenn du den Bereich freigibst.
 - Am iPhone **Einstellungen → Daten vom Handy löschen** entfernt alles; am Mac schaltet **iPhone-Zugriff ausschalten** den Zugang ab und löscht die Kopie. [Alle Einzelheiten](../docs/SICHERHEIT.md)
 
 
@@ -455,10 +477,10 @@ Der Chat im Hauptprofil arbeitet nur mit einer lokalen Freigabe für genau den i
 
 ### Schritt 3: Anbindung prüfen
 
-    npm test                 # 376 Tests ohne Modell, u. a. Verzeichnis, Vorzerlegung, Bewertung
+    npm test                 # 550 Tests ohne Modell, u. a. Verzeichnis, Vorzerlegung, Bewertung
     npm run eval:chat        # 48 Beispielsätze live gegen das eingestellte Modell
 
-`npm run eval:chat` läuft im installierten Hauptprofil mit Freigabe und verbraucht Modellkontingent. Es prüft einzelne Skills, Kombinationen aus zwei und drei Skills, Diktatfehler („Kai und Data Science“, „B2Bar.“), Fragen zu eigenen Daten und Rückfragen bei unklaren Aufträgen ([Testfälle](../agents/lifepilot/evals/chat-cases.json)). Das Ergebnis steht in `agents/lifepilot/evals/LAST_RUN.md`.
+`npm run eval:chat` läuft im installierten Hauptprofil mit Freigabe und verbraucht Modellkontingent. Es prüft einzelne Skills, Kombinationen aus zwei und drei Skills, Diktatfehler („Fauer und Game Design“, „B2Car.“), Fragen zu eigenen Daten und Rückfragen bei unklaren Aufträgen ([Testfälle](../agents/lifepilot/evals/chat-cases.json)). Das Ergebnis steht in `agents/lifepilot/evals/LAST_RUN.md`.
 
 ### Die Einrichtung einer KI überlassen
 

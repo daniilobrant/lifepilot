@@ -11,7 +11,7 @@ const leadTime=/(?<!\d)(\d{1,3})\s*min(?:uten|\.)?\s*(?:vor(?:her|ab)?(?![\p{L}]
 
 type Mail={subject:string,text:string,from:string,at?:string|null,mailingList?:boolean,previewOnly?:boolean,originalRecipients?:string}
 
-/** „[100-100: Data Science und KI (4 SWS) ]“ → „Data Science und KI“ */
+/** „[100-100: Game Design und VR (4 SWS) ]“ → „Game Design und VR“ */
 export function courseFromSubject(subject:string){
   return /\[\s*\d{2,}(?:-\d+)*\s*:\s*([^[\]()]{3,80})/u.exec(subject)?.[1].trim()
 }

@@ -11,8 +11,8 @@ test('dictated bachelor thesis dialogue builds one runnable project proposal, wi
   const store=new Store(':memory:','private')
   try{
     const inputs=['Lege mir ein Projekt an Bachelorarbeit mit Fristen Anmeldung Anfang Dezember Abgabe, Ende Februar und Teilschritte.',
-      'KI Integration im Supply Chain Management. Einen Prozess eingrenzen und qualitative Experten-Interviews durchführen.',
-      'lege Projekt abchelorarbeit an mit thema ki Integration in supply chain']
+      'Nachhaltigkeit im Tourismus. Eine Region eingrenzen und qualitative Experten-Interviews durchführen.',
+      'lege Projekt abchelorarbeit an mit thema nachhaltigkeit im tourismus']
     const dialogue={day:'2026-11-23',timeZone:'Europe/Berlin' as const,messages:inputs.map(input=>({input,referenceDay:'2026-11-23'})),memory:[],context:[]}
     const result=projectFromChat(store,dialogue)
     assert.ok(result)

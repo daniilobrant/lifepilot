@@ -1,6 +1,6 @@
 /*
  * Erinnerungen: eigener Bereich neben „Aufgaben“ für Dinge, die man an einem Tag nicht vergessen darf
- * (Tablette nehmen, Prüfungsanmeldung, Abo kündigen, Retoure abgeben). Kein Termin, kein Zeitblock, blockiert keine freie Zeit.
+ * (Vitamine nehmen, Prüfungsanmeldung, Abo kündigen, Retoure abgeben). Kein Termin, kein Zeitblock, blockiert keine freie Zeit.
  * Vier Arten mit Symbol, am Titel automatisch erkannt. Mitteilungen: zur Uhrzeit (sonst 9 Uhr), dazu Hinweis 1 und 2 wie im Apple Kalender
  * (bei Fristen vorbelegt mit 3 Tagen und 1 Tag vorher), einmal Nachfassen nach 2 Stunden, morgens gesammelt im Briefing.
  * Retouren-Fristen und Kündigungsfristen von Abos werden als verknüpfte Erinnerungen geführt (`syncLinkedReminders`).
@@ -37,7 +37,7 @@ export function reminderKind(title: string): ReminderKind {
 }
 /** Klingt der Titel nach einer Erinnerung statt nach einem Termin (für übernommene Kalendereinträge)? */
 export function looksLikeReminder(title: string) {
-  return /tablette|medikament|einnehmen|pille|prufungsanmeldung|ruckmeldung|kundig|retoure|ruckgabe|mull raus|erinnerung/u.test(fold(title))
+  return /tablette|vitamin|medikament|einnehmen|pille|prufungsanmeldung|ruckmeldung|kundig|retoure|ruckgabe|mull raus|erinnerung/u.test(fold(title))
 }
 
 /** Erstes Wort, gekürzt (Tablette/Tabletten gelten als gleich). */

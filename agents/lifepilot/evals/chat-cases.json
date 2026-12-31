@@ -4,8 +4,8 @@
     "hinweis": "Fiktives Testverzeichnis (Mittwoch, 25.11.2026).",
     "heute": "2026-11-25",
     "termine": [
-      "KI & Data Science Vorlesung · Do 2026-11-26 09:45–13:00, Do 2026-12-03 09:45–13:00 [aaaaaaaa-0000-4000-8000-000000000001]",
-      "B2B Marketing and Sales Vorlesung · Do 2026-11-26 12:15–15:30, Do 2026-12-03 12:15–15:30 [aaaaaaaa-0000-4000-8000-000000000002]",
+      "VR & Game Design Vorlesung · Do 2026-11-26 09:45–13:00, Do 2026-12-03 09:45–13:00 [aaaaaaaa-0000-4000-8000-000000000001]",
+      "B2C Handel and Service Vorlesung · Do 2026-11-26 12:15–15:30, Do 2026-12-03 12:15–15:30 [aaaaaaaa-0000-4000-8000-000000000002]",
       "Werkstudent · Arbeit · Fr 2026-11-27 08:00–16:00, Mo 2026-11-30 08:00–16:00 [aaaaaaaa-0000-4000-8000-000000000003]",
       "Zahnarzt Dr. Beispiel · Mi 2026-12-09 10:00–10:45 [aaaaaaaa-0000-4000-8000-000000000004]"
     ],
@@ -23,13 +23,13 @@
       "Miete · monatlich [dddddddd-0000-4000-8000-000000000003]"
     ],
     "bestellungen": [
-      "Weekday · Bestellung 7915991 · review [eeeeeeee-0000-4000-8000-000000000001]"
+      "Weekday · Bestellung 1234567 · review [eeeeeeee-0000-4000-8000-000000000001]"
     ],
     "bewerbungen": [
       "Beispiel GmbH · Werkstudent Data Analytics · applied [ffffffff-0000-4000-8000-000000000001]"
     ],
     "reisen": [
-      "Teneriffa · 2026-12-10 bis 2026-12-17 [99999999-0000-4000-8000-000000000001]"
+      "Mallorca · 2026-12-10 bis 2026-12-17 [99999999-0000-4000-8000-000000000001]"
     ],
     "vorrat": {
       "kategorien": "dairy 3, produce 6, pantry 9",
@@ -59,7 +59,7 @@
     },
     {
       "id": "aufgabe-vorlesung",
-      "input": "Morgen in meiner Kai und Data Science Vorlesung muss ich mein Projekt vorstellen",
+      "input": "Morgen in meiner Fauer und Game Design Vorlesung muss ich mein Projekt vorstellen",
       "expect": {
         "units": [
           "aufgabe"
@@ -72,7 +72,7 @@
     },
     {
       "id": "aufgabe-diktat",
-      "input": "morgen in der B2Bar. Marketing und Sales Vorlesung muss ich eine Präsentation halten baue das als Abgabe ein",
+      "input": "morgen in der B2Car. Handel und Service Vorlesung muss ich eine Präsentation halten baue das als Abgabe ein",
       "expect": {
         "units": [
           "aufgabe"
@@ -80,7 +80,7 @@
         "dates": [
           "2026-11-26"
         ],
-        "titleIncludes": "B2B"
+        "titleIncludes": "B2C"
       }
     },
     {
@@ -97,7 +97,7 @@
     },
     {
       "id": "termin-unvollstaendig",
-      "input": "Ich habe nächste Woche einen Friseurtermin",
+      "input": "Ich habe nächste Woche einen Optikertermin",
       "expect": {
         "question": true
       }
@@ -336,7 +336,7 @@
     },
     {
       "id": "reise-frage",
-      "input": "Wann fliege ich nach Teneriffa?",
+      "input": "Wann fliege ich nach Mallorca?",
       "expect": {
         "anyOf": [
           [
@@ -402,7 +402,7 @@
     },
     {
       "id": "kombi-drei",
-      "input": "Morgen muss ich in B2B Marketing präsentieren, setz Milch auf die Liste und trag 8 Euro Mittagessen von heute ein",
+      "input": "Morgen muss ich in B2C Handel präsentieren, setz Milch auf die Liste und trag 8 Euro Mittagessen von heute ein",
       "expect": {
         "units": [
           "aufgabe",
@@ -423,7 +423,7 @@
     },
     {
       "id": "kombi-reise-outfit",
-      "input": "Was soll ich für Teneriffa einpacken und anziehen?",
+      "input": "Was soll ich für Mallorca einpacken und anziehen?",
       "expect": {
         "anyOf": [
           [
@@ -543,7 +543,7 @@
     },
     {
       "id": "englisch-kurs",
-      "input": "Morgen in B2B Marketing and Sales muss ich die Buying-Center-Aufgabe abgeben",
+      "input": "Morgen in B2C Handel and Service muss ich die Filialkonzept-Aufgabe abgeben",
       "expect": {
         "units": [
           "aufgabe"
@@ -824,7 +824,7 @@
     },
     {
       "id": "datum-morgen-bis-mitternacht",
-      "input": "Ich treffe mich morgen mit Unikollegen in Stuttgart um circa 20:20 Uhr bis 0:00 Uhr, lege bitte den Termin ein.",
+      "input": "Ich treffe mich morgen mit Freunden in Freiburg um circa 20:20 Uhr bis 0:00 Uhr, lege bitte den Termin ein.",
       "expect": {
         "units": [
           "termin"

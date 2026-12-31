@@ -50,7 +50,7 @@ test('choices are short plain text, at most four, and only with a question',()=>
 
 test('a single appointment tomorrow after an old series question is not treated as a series',()=>{
   const reply=seriesFromChat(payload([turn('Trag jeden Dienstag den Termin „Kaffee trinken“ ein, bis zum 15.12.'),turn('15 Uhr',first),
-    turn('Ich treffe mich morgen mit Unikollegen in Stuttgart um circa 20:20 Uhr bis 0:00 Uhr, lege den Termin ein.')]))
+    turn('Ich treffe mich morgen mit Freunden in Freiburg um circa 20:20 Uhr bis 0:00 Uhr, lege den Termin ein.')]))
   assert.equal(reply,undefined)
 })
 

@@ -22,9 +22,9 @@ test('quick replies offer two dates for Christmas break and durations only for a
 
 test('daily calendar groups overlapping appointments into separate lanes and permits adjacent ones in a lane',()=>{
   const entry=(id:string,from:string,to:string)=>({id,at:'2027-01-14T'+from+':00Z',endsAt:'2027-01-14T'+to+':00Z'})
-  const entries=[entry('B2B','12:15','14:00'),entry('KI','09:45','13:00'),entry('Arbeitsgruppe','13:00','13:30'),entry('Sport','18:00','19:30')]
+  const entries=[entry('B2C','12:15','14:00'),entry('KI','09:45','13:00'),entry('Arbeitsgruppe','13:00','13:30'),entry('Sport','18:00','19:30')]
   const groups=calendarLanes(entries)
-  assert.deepEqual(groups.map(group=>group.lanes.map(lane=>lane.map(item=>item.id))),[[['KI','Arbeitsgruppe'],['B2B']],[['Sport']]])
+  assert.deepEqual(groups.map(group=>group.lanes.map(lane=>lane.map(item=>item.id))),[[['KI','Arbeitsgruppe'],['B2C']],[['Sport']]])
 })
 
 test('series approval names new conflicts before writing and asks again when the calendar changes',()=>{
@@ -47,13 +47,13 @@ test('series approval names new conflicts before writing and asks again when the
       const approval=proposed.approvals.find(item=>item.state==='pending')!
       return {id:run.id,approval:String(approval.id)}
     }
-    const ki=draft('KI & Data Science Vorlesung','09:45','13:00')
-    const b2b=draft('B2B Marketing and Sales','12:15','14:00')
+    const ki=draft('VR & Game Design Vorlesung','09:45','13:00')
+    const b2b=draft('B2C Handel and Service','12:15','14:00')
     assert.equal(store.decide(b2b.id,b2b.approval,'approve','ui').state,'accepted')
     const first=store.decide(ki.id,ki.approval,'approve','ui')
     assert.ok('calendarConfirmation' in first&&first.calendarConfirmation)
     assert.equal(first.state,'review')
-    assert.deepEqual(first.calendarConfirmation.conflicts.map(item=>item.title),['B2B Marketing and Sales','B2B Marketing and Sales'])
+    assert.deepEqual(first.calendarConfirmation.conflicts.map(item=>item.title),['B2C Handel and Service','B2C Handel and Service'])
     assert.equal(store.workspace.schedule().length,2)
     const other=store.workspace.add(null,{kind:'appointment',title:'Sprechstunde',detail:'',date:start},'ui')
     store.workspace.addSchedule(other.id,'slot',berlinInstant(start+'T11:00'),berlinInstant(start+'T11:30'),'ui')
@@ -75,11 +75,11 @@ test('calendar confirmations handle adjacent intervals and name a Google clash w
   try{
     const at='2027-01-14T08:45:00.000Z', endsAt='2027-01-14T12:00:00.000Z'
     const windows=[{title:'KI',at,endsAt}]
-    const later={id:'google',title:'B2B',at:endsAt,endsAt:'2027-01-14T13:00:00.000Z'}
+    const later={id:'google',title:'B2C',at:endsAt,endsAt:'2027-01-14T13:00:00.000Z'}
     assert.equal(store.calendarConfirmations.check('first',windows,null,{windows:[later],incomplete:false}),undefined)
     const external={windows:[{...later,at:'2027-01-14T11:15:00.000Z'}],incomplete:false}
     const confirmation=store.calendarConfirmations.check('first',windows,null,external)!
-    assert.equal(confirmation.conflicts[0].title,'B2B')
+    assert.equal(confirmation.conflicts[0].title,'B2C')
     assert.equal(confirmation.conflicts[0].source,'google')
     assert.equal(store.calendarConfirmations.check('first',windows,confirmation.token,external),undefined)
   }finally{store.db.close()}

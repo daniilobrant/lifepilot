@@ -5,8 +5,8 @@ import { readFileSync } from 'node:fs'
 
 const source = readFileSync(new URL('../../../mobile/app/lifepilot-widget.js', import.meta.url), 'utf8')
 const sample = { v: 1, day: '2026-12-06', updated: '14:05', incomplete: false, name: 'Max', hour: 14, weather: { min: 3, max: 8, rain: 40, now: 6 },
-  leave: { at: '13:10', to: 'Sport', title: 'TSV Wernau – Herren 2', start: '13:45' },
-  events: [{ start: '13:45', end: '16:00', title: 'TSV Wernau – Herren 2', now: false, category: 'leisure' }, { start: '21:30', end: '21:45', title: 'Tablette nehmen', now: false, category: null }],
+  leave: { at: '13:10', to: 'Sport', title: 'Spiel Musterverein', start: '13:45' },
+  events: [{ start: '13:45', end: '16:00', title: 'Spiel Musterverein', now: false, category: 'leisure' }, { start: '21:30', end: '21:45', title: 'Vitamine nehmen', now: false, category: null }],
   allDay: ['Nikolaus'], deadlines: [{ title: 'Thema und Anforderungen sammeln', day: '2026-12-07', overdue: false, today: false }, { title: 'Steuer', day: '2026-12-05', overdue: true, today: false }],
   more: { deadlines: 3 }, tomorrow: { count: 2, first: { start: '08:00', title: 'Arbeit' }, wake: '07:05', events: [{ start: '08:00', end: '16:00', title: 'Arbeit', category: 'work' }] } }
 
@@ -46,7 +46,7 @@ test('Widget zeigt Termine, Fristen, Weg und Wetter in allen Größen', async ()
     assert.ok(out.widget, family)
     assert.equal(out.widget.url, 'https://mac.beispiel.ts.net/')
     const all = out.texts.join(' | ')
-    assert.match(all, /Guten Tag, Max/u); assert.match(all, /Los um 13:10/u); assert.match(all, /→ Sport · 13:45 TSV Wernau/u); assert.match(all, /TSV Wernau/u)
+    assert.match(all, /Guten Tag, Max/u); assert.match(all, /Los um 13:10/u); assert.match(all, /→ Sport · 13:45 Spiel Musterverein/u); assert.match(all, /Spiel Musterverein/u)
     if (family !== 'small') { assert.match(all, /Thema und Anforderungen/u); assert.match(all, /überfällig/u) }
     if (family === 'large') assert.match(all, /Ganztägig · Nikolaus/u)
     if (family === 'large') { assert.match(all, /Guten (?:Morgen|Tag|Abend|Nacht)/u); assert.match(all, /MORGEN · AUFSTEHEN 07:05/u) }

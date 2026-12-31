@@ -8,13 +8,13 @@ Als Skill zählt, was der Pilot im Chat als Skill nutzt (Ordner `agents/lifepilo
 | --- | --- |
 | [Alltag](../agents/lifepilot/skills/alltag/SKILL.md) | Pilot-Aufträge, Rückfragen, Aufgaben, Erinnerungen, Smart Planning (spart den Wochenrhythmus samt Fahrzeiten aus) und Deadline Guardian |
 | [Kalenderplanung](../agents/lifepilot/skills/calendar-planning/SKILL.md) | Termine, Zeitfenster, Serien und Kalenderänderungen; Ort & Weg je Termin (Suche, Google-Maps-Link, Startpunkt), auch direkt im Chat mit Rückfrage nach dem Verkehrsmittel und aktueller Verbindung |
-| Erinnerungen (Hub, ab 1.7.3) | „Erinner mich …“ im Chat, einmalig oder als Serie; fehlt Tag oder Uhrzeit, fragt Pilot mit Antwortknöpfen nach. Vier Listen (Gesundheit, Uni & Prüfungen, Verträge & Geld, Bestellungen & Alltag), Hinweis 1 und 2, Mitteilungen ans iPhone; Retouren-Fristen, Kündigungsfristen von Abos und Kalenderserien wie „Tablette nehmen“ und die Erinnerungen der Mac-App werden automatisch Erinnerungen; angezeigt im Kalender als eigene Kategorie |
-| Direkte Antworten im Pilot-Chat (Hub, ab 1.13.0) | Erledigt Alltagssätze ohne Modell: Aufgaben, Termine und Erinnerungen ändern, Noten, Bestellungen, Ausgaben, Kleiderschrank, Reisetag, Tagesplan, Abfahrt, Einstellungen, Bereiche öffnen, letzte Änderung zurücknehmen. Ungewohnte Sätze übersetzt das Modell in eine klare Form |
+| Erinnerungen (Hub, ab 1.7.3) | „Erinner mich …“ im Chat, einmalig oder als Serie; fehlt Tag oder Uhrzeit, fragt Pilot mit Antwortknöpfen nach. Vier Listen (Gesundheit, Uni & Prüfungen, Verträge & Geld, Bestellungen & Alltag), Hinweis 1 und 2, Mitteilungen ans iPhone; Retouren-Fristen, Kündigungsfristen von Abos und Kalenderserien wie „Vitamine nehmen“ und die Erinnerungen der Mac-App werden automatisch Erinnerungen; angezeigt im Kalender als eigene Kategorie |
+| Direkte Antworten im Pilot-Chat (Hub, ab 1.13.0) | Beantwortet alle Fragen zum Antippen und viele Alltagssätze ohne Modell: Aufgaben, Termine und Erinnerungen ändern, Noten, Bestellungen, Ausgaben, Kleiderschrank, Reisetag, Tagesplan, Abfahrt, Einstellungen, Bereiche öffnen, letzte Änderung zurücknehmen. Ungewohnte Sätze übersetzt das Modell in eine klare Form |
 | [Mail-Posteingang](../agents/lifepilot/skills/mail-inbox/SKILL.md) | Relevanz, Labels und Vorschläge; nur die neueste Nachricht einer Kette zählt; Teams-, Zoom- und Outlook-Einladungen mit Datum aus dem Kalenderteil und Beitritts-Link |
 | Antwortvorschläge (Hub, ab 1.5.6) | „Wartet auf Antwort“: persönliche Mails, deren neueste Nachricht fragt; drei Entwürfe auf Knopfdruck, nur mit Betreff, Anrede und neuester Nachricht ohne Kontaktdaten |
 | [Mail-Tiefenprüfung](../agents/lifepilot/skills/mail-tiefenpruefung/SKILL.md) | Absender, Betreff, Vorschau und bei Bedarf Nachrichtentext einordnen |
-| News-Briefing (Hub) | Sechs Kategorien mit Quellen, Themenwünsche, Aktien nach Depot |
-| Wetter und Feiertage (Hub) | Wetterfragen im Chat, Feiertage des Wohnorts |
+| News-Briefing (Hub) | Sechs Kategorien mit Quellen, Themenwünsche, Aktien nach Depot; Fragen im Chat holen zuerst Meldungen von heute |
+| Wetter und Feiertage (Hub) | Wetterkarte auf Start und Wetterfragen im Chat (Open-Meteo, Wohnort oder Reiseziel), Feiertage des Wohnorts |
 
 **Planen**
 
@@ -37,6 +37,7 @@ Als Skill zählt, was der Pilot im Chat als Skill nutzt (Ordner `agents/lifepilo
 | [Vorrat und Einkauf](../agents/lifepilot/skills/vorrat_einkauf_manager/SKILL.md) | Mengen, Vorrat und Einkaufen nach Abteilungen im Laden; Einstellungen für Ernährung, Allergien und Abneigungen |
 | [Kochassistent](../agents/lifepilot/skills/kochassistent/SKILL.md) | Rezepte aus Vorräten und fehlende Zutaten |
 | [Outfit-Designer](../agents/lifepilot/skills/outfit-designer/SKILL.md) | Teile per Foto erfassen (auch mehrere auf einem Bild), Produktfoto ohne Person finden oder aus dem eigenen Foto zeichnen, farblich abgestimmte Looks und Düfte passend zum Anlass |
+| Duftrecherche (Hub, ab 1.15.2) | Sucht genau den eingetragenen Duft im Netz und trägt Anlass, Jahreszeit, Intensität und Noten ein; jede Angabe bleibt änderbar |
 | [Bestellungstracker](../agents/lifepilot/skills/bestellungstracker/SKILL.md) | Versand, Lieferungen, Retouren und Entscheidungen pro Artikel (auch „für jemand anderen“), Rückgabefrist automatisch aus Mail und Shopregel |
 
 Eine Ticketmail kann einen Kalender- und einen Finanzvorschlag auslösen. Passt ein PayPal-Beleg zur Ticketausgabe, wird ein gemeinsamer Buchungsvorschlag vorbereitet. Behaltene Kleidung kann aus dem Bestellungstracker in den Kleiderschrank übernommen werden. Für jemand anderen Behaltenes wird gebucht, aber nicht in den Kleiderschrank übernommen. Eine Vorlesungsabsage erzeugt bei eindeutiger Zuordnung einen Vorschlag für den betroffenen Termin.

@@ -3393,6 +3393,15 @@ button.link, button.reminder-count, button.board-source, .weather-card button.li
 .news-meta a, .news-links a { display:inline-block; padding-block:var(--s-1); margin-block:calc(var(--s-1) * -1); }
 .calendar-day .calendar-date-button { min-width:24px; }
 /* Druck sofort spürbar machen: beim Drücken leicht nachgeben, federnd zurück. */
+/* Termin und Erinnerung: gleiche Abstände, Beginn und Ende nebeneinander, Kästchen vor dem Text. */
+.form-window-body > .reminder-form { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:var(--s-4); }
+.form-window-body > .reminder-form > * { grid-column:1 / -1; min-width:0; }
+.form-window-body > .reminder-form > .half { grid-column:auto; }
+.form-window-body .reminder-form label.reminder-check { display:flex; align-items:center; gap:var(--s-2); }
+.form-window-body .reminder-form label.reminder-check input { width:auto; margin:0; flex:none; }
+/* Posteingang: Text füllt die Zeile, Datum und Stift stehen immer rechts. */
+.inbox-mail > details > summary > .inbox-mail-main { flex:1; }
+
 @media (prefers-reduced-motion: no-preference) {
   button, .button-like, summary { transition:scale .2s cubic-bezier(.2,.8,.2,1), background-color .15s ease, border-color .15s ease, color .15s ease; }
   button:active:not(:disabled), .button-like:active { scale:.97; transition-duration:.06s; }

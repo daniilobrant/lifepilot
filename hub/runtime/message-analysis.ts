@@ -7,7 +7,7 @@ import {relativeDatesIn} from './relative-dates.ts'
  */
 
 // Trenner zwischen Anliegen. Reihenfolge: lange Wendungen vor kurzen.
-// Satzende nur nach einem kleingeschriebenen Wort: „B2Bar. Marketing“ oder „3.12. um“ trennen nicht.
+// Satzende nur nach einem kleingeschriebenen Wort: „B2Car. Handel“ oder „3.12. um“ trennen nicht.
 const separators=/(?:(?<=\b\p{Ll}{3,}[.!?;])\s+|(?<=[!?;])\s+|\n+|\s*,?\s+(?=(?:und\s+)?(?:außerdem|ausserdem|zusätzlich|danach|anschließend|anschliessend|ach ja|ach und|noch was|und dann|dann noch|und noch|auch noch|nebenbei|übrigens|uebrigens|und bitte|bitte noch|und setz|und trag|und erinner|und merk|und plan|und such|und schau)\b))/giu
 
 const topics:[string,RegExp][]=[

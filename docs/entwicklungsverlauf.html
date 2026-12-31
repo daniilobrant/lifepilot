@@ -88,8 +88,8 @@ section{margin-top:48px}
     <ul class="facts">
       <li><b>über 100</b><span>Versionen</span></li>
       <li><b>14</b><span>Skills</span></li>
-      <li><b>54</b><span>Migrationen</span></li>
-      <li><b>419</b><span>Tests</span></li>
+      <li><b>64</b><span>Migrationen</span></li>
+      <li><b>550</b><span>Tests</span></li>
       <li><b>2</b><span>Modellanbieter</span></li>
     </ul>
   </header>
@@ -293,7 +293,42 @@ var D=[
  hl:['Erinnerungen','Mitteilungen je Art','Ort & Weg','Profil am iPhone','Aufgaben mit Frist'],
  a:'Erinnerungen getrennt von Aufgaben, mit Push, im Kalender mit eigenem Symbol, verbunden mit Retouren, Abos und Kalender; im Chat anlegen mit Rückfragen; Mitteilungen und Profil am iPhone einstellen, auch offline; Ort und Weg je Termin.',
  g:'Eigene Tabelle mit Hinweis 1 und 2, abgeleitete Fristen aus Bestellungen und Abos, Mitteilungsschleife am Mac mit Arten und Ruhezeit, lokale Chat-Erkennung, feldweiser Abgleich mit Konfliktschutz, Ortssuche über den Mac.',
- r:'Version 1.7.3 mit 437 Tests, Screenshots hell und dunkel.'}
+ r:'Version 1.7.3 mit 437 Tests, Screenshots hell und dunkel.'},
+{day:'7. bis 18. Dezember 2026',date:'18.12.',w:'claude',v:'1.7.8',t:'Kalender-Plus und Design-Durchgang',s:'Neuer Termin wie im Apple Kalender, Erinnerungen im Kalender, Prüfung nach Apples Richtlinien.',
+ hl:['Neuer Termin', 'Erinnerungen', 'Barrierefreiheit', 'Retouren'],
+ a:'Ein „+“ im Kalender für Termine und Erinnerungen, aufgebaut wie bei Apple. Danach die ganze App nach Apples Human Interface Guidelines prüfen und verbessern.',
+ g:'Ein fremder Design-Skill wurde vor der Nutzung auf Hintertüren geprüft. Gemessen wurden Schriftgrößen, Kontrast und Tippflächen auf allen Seiten, am Mac und am iPhone. Erinnerungen bekamen eine eigene Kategorie im Kalender statt eines eigenen Bereichs. Der Pilot-Chat fiel einmal aus, weil zwei Versionsangaben nicht zusammenpassten. Seitdem prüft ein Test alle Versionsangaben.',
+ r:'Version 1.7.8, Screenshots hell und dunkel.'},
+{day:'26. Dezember 2026',date:'26.12.',w:'claude',v:'1.8.0',t:'Kleiderschrank neu gedacht',s:'Mehrere Teile aus einem Foto, saubere Produktbilder, Outfit des Tages, alles auch am iPhone.',
+ hl:['Fotoerkennung', 'Produktbilder', 'Outfit des Tages', 'iPhone'],
+ a:'Kleidung schneller erfassen: ein Foto genügt, auch mit mehreren Teilen, und das Bild soll sauber aussehen. Der ganze Outfit-Assistent soll auch am iPhone laufen.',
+ g:'Die KI beschreibt das Teil, gesucht wird mit dieser Beschreibung in öffentlichen Shops. Eigene Fotos gehen erst nach Zustimmung an ein Modell. Produktadresse, Körpermaße und Tragefotos bleiben auf dem Mac. Suchtreffer zeigten anfangs Personen oder falsche Farben. Die Auswahl wurde mehrfach an Beispielen gemessen und nachgestellt.',
+ r:'Version 1.8.0, Screenshots hell und dunkel.'},
+{day:'27. Dezember 2026',date:'27.12.',w:'claude',v:'1.9.3',t:'Ein Design für Mac und iPhone',s:'Gleiche Farben, Abstände, Knöpfe und Formulare überall, Suche mit ⌘K.',
+ hl:['Design-Regeln', 'Kalenderwoche', 'Suche', 'Claude als Standard'],
+ a:'Alles soll aus einem Guss sein: gleiche Abstände, Knöpfe nebeneinander, wenig sichtbar und Details auf Klick.',
+ g:'Feste Stufen für Schrift, Abstand und Rundung in einer Datei, dazu Regeln in docs/DESIGN.md. Ein Test meldet jede Abweichung. Jede Seite wurde per Bildschirmfoto geprüft und bewertet, bis das Ergebnis stimmte. Einzelne Formulare am iPhone wichen noch ab; sie wurden Seite für Seite angeglichen.',
+ r:'Version 1.9.3, Screenshots hell und dunkel.'},
+{day:'27. Dezember 2026',date:'27.12.',w:'claude',v:'1.12.1',t:'Einkauf nach Abteilungen, Reisen mit Bildern, iPhone ohne Mac',s:'Der Alltag unterwegs: im Laden, auf Reisen und ohne Verbindung.',
+ hl:['Einkauf', 'Urlaubsplaner', 'Offline', 'Übersetzer', 'Ort und Weg im Chat'],
+ a:'Die Einkaufsliste in der Reihenfolge des Ladens, der Urlaubsplaner mit Fotos und weniger Text, und nach einem Abgleich soll am iPhone fast alles ohne den Mac gehen. Im Chat soll ein genannter Ort gleich mit Weg und Verbindung übernommen werden.',
+ g:'Outfits stellt das iPhone aus vorbereiteten Looks zusammen, Fotos und Änderungen warten verschlüsselt. Bilder kommen von Wikipedia und Wikimedia Commons mit Urheber und Lizenz. Buchungsnummern und Unterlagen bleiben auf dem Mac. Beim Beenden des Einkaufs blieben einzelne Artikel stehen, und der Reiseblock im Google-Kalender konnte doppelt erscheinen. Beides ist behoben.',
+ r:'Version 1.12.1, Screenshots hell und dunkel.'},
+{day:'28. Dezember 2026',date:'28.12.',w:'claude',v:'1.14.2',t:'Pilot führt mehr aus und das Modell ist wählbar',s:'Mehrere Aufträge in einer Nachricht, Änderungen zurücknehmen, Fragen zum Antippen ohne KI.',
+ hl:['Pilot-Chat', 'Rückgängig', 'KI-Modelle', 'News von heute'],
+ a:'Pilot soll alles verknüpfen, nichts übersehen und schnell antworten. Außerdem will ich je Bereich wählen, welches Modell arbeitet.',
+ g:'Vorgefertigte Fragen und viele Alltagssätze beantwortet der Mac selbst. Alles andere liest das gewählte Modell. Noten, Erinnerungen und Ausgaben bleiben bei den direkten Antworten auf dem Mac. Vier Bereiche haben ein eigenes, umstellbares Modell. „Was steht heute an?“ führte einmal zu einer Kleiderfrage. Feste Regeln greifen jetzt nur noch, wenn sie eindeutig sind.',
+ r:'Version 1.14.2, Screenshots hell und dunkel.'},
+{day:'28. Dezember 2026',date:'28.12.',w:'claude',v:'1.15.3',t:'Wetter auf Start und Düfte mit KI',s:'Wetterkarte mit Zeitstrahl, Duftkarten füllen sich selbst aus.',
+ hl:['Wetter', 'Düfte', 'Löschen'],
+ a:'Das Wetter wie in einer Wetter-App, aber klein und neben dem nächsten Termin. Düfte sollen ihre Angaben selbst finden.',
+ g:'Das Wetter kommt von Open-Meteo, für den Wohnort oder während einer Reise für das Ziel. Zur Duftrecherche geht nur der Name des Dufts nach außen. Ein Kleidungsstück ließ sich nicht löschen, weil es in einem Look steckte, und die Meldung dazu stand außerhalb des Bildschirms. Jetzt verschwindet es auch aus den Looks, und Fehler bleiben sichtbar.',
+ r:'Version 1.15.3, Screenshots hell und dunkel.'},
+{day:'31. Dezember 2026',date:'31.12.',w:'claude',v:'1.16.0',t:'Prüfung mit 41 Punkten',s:'Tägliche Sicherung, direktere iPhone-App, Start bei schwachem Netz.',
+ hl:['Sicherung', 'Bewegung', 'Schwaches Netz', 'Kontrast'],
+ a:'Eine Checkliste für gute Apps und eine Anleitung zu Bewegung auf Mac und iPhone anwenden, testen und gleich verbessern.',
+ g:'Geprüft wurden Datensicherung, Zugriff ohne Anmeldung, versteckte Anweisungen in Kalendereinträgen, Fehlerfälle, Kontrast und Gesten. Eine Wiederherstellung wurde im Demo-Profil wirklich durchgespielt. Neue Installationen lassen sich zurücknehmen. Die iPhone-App lud sich bei jeder Rückkehr neu, weil zwei Versionsnummern nicht passten. Die Gesten sind im Browser geprüft, nicht auf einem echten iPhone.',
+ r:'Version 1.16.0 mit 550 Tests, Screenshots hell und dunkel.'}
 ];
 var tl=document.getElementById('tl'),filter='all',all=false;
 function el(tag,cls,html){var e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}

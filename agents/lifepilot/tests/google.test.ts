@@ -313,16 +313,16 @@ test('Google write tests create one isolated calendar, recover the event and add
     assert.deepEqual(await connector.calendarTest(start, end, () => storedCalendar, save), receipt)
     assert.equal(creations, 1)
     event=undefined
-    const trip = ()=>connector.syncTrip('fixture-trip','Teneriffa Urlaub','2026-12-10','2026-12-18',()=>storedCalendar,save)
+    const trip = ()=>connector.syncTrip('fixture-trip','Mallorca Urlaub','2026-12-10','2026-12-18',()=>storedCalendar,save)
     const travelReceipt=await trip()
     assert.deepEqual(await trip(),travelReceipt)
-    assert.deepEqual(event,{id:travelReceipt.event,summary:'Teneriffa Urlaub',start:{date:'2026-12-10'},end:{date:'2026-12-18'},
+    assert.deepEqual(event,{id:travelReceipt.event,summary:'Mallorca Urlaub',start:{date:'2026-12-10'},end:{date:'2026-12-18'},
       visibility:'private',reminders:{useDefault:false}})
     const previous={start:'2026-12-10',end:'2026-12-18'}
     const next={start:'2026-12-11',end:'2026-12-19'}
-    await connector.moveTrip(storedCalendar!,travelReceipt.event,'Teneriffa Urlaub',previous,next)
-    await connector.moveTrip(storedCalendar!,travelReceipt.event,'Teneriffa Urlaub',previous,next)
-    assert.deepEqual(event,{id:travelReceipt.event,summary:'Teneriffa Urlaub',start:{date:next.start},end:{date:next.end},
+    await connector.moveTrip(storedCalendar!,travelReceipt.event,'Mallorca Urlaub',previous,next)
+    await connector.moveTrip(storedCalendar!,travelReceipt.event,'Mallorca Urlaub',previous,next)
+    assert.deepEqual(event,{id:travelReceipt.event,summary:'Mallorca Urlaub',start:{date:next.start},end:{date:next.end},
       visibility:'private',reminders:{useDefault:false}})
     await connector.removeTrip(storedCalendar!,'fixture-trip')
     assert.equal(removals,1)

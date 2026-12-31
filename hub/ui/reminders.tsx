@@ -36,7 +36,7 @@ export function ReminderForm({item,catalog,today,busy,save,remove,done,close}:{i
     <option value="">Keiner</option>{catalog.alerts.filter(([minutes])=>minutes>0).map(([minutes,label])=><option key={minutes} value={minutes}>{label}</option>)}</select>
   return <FormWindow title={item?'Erinnerung bearbeiten':'Neue Erinnerung'} onClose={close} busy={busy}>
     <form className="reminder-form" onSubmit={submit}>
-      <label>Titel<input name="title" defaultValue={item?.title} maxLength={120} required autoFocus data-autofocus placeholder="Zum Beispiel Tablette nehmen"/></label>
+      <label>Titel<input name="title" defaultValue={item?.title} maxLength={120} required autoFocus data-autofocus placeholder="Zum Beispiel Vitamine nehmen"/></label>
       <label className="half">Tag<DateInput name="date" defaultValue={item?.due_date??today} required/></label>
       <label className="half">Uhrzeit<TimeInput name="time" defaultValue={item?.time??''}/></label>
       <p className="muted reminder-hint">Ohne Uhrzeit kommt die Mitteilung um 9 Uhr.</p>
